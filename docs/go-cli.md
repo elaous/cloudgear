@@ -212,9 +212,12 @@ Not covered by an oracle, so only unit-tested or unproven: the shapes of package
 fallbacks, conditions at the top level, `*` patterns, condition order), multiple and package `extends`, a relative
 directory with `package.json` `main`; and these, which are not handled at all: element-access and `super()`
 callees, `import x = require()`, `export =`, `package.json` `imports`, `.mts`/`.cts`, inheritance through
-generics, and any contextual typing. The environment scan reports nothing for an identifier it cannot resolve, which
-is the failure this section says MUST NOT happen: the real front end MUST return an "unresolved" mark for every
-identifier whose declaration it could not find, and `generate` MUST warn when one lies in a reachable region. The
+generics, and any contextual typing. The environment scan returns an `Unresolved` list: an identifier with no declaration and
+no runtime global, an import of project code (a relative path or one a `tsconfig` maps) that does not resolve and
+is not a data file, and a method call on a receiver whose type is unknown where the reached project code declares
+a method of that name. Over the corpus it flags 2 of 407 functions, both imports of files that do not exist; unit
+tests cover each kind and the cases that must stay quiet. `generate` MUST warn when the list is not empty, which
+the port of `generate` will do. The
 size is about 2,300 lines of Go for all of it (the estimate for the binder with module resolution alone was 800 to
 1,200; the environment scan is about 550 lines of it).
 

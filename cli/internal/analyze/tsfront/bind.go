@@ -122,6 +122,9 @@ func (f *File) collect(n *Node, scope *Scope) {
 		}
 	case "arrow_function", "method_definition":
 		inner = f.functionScope(n, scope)
+	case "method_signature", "call_signature", "construct_signature", "function_type", "abstract_method_signature", "constructor_type":
+		// Parameter names in a type are declared in the type's own scope.
+		inner = f.functionScope(n, scope)
 	case "class_declaration", "abstract_class_declaration":
 		if name := n.ChildByField("name"); name != nil {
 			f.declare(scope, &Binding{Name: name.Text(), File: f, Kind: "class", Node: name, Decl: n})

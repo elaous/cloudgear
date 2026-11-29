@@ -527,3 +527,41 @@ func (p *Project) Member(access *Node) *Binding {
 func (p *Project) ReferenceAny(id *Node) *Binding {
 	return p.Ultimate(id.File.scopeAt(id).lookup(id.Text()))
 }
+
+// isProjectSpecifier says whether a specifier names project code: a relative path, or one a tsconfig maps.
+func (p *Project) isProjectSpecifier(from, specifier string) bool {
+	if strings.HasPrefix(specifier, ".") {
+		return true
+	}
+	if cfgPath := findUp(filepath.Dir(from), "tsconfig.json"); cfgPath != "" {
+		cfg := p.config(cfgPath)
+		for pattern := range cfg.paths {
+			if _, ok := matchPattern(pattern, specifier); ok {
+				return true
+			}
+		}
+		if cfg.baseURL != "" {
+			if st, err := os.Stat(filepath.Join(cfg.baseURL, strings.Split(specifier, "/")[0])); err == nil && st != nil {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (p *Project) relative(path string) string {
+	rel, err := filepath.Rel(p.Root, path)
+	if err != nil {
+		return path
+	}
+	return filepath.ToSlash(rel)
+}
+
+// isDataFile is an import of a file that exists but is not code, such as JSON.
+func (p *Project) isDataFile(from, specifier string) bool {
+	if strings.HasPrefix(specifier, ".") {
+		st, err := os.Stat(filepath.Join(filepath.Dir(from), specifier))
+		return err == nil && !st.IsDir()
+	}
+	return false
+}

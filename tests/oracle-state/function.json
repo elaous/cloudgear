@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "project": "p",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.f": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "f",
+      "physical_name": "p-f",
+      "spec": {
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "ratio": 0.5,
+        "big": 1e+21,
+        "code": {
+          "sha256": "ab",
+          "paths": [
+            "a",
+            "b"
+          ],
+          "none": [],
+          "empty": {}
+        },
+        "flags": [
+          true,
+          false,
+          null
+        ],
+        "env": {
+          "2": "two",
+          "10": "ten",
+          "B": "b",
+          "A": "é \"\\\n\t\u0001"
+        },
+        "incomplete": true
+      },
+      "outputs": {
+        "arn": "x",
+        "url": "https://example.com/∑"
+      },
+      "deps": [
+        "@aws.S3.b",
+        "@aws.S3.a"
+      ]
+    }
+  }
+}

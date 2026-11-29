@@ -1,0 +1,1 @@
+error: cloudgear config: function "f": handler only applies to an archive bundle; a script bundle is index.handler

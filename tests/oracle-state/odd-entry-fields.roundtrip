@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "project": "p",
+  "provider": "aws",
+  "entries": {
+    "x": {
+      "kind": 5,
+      "type": "t",
+      "name": "x",
+      "imported": false,
+      "physical_name": "x",
+      "spec": null,
+      "outputs": [
+        1
+      ],
+      "deps": [
+        "a",
+        7
+      ],
+      "zzz": {
+        "k": 1
+      },
+      "imported2": true
+    }
+  }
+}

@@ -1,0 +1,3 @@
+project: "p"
+provider: "aws"
+cdn { provider: "aws" domain: "d" bucket: "b" attached { id: "o" origin: "{\"Id\":\"o\"}" behavior { path_pattern: "/x" behavior: "{\"PathPattern\":\"/y\",\"TargetOriginId\":\"o\"}" } } }

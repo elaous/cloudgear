@@ -1,0 +1,3 @@
+project: "p"
+provider: "aws"
+certificate { domain: "x.example.com" dns { provider: "cloudflare" domain: "example.com" zone: "z" token { path: "/t" } } usage: cdn }

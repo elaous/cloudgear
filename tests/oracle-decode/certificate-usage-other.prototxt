@@ -1,0 +1,3 @@
+project: "p"
+provider: "aws"
+certificate { domain: "x" dns { provider: "p" domain: "d" zone: "z" } usage: other }

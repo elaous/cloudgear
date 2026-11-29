@@ -1,0 +1,4 @@
+# c
+project: "p"
+provider: "aws"
+invoker: ["a", "b"]

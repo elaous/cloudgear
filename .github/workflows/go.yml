@@ -8,10 +8,15 @@ on:
       - buf.yaml
       - buf.gen.yaml
       - tests/oracle/**
+      - tests/oracle-decode/**
+      - tests/oracle-state/**
       - tests/fixtures/**
       - examples/**
       - src/**
-      - scripts/oracle-corpus.ts
+      - packages/**
+      - package.json
+      - bun.lock
+      - scripts/oracle-*.ts
       - .github/workflows/go.yml
   push:
     branches: [main]
@@ -43,6 +48,12 @@ jobs:
         run: |
           bun scripts/oracle-corpus.ts "$RUNNER_TEMP/corpus.json" "" --record "$RUNNER_TEMP/oracle"
           diff -r tests/oracle "$RUNNER_TEMP/oracle"
+      - name: Recorded decode and state cases are current
+        run: |
+          bun scripts/oracle-decode.ts "$RUNNER_TEMP/decode"
+          diff -r tests/oracle-decode "$RUNNER_TEMP/decode"
+          bun scripts/oracle-state.ts "$RUNNER_TEMP/state"
+          diff -r tests/oracle-state "$RUNNER_TEMP/state"
       - uses: bufbuild/buf-setup-action@v1
         with:
           version: 1.50.0

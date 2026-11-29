@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "project": "p",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.b": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "b",
+      "physical_name": "p-b",
+      "spec": {
+        "physical_name": "p-b",
+        "region": ""
+      },
+      "outputs": {
+        "arn": "arn:aws:s3:::p-b"
+      }
+    },
+    "@aws.S3.a": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "a",
+      "physical_name": "p-a",
+      "spec": {
+        "physical_name": "p-a",
+        "region": ""
+      },
+      "outputs": {
+        "arn": "arn:aws:s3:::p-a"
+      },
+      "imported": true,
+      "deps": []
+    }
+  }
+}

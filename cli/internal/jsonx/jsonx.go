@@ -1,0 +1,250 @@
+// Package jsonx is JSON with object key order kept, written the way JSON.stringify(value, null, 2) does.
+package jsonx
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/prototxt"
+)
+
+type Value interface{ isValue() }
+
+type Null struct{}
+type Bool bool
+
+// Number keeps its source text.
+type Number string
+type String string
+type Array []Value
+type Member struct {
+	Key   string
+	Value Value
+}
+
+// Object keeps JavaScript's key order: integer-like keys ascending first, then insertion order.
+type Object []Member
+
+func (Null) isValue()   {}
+func (Bool) isValue()   {}
+func (Number) isValue() {}
+func (String) isValue() {}
+func (Array) isValue()  {}
+func (Object) isValue() {}
+
+func (o Object) Get(key string) (Value, bool) {
+	for _, m := range o {
+		if m.Key == key {
+			return m.Value, true
+		}
+	}
+	return nil, false
+}
+
+// MustGet is Get that returns nil for a missing key.
+func (o Object) MustGet(key string) Value {
+	v, _ := o.Get(key)
+	return v
+}
+
+// Set replaces the value of key in place, or appends it.
+func (o Object) Set(key string, v Value) Object {
+	for i := range o {
+		if o[i].Key == key {
+			o[i].Value = v
+			return o
+		}
+	}
+	return jsOrder(append(o, Member{key, v}))
+}
+
+// Parse reads one JSON document. Duplicate keys keep the first position and the last value.
+func Parse(text string) (Value, error) {
+	dec := json.NewDecoder(strings.NewReader(text))
+	dec.UseNumber()
+	v, err := read(dec)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("unexpected data after the JSON document")
+	}
+	return v, nil
+}
+
+func read(dec *json.Decoder) (Value, error) {
+	tok, err := dec.Token()
+	if err != nil {
+		return nil, err
+	}
+	switch t := tok.(type) {
+	case nil:
+		return Null{}, nil
+	case bool:
+		return Bool(t), nil
+	case json.Number:
+		return Number(FormatNumber(string(t))), nil
+	case string:
+		return String(t), nil
+	case json.Delim:
+		if t == '[' {
+			arr := Array{}
+			for dec.More() {
+				v, err := read(dec)
+				if err != nil {
+					return nil, err
+				}
+				arr = append(arr, v)
+			}
+			_, err := dec.Token()
+			return arr, err
+		}
+		obj := Object{}
+		for dec.More() {
+			k, err := dec.Token()
+			if err != nil {
+				return nil, err
+			}
+			v, err := read(dec)
+			if err != nil {
+				return nil, err
+			}
+			obj = obj.Set(k.(string), v)
+		}
+		if _, err := dec.Token(); err != nil {
+			return nil, err
+		}
+		return jsOrder(obj), nil
+	}
+	return nil, fmt.Errorf("unexpected token %v", tok)
+}
+
+func arrayIndex(key string) (uint64, bool) {
+	n, err := strconv.ParseUint(key, 10, 32)
+	if err != nil || n == 1<<32-1 || strconv.FormatUint(n, 10) != key {
+		return 0, false
+	}
+	return n, true
+}
+
+// JsOrder sorts integer-like keys first, ascending, as JavaScript objects enumerate.
+func jsOrder(o Object) Object {
+	var ints, rest Object
+	for _, m := range o {
+		if _, ok := arrayIndex(m.Key); ok {
+			ints = append(ints, m)
+		} else {
+			rest = append(rest, m)
+		}
+	}
+	if len(ints) == 0 {
+		return o
+	}
+	sort.SliceStable(ints, func(i, j int) bool {
+		a, _ := arrayIndex(ints[i].Key)
+		b, _ := arrayIndex(ints[j].Key)
+		return a < b
+	})
+	return append(ints, rest...)
+}
+
+// Marshal renders v like JSON.stringify(v, null, 2), without a trailing newline.
+func Marshal(v Value) string {
+	var b bytes.Buffer
+	write(&b, v, 0)
+	return b.String()
+}
+
+func write(b *bytes.Buffer, v Value, depth int) {
+	pad := strings.Repeat("  ", depth+1)
+	end := strings.Repeat("  ", depth)
+	switch x := v.(type) {
+	case Null:
+		b.WriteString("null")
+	case Bool:
+		b.WriteString(strconv.FormatBool(bool(x)))
+	case Number:
+		b.WriteString(FormatNumber(string(x)))
+	case String:
+		b.WriteString(prototxt.Quote(string(x)))
+	case Array:
+		if len(x) == 0 {
+			b.WriteString("[]")
+			return
+		}
+		b.WriteString("[\n")
+		for i, e := range x {
+			b.WriteString(pad)
+			write(b, e, depth+1)
+			if i < len(x)-1 {
+				b.WriteByte(',')
+			}
+			b.WriteByte('\n')
+		}
+		b.WriteString(end + "]")
+	case Object:
+		if len(x) == 0 {
+			b.WriteString("{}")
+			return
+		}
+		b.WriteString("{\n")
+		for i, m := range x {
+			b.WriteString(pad + prototxt.Quote(m.Key) + ": ")
+			write(b, m.Value, depth+1)
+			if i < len(x)-1 {
+				b.WriteByte(',')
+			}
+			b.WriteByte('\n')
+		}
+		b.WriteString(end + "}")
+	}
+}
+
+// FormatNumber renders a decimal literal the way JavaScript's String(Number(text)) does.
+func FormatNumber(text string) string {
+	f, err := strconv.ParseFloat(text, 64)
+	if err != nil && !math.IsInf(f, 0) {
+		return text
+	}
+	switch {
+	case math.IsInf(f, 1):
+		return "Infinity"
+	case math.IsInf(f, -1):
+		return "-Infinity"
+	case f == 0:
+		return "0"
+	}
+	sign := ""
+	if f < 0 {
+		sign, f = "-", -f
+	}
+	e := strconv.FormatFloat(f, 'e', -1, 64)
+	mant, expText, _ := strings.Cut(e, "e")
+	digits := strings.Replace(mant, ".", "", 1)
+	n, _ := strconv.Atoi(expText)
+	n++ // value = 0.digits * 10^n
+	k := len(digits)
+	switch {
+	case k <= n && n <= 21:
+		return sign + digits + strings.Repeat("0", n-k)
+	case 0 < n && n <= 21:
+		return sign + digits[:n] + "." + digits[n:]
+	case -6 < n && n <= 0:
+		return sign + "0." + strings.Repeat("0", -n) + digits
+	}
+	exp := n - 1
+	expSign := "+"
+	if exp < 0 {
+		expSign, exp = "-", -exp
+	}
+	if k == 1 {
+		return sign + digits + "e" + expSign + strconv.Itoa(exp)
+	}
+	return sign + digits[:1] + "." + digits[1:] + "e" + expSign + strconv.Itoa(exp)
+}

@@ -2,6 +2,7 @@ package tsfront
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -20,6 +21,7 @@ type Project struct {
 	tsconfigs    map[string]*tsconfig
 	packages     map[string]*packageInfo
 	packageNames map[string]string
+	ambient      map[string]map[string]bool
 }
 
 func NewProject() *Project {
@@ -528,9 +530,26 @@ func (p *Project) ReferenceAny(id *Node) *Binding {
 	return p.Ultimate(id.File.scopeAt(id).lookup(id.Text()))
 }
 
-// isProjectSpecifier says whether a specifier names project code: a relative path, or one a tsconfig maps.
+var dataExtensions = map[string]bool{
+	".json": true, ".css": true, ".scss": true, ".sass": true, ".less": true, ".svg": true, ".png": true, ".jpg": true,
+	".jpeg": true, ".gif": true, ".webp": true, ".ico": true, ".txt": true, ".md": true, ".mdx": true, ".html": true,
+	".sql": true, ".wasm": true, ".yaml": true, ".yml": true, ".toml": true, ".csv": true, ".graphql": true, ".gql": true,
+	".woff": true, ".woff2": true, ".ttf": true, ".pdf": true, ".xml": true, ".proto": true,
+}
+
+// isDataFile is an import of a file that exists and is data, such as JSON, not code.
+func (p *Project) isDataFile(from, specifier string) bool {
+	if !strings.HasPrefix(specifier, ".") || !dataExtensions[strings.ToLower(filepath.Ext(specifier))] {
+		return false
+	}
+	st, err := os.Stat(filepath.Join(filepath.Dir(from), specifier))
+	return err == nil && !st.IsDir()
+}
+
+// isProjectSpecifier says whether a specifier names project code: a relative path, a `package.json` `imports`
+// alias, or one a tsconfig maps.
 func (p *Project) isProjectSpecifier(from, specifier string) bool {
-	if strings.HasPrefix(specifier, ".") {
+	if strings.HasPrefix(specifier, ".") || strings.HasPrefix(specifier, "#") {
 		return true
 	}
 	if cfgPath := findUp(filepath.Dir(from), "tsconfig.json"); cfgPath != "" {
@@ -557,11 +576,63 @@ func (p *Project) relative(path string) string {
 	return filepath.ToSlash(rel)
 }
 
-// isDataFile is an import of a file that exists but is not code, such as JSON.
-func (p *Project) isDataFile(from, specifier string) bool {
-	if strings.HasPrefix(specifier, ".") {
-		st, err := os.Stat(filepath.Join(filepath.Dir(from), specifier))
-		return err == nil && !st.IsDir()
+// ambientNames are the names declared with `declare` in the `.d.ts` files beside and below a project's tsconfig:
+// globals the compiler knows without an import.
+func (p *Project) ambientNames(from string) map[string]bool {
+	cfgPath := findUp(filepath.Dir(from), "tsconfig.json")
+	if cfgPath == "" {
+		return nil
 	}
-	return false
+	dir := filepath.Dir(cfgPath)
+	if names, ok := p.ambient[dir]; ok {
+		return names
+	}
+	names := map[string]bool{}
+	if p.ambient == nil {
+		p.ambient = map[string]map[string]bool{}
+	}
+	p.ambient[dir] = names
+	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() && (d.Name() == "node_modules" || strings.HasPrefix(d.Name(), ".")) {
+			return filepath.SkipDir
+		}
+		if !d.IsDir() && strings.HasSuffix(path, ".d.ts") {
+			if f := p.Load(path); f != nil {
+				collectAmbient(f.Root, names)
+			}
+		}
+		return nil
+	})
+	return names
+}
+
+func collectAmbient(n *Node, names map[string]bool) {
+	for _, c := range n.Children {
+		switch c.Type {
+		case "ambient_declaration":
+			collectAmbient(c, names)
+		case "function_signature", "function_declaration", "class_declaration", "abstract_class_declaration", "enum_declaration", "internal_module":
+			if name := c.ChildByField("name"); name != nil {
+				names[name.Text()] = true
+			}
+			if c.Type == "internal_module" {
+				if body := c.ChildByField("body"); body != nil {
+					collectAmbient(body, names)
+				}
+			}
+		case "lexical_declaration", "variable_declaration":
+			for _, d := range c.Children {
+				if d.Type == "variable_declarator" {
+					if name := d.ChildByField("name"); name != nil && name.Type == "identifier" {
+						names[name.Text()] = true
+					}
+				}
+			}
+		case "statement_block":
+			collectAmbient(c, names)
+		}
+	}
 }

@@ -212,11 +212,16 @@ Not covered by an oracle, so only unit-tested or unproven: the shapes of package
 fallbacks, conditions at the top level, `*` patterns, condition order), multiple and package `extends`, a relative
 directory with `package.json` `main`; and these, which are not handled at all: element-access and `super()`
 callees, `import x = require()`, `export =`, `package.json` `imports`, `.mts`/`.cts`, inheritance through
-generics, and any contextual typing. The environment scan returns an `Unresolved` list: an identifier with no declaration and
-no runtime global, an import of project code (a relative path or one a `tsconfig` maps) that does not resolve and
-is not a data file, and a method call on a receiver whose type is unknown where the reached project code declares
-a method of that name. Over the corpus it flags 2 of 407 functions, both imports of files that do not exist; unit
-tests cover each kind and the cases that must stay quiet. `generate` MUST warn when the list is not empty, which
+generics, and any contextual typing. The environment scan returns an `Unresolved` list: an identifier with no declaration, no runtime or DOM global
+and no ambient `declare` in the project's `.d.ts` files; an import, `require` or `import()` of project code (a
+relative path, a `package.json` `imports` alias, or one a `tsconfig` maps) that does not resolve, is not a known data
+file, or has a computed specifier; a call through a computed member (`x[k]()`); and a method call on a receiver whose
+type is unknown where the reached project code declares a method, a function-valued field or an object-literal
+function of that name. Over the corpus it flags 3 of 407 functions: two imports of files that do not exist and a
+computed `import()`. Unit tests cover each kind and the cases that must stay quiet. It still says nothing about a
+call through a callback or parameter (the callback's body is scanned where it is written), property access on an
+`any` value, `import z = N.y`, and an implementation that nothing the function reaches imports (the type checker
+cannot see those either). `generate` MUST warn when the list is not empty, which
 the port of `generate` will do. The
 size is about 2,300 lines of Go for all of it (the estimate for the binder with module resolution alone was 800 to
 1,200; the environment scan is about 550 lines of it).

@@ -274,6 +274,11 @@ var globals = func() map[string]bool {
 		"Uint16Array", "Int32Array", "Uint32Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array",
 		"ReadableStream", "WritableStream", "TransformStream", "Blob", "File", "EventTarget", "Event", "MessageChannel",
 		"BroadcastChannel", "navigator", "arguments", "undefined", "Iterator", "CustomEvent", "WebSocket", "Worker",
+		"document", "window", "self", "localStorage", "sessionStorage", "location", "history", "alert", "confirm", "prompt",
+		"requestAnimationFrame", "cancelAnimationFrame", "requestIdleCallback", "HTMLElement", "Element", "Node", "Document",
+		"Window", "NodeJS", "TextDecoderStream", "TextEncoderStream", "CompressionStream", "DecompressionStream", "ErrorEvent",
+		"MessagePort", "MessageEvent", "PerformanceObserver", "escape", "unescape", "ReadableStreamDefaultReader", "Storage",
+		"XMLHttpRequest", "FileReader", "Image", "Audio", "MutationObserver", "ResizeObserver", "IntersectionObserver",
 	} {
 		m[n] = true
 	}
@@ -488,13 +493,29 @@ func (s *envScan) scan(region *Node) {
 	at := func(n *Node) string { return fmt.Sprintf("%s:%d", rel, lineOf(n)) }
 	region.Walk(func(n *Node) bool {
 		if n.Type == "call_expression" {
-			if fn := n.ChildByField("function"); fn != nil && fn.Type == "import" {
+			if fn := n.ChildByField("function"); fn != nil && (fn.Type == "import" || (fn.Type == "identifier" && fn.Text() == "require" && file.scope.lookup("require") == nil)) {
+				kind := "dynamic import"
+				if fn.Type == "identifier" {
+					kind = "require"
+				}
+				var named []*Node
 				if args := n.ChildByField("arguments"); args != nil {
-					if named := args.NamedChildren(); len(named) > 0 {
-						if spec, ok := named[0].StringValue(); ok {
-							s.addWholeFile(s.p.Load(s.p.Resolve(file.Path, spec)))
-						}
+					named = args.NamedChildren()
+				}
+				spec := ""
+				ok := false
+				if len(named) > 0 {
+					spec, ok = named[0].StringValue()
+				}
+				switch {
+				case !ok:
+					s.unresolved[fmt.Sprintf("%s:%d: %s (%s)", rel, lineOf(n), kind, kind)] = true
+				case s.p.Resolve(file.Path, spec) == "":
+					if !s.p.isDataFile(file.Path, spec) && s.p.isProjectSpecifier(file.Path, spec) {
+						s.unresolved[fmt.Sprintf("%s:%d: %s (%s)", rel, lineOf(n), spec, kind)] = true
 					}
+				default:
+					s.addWholeFile(s.p.Load(s.p.Resolve(file.Path, spec)))
 				}
 			}
 		}
@@ -573,13 +594,23 @@ func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 		if n.File.sites[n] || (n.Parent != nil && notReference[n.Parent.Type] && n.Parent.Type != "extends_clause" && n.Parent.Type != "implements_clause") {
 			return
 		}
-		if globals[n.Text()] || s.p.Reference(n) != nil || s.p.ReferenceAny(n) != nil {
+		if globals[n.Text()] || s.p.Reference(n) != nil || s.p.ReferenceAny(n) != nil || s.p.ambientNames(n.File.Path)[n.Text()] {
+			return
+		}
+		if n.Parent != nil && n.Parent.Type == "jsx_namespace_name" {
 			return
 		}
 		if p := n.Parent; p != nil && (p.Type == "jsx_opening_element" || p.Type == "jsx_closing_element" || p.Type == "jsx_self_closing_element") && n.Text() != "" && n.Text()[0] >= 'a' && n.Text()[0] <= 'z' {
 			return
 		}
 		s.unresolved[fmt.Sprintf("%s:%d: %s (identifier)", rel, lineOf(n), n.Text())] = true
+	case "subscript_expression":
+		// `x[key]()` calls something the scan cannot name.
+		if call := n.Parent; call != nil && call.Type == "call_expression" && call.ChildByField("function") == n && !isEnvAccess(n.ChildByField("object")) {
+			if s.p.typeOf(n.ChildByField("object"), 0) == nil || func() bool { _, lit := n.ChildByField("index").StringValue(); return !lit }() {
+				s.unresolved[fmt.Sprintf("%s:%d: computed call (member)", rel, lineOf(n))] = true
+			}
+		}
 	case "property_identifier":
 		parent := n.Parent
 		if parent == nil || parent.Type != "member_expression" || parent.ChildByField("property") != n {
@@ -636,10 +667,21 @@ func (p *Project) ScanEnvUse(fn *Node) EnvUse {
 		s.scan(next)
 	}
 	declared := map[string]bool{}
+	// Only the files the scan reached count; code nothing imports is not part of the function.
 	for f := range s.files {
 		f.Root.Walk(func(n *Node) bool {
-			if n.Type == "method_definition" {
+			switch n.Type {
+			case "method_definition":
 				declared[memberName(n)] = true
+			case "public_field_definition", "pair":
+				v := n.ChildByField("value")
+				if v != nil && (v.Type == "arrow_function" || v.Type == "function_expression") {
+					name := memberName(n)
+					if n.Type == "pair" {
+						name = memberKey(n)
+					}
+					declared[name] = true
+				}
 			}
 			return true
 		})

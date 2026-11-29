@@ -50,6 +50,27 @@ export function f() { return g(); }`}, nil},
 export function f() { return data; }`, "data.json": "{}"}, nil},
 		{"globals and locals", map[string]string{"a.ts": `export function f(a: number[]) { const total = a.length; console.log(JSON.stringify(total), Math.max(1, 2), new Map()); return total; }`}, nil},
 		{"jsx intrinsic elements", map[string]string{"a.tsx": `export function f() { return <div>x</div>; }`}, nil},
+		{"jsx namespaced attribute", map[string]string{"a.tsx": `export function f() { return <svg xlink:href="a">x</svg>; }`}, nil},
+		{"existing code file of an unhandled kind", map[string]string{"a.ts": `import { g } from "./b.mjs";
+export function f() { return g(); }`, "b.mjs": `export const g = () => process.env.X;`}, []string{"a.ts:1: ./b.mjs (import)"}},
+		{"literal dynamic import that is missing", map[string]string{"a.ts": `export async function f() { return (await import("./missing")).g(); }`}, []string{"a.ts:1: ./missing (dynamic import)"}},
+		{"computed dynamic import", map[string]string{"a.ts": `export async function f(n: string) { return (await import(n)).g(); }`}, []string{"a.ts:1: dynamic import (dynamic import)"}},
+		{"literal dynamic import that resolves", map[string]string{"a.ts": `export async function f() { return (await import("./b")).g(); }`, "b.ts": `export const g = () => 1;`}, nil},
+		{"require of a missing file", map[string]string{"a.ts": `export function f() { return require("./missing"); }`}, []string{"a.ts:1: ./missing (require)"}},
+		{"computed require", map[string]string{"a.ts": `export function f(n: string) { return require(n); }`}, []string{"a.ts:1: require (require)"}},
+		{"package.json imports alias", map[string]string{"a.ts": `import { g } from "#internal/x";
+export function f() { return g(); }`}, []string{"a.ts:1: #internal/x (import)"}},
+		{"method held in a field", map[string]string{"a.ts": `class S { v = () => process.env.X; }
+export function f(x) { return x.v(); }`}, []string{"a.ts:2: v (member)"}},
+		{"method held in an object literal", map[string]string{"a.ts": `const o = { go: () => process.env.X };
+export function f(x) { return x.go(); }`}, []string{"a.ts:2: go (member)"}},
+		{"computed call", map[string]string{"a.ts": `export function f(x, k: string) { return x[k](); }`}, []string{"a.ts:1: computed call (member)"}},
+		{"browser globals", map[string]string{"a.ts": `export function f() { return document.title + window.name + localStorage.length; }`}, nil},
+		{"ambient global from a d.ts", map[string]string{"tsconfig.json": `{}`, "g.d.ts": `declare const API: string; declare function track(): void; declare namespace Shared { const x: number }`, "a.ts": `export function f() { track(); return API + Shared.x; }`}, nil},
+		{"class expression statics", map[string]string{"a.ts": `const K = class Inner { static x() { return process.env.X; } };
+export function f() { return K.x(); }`}, nil},
+		{"array literal callbacks", map[string]string{"a.ts": `class S { go() { return process.env.X; } }
+export function f() { return [new S()].map((s) => s.go()); }`}, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -65,7 +86,7 @@ export function f() { return data; }`, "data.json": "{}"}, nil},
 	}
 }
 
-// Across the corpus only two places are unresolved, and both are imports of files that do not exist.
+// Across the corpus three places are unresolved: two imports of files that do not exist and a computed dynamic import.
 func TestUnresolvedInTheCorpus(t *testing.T) {
 	c := loadCorpus(t)
 	seen := map[string]bool{}
@@ -83,6 +104,7 @@ func TestUnresolvedInTheCorpus(t *testing.T) {
 	sort.Strings(got)
 	want := []string{
 		"tests/fixtures/router/bundle/missing-import.ts:2: ./does-not-exist.generated (import)",
+		"tests/fixtures/router/envvars/lazy-computed.ts:4: dynamic import (dynamic import)",
 		"tests/fixtures/router/policies/missing-json.ts:9: ./nope.json (import)",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {

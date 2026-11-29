@@ -1,0 +1,125 @@
+{
+ "declarations": [
+  {
+   "name": "archive",
+   "kind": "VariableDeclaration",
+   "at": 107,
+   "references": [
+    {
+     "file": "tests/fixtures/router/hybrid/gcp-function-aws-store.ts",
+     "at": 359
+    }
+   ]
+  },
+  {
+   "name": "cache",
+   "kind": "VariableDeclaration",
+   "at": 194,
+   "references": [
+    {
+     "file": "tests/fixtures/router/hybrid/gcp-function-aws-store.ts",
+     "at": 394
+    },
+    {
+     "file": "tests/fixtures/router/hybrid/gcp-function-aws-store.ts",
+     "at": 479
+    }
+   ]
+  },
+  {
+   "name": "getReport",
+   "kind": "FunctionDeclaration",
+   "at": 296,
+   "references": [
+    {
+     "file": "tests/fixtures/router/hybrid/gcp-function-aws-store.ts",
+     "at": 584
+    }
+   ]
+  },
+  {
+   "name": "warm",
+   "kind": "FunctionDeclaration",
+   "at": 440,
+   "references": [
+    {
+     "file": "tests/fixtures/router/hybrid/gcp-function-aws-store.ts",
+     "at": 624
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 117,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 202,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 359,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 394,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 479,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 528,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 528,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 528,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "getReport": {
+   "variables": {},
+   "dynamic": []
+  },
+  "warm": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

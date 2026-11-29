@@ -1,0 +1,148 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 134,
+   "references": [
+    {
+     "file": "tests/fixtures/router/escaping-store.ts",
+     "at": 288
+    },
+    {
+     "file": "tests/fixtures/router/escaping-store.ts",
+     "at": 376
+    }
+   ]
+  },
+  {
+   "name": "useStore",
+   "kind": "FunctionDeclaration",
+   "at": 191,
+   "references": [
+    {
+     "file": "tests/fixtures/router/escaping-store.ts",
+     "at": 279
+    }
+   ]
+  },
+  {
+   "name": "listAll",
+   "kind": "VariableDeclaration",
+   "at": 257,
+   "references": [
+    {
+     "file": "tests/fixtures/router/escaping-store.ts",
+     "at": 474
+    }
+   ]
+  },
+  {
+   "name": "check",
+   "kind": "FunctionDeclaration",
+   "at": 319,
+   "references": [
+    {
+     "file": "tests/fixtures/router/escaping-store.ts",
+     "at": 518
+    },
+    {
+     "file": "tests/fixtures/router/escaping-store.ts",
+     "at": 553
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 412,
+   "references": [
+    {
+     "file": "tests/fixtures/router/escaping-store.ts",
+     "at": 448
+    },
+    {
+     "file": "tests/fixtures/router/escaping-store.ts",
+     "at": 484
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 142,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 226,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 279,
+   "new": false,
+   "file": "tests/fixtures/router/escaping-store.ts",
+   "name": "useStore",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 376,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "exists",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 421,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 448,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 484,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 484,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "useStore": {
+   "variables": {},
+   "dynamic": []
+  },
+  "listAll": {
+   "variables": {},
+   "dynamic": []
+  },
+  "check": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

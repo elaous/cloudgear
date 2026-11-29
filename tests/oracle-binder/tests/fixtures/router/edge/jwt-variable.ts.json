@@ -1,0 +1,92 @@
+{
+ "declarations": [
+  {
+   "name": "apiDns",
+   "kind": "VariableDeclaration",
+   "at": 198,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/jwt-variable.ts",
+     "at": 301
+    }
+   ]
+  },
+  {
+   "name": "apiCert",
+   "kind": "VariableDeclaration",
+   "at": 275,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/jwt-variable.ts",
+     "at": 430
+    }
+   ]
+  },
+  {
+   "name": "issuer",
+   "kind": "VariableDeclaration",
+   "at": 317,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/jwt-variable.ts",
+     "at": 463
+    }
+   ]
+  },
+  {
+   "name": "me",
+   "kind": "FunctionDeclaration",
+   "at": 373,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/jwt-variable.ts",
+     "at": 497
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 207,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 285,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 396,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 396,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 453,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "jwtAuth",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "env": {
+  "me": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

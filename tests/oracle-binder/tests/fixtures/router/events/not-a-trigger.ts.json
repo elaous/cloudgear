@@ -1,0 +1,38 @@
+{
+ "declarations": [
+  {
+   "name": "notify",
+   "kind": "FunctionDeclaration",
+   "at": 78,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/not-a-trigger.ts",
+     "at": 154
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 105,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 105,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "notify": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

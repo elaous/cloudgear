@@ -1,0 +1,51 @@
+{
+ "declarations": [
+  {
+   "name": "Jobs",
+   "kind": "ClassDeclaration",
+   "at": 84,
+   "references": []
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 180,
+   "references": [
+    {
+     "file": "tests/fixtures/router/schedule/instance-method.ts",
+     "at": 245
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 94,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "schedule",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 202,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 202,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

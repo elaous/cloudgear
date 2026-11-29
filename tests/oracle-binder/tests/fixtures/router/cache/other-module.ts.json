@@ -1,0 +1,61 @@
+{
+ "declarations": [
+  {
+   "name": "viaImport",
+   "kind": "VariableDeclaration",
+   "at": 109,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/other-module.ts",
+     "at": 255
+    }
+   ]
+  },
+  {
+   "name": "plain",
+   "kind": "VariableDeclaration",
+   "at": 166,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/other-module.ts",
+     "at": 283
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 186,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 186,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 186,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "viaImport": {
+   "variables": {},
+   "dynamic": []
+  },
+  "plain": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

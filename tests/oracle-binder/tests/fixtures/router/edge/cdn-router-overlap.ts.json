@@ -1,0 +1,115 @@
+{
+ "declarations": [
+  {
+   "name": "apiDns",
+   "kind": "VariableDeclaration",
+   "at": 144,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/cdn-router-overlap.ts",
+     "at": 247
+    }
+   ]
+  },
+  {
+   "name": "apiCert",
+   "kind": "VariableDeclaration",
+   "at": 221,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/cdn-router-overlap.ts",
+     "at": 505
+    }
+   ]
+  },
+  {
+   "name": "fresh",
+   "kind": "FunctionDeclaration",
+   "at": 279,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/cdn-router-overlap.ts",
+     "at": 447
+    }
+   ]
+  },
+  {
+   "name": "item",
+   "kind": "FunctionDeclaration",
+   "at": 326,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/cdn-router-overlap.ts",
+     "at": 483
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 383,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/cdn-router-overlap.ts",
+     "at": 516
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 153,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 231,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 392,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 392,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 392,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 490,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "fresh": {
+   "variables": {},
+   "dynamic": []
+  },
+  "item": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

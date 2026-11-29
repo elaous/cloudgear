@@ -34,6 +34,10 @@ github.com/aws/aws-sdk-go-v2/service/sts v1.53.2 h1:nLsYkVhvseSf0aBwvXwEjoYn9vN3
 github.com/aws/aws-sdk-go-v2/service/sts v1.53.2/go.mod h1:7f/XsI45+GK2yL0Gg0gojsNXVlXx9+qtCSYk2HdE308=
 github.com/aws/smithy-go v1.28.11 h1:2aArhkXe0dFld6IFMlaVy47SbSdU/ZGbDaE7X2DjZkI=
 github.com/aws/smithy-go v1.28.11/go.mod h1:YE2RhdIuDbA5E5bTdciG9KrW3+TiEONeUWCqxX9i1Fc=
+github.com/cgofree/tree-sitter v0.1.0 h1:cKJnL4+OIphPEn/fes2+Pd7C65FyWYUEcbbGdKRpmgU=
+github.com/cgofree/tree-sitter v0.1.0/go.mod h1:6g9HzBnpiyU6f4bWL9mj4O8SnYPq2jsUdZsN9LEfJoc=
+github.com/cgofree/tree-sitter-typescript v0.1.0 h1:/EytL78NX4Gcb82hkV0tVe7quxcvvSRuPBRVpyFkQeY=
+github.com/cgofree/tree-sitter-typescript v0.1.0/go.mod h1:gOcwLWrsmJtnHaZ1amcCVnLRRmhEuyALuSD3Dn/bwkM=
 github.com/google/go-cmp v0.5.5 h1:Khx7svrCpmxxtHBq5j2mp/xVjsi8hQMfNLvJFAlrGgU=
 github.com/google/go-cmp v0.5.5/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/gNBxE=
 golang.org/x/xerrors v0.0.0-20191204190536-9bdfabe68543 h1:E7g+9GITq07hpfrRu66IVDexMakfv52eLZ2CXBWiKr4=

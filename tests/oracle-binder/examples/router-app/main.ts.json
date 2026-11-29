@@ -1,0 +1,69 @@
+{
+ "declarations": [
+  {
+   "name": "main",
+   "kind": "FunctionDeclaration",
+   "at": 106,
+   "references": [
+    {
+     "file": "examples/router-app/main.ts",
+     "at": 407
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 132,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 132,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 132,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 132,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 366,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "listen",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 407,
+   "new": false,
+   "file": "examples/router-app/main.ts",
+   "name": "main",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "env": {
+  "main": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

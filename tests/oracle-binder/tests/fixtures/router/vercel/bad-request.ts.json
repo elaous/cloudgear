@@ -1,0 +1,33 @@
+{
+ "declarations": [
+  {
+   "name": "wanted",
+   "kind": "VariableDeclaration",
+   "at": 72,
+   "references": [
+    {
+     "file": "tests/fixtures/router/vercel/bad-request.ts",
+     "at": 164
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 87,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 87,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {}
+}

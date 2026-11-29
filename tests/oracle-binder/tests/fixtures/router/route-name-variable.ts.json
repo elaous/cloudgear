@@ -1,0 +1,49 @@
+{
+ "declarations": [
+  {
+   "name": "label",
+   "kind": "VariableDeclaration",
+   "at": 62,
+   "references": [
+    {
+     "file": "tests/fixtures/router/route-name-variable.ts",
+     "at": 160
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "VariableDeclaration",
+   "at": 89,
+   "references": [
+    {
+     "file": "tests/fixtures/router/route-name-variable.ts",
+     "at": 149
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 106,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 106,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,105 @@
+{
+ "declarations": [
+  {
+   "name": "site",
+   "kind": "VariableDeclaration",
+   "at": 189,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/dotted-bucket.ts",
+     "at": 367
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 246,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/dotted-bucket.ts",
+     "at": 318
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 295,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/dotted-bucket.ts",
+     "at": 351
+    }
+   ]
+  },
+  {
+   "name": "cdn",
+   "kind": "VariableDeclaration",
+   "at": 330,
+   "references": []
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 399,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/dotted-bucket.ts",
+     "at": 464
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 196,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 252,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 302,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 336,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 421,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 421,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

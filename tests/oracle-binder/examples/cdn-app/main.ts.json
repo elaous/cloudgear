@@ -1,0 +1,206 @@
+{
+ "declarations": [
+  {
+   "name": "bucket",
+   "kind": "VariableDeclaration",
+   "at": 244,
+   "references": [
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 347
+    },
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 509
+    },
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 604
+    },
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 686
+    },
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 870
+    }
+   ]
+  },
+  {
+   "name": "Local",
+   "kind": "ClassDeclaration",
+   "at": 329,
+   "references": [
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 1122
+    }
+   ]
+  },
+  {
+   "name": "siteDns",
+   "kind": "VariableDeclaration",
+   "at": 716,
+   "references": [
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 821
+    }
+   ]
+  },
+  {
+   "name": "siteCert",
+   "kind": "VariableDeclaration",
+   "at": 794,
+   "references": [
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 858
+    }
+   ]
+  },
+  {
+   "name": "cdn",
+   "kind": "VariableDeclaration",
+   "at": 837,
+   "references": []
+  },
+  {
+   "name": "apiDns",
+   "kind": "VariableDeclaration",
+   "at": 888,
+   "references": [
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 991
+    }
+   ]
+  },
+  {
+   "name": "apiCert",
+   "kind": "VariableDeclaration",
+   "at": 965,
+   "references": [
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 1050
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 1007,
+   "references": [
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 1084
+    },
+    {
+     "file": "examples/cdn-app/main.ts",
+     "at": 1179
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 253,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 340,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 509,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 604,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 686,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 726,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 805,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 843,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 897,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 975,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1016,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1084,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 1179,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "listen",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {}
+}

@@ -1,0 +1,45 @@
+{
+ "declarations": [
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 173,
+   "references": [
+    {
+     "file": "tests/fixtures/router/instance/bad-size.ts",
+     "at": 264
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 104,
+   "new": true,
+   "package": "@cloudgear/instance",
+   "name": "Instance",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 192,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 192,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

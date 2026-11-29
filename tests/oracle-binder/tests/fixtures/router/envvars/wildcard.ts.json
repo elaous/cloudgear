@@ -1,0 +1,82 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 112,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/wildcard.ts",
+     "at": 163
+    }
+   ]
+  },
+  {
+   "name": "everything",
+   "kind": "VariableDeclaration",
+   "at": 150,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/wildcard.ts",
+     "at": 314
+    }
+   ]
+  },
+  {
+   "name": "api",
+   "kind": "FunctionDeclaration",
+   "at": 208,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/wildcard.ts",
+     "at": 302
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 120,
+   "new": true,
+   "package": "@cloudgear/secrets",
+   "name": "SecretStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 163,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 257,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 257,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "api": {
+   "variables": {
+    "ANYTHING": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/wildcard.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

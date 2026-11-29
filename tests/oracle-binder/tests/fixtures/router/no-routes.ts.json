@@ -1,0 +1,21 @@
+{
+ "declarations": [],
+ "calls": [
+  {
+   "at": 56,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "listen",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 56,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {}
+}

@@ -1,0 +1,48 @@
+{
+ "declarations": [
+  {
+   "name": "api",
+   "kind": "FunctionDeclaration",
+   "at": 78,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/dynamic.ts",
+     "at": 256
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 211,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 211,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "api": {
+   "variables": {
+    "FIXED": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/dynamic.ts"
+     ]
+    }
+   },
+   "dynamic": [
+    "tests/fixtures/router/envvars/dynamic.ts:4",
+    "tests/fixtures/router/envvars/dynamic.ts:5"
+   ]
+  }
+ }
+}

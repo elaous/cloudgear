@@ -1,0 +1,56 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "FunctionDeclaration",
+   "at": 164,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/missing-json.ts",
+     "at": 333
+    }
+   ]
+  },
+  {
+   "name": "p",
+   "kind": "VariableDeclaration",
+   "at": 227,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/missing-json.ts",
+     "at": 348
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 231,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 290,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 290,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "a": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

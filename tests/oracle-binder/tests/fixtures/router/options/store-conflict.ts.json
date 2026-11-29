@@ -1,0 +1,74 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "VariableDeclaration",
+   "at": 106,
+   "references": [
+    {
+     "file": "tests/fixtures/router/options/store-conflict.ts",
+     "at": 353
+    }
+   ]
+  },
+  {
+   "name": "b",
+   "kind": "VariableDeclaration",
+   "at": 184,
+   "references": [
+    {
+     "file": "tests/fixtures/router/options/store-conflict.ts",
+     "at": 361
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 279,
+   "references": [
+    {
+     "file": "tests/fixtures/router/options/store-conflict.ts",
+     "at": 344
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 110,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 188,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 301,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 301,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

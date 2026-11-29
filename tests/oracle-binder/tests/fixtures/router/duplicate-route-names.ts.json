@@ -1,0 +1,61 @@
+{
+ "declarations": [
+  {
+   "name": "first",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/duplicate-route-names.ts",
+     "at": 167
+    }
+   ]
+  },
+  {
+   "name": "second",
+   "kind": "VariableDeclaration",
+   "at": 102,
+   "references": [
+    {
+     "file": "tests/fixtures/router/duplicate-route-names.ts",
+     "at": 209
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 124,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 124,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 124,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "first": {
+   "variables": {},
+   "dynamic": []
+  },
+  "second": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

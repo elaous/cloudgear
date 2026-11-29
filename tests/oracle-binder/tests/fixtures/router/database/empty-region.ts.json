@@ -1,0 +1,45 @@
+{
+ "declarations": [
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 162,
+   "references": [
+    {
+     "file": "tests/fixtures/router/database/empty-region.ts",
+     "at": 253
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 104,
+   "new": true,
+   "package": "@cloudgear/database",
+   "name": "Database",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 181,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 181,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

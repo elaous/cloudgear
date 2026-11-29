@@ -1,0 +1,29 @@
+{
+ "declarations": [
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/split/main.ts",
+     "at": 83
+    },
+    {
+     "file": "tests/fixtures/router/split/main.ts",
+     "at": 119
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 78,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {}
+}

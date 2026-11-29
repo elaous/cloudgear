@@ -1,0 +1,157 @@
+{
+ "declarations": [
+  {
+   "name": "domain",
+   "kind": "VariableDeclaration",
+   "at": 189,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-domain.ts",
+     "at": 315
+    },
+    {
+     "file": "tests/fixtures/router/env-domain.ts",
+     "at": 421
+    }
+   ]
+  },
+  {
+   "name": "zone",
+   "kind": "VariableDeclaration",
+   "at": 229,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-domain.ts",
+     "at": 327
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 285,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-domain.ts",
+     "at": 365
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 342,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-domain.ts",
+     "at": 457
+    }
+   ]
+  },
+  {
+   "name": "bucket",
+   "kind": "VariableDeclaration",
+   "at": 377,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-domain.ts",
+     "at": 465
+    }
+   ]
+  },
+  {
+   "name": "cdn",
+   "kind": "VariableDeclaration",
+   "at": 436,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-domain.ts",
+     "at": 482
+    }
+   ]
+  },
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 507,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-domain.ts",
+     "at": 598
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 291,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 349,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 386,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 442,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 482,
+   "new": false,
+   "package": "@cloudgear/cdn",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "CDN"
+  },
+  {
+   "at": 526,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 526,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {
+    "ENV_DOMAIN": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-domain.ts"
+     ]
+    },
+    "ENV_ZONE": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/env-domain.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

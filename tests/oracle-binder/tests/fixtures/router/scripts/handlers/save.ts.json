@@ -1,0 +1,33 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 52,
+   "references": [
+    {
+     "file": "tests/fixtures/router/scripts/handlers/save.ts",
+     "at": 159
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 59,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 159,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  }
+ ],
+ "env": {}
+}

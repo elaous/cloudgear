@@ -1,0 +1,51 @@
+{
+ "declarations": [
+  {
+   "name": "site",
+   "kind": "VariableDeclaration",
+   "at": 114,
+   "references": []
+  },
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 212,
+   "references": [
+    {
+     "file": "tests/fixtures/router/site/bad-index.ts",
+     "at": 303
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 121,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStoreWebSite",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 231,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 231,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

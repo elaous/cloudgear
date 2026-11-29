@@ -1,0 +1,40 @@
+{
+ "declarations": [
+  {
+   "name": "Jobs",
+   "kind": "ClassDeclaration",
+   "at": 85,
+   "references": [
+    {
+     "file": "tests/fixtures/router/schedule/decorator-on-route.ts",
+     "at": 211
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 95,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "schedule",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 166,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 166,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {}
+}

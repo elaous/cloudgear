@@ -1,0 +1,102 @@
+{
+ "declarations": [
+  {
+   "name": "archive",
+   "kind": "VariableDeclaration",
+   "at": 144,
+   "references": [
+    {
+     "file": "tests/fixtures/router/schedule/decorator.ts",
+     "at": 250
+    },
+    {
+     "file": "tests/fixtures/router/schedule/decorator.ts",
+     "at": 332
+    }
+   ]
+  },
+  {
+   "name": "Jobs",
+   "kind": "ClassDeclaration",
+   "at": 204,
+   "references": []
+  },
+  {
+   "name": "ping",
+   "kind": "FunctionDeclaration",
+   "at": 521,
+   "references": [
+    {
+     "file": "tests/fixtures/router/schedule/decorator.ts",
+     "at": 592
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 154,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 214,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "schedule",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 243,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 332,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 387,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "schedule",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 417,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "schedule",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 546,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 546,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

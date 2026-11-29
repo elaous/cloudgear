@@ -1,0 +1,74 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard-router-cert.ts",
+     "at": 409
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 237,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard-router-cert.ts",
+     "at": 336
+    }
+   ]
+  },
+  {
+   "name": "wildcard",
+   "kind": "VariableDeclaration",
+   "at": 309,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard-router-cert.ts",
+     "at": 376
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 243,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 320,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 342,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 342,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

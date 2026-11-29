@@ -1,0 +1,128 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard-dup-host.ts",
+     "at": 477
+    }
+   ]
+  },
+  {
+   "name": "one",
+   "kind": "VariableDeclaration",
+   "at": 237,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard-dup-host.ts",
+     "at": 520
+    }
+   ]
+  },
+  {
+   "name": "two",
+   "kind": "VariableDeclaration",
+   "at": 281,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard-dup-host.ts",
+     "at": 590
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 325,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard-dup-host.ts",
+     "at": 424
+    }
+   ]
+  },
+  {
+   "name": "wildcard",
+   "kind": "VariableDeclaration",
+   "at": 397,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard-dup-host.ts",
+     "at": 500
+    },
+    {
+     "file": "tests/fixtures/router/edge/wildcard-dup-host.ts",
+     "at": 570
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 243,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 287,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 331,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 408,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 430,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 430,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 485,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 555,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

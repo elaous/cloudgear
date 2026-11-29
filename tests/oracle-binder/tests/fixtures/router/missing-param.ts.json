@@ -1,0 +1,38 @@
+{
+ "declarations": [
+  {
+   "name": "item",
+   "kind": "FunctionDeclaration",
+   "at": 72,
+   "references": [
+    {
+     "file": "tests/fixtures/router/missing-param.ts",
+     "at": 249
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 194,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 194,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "item": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

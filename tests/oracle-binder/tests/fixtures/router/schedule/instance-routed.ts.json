@@ -1,0 +1,58 @@
+{
+ "declarations": [
+  {
+   "name": "Jobs",
+   "kind": "ClassDeclaration",
+   "at": 78,
+   "references": [
+    {
+     "file": "tests/fixtures/router/schedule/instance-routed.ts",
+     "at": 177
+    }
+   ]
+  },
+  {
+   "name": "jobs",
+   "kind": "VariableDeclaration",
+   "at": 166,
+   "references": [
+    {
+     "file": "tests/fixtures/router/schedule/instance-routed.ts",
+     "at": 232
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 88,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "schedule",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 173,
+   "new": true,
+   "file": "tests/fixtures/router/schedule/instance-routed.ts",
+   "name": "Jobs",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 186,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 186,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {}
+}

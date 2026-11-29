@@ -1,0 +1,25 @@
+{
+ "declarations": [
+  {
+   "name": "archive",
+   "kind": "VariableDeclaration",
+   "at": 59,
+   "references": [
+    {
+     "file": "examples/router-app/server/api.ts",
+     "at": 847
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 69,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {}
+}

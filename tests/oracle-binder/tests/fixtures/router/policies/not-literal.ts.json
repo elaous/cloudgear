@@ -1,0 +1,74 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "FunctionDeclaration",
+   "at": 164,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/not-literal.ts",
+     "at": 434
+    }
+   ]
+  },
+  {
+   "name": "action",
+   "kind": "VariableDeclaration",
+   "at": 192,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/not-literal.ts",
+     "at": 360
+    }
+   ]
+  },
+  {
+   "name": "p",
+   "kind": "VariableDeclaration",
+   "at": 245,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/not-literal.ts",
+     "at": 449
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 249,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 391,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 391,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "a": {
+   "variables": {
+    "ACTION": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/policies/not-literal.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "declarations": [
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 62,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/two-instances-ok.ts",
+     "at": 128
+    },
+    {
+     "file": "tests/fixtures/router/policy/two-instances-ok.ts",
+     "at": 156
+    }
+   ]
+  },
+  {
+   "name": "a",
+   "kind": "VariableDeclaration",
+   "at": 120,
+   "references": []
+  },
+  {
+   "name": "b",
+   "kind": "VariableDeclaration",
+   "at": 148,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/two-instances-ok.ts",
+     "at": 207
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 124,
+   "new": true,
+   "file": "tests/fixtures/router/policy/two-instances-ok.ts",
+   "name": "Api",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 152,
+   "new": true,
+   "file": "tests/fixtures/router/policy/two-instances-ok.ts",
+   "name": "Api",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 164,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 164,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {}
+}

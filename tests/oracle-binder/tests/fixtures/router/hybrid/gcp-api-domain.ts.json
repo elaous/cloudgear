@@ -1,0 +1,74 @@
+{
+ "declarations": [
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 139,
+   "references": [
+    {
+     "file": "tests/fixtures/router/hybrid/gcp-api-domain.ts",
+     "at": 211
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 188,
+   "references": [
+    {
+     "file": "tests/fixtures/router/hybrid/gcp-api-domain.ts",
+     "at": 290
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 240,
+   "references": [
+    {
+     "file": "tests/fixtures/router/hybrid/gcp-api-domain.ts",
+     "at": 315
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 145,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 195,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 262,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 262,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

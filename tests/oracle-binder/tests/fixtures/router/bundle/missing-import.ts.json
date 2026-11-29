@@ -1,0 +1,38 @@
+{
+ "declarations": [
+  {
+   "name": "api",
+   "kind": "FunctionDeclaration",
+   "at": 130,
+   "references": [
+    {
+     "file": "tests/fixtures/router/bundle/missing-import.ts",
+     "at": 206
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 161,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 161,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "api": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

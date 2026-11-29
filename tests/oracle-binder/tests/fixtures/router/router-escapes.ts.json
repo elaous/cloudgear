@@ -1,0 +1,71 @@
+{
+ "declarations": [
+  {
+   "name": "h",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/router-escapes.ts",
+     "at": 156
+    }
+   ]
+  },
+  {
+   "name": "register",
+   "kind": "FunctionDeclaration",
+   "at": 95,
+   "references": [
+    {
+     "file": "tests/fixtures/router/router-escapes.ts",
+     "at": 205
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 169,
+   "references": [
+    {
+     "file": "tests/fixtures/router/router-escapes.ts",
+     "at": 214
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 132,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 178,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 205,
+   "new": false,
+   "file": "tests/fixtures/router/router-escapes.ts",
+   "name": "register",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "env": {
+  "h": {
+   "variables": {},
+   "dynamic": []
+  },
+  "register": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

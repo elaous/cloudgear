@@ -1,0 +1,13 @@
+{
+ "declarations": [],
+ "calls": [
+  {
+   "at": 314,
+   "new": false,
+   "file": "tests/fixtures/router/vercel/api/v/[slug].ts",
+   "name": "response",
+   "kind": "Parameter"
+  }
+ ],
+ "env": {}
+}

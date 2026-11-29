@@ -1,0 +1,66 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 128,
+   "references": [
+    {
+     "file": "tests/fixtures/router/anymethod/main.ts",
+     "at": 172
+    }
+   ]
+  },
+  {
+   "name": "env",
+   "kind": "VariableDeclaration",
+   "at": 166,
+   "references": [
+    {
+     "file": "tests/fixtures/router/anymethod/main.ts",
+     "at": 337
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 136,
+   "new": true,
+   "package": "@cloudgear/secrets",
+   "name": "SecretStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 172,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 193,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 193,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 337,
+   "new": false,
+   "file": "tests/fixtures/router/anymethod/main.ts",
+   "name": "env",
+   "kind": "VariableDeclaration"
+  }
+ ],
+ "env": {}
+}

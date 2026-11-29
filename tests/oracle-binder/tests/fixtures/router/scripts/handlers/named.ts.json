@@ -1,0 +1,17 @@
+{
+ "declarations": [
+  {
+   "name": "named",
+   "kind": "FunctionDeclaration",
+   "at": 22,
+   "references": []
+  }
+ ],
+ "calls": [],
+ "env": {
+  "named": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

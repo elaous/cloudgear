@@ -1,0 +1,73 @@
+{
+ "declarations": [
+  {
+   "name": "report",
+   "kind": "FunctionDeclaration",
+   "at": 84,
+   "references": [
+    {
+     "file": "tests/fixtures/router/schedule/option.ts",
+     "at": 210
+    },
+    {
+     "file": "tests/fixtures/router/schedule/option.ts",
+     "at": 299
+    }
+   ]
+  },
+  {
+   "name": "health",
+   "kind": "FunctionDeclaration",
+   "at": 132,
+   "references": [
+    {
+     "file": "tests/fixtures/router/schedule/option.ts",
+     "at": 386
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 159,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 159,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 159,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 159,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "report": {
+   "variables": {},
+   "dynamic": []
+  },
+  "health": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

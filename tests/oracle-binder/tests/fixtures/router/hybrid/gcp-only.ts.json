@@ -1,0 +1,64 @@
+{
+ "declarations": [
+  {
+   "name": "cache",
+   "kind": "VariableDeclaration",
+   "at": 107,
+   "references": [
+    {
+     "file": "tests/fixtures/router/hybrid/gcp-only.ts",
+     "at": 213
+    }
+   ]
+  },
+  {
+   "name": "get",
+   "kind": "FunctionDeclaration",
+   "at": 174,
+   "references": [
+    {
+     "file": "tests/fixtures/router/hybrid/gcp-only.ts",
+     "at": 285
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 115,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 213,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 235,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 235,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "get": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

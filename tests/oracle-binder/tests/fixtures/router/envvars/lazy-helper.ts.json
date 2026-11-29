@@ -1,0 +1,29 @@
+{
+ "declarations": [
+  {
+   "name": "helper",
+   "kind": "VariableDeclaration",
+   "at": 13,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/lazy-target.ts",
+     "at": 133
+    }
+   ]
+  }
+ ],
+ "calls": [],
+ "env": {
+  "helper": {
+   "variables": {
+    "LAZY_HELPER_VAR": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-helper.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "declarations": [
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/instance-method.ts",
+     "at": 162
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 113,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 113,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 158,
+   "new": true,
+   "file": "tests/fixtures/router/policy/instance-method.ts",
+   "name": "Api",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {}
+}

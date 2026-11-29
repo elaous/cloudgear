@@ -1,0 +1,64 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 128,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/unused.ts",
+     "at": 232
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 174,
+   "references": []
+  },
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 216,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/unused.ts",
+     "at": 389
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 135,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 225,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 344,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 344,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {}
+}

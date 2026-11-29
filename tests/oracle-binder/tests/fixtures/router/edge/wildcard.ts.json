@@ -1,0 +1,150 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard.ts",
+     "at": 502
+    }
+   ]
+  },
+  {
+   "name": "files",
+   "kind": "VariableDeclaration",
+   "at": 237,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard.ts",
+     "at": 545
+    }
+   ]
+  },
+  {
+   "name": "web",
+   "kind": "VariableDeclaration",
+   "at": 288,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard.ts",
+     "at": 619
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 335,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard.ts",
+     "at": 434
+    }
+   ]
+  },
+  {
+   "name": "wildcard",
+   "kind": "VariableDeclaration",
+   "at": 407,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard.ts",
+     "at": 525
+    },
+    {
+     "file": "tests/fixtures/router/edge/wildcard.ts",
+     "at": 599
+    },
+    {
+     "file": "tests/fixtures/router/edge/wildcard.ts",
+     "at": 669
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 446,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/wildcard.ts",
+     "at": 681
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 245,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 294,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 341,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 418,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 455,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 455,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 510,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 584,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 654,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

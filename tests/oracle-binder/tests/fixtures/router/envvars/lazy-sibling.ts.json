@@ -1,0 +1,52 @@
+{
+ "declarations": [
+  {
+   "name": "api",
+   "kind": "FunctionDeclaration",
+   "at": 130,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/lazy-sibling.ts",
+     "at": 209
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 147,
+   "new": false,
+   "file": "tests/fixtures/router/envvars/lazy-sibling-lib.ts",
+   "name": "usedHelper",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 164,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 164,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "api": {
+   "variables": {
+    "SIBLING_USED": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-sibling-lib.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

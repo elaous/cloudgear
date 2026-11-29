@@ -1,0 +1,80 @@
+{
+ "declarations": [
+  {
+   "name": "dbUrl",
+   "kind": "VariableDeclaration",
+   "at": 13,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/main.ts",
+     "at": 311
+    }
+   ]
+  },
+  {
+   "name": "region",
+   "kind": "FunctionDeclaration",
+   "at": 58,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/main.ts",
+     "at": 326
+    }
+   ]
+  },
+  {
+   "name": "check",
+   "kind": "FunctionDeclaration",
+   "at": 135,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/main.ts",
+     "at": 343
+    }
+   ]
+  }
+ ],
+ "calls": [],
+ "env": {
+  "region": {
+   "variables": {
+    "DB_URL": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    },
+    "REGION": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "check": {
+   "variables": {
+    "DB_URL": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    },
+    "FEATURE_FLAG": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    },
+    "OTHER": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

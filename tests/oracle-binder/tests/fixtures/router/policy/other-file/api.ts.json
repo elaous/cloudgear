@@ -1,0 +1,17 @@
+{
+ "declarations": [
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 13,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/other-file/main.ts",
+     "at": 108
+    }
+   ]
+  }
+ ],
+ "calls": [],
+ "env": {}
+}

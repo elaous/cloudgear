@@ -1,0 +1,79 @@
+{
+ "declarations": [
+  {
+   "name": "cache",
+   "kind": "VariableDeclaration",
+   "at": 150,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/basic.ts",
+     "at": 227
+    }
+   ]
+  },
+  {
+   "name": "withCache",
+   "kind": "VariableDeclaration",
+   "at": 202,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/basic.ts",
+     "at": 348
+    }
+   ]
+  },
+  {
+   "name": "plain",
+   "kind": "VariableDeclaration",
+   "at": 259,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/basic.ts",
+     "at": 376
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 158,
+   "new": true,
+   "package": "@cloudgear/cache",
+   "name": "Cache",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 279,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 279,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 279,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "withCache": {
+   "variables": {},
+   "dynamic": []
+  },
+  "plain": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

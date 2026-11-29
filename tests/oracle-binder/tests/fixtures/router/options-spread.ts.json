@@ -1,0 +1,49 @@
+{
+ "declarations": [
+  {
+   "name": "base",
+   "kind": "VariableDeclaration",
+   "at": 62,
+   "references": [
+    {
+     "file": "tests/fixtures/router/options-spread.ts",
+     "at": 166
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "VariableDeclaration",
+   "at": 118,
+   "references": [
+    {
+     "file": "tests/fixtures/router/options-spread.ts",
+     "at": 191
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 135,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 135,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

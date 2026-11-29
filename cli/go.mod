@@ -1,6 +1,6 @@
 module github.com/elaous/cloudgear/cli
 
-go 1.24
+go 1.26
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.48.2
@@ -25,4 +25,6 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sso v1.39.7 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.7 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.53.2 // indirect
+	github.com/cgofree/tree-sitter v0.1.0 // indirect
+	github.com/cgofree/tree-sitter-typescript v0.1.0 // indirect
 )

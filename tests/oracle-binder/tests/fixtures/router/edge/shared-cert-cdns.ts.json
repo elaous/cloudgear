@@ -1,0 +1,128 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/shared-cert-cdns.ts",
+     "at": 478
+    }
+   ]
+  },
+  {
+   "name": "one",
+   "kind": "VariableDeclaration",
+   "at": 237,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/shared-cert-cdns.ts",
+     "at": 519
+    }
+   ]
+  },
+  {
+   "name": "two",
+   "kind": "VariableDeclaration",
+   "at": 281,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/shared-cert-cdns.ts",
+     "at": 560
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 325,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/shared-cert-cdns.ts",
+     "at": 424
+    }
+   ]
+  },
+  {
+   "name": "shared",
+   "kind": "VariableDeclaration",
+   "at": 399,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/shared-cert-cdns.ts",
+     "at": 501
+    },
+    {
+     "file": "tests/fixtures/router/edge/shared-cert-cdns.ts",
+     "at": 542
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 243,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 287,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 331,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 408,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 431,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 431,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 486,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 527,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

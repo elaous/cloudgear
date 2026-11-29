@@ -1,0 +1,49 @@
+{
+ "declarations": [
+  {
+   "name": "loaders",
+   "kind": "VariableDeclaration",
+   "at": 6,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/lazy-script.ts",
+     "at": 216
+    }
+   ]
+  },
+  {
+   "name": "handler",
+   "kind": "FunctionDeclaration",
+   "at": 155,
+   "references": []
+  }
+ ],
+ "calls": [
+  {
+   "at": 209,
+   "new": false,
+   "file": "tests/fixtures/router/envvars/lazy-script.ts",
+   "name": "default",
+   "kind": "PropertySignature"
+  }
+ ],
+ "env": {
+  "handler": {
+   "variables": {
+    "LAZY_HELPER_VAR": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-helper.ts"
+     ]
+    },
+    "LAZY_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-target.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

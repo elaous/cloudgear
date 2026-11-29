@@ -1,0 +1,38 @@
+{
+ "declarations": [
+  {
+   "name": "open",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/authenticated-none.ts",
+     "at": 203
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 89,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 89,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "open": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

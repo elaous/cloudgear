@@ -1,0 +1,56 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "FunctionDeclaration",
+   "at": 153,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/bom.ts",
+     "at": 283
+    }
+   ]
+  },
+  {
+   "name": "p",
+   "kind": "VariableDeclaration",
+   "at": 181,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/bom.ts",
+     "at": 298
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 185,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 240,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 240,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "a": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

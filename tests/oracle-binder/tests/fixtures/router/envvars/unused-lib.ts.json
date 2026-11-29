@@ -1,0 +1,12 @@
+{
+ "declarations": [
+  {
+   "name": "unusedVar",
+   "kind": "VariableDeclaration",
+   "at": 13,
+   "references": []
+  }
+ ],
+ "calls": [],
+ "env": {}
+}

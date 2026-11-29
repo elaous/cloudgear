@@ -1,0 +1,121 @@
+{
+ "declarations": [
+  {
+   "name": "site",
+   "kind": "VariableDeclaration",
+   "at": 189,
+   "references": [
+    {
+     "file": "tests/fixtures/router/options/web-acl-variable.ts",
+     "at": 516
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 238,
+   "references": [
+    {
+     "file": "tests/fixtures/router/options/web-acl-variable.ts",
+     "at": 310
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 287,
+   "references": [
+    {
+     "file": "tests/fixtures/router/options/web-acl-variable.ts",
+     "at": 500
+    }
+   ]
+  },
+  {
+   "name": "acl",
+   "kind": "VariableDeclaration",
+   "at": 371,
+   "references": [
+    {
+     "file": "tests/fixtures/router/options/web-acl-variable.ts",
+     "at": 530
+    }
+   ]
+  },
+  {
+   "name": "cdn",
+   "kind": "VariableDeclaration",
+   "at": 479,
+   "references": [
+    {
+     "file": "tests/fixtures/router/options/web-acl-variable.ts",
+     "at": 611
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 561,
+   "references": [
+    {
+     "file": "tests/fixtures/router/options/web-acl-variable.ts",
+     "at": 635
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 196,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 244,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 294,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 485,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 583,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 583,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,124 @@
+{
+ "declarations": [
+  {
+   "name": "orders",
+   "kind": "VariableDeclaration",
+   "at": 112,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/basic.ts",
+     "at": 226
+    },
+    {
+     "file": "tests/fixtures/router/events/basic.ts",
+     "at": 363
+    },
+    {
+     "file": "tests/fixtures/router/events/basic.ts",
+     "at": 591
+    }
+   ]
+  },
+  {
+   "name": "charge",
+   "kind": "FunctionDeclaration",
+   "at": 185,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/basic.ts",
+     "at": 544
+    }
+   ]
+  },
+  {
+   "name": "receipt",
+   "kind": "FunctionDeclaration",
+   "at": 309,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/basic.ts",
+     "at": 576
+    }
+   ]
+  },
+  {
+   "name": "Jobs",
+   "kind": "ClassDeclaration",
+   "at": 350,
+   "references": []
+  }
+ ],
+ "calls": [
+  {
+   "at": 121,
+   "new": true,
+   "package": "@cloudgear/events",
+   "name": "EventBus",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 226,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "publish",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 360,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "on",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 363,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 495,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 495,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 495,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 591,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  }
+ ],
+ "env": {
+  "charge": {
+   "variables": {},
+   "dynamic": []
+  },
+  "receipt": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

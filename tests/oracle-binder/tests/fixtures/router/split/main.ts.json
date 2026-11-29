@@ -1,0 +1,39 @@
+{
+ "declarations": [
+  {
+   "name": "hello",
+   "kind": "VariableDeclaration",
+   "at": 49,
+   "references": [
+    {
+     "file": "tests/fixtures/router/split/main.ts",
+     "at": 111
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 83,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 119,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "listen",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "hello": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

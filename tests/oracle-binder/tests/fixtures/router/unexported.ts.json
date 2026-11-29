@@ -1,0 +1,38 @@
+{
+ "declarations": [
+  {
+   "name": "hidden",
+   "kind": "FunctionDeclaration",
+   "at": 65,
+   "references": [
+    {
+     "file": "tests/fixtures/router/unexported.ts",
+     "at": 140
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 92,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 92,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "hidden": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

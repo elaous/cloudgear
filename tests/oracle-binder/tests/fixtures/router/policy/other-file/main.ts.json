@@ -1,0 +1,40 @@
+{
+ "declarations": [
+  {
+   "name": "api",
+   "kind": "VariableDeclaration",
+   "at": 98,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/other-file/main.ts",
+     "at": 162
+    }
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "at": 104,
+   "new": true,
+   "file": "tests/fixtures/router/policy/other-file/api.ts",
+   "name": "Api",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 116,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 116,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {}
+}

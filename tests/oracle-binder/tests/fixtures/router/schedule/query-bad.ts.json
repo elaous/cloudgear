@@ -1,0 +1,33 @@
+{
+ "declarations": [
+  {
+   "name": "job",
+   "kind": "FunctionDeclaration",
+   "at": 92,
+   "references": []
+  }
+ ],
+ "calls": [
+  {
+   "at": 116,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 116,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "job": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

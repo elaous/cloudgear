@@ -1,0 +1,53 @@
+{
+  "actions": [
+    {
+      "op": "dry",
+      "key": "@aws.S3.myblob",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.S3.cloudgear-example-archive",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.foo",
+      "kind": "function",
+      "changes": [
+        "incomplete"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.getFoo",
+      "kind": "function",
+      "changes": [
+        "incomplete"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.health",
+      "kind": "function",
+      "changes": [
+        "incomplete"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.api.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.ApiGateway.api.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n      @aws.S3 cloudgear-example-archive\n    ~ @aws.Lambda foo (incomplete)\n    ~ @aws.Lambda getFoo (incomplete)\n    ~ @aws.Lambda health (incomplete)\n      @aws.Certificate api.example.com\n      @aws.ApiGateway api.example.com\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget."
+}

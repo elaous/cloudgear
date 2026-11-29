@@ -1,0 +1,50 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "data",
+    "physical_name": "data",
+    "dry": false,
+    "spec": {
+      "physical_name": "data",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "Api-run",
+    "physical_name": "oracle-Api-run",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-Api-run",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_DATA": "data"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "data",
+          "path": "",
+          "actions": [
+            "s3:DeleteObject",
+            "s3:GetObject",
+            "s3:ListBucket",
+            "s3:PutObject"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.data"
+    ]
+  }
+]

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.Local-getObjects": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "Local-getObjects",
+      "physical_name": "oracle-Local-getObjects",
+      "spec": {
+        "physical_name": "oracle-Local-getObjects",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_MYBUCKET": "mybucket"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "mybucket",
+            "path": "img-cache/",
+            "actions": [
+              "s3:GetObject",
+              "s3:ListBucket",
+              "s3:PutObject"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "Local-getObjects-id"
+      },
+      "deps": [
+        "@aws.S3.mybucket"
+      ]
+    }
+  }
+}

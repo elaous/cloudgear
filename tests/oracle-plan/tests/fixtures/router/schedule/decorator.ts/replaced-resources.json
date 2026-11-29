@@ -1,0 +1,55 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.S3.archive",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.Jobs-nightly",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.Jobs-twiceMonthly",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Schedule.Jobs-nightly@d9839177",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Schedule.Jobs-twiceMonthly@33d91c94",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Schedule.Jobs-twiceMonthly@f4ba0a9c",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "  -/+ @aws.S3 archive (physical_name)\n      @aws.Lambda ping\n      @aws.Lambda Jobs-nightly\n      @aws.Lambda Jobs-twiceMonthly\n  -/+ @aws.Schedule Jobs-nightly@d9839177 (physical_name)\n  -/+ @aws.Schedule Jobs-twiceMonthly@33d91c94 (physical_name)\n  -/+ @aws.Schedule Jobs-twiceMonthly@f4ba0a9c (physical_name)\n\nPlan: 0 to create, 0 to update, 4 to replace, 0 to delete, 0 to forget."
+}

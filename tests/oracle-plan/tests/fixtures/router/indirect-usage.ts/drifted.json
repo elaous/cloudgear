@@ -1,0 +1,57 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.S3.indirect",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.S3.logs",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.viaClass",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.viaObject",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.viaAlias",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.inherited",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @aws.S3 indirect (physical_name)\n      @aws.S3 logs\n    ~ @aws.Lambda viaClass (config)\n      @aws.Lambda viaObject\n      @aws.Lambda viaAlias\n    + @aws.Lambda inherited\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+}

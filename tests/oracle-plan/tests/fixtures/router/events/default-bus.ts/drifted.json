@@ -1,0 +1,45 @@
+{
+  "actions": [
+    {
+      "op": "dry",
+      "key": "@aws.EventBus.bus.default",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.notify",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.EventRule.notify@799f640b",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "create",
+      "key": "@aws.EventRule.notify@fce57ad4",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    = @aws.EventBus bus.default (dry: assumed to exist, not managed)\n    ~ @aws.Lambda notify (config)\n  -/+ @aws.EventRule notify@799f640b (physical_name)\n    + @aws.EventRule notify@fce57ad4\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+}

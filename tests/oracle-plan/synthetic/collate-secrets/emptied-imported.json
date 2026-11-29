@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.foo",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.getFoo",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.health",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.cloudgear-example-archive",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Lambda foo (imported: removed from state only)\n    ~ @aws.Lambda getFoo (imported: removed from state only)\n    ~ @aws.Lambda health (imported: removed from state only)\n    ~ @aws.S3 cloudgear-example-archive (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 4 to forget."
+}

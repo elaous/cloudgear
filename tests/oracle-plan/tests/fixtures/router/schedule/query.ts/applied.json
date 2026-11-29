@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.tests-fixtures-router-schedule-query",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-router-schedule-query@1960b59a",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-router-schedule-query@836419bb",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-router-schedule-query@badbf69b",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.Lambda tests-fixtures-router-schedule-query\n      @aws.Schedule tests-fixtures-router-schedule-query@1960b59a\n      @aws.Schedule tests-fixtures-router-schedule-query@836419bb\n      @aws.Schedule tests-fixtures-router-schedule-query@badbf69b\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

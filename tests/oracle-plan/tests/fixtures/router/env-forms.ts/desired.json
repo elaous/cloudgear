@@ -1,0 +1,169 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "bucket-assets",
+    "physical_name": "bucket-assets",
+    "dry": false,
+    "spec": {
+      "physical_name": "bucket-assets",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "ping",
+    "physical_name": "oracle-ping",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-ping",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "a.one.example.com",
+    "physical_name": "a.one.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "a.one.example.com",
+      "for_endpoint": false,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "two.example.com",
+    "physical_name": "two.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "two.example.com",
+      "for_endpoint": false,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "three.example.com",
+    "physical_name": "three.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "three.example.com",
+      "for_endpoint": false,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "d4.example.com",
+    "physical_name": "d4.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "d4.example.com",
+      "for_endpoint": false,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "d5.example.com",
+    "physical_name": "d5.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "d5.example.com",
+      "for_endpoint": false,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "six.example.com",
+    "physical_name": "six.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "six.example.com",
+      "for_endpoint": false,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "d8.example.com",
+    "physical_name": "d8.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "d8.example.com",
+      "for_endpoint": false,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "d9.nine.example.com",
+    "physical_name": "d9.nine.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "d9.nine.example.com",
+      "for_endpoint": false,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "api.zone.example.com",
+    "physical_name": "api.zone.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "api.zone.example.com",
+      "for_endpoint": false,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "zone.example.com"
+    },
+    "deps": []
+  }
+]

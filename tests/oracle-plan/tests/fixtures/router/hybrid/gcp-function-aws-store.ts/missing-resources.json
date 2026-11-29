@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.S3.archive",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@gcp.GCS.cache",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@gcp.CloudFunction.getReport",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@gcp.CloudFunction.warm",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.S3 archive\n    + @gcp.GCS cache\n      @gcp.CloudFunction getReport\n      @gcp.CloudFunction warm\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

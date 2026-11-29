@@ -1,0 +1,100 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "tests-fixtures-router-schedule-query-forms",
+    "physical_name": "oracle-tests-fixtures-router-schedule-query-forms",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-tests-fixtures-router-schedule-query-forms",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-router-schedule-query-forms@d969a119",
+    "physical_name": "oracle-tests-fixtures-router-schedule-query-forms-d969a119",
+    "dry": false,
+    "spec": {
+      "cron": "0 1 * * *",
+      "expression": "cron(0 1 * * ? *)",
+      "function": "oracle-tests-fixtures-router-schedule-query-forms",
+      "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-router-schedule-query-forms@c4c793d5",
+    "physical_name": "oracle-tests-fixtures-router-schedule-query-forms-c4c793d5",
+    "dry": false,
+    "spec": {
+      "cron": "0 0 * * *",
+      "query": {
+        "a": "1",
+        "b": "2"
+      },
+      "expression": "cron(0 0 * * ? *)",
+      "function": "oracle-tests-fixtures-router-schedule-query-forms",
+      "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-router-schedule-query-forms@0d7cf18d",
+    "physical_name": "oracle-tests-fixtures-router-schedule-query-forms-0d7cf18d",
+    "dry": false,
+    "spec": {
+      "cron": "0 0 * * *",
+      "query": {
+        "a": "other"
+      },
+      "expression": "cron(0 0 * * ? *)",
+      "function": "oracle-tests-fixtures-router-schedule-query-forms",
+      "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-router-schedule-query-forms@52bbfa8f",
+    "physical_name": "oracle-tests-fixtures-router-schedule-query-forms-52bbfa8f",
+    "dry": false,
+    "spec": {
+      "cron": "0 2 * * *",
+      "query": {
+        "flag": ""
+      },
+      "expression": "cron(0 2 * * ? *)",
+      "function": "oracle-tests-fixtures-router-schedule-query-forms",
+      "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+    ],
+    "refresh": true
+  }
+]

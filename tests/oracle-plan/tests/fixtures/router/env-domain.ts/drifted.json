@@ -1,0 +1,45 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.S3.web.staging.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.web.staging.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.CloudFront.web.staging.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @aws.S3 web.staging.example.com (physical_name)\n    ~ @aws.Lambda ping (config)\n      @aws.Certificate web.staging.example.com\n    + @aws.CloudFront web.staging.example.com\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+}

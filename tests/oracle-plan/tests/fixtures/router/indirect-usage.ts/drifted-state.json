@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.indirect": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "indirect",
+      "physical_name": "indirect-old",
+      "spec": {
+        "physical_name": "indirect",
+        "region": ""
+      },
+      "outputs": {
+        "id": "indirect-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.logs": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "logs",
+      "physical_name": "logs",
+      "spec": {
+        "physical_name": "logs",
+        "region": ""
+      },
+      "outputs": {
+        "id": "logs-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.viaClass": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "viaClass",
+      "physical_name": "oracle-viaClass",
+      "spec": {
+        "physical_name": "oracle-viaClass",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "indirect",
+            "path": "",
+            "actions": [
+              "s3:PutObject"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "viaClass-id"
+      },
+      "deps": [
+        "@aws.S3.indirect"
+      ]
+    },
+    "@aws.Lambda.viaObject": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "viaObject",
+      "physical_name": "oracle-viaObject",
+      "spec": {
+        "physical_name": "oracle-viaObject",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_LOGS": "logs"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "logs",
+            "path": "",
+            "actions": [
+              "s3:DeleteObject"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "viaObject-id"
+      },
+      "deps": [
+        "@aws.S3.logs"
+      ]
+    },
+    "@aws.Lambda.viaAlias": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "viaAlias",
+      "physical_name": "oracle-viaAlias",
+      "spec": {
+        "physical_name": "oracle-viaAlias",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_INDIRECT": "indirect"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "indirect",
+            "path": "",
+            "actions": [
+              "s3:DeleteObject",
+              "s3:GetObject",
+              "s3:ListBucket",
+              "s3:PutObject"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "viaAlias-id"
+      },
+      "deps": [
+        "@aws.S3.indirect"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

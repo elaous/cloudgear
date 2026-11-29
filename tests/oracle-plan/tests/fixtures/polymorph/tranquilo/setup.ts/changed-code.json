@@ -1,0 +1,105 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.S3.web.tranquilo.art",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.S3.cdn.prod.tranquilo.art",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-index",
+      "kind": "function",
+      "changes": [
+        "code"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index",
+      "kind": "function",
+      "changes": [
+        "code"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@18e165e5",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@188e297a",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@90cdc93d",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@5f8539b2",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@b04789c4",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@d8ff8f18",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.web.tranquilo.art",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.cdn.prod.tranquilo.art",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.api.tranquilo.art",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.web.tranquilo.art",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.cdn.prod.tranquilo.art",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.api.tranquilo.art",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.S3 web.tranquilo.art\n      @aws.S3 cdn.prod.tranquilo.art\n    ~ @aws.Lambda tests-fixtures-polymorph-tranquilo-api-index (code)\n    ~ @aws.Lambda tests-fixtures-polymorph-tranquilo-api-cron-index (code)\n      @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@18e165e5\n      @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@188e297a\n      @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@90cdc93d\n      @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@5f8539b2\n      @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@b04789c4\n      @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@d8ff8f18\n      @aws.Certificate web.tranquilo.art\n      @aws.Certificate cdn.prod.tranquilo.art\n      @aws.Certificate api.tranquilo.art\n      @aws.CloudFront web.tranquilo.art\n      @aws.CloudFront cdn.prod.tranquilo.art\n      @aws.CloudFront api.tranquilo.art\n\nPlan: 0 to create, 2 to update, 0 to replace, 0 to delete, 0 to forget."
+}

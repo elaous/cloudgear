@@ -1,0 +1,129 @@
+{
+  "actions": [
+    {
+      "op": "update",
+      "key": "@aws.S3.web.tranquilo.art",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.S3.cdn.prod.tranquilo.art",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-index",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@18e165e5",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@188e297a",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@90cdc93d",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@5f8539b2",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@b04789c4",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@d8ff8f18",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Certificate.web.tranquilo.art",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Certificate.cdn.prod.tranquilo.art",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Certificate.api.tranquilo.art",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.CloudFront.web.tranquilo.art",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.CloudFront.cdn.prod.tranquilo.art",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.CloudFront.api.tranquilo.art",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    }
+  ],
+  "text": "    ~ @aws.S3 web.tranquilo.art (spec)\n    ~ @aws.S3 cdn.prod.tranquilo.art (spec)\n      @aws.Lambda tests-fixtures-polymorph-tranquilo-api-index\n      @aws.Lambda tests-fixtures-polymorph-tranquilo-api-cron-index\n    ~ @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@18e165e5 (spec)\n    ~ @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@188e297a (spec)\n    ~ @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@90cdc93d (spec)\n    ~ @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@5f8539b2 (spec)\n    ~ @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@b04789c4 (spec)\n    ~ @aws.Schedule tests-fixtures-polymorph-tranquilo-api-cron-index@d8ff8f18 (spec)\n    ~ @aws.Certificate web.tranquilo.art (spec)\n    ~ @aws.Certificate cdn.prod.tranquilo.art (spec)\n    ~ @aws.Certificate api.tranquilo.art (spec)\n    ~ @aws.CloudFront web.tranquilo.art (spec)\n    ~ @aws.CloudFront cdn.prod.tranquilo.art (spec)\n    ~ @aws.CloudFront api.tranquilo.art (spec)\n\nPlan: 0 to create, 14 to update, 0 to replace, 0 to delete, 0 to forget."
+}

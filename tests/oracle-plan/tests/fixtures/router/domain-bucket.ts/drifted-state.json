@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.assets.example.com": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "assets.example.com",
+      "physical_name": "assets.example.com-old",
+      "spec": {
+        "physical_name": "assets.example.com",
+        "region": ""
+      },
+      "outputs": {
+        "id": "assets.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

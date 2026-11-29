@@ -1,0 +1,39 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.S3.objects",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.local-getObjects",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.local-put",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @aws.S3 objects (physical_name)\n    ~ @aws.Lambda local-getObjects (config)\n    + @aws.Lambda local-put\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+}

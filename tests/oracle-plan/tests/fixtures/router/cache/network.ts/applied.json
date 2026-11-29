@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.ElastiCache.cache.sessions",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.withCache",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.ElastiCache cache.sessions\n      @aws.Lambda withCache\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

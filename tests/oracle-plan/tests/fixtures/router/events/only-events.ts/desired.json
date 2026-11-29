@@ -1,0 +1,54 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.jobs",
+    "physical_name": "oracle-jobs",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-jobs",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "Worker-run",
+    "physical_name": "oracle-Worker-run",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-Worker-run",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "scheduled_only": true,
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "Worker-run@1f7bd456",
+    "physical_name": "oracle-Worker-run-1f7bd456",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-jobs",
+      "event_type": "job.queued",
+      "source": "",
+      "function": "oracle-Worker-run",
+      "function_key": "@aws.Lambda.Worker-run"
+    },
+    "deps": [
+      "@aws.Lambda.Worker-run",
+      "@aws.EventBus.bus.jobs"
+    ],
+    "refresh": true
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "forget",
+      "key": "@gcp.CloudFunction.f",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.CloudFront.www.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.site",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.www.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @gcp.CloudFunction f (imported: removed from state only)\n    ~ @aws.CloudFront www.example.com (imported: removed from state only)\n    ~ @aws.S3 site (imported: removed from state only)\n    ~ @aws.Certificate www.example.com (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 4 to forget."
+}

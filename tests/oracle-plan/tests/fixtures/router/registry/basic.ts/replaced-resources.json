@@ -1,0 +1,35 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.ECR.registry.tranquilo/web",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.ECR.registry.tranquilo/api",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.ECR.registry.tranquilo/worker",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @aws.ECR registry.tranquilo/web (physical_name)\n  -/+ @aws.ECR registry.tranquilo/api (physical_name)\n  -/+ @aws.ECR registry.tranquilo/worker (physical_name)\n      @aws.Lambda ping\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget."
+}

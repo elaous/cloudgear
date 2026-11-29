@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "gcp",
+  "entries": {
+    "@gcp.CloudFunction.get": {
+      "kind": "function",
+      "type": "@gcp.CloudFunction",
+      "name": "get",
+      "physical_name": "oracle-get",
+      "spec": {
+        "physical_name": "oracle-get",
+        "runtime": "nodejs22",
+        "memory_mb": 256,
+        "timeout_s": 60,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_CACHE": "cache"
+        },
+        "permissions": [
+          {
+            "type": "@gcp.GCS",
+            "physical_name": "cache",
+            "path": "",
+            "actions": [
+              "storage.objects.get"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "get-id"
+      },
+      "deps": [
+        "@gcp.GCS.cache"
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@neon.Database.db.tranquilo-app",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@neon.Database.db.analytics",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "      @neon.Database db.tranquilo-app\n      @neon.Database db.analytics\n  -/+ @aws.Lambda ping (physical_name)\n\nPlan: 0 to create, 0 to update, 1 to replace, 0 to delete, 0 to forget."
+}

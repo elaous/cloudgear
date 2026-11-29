@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@gcp.GCS.my-site": {
+      "kind": "resource",
+      "type": "@gcp.GCS",
+      "name": "my-site",
+      "physical_name": "my-site",
+      "spec": {
+        "physical_name": "my-site",
+        "region": "",
+        "options": {
+          "project": "my-proj-123",
+          "public_read": "true"
+        }
+      },
+      "outputs": {
+        "id": "my-site-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.f": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "f",
+      "physical_name": "oracle-f",
+      "spec": {
+        "physical_name": "oracle-f",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [
+          "someone"
+        ],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "f-id"
+      },
+      "deps": []
+    },
+    "@gcp.Certificate.www.example.org": {
+      "kind": "resource",
+      "type": "@gcp.Certificate",
+      "name": "www.example.org",
+      "physical_name": "www.example.org",
+      "spec": {
+        "domain": "www.example.org",
+        "for_endpoint": true,
+        "project": "my-proj-123",
+        "region": "global",
+        "dns_provider": "gandi",
+        "dns_zone": "example.org"
+      },
+      "outputs": {
+        "id": "www.example.org-id"
+      },
+      "deps": []
+    },
+    "@gcp.CloudCdn.www.example.org": {
+      "kind": "resource",
+      "type": "@gcp.CloudCdn",
+      "name": "www.example.org",
+      "physical_name": "www.example.org",
+      "spec": {
+        "domain": "www.example.org",
+        "dns_provider": "gandi",
+        "dns_zone": "example.org",
+        "bucket": "my-site",
+        "bucket_region": "",
+        "path": "",
+        "project": "my-proj-123"
+      },
+      "outputs": {
+        "id": "www.example.org-id"
+      },
+      "deps": [
+        "@gcp.Certificate.www.example.org",
+        "@gcp.GCS.my-site"
+      ]
+    }
+  }
+}

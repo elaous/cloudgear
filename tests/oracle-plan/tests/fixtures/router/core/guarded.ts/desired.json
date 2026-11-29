@@ -1,0 +1,94 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "reports",
+    "physical_name": "reports",
+    "dry": false,
+    "spec": {
+      "physical_name": "reports",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "admins",
+    "physical_name": "admins",
+    "dry": false,
+    "spec": {
+      "physical_name": "admins",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "Reports-read",
+    "physical_name": "oracle-Reports-read",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-Reports-read",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_REPORTS": "reports"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "reports",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.reports"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "Reports-audit",
+    "physical_name": "oracle-Reports-audit",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-Reports-audit",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_ADMINS": "admins"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "admins",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.admins"
+    ]
+  }
+]

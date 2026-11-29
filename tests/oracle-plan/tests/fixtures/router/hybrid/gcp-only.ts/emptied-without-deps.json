@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@gcp.CloudFunction.get",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@gcp.GCS.cache",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @gcp.CloudFunction get\n    - @gcp.GCS cache\n\nPlan: 0 to create, 0 to update, 0 to replace, 2 to delete, 0 to forget."
+}

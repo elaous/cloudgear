@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.EC2.instance.worker",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.EC2 instance.worker\n    + @aws.Lambda ping\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

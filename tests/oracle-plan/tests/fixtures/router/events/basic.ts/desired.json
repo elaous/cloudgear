@@ -1,0 +1,126 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.orders",
+    "physical_name": "oracle-orders",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-orders",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "charge",
+    "physical_name": "oracle-charge",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-charge",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_EVENTBUS_ORDERS": "oracle-orders"
+      },
+      "permissions": [
+        {
+          "type": "@aws.EventBus",
+          "physical_name": "oracle-orders",
+          "path": "",
+          "actions": [
+            "events:PutEvents"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.EventBus.bus.orders"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "receipt",
+    "physical_name": "oracle-receipt",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-receipt",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "Jobs-onCreated",
+    "physical_name": "oracle-Jobs-onCreated",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-Jobs-onCreated",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "scheduled_only": true,
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "receipt@7308d848",
+    "physical_name": "oracle-receipt-7308d848",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-orders",
+      "event_type": "order.paid",
+      "source": "",
+      "function": "oracle-receipt",
+      "function_key": "@aws.Lambda.receipt"
+    },
+    "deps": [
+      "@aws.Lambda.receipt",
+      "@aws.EventBus.bus.orders"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "Jobs-onCreated@b78d66cd",
+    "physical_name": "oracle-Jobs-onCreated-b78d66cd",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-orders",
+      "event_type": "order.created",
+      "source": "shop",
+      "function": "oracle-Jobs-onCreated",
+      "function_key": "@aws.Lambda.Jobs-onCreated"
+    },
+    "deps": [
+      "@aws.Lambda.Jobs-onCreated",
+      "@aws.EventBus.bus.orders"
+    ],
+    "refresh": true
+  }
+]

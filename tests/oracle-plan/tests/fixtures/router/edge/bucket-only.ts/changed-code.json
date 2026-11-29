@@ -1,0 +1,31 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.S3.my-site",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.f",
+      "kind": "function",
+      "changes": [
+        "code"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.www.example.org",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.www.example.org",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.S3 my-site\n    ~ @aws.Lambda f (code)\n      @aws.Certificate www.example.org\n      @aws.CloudFront www.example.org\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget."
+}

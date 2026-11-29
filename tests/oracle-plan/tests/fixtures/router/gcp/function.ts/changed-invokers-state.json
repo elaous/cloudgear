@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "gcp",
+  "entries": {
+    "@gcp.CloudFunction.ping": {
+      "kind": "function",
+      "type": "@gcp.CloudFunction",
+      "name": "ping",
+      "physical_name": "oracle-ping",
+      "spec": {
+        "physical_name": "oracle-ping",
+        "runtime": "nodejs22",
+        "memory_mb": 256,
+        "timeout_s": 60,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "options": {
+          "project": "my-proj-123"
+        },
+        "auth": "none",
+        "invokers": [
+          "someone"
+        ],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "ping-id"
+      },
+      "deps": []
+    }
+  }
+}

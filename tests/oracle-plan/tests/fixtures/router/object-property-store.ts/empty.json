@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.S3.props",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.svc-viaThis",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.svc-viaName",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.S3 props\n    + @aws.Lambda svc-viaThis\n    + @aws.Lambda svc-viaName\n\nPlan: 3 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.f",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.my-site",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Certificate.www.example.org",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.CloudFront.www.example.org",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.Lambda f\n    - @aws.S3 my-site\n    - @aws.Certificate www.example.org\n    - @aws.CloudFront www.example.org\n\nPlan: 0 to create, 0 to update, 0 to replace, 4 to delete, 0 to forget."
+}

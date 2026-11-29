@@ -1,0 +1,37 @@
+{
+  "actions": [
+    {
+      "op": "dry",
+      "key": "@aws.S3.myblob",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.S3.cloudgear-example-archive",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.foo",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.getFoo",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.health",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n    ~ @aws.S3 cloudgear-example-archive (spec)\n      @aws.Lambda foo\n      @aws.Lambda getFoo\n      @aws.Lambda health\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget."
+}

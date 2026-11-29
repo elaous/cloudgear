@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@neon.Database.db.tranquilo-app",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@neon.Database.db.analytics",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.Lambda ping\n    - @neon.Database db.tranquilo-app\n    - @neon.Database db.analytics\n\nPlan: 0 to create, 0 to update, 0 to replace, 3 to delete, 0 to forget."
+}

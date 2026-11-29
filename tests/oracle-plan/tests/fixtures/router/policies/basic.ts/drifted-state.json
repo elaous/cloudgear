@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.a": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "a",
+      "physical_name": "oracle-a",
+      "spec": {
+        "physical_name": "oracle-a",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": [],
+        "policies": [
+          {
+            "name": "read-bucket",
+            "document": "{\"Statement\":[{\"Action\":[\"s3:GetObject\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:s3:::data/*\"}],\"Version\":\"2012-10-17\"}"
+          },
+          {
+            "name": "send-queue",
+            "document": "{\"Statement\":[{\"Action\":\"sqs:SendMessage\",\"Effect\":\"Allow\",\"Resource\":\"arn:aws:sqs:us-east-1:111122223333:jobs\"}],\"Version\":\"2012-10-17\"}"
+          },
+          {
+            "name": "shared-audit",
+            "document": "{\"Statement\":{\"Action\":[\"logs:PutLogEvents\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:logs:*:*:*\"},\"Version\":\"2012-10-17\"}"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "a-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

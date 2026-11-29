@@ -1,0 +1,148 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "indirect",
+    "physical_name": "indirect",
+    "dry": false,
+    "spec": {
+      "physical_name": "indirect",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "logs",
+    "physical_name": "logs",
+    "dry": false,
+    "spec": {
+      "physical_name": "logs",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "viaClass",
+    "physical_name": "oracle-viaClass",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-viaClass",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_INDIRECT": "indirect"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "indirect",
+          "path": "",
+          "actions": [
+            "s3:PutObject"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.indirect"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "viaObject",
+    "physical_name": "oracle-viaObject",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-viaObject",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_LOGS": "logs"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "logs",
+          "path": "",
+          "actions": [
+            "s3:DeleteObject"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.logs"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "viaAlias",
+    "physical_name": "oracle-viaAlias",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-viaAlias",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_INDIRECT": "indirect"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "indirect",
+          "path": "",
+          "actions": [
+            "s3:DeleteObject",
+            "s3:GetObject",
+            "s3:ListBucket",
+            "s3:PutObject"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.indirect"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "inherited",
+    "physical_name": "oracle-inherited",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-inherited",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

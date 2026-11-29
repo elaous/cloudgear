@@ -380,7 +380,14 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    small `API` interface with an AWS SDK for Go v2 implementation. Known divergences: a lone surrogate cut by the 200-unit limit on the lock command becomes U+FFFD, and `Pull`, like the TypeScript, skips overwriting a differing local `state.json` without an error when its backup fails. It is tested against an in-memory bucket and a
    local HTTP server that checks the `If-Match` and `If-None-Match` headers and the error mapping; there is no
    recorded oracle for it. Still to do: `holdLock`, `preserveOnFailure` and the unsaved-state files, which belong
-   with the commands, and the recording of `plan` for oracle 2.
+   with the commands. PR 1d records `plan` for oracle 2: `scripts/oracle-plan.ts` records `desiredEntries` (every entry with its
+   ordered spec and deps) and `plan` (actions, changes and the plan text) for each recorded config against an empty
+   state, the state its apply would leave and a drifted one. On a sample of 25 configs, one per combination of
+   entry types, it adds states for imported entries, half-applied functions, a change in each function change
+   group (code, config, permissions, auth, invokers) and in a resource spec, replaced resources and functions
+   (churning dependants), missing resources and functions, and removal of everything (with deps, imported, and
+   without deps). Synthetic configs pin the locale sort of policies, secrets and query keys against byte order, and
+   six configs the planner rejects keep their error text. Everything lands under `tests/oracle-plan/` (7 MB). Go loads and rewrites the recorded states byte for byte now; the Go planner is checked against the rest in step 3.
 2. **The analyzer for TypeScript.** First a spike: the Go binder and module resolver on tree-sitter trees, run
    against the TypeScript analyzer on the cases the measurement left open (library-symbol identity, re-exports,
    `paths` and `extends`, workspace packages, member resolution, `export default <expression>`) and on

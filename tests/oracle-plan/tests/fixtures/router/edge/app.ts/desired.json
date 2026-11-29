@@ -1,0 +1,161 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "my-site",
+    "physical_name": "my-site",
+    "dry": false,
+    "spec": {
+      "physical_name": "my-site",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "getObject",
+    "physical_name": "oracle-getObject",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-getObject",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "health",
+    "physical_name": "oracle-health",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-health",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "nested",
+    "physical_name": "oracle-nested",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-nested",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "www.example.com",
+    "physical_name": "www.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.com",
+      "for_endpoint": true,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "api.example.com",
+    "physical_name": "api.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "api.example.com",
+      "for_endpoint": true,
+      "region": "",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.CloudFront",
+    "name": "www.example.com",
+    "physical_name": "www.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.com",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com",
+      "bucket": "my-site",
+      "bucket_region": "",
+      "path": "web/"
+    },
+    "deps": [
+      "@aws.Certificate.www.example.com",
+      "@aws.S3.my-site"
+    ]
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.ApiGateway",
+    "name": "api.example.com",
+    "physical_name": "api.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "api.example.com",
+      "region": "",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com",
+      "routes": [
+        {
+          "key": "GET /health",
+          "function": "oracle-health"
+        },
+        {
+          "key": "GET /objects/{param}",
+          "function": "oracle-getObject"
+        },
+        {
+          "key": "GET /users/{id}/profile",
+          "function": "oracle-nested"
+        },
+        {
+          "key": "HEAD /objects/{param}",
+          "function": "oracle-getObject"
+        }
+      ]
+    },
+    "deps": [
+      "@aws.Certificate.api.example.com",
+      "@aws.Lambda.getObject",
+      "@aws.Lambda.health",
+      "@aws.Lambda.nested"
+    ],
+    "refresh": true
+  }
+]

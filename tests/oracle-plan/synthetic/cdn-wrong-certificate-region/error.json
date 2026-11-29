@@ -1,0 +1,3 @@
+{
+  "error": "cloudgear config: the certificate for cdn.example.com serves a CDN, so it must be in us-east-1"
+}

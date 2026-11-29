@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.cloudgear-example-archive": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "cloudgear-example-archive",
+      "physical_name": "cloudgear-example-archive-old",
+      "spec": {
+        "physical_name": "cloudgear-example-archive",
+        "region": ""
+      },
+      "outputs": {
+        "id": "cloudgear-example-archive-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.foo": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "foo",
+      "physical_name": "oracle-foo",
+      "spec": {
+        "physical_name": "oracle-foo",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "myblob",
+            "path": "",
+            "actions": [
+              "s3:PutObject"
+            ]
+          },
+          {
+            "type": "@aws.S3",
+            "physical_name": "cloudgear-example-archive",
+            "path": "",
+            "actions": [
+              "s3:PutObject"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "foo-id"
+      },
+      "deps": [
+        "@aws.S3.myblob",
+        "@aws.S3.cloudgear-example-archive"
+      ]
+    },
+    "@aws.Lambda.getFoo": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "getFoo",
+      "physical_name": "oracle-getFoo",
+      "spec": {
+        "physical_name": "oracle-getFoo",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_MYBLOB": "myblob"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "myblob",
+            "path": "",
+            "actions": [
+              "s3:GetObject",
+              "s3:ListBucket"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "getFoo-id"
+      },
+      "deps": [
+        "@aws.S3.myblob"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

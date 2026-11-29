@@ -1,0 +1,79 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "data",
+    "physical_name": "data",
+    "dry": false,
+    "spec": {
+      "physical_name": "data",
+      "region": "",
+      "options": {
+        "versioning": "true"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "a",
+    "physical_name": "oracle-a",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-a",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "options": {
+        "env.STAGE": "prod",
+        "ephemeral_storage_mb": "1024",
+        "tracing": "PassThrough"
+      },
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_DATA": "data"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "data",
+          "path": "",
+          "actions": [
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.data"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "b",
+    "physical_name": "oracle-b",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-b",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "options": {
+        "env.STAGE": "prod",
+        "tracing": "Active"
+      },
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

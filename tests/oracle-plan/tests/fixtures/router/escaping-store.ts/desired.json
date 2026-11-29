@@ -1,0 +1,84 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "shared",
+    "physical_name": "shared",
+    "dry": true,
+    "spec": {
+      "physical_name": "shared",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "listAll",
+    "physical_name": "oracle-listAll",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-listAll",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_SHARED": "shared"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "shared",
+          "path": "",
+          "actions": [
+            "s3:DeleteObject",
+            "s3:GetObject",
+            "s3:ListBucket",
+            "s3:PutObject"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.shared"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "check",
+    "physical_name": "oracle-check",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-check",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_SHARED": "shared"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "shared",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.shared"
+    ]
+  }
+]

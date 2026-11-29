@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.tests-fixtures-polymorph-platform-health": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "tests-fixtures-polymorph-platform-health",
+      "physical_name": "oracle-tests-fixtures-polymorph-platform-health",
+      "spec": {
+        "physical_name": "oracle-tests-fixtures-polymorph-platform-health",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "options": {
+          "env.STAGE": "prod",
+          "vpc": "vpc-0123456789abcdef0"
+        },
+        "auth": "none",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "policies": [
+          {
+            "name": "read_logs",
+            "document": "{\"Statement\":[{\"Action\":[\"logs:GetLogEvents\",\"logs:FilterLogEvents\"],\"Effect\":\"Allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}"
+          }
+        ],
+        "secrets": [
+          {
+            "provider": "aws",
+            "service": "secretsmanager",
+            "region": "eu-west-1",
+            "path": "/app",
+            "name": "API_KEY",
+            "env": "API_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "secretsmanager",
+            "region": "eu-west-1",
+            "path": "/app",
+            "name": "database-url",
+            "env": "DB_URL"
+          },
+          {
+            "provider": "aws",
+            "service": "secretsmanager",
+            "region": "eu-west-1",
+            "path": "/shared",
+            "name": "",
+            "env": "",
+            "all": true
+          }
+        ]
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-platform-health-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.tests-fixtures-polymorph-platform-tick": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "tests-fixtures-polymorph-platform-tick",
+      "physical_name": "oracle-tests-fixtures-polymorph-platform-tick",
+      "spec": {
+        "physical_name": "oracle-tests-fixtures-polymorph-platform-tick",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "options": {
+          "env.STAGE": "prod",
+          "vpc": "vpc-0123456789abcdef0"
+        },
+        "auth": "none",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "policies": [
+          {
+            "name": "read_logs",
+            "document": "{\"Statement\":[{\"Action\":[\"logs:GetLogEvents\",\"logs:FilterLogEvents\"],\"Effect\":\"Allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}"
+          }
+        ],
+        "secrets": [
+          {
+            "provider": "aws",
+            "service": "secretsmanager",
+            "region": "eu-west-1",
+            "path": "/shared",
+            "name": "",
+            "env": "",
+            "all": true
+          }
+        ]
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-platform-tick-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.tests-fixtures-polymorph-platform-orders": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "tests-fixtures-polymorph-platform-orders",
+      "physical_name": "oracle-tests-fixtures-polymorph-platform-orders",
+      "spec": {
+        "physical_name": "oracle-tests-fixtures-polymorph-platform-orders",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "options": {
+          "env.STAGE": "prod",
+          "vpc": "vpc-0123456789abcdef0"
+        },
+        "auth": "none",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "policies": [
+          {
+            "name": "audit_orders",
+            "document": "{\"Statement\":[{\"Action\":[\"logs:PutLogEvents\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:logs:eu-west-1:123456789012:log-group:/orders:*\"}],\"Version\":\"2012-10-17\"}"
+          },
+          {
+            "name": "read_logs",
+            "document": "{\"Statement\":[{\"Action\":[\"logs:GetLogEvents\",\"logs:FilterLogEvents\"],\"Effect\":\"Allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}"
+          }
+        ],
+        "secrets": [
+          {
+            "provider": "aws",
+            "service": "secretsmanager",
+            "region": "eu-west-1",
+            "path": "/shared",
+            "name": "",
+            "env": "",
+            "all": true
+          }
+        ]
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-platform-orders-id"
+      },
+      "deps": []
+    }
+  }
+}

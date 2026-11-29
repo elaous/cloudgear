@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@neon.Database.db.tranquilo-app": {
+      "kind": "resource",
+      "type": "@neon.Database",
+      "name": "db.tranquilo-app",
+      "physical_name": "tranquilo-app",
+      "spec": {
+        "physical_name": "tranquilo-app",
+        "region": "",
+        "options": {
+          "allow_destroy": "true",
+          "pg_version": "17",
+          "region": "aws-us-east-1"
+        }
+      },
+      "outputs": {
+        "id": "db.tranquilo-app-id"
+      },
+      "deps": []
+    },
+    "@neon.Database.db.analytics": {
+      "kind": "resource",
+      "type": "@neon.Database",
+      "name": "db.analytics",
+      "physical_name": "analytics",
+      "spec": {
+        "physical_name": "analytics",
+        "region": ""
+      },
+      "outputs": {
+        "id": "db.analytics-id"
+      },
+      "deps": []
+    }
+  }
+}

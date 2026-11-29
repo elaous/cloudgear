@@ -1,0 +1,48 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "assets.example.com",
+    "physical_name": "assets.example.com",
+    "dry": false,
+    "spec": {
+      "physical_name": "assets.example.com",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "link",
+    "physical_name": "oracle-link",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-link",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_ASSETS_EXAMPLE_COM": "assets.example.com"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "assets.example.com",
+          "path": "img/",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.assets.example.com"
+    ]
+  }
+]

@@ -1,0 +1,53 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.S3.my-site",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.getObject",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.health",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.nested",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.www.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.api.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.www.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.ApiGateway.api.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.S3 my-site\n      @aws.Lambda getObject\n      @aws.Lambda health\n      @aws.Lambda nested\n      @aws.Certificate www.example.com\n      @aws.Certificate api.example.com\n      @aws.CloudFront www.example.com\n      @aws.ApiGateway api.example.com\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

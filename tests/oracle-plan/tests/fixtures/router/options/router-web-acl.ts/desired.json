@@ -1,0 +1,122 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "my-site",
+    "physical_name": "my-site",
+    "dry": false,
+    "spec": {
+      "physical_name": "my-site",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "api.example.com",
+    "physical_name": "api.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "api.example.com",
+      "for_endpoint": true,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "www.example.com",
+    "physical_name": "www.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.com",
+      "for_endpoint": true,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.CloudFront",
+    "name": "www.example.com",
+    "physical_name": "www.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.com",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com",
+      "bucket": "my-site",
+      "bucket_region": "",
+      "path": ""
+    },
+    "deps": [
+      "@aws.Certificate.www.example.com",
+      "@aws.S3.my-site"
+    ]
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.CloudFront",
+    "name": "api.example.com",
+    "physical_name": "api.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "api.example.com",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com",
+      "bucket": "",
+      "bucket_region": "",
+      "path": "",
+      "options": {
+        "web_acl": "arn:aws:wafv2:us-east-1:111122223333:global/webacl/mine/b576f740-7bb3-4e5f-849b-af9d3c2b0c27"
+      },
+      "behaviors": [
+        {
+          "pattern": "/items/",
+          "methods": [
+            "GET"
+          ],
+          "function": "oracle-items"
+        },
+        {
+          "pattern": "/items",
+          "methods": [
+            "GET"
+          ],
+          "function": "oracle-items"
+        }
+      ]
+    },
+    "deps": [
+      "@aws.Certificate.api.example.com",
+      "@aws.Lambda.items"
+    ],
+    "refresh": true
+  }
+]

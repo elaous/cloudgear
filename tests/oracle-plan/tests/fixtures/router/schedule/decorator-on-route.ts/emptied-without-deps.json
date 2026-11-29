@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.Jobs-run",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Schedule.Jobs-run@a84defe8",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Schedule.Jobs-run@7fa62cae",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.Lambda Jobs-run\n    - @aws.Schedule Jobs-run@a84defe8\n    - @aws.Schedule Jobs-run@7fa62cae\n\nPlan: 0 to create, 0 to update, 0 to replace, 3 to delete, 0 to forget."
+}

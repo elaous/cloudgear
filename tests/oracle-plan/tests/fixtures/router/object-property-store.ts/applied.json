@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.S3.props",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.svc-viaThis",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.svc-viaName",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.S3 props\n      @aws.Lambda svc-viaThis\n      @aws.Lambda svc-viaName\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

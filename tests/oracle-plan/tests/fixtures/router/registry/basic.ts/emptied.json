@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.ECR.registry.tranquilo/web",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.ECR.registry.tranquilo/api",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.ECR.registry.tranquilo/worker",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.Lambda ping\n    - @aws.ECR registry.tranquilo/web\n    - @aws.ECR registry.tranquilo/api\n    - @aws.ECR registry.tranquilo/worker\n\nPlan: 0 to create, 0 to update, 0 to replace, 4 to delete, 0 to forget."
+}

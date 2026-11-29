@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "gcp",
+  "entries": {
+    "@aws.S3.site": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "site",
+      "physical_name": "site",
+      "spec": {
+        "physical_name": "site",
+        "region": ""
+      },
+      "outputs": {
+        "id": "site-id"
+      }
+    },
+    "@gcp.CloudFunction.f": {
+      "kind": "function",
+      "type": "@gcp.CloudFunction",
+      "name": "f",
+      "physical_name": "oracle-f",
+      "spec": {
+        "physical_name": "oracle-f",
+        "runtime": "nodejs22",
+        "memory_mb": 256,
+        "timeout_s": 60,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "f-id"
+      }
+    },
+    "@aws.Certificate.www.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "www.example.com",
+      "physical_name": "www.example.com",
+      "spec": {
+        "domain": "www.example.com",
+        "for_endpoint": true,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "www.example.com-id"
+      }
+    },
+    "@aws.CloudFront.www.example.com": {
+      "kind": "resource",
+      "type": "@aws.CloudFront",
+      "name": "www.example.com",
+      "physical_name": "www.example.com",
+      "spec": {
+        "domain": "www.example.com",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com",
+        "bucket": "site",
+        "bucket_region": "",
+        "path": ""
+      },
+      "outputs": {
+        "id": "www.example.com-id"
+      }
+    }
+  }
+}

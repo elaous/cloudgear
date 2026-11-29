@@ -1,0 +1,35 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.Kinesis.stream.tranquilo-events",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Kinesis.stream.bursty",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Kinesis.stream.plain",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @aws.Kinesis stream.tranquilo-events (physical_name)\n  -/+ @aws.Kinesis stream.bursty (physical_name)\n  -/+ @aws.Kinesis stream.plain (physical_name)\n      @aws.Lambda ping\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget."
+}

@@ -1,0 +1,33 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.S3.archive",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@gcp.GCS.cache",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@gcp.CloudFunction.getReport",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@gcp.CloudFunction.warm",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "      @aws.S3 archive\n      @gcp.GCS cache\n  -/+ @gcp.CloudFunction getReport (physical_name)\n  -/+ @gcp.CloudFunction warm (physical_name)\n\nPlan: 0 to create, 0 to update, 2 to replace, 0 to delete, 0 to forget."
+}

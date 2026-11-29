@@ -1,0 +1,51 @@
+[
+  {
+    "kind": "resource",
+    "type": "@neon.Database",
+    "name": "db.tranquilo-app",
+    "physical_name": "tranquilo-app",
+    "dry": false,
+    "spec": {
+      "physical_name": "tranquilo-app",
+      "region": "",
+      "options": {
+        "allow_destroy": "true",
+        "pg_version": "17",
+        "region": "aws-us-east-1"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@neon.Database",
+    "name": "db.analytics",
+    "physical_name": "analytics",
+    "dry": false,
+    "spec": {
+      "physical_name": "analytics",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "ping",
+    "physical_name": "oracle-ping",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-ping",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

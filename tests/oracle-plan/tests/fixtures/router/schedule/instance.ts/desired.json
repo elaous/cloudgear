@@ -1,0 +1,40 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "jobs-tick",
+    "physical_name": "oracle-jobs-tick",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-jobs-tick",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "scheduled_only": true,
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "jobs-tick@ac60a4a4",
+    "physical_name": "oracle-jobs-tick-ac60a4a4",
+    "dry": false,
+    "spec": {
+      "cron": "*/5 * * * *",
+      "expression": "cron(0/5 * * * ? *)",
+      "function": "oracle-jobs-tick",
+      "function_key": "@aws.Lambda.jobs-tick"
+    },
+    "deps": [
+      "@aws.Lambda.jobs-tick"
+    ],
+    "refresh": true
+  }
+]

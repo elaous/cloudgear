@@ -1,0 +1,44 @@
+[
+  {
+    "kind": "resource",
+    "type": "@gcp.GCS",
+    "name": "gcs-site",
+    "physical_name": "gcs-site",
+    "dry": false,
+    "spec": {
+      "physical_name": "gcs-site",
+      "region": "",
+      "options": {
+        "cors": "[{\"origins\":[\"https://gcs.example.com\"],\"methods\":[\"GET\"],\"headers\":[\"content-type\"],\"expose_headers\":[\"etag\"]}]",
+        "error_document": "404.html",
+        "index_document": "index.html",
+        "location": "us-central1",
+        "site_dir": "../../tests/fixtures/router/site/dist",
+        "site_exclude": "[\"**/*.map\"]",
+        "site_files_count": "3",
+        "site_files_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@gcp.CloudFunction",
+    "name": "ping",
+    "physical_name": "oracle-ping",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-ping",
+      "runtime": "nodejs22",
+      "memory_mb": 256,
+      "timeout_s": 60,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

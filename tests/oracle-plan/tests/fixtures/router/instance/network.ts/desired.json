@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EC2",
+    "name": "instance.worker",
+    "physical_name": "oracle-worker",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-worker",
+      "region": "",
+      "options": {
+        "subnets": "subnet-aaaa1111",
+        "vpc": "vpc-0abc1234"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "ping",
+    "physical_name": "oracle-ping",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-ping",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

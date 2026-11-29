@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.f",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Certificate.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.Lambda f\n    - @aws.Certificate example.com\n\nPlan: 0 to create, 0 to update, 0 to replace, 2 to delete, 0 to forget."
+}

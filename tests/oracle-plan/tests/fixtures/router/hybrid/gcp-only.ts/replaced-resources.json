@@ -1,0 +1,19 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@gcp.GCS.cache",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@gcp.CloudFunction.get",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @gcp.GCS cache (physical_name)\n      @gcp.CloudFunction get\n\nPlan: 0 to create, 0 to update, 1 to replace, 0 to delete, 0 to forget."
+}

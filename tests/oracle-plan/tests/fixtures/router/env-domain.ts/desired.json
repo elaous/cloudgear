@@ -1,0 +1,68 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "web.staging.example.com",
+    "physical_name": "web.staging.example.com",
+    "dry": false,
+    "spec": {
+      "physical_name": "web.staging.example.com",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "ping",
+    "physical_name": "oracle-ping",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-ping",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "web.staging.example.com",
+    "physical_name": "web.staging.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "web.staging.example.com",
+      "for_endpoint": true,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.CloudFront",
+    "name": "web.staging.example.com",
+    "physical_name": "web.staging.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "web.staging.example.com",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com",
+      "bucket": "web.staging.example.com",
+      "bucket_region": "",
+      "path": ""
+    },
+    "deps": [
+      "@aws.Certificate.web.staging.example.com",
+      "@aws.S3.web.staging.example.com"
+    ]
+  }
+]

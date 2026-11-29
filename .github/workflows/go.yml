@@ -10,6 +10,7 @@ on:
       - tests/oracle/**
       - tests/oracle-decode/**
       - tests/oracle-state/**
+      - tests/oracle-plan/**
       - tests/fixtures/**
       - examples/**
       - src/**
@@ -48,12 +49,14 @@ jobs:
         run: |
           bun scripts/oracle-corpus.ts "$RUNNER_TEMP/corpus.json" "" --record "$RUNNER_TEMP/oracle"
           diff -r tests/oracle "$RUNNER_TEMP/oracle"
-      - name: Recorded decode and state cases are current
+      - name: Recorded decode, state and plan cases are current
         run: |
           bun scripts/oracle-decode.ts "$RUNNER_TEMP/decode"
           diff -r tests/oracle-decode "$RUNNER_TEMP/decode"
           bun scripts/oracle-state.ts "$RUNNER_TEMP/state"
           diff -r tests/oracle-state "$RUNNER_TEMP/state"
+          bun scripts/oracle-plan.ts "$RUNNER_TEMP/plan"
+          diff -r tests/oracle-plan "$RUNNER_TEMP/plan"
       - uses: bufbuild/buf-setup-action@v1
         with:
           version: 1.50.0

@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@gcp.GCS.assets": {
+      "kind": "resource",
+      "type": "@gcp.GCS",
+      "name": "assets",
+      "physical_name": "assets",
+      "spec": {
+        "physical_name": "assets",
+        "region": "",
+        "options": {
+          "location": "us-central1",
+          "project": "my-proj-123",
+          "storage_class": "NEARLINE",
+          "versioning": "true"
+        }
+      },
+      "outputs": {
+        "id": "assets-id"
+      },
+      "deps": []
+    },
+    "@gcp.GCS.plain": {
+      "kind": "resource",
+      "type": "@gcp.GCS",
+      "name": "plain",
+      "physical_name": "plain",
+      "spec": {
+        "physical_name": "plain",
+        "region": ""
+      },
+      "outputs": {
+        "id": "plain-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.ping": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "ping",
+      "physical_name": "oracle-ping",
+      "spec": {
+        "physical_name": "oracle-ping",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [
+          "someone"
+        ],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "ping-id"
+      },
+      "deps": []
+    }
+  }
+}

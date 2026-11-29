@@ -1,0 +1,53 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.EventBus.bus.orders",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.charge",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.receipt",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.Jobs-onCreated",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.EventRule.receipt@05e7a36a",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.EventRule.Jobs-onCreated@2906478b",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.EventRule.receipt@7308d848",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.EventRule.Jobs-onCreated@b78d66cd",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.EventBus bus.orders\n      @aws.Lambda charge\n      @aws.Lambda receipt\n      @aws.Lambda Jobs-onCreated\n    + @aws.EventRule receipt@05e7a36a\n    + @aws.EventRule Jobs-onCreated@2906478b\n    ~ @aws.EventRule receipt@7308d848 (imported: removed from state only)\n    ~ @aws.EventRule Jobs-onCreated@b78d66cd (imported: removed from state only)\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 2 to forget."
+}

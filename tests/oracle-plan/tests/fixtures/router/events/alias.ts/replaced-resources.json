@@ -1,0 +1,19 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.EventBus.bus.orders",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.charge",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @aws.EventBus bus.orders (physical_name)\n      @aws.Lambda charge\n\nPlan: 0 to create, 0 to update, 1 to replace, 0 to delete, 0 to forget."
+}

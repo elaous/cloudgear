@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.ECR.registry.tranquilo/web": {
+      "kind": "resource",
+      "type": "@aws.ECR",
+      "name": "registry.tranquilo/web",
+      "physical_name": "tranquilo/web",
+      "spec": {
+        "physical_name": "tranquilo/web",
+        "region": "",
+        "options": {
+          "allow_destroy": "true",
+          "immutable_tags": "true",
+          "keep_untagged_days": "30",
+          "scan_on_push": "false"
+        }
+      },
+      "outputs": {
+        "id": "registry.tranquilo/web-id"
+      },
+      "deps": []
+    },
+    "@aws.ECR.registry.tranquilo/api": {
+      "kind": "resource",
+      "type": "@aws.ECR",
+      "name": "registry.tranquilo/api",
+      "physical_name": "tranquilo/api",
+      "spec": {
+        "physical_name": "tranquilo/api",
+        "region": "",
+        "options": {
+          "keep_untagged_days": "off"
+        }
+      },
+      "outputs": {
+        "id": "registry.tranquilo/api-id"
+      },
+      "deps": []
+    },
+    "@aws.ECR.registry.tranquilo/worker": {
+      "kind": "resource",
+      "type": "@aws.ECR",
+      "name": "registry.tranquilo/worker",
+      "physical_name": "tranquilo/worker",
+      "spec": {
+        "physical_name": "tranquilo/worker",
+        "region": ""
+      },
+      "outputs": {
+        "id": "registry.tranquilo/worker-id"
+      },
+      "deps": []
+    }
+  }
+}

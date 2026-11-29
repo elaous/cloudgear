@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.reports": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "reports",
+      "physical_name": "reports-old",
+      "spec": {
+        "physical_name": "reports",
+        "region": ""
+      },
+      "outputs": {
+        "id": "reports-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.admins": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "admins",
+      "physical_name": "admins",
+      "spec": {
+        "physical_name": "admins",
+        "region": ""
+      },
+      "outputs": {
+        "id": "admins-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.Reports-read": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "Reports-read",
+      "physical_name": "oracle-Reports-read",
+      "spec": {
+        "physical_name": "oracle-Reports-read",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "reports",
+            "path": "",
+            "actions": [
+              "s3:GetObject",
+              "s3:ListBucket"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "Reports-read-id"
+      },
+      "deps": [
+        "@aws.S3.reports"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "dry",
+      "key": "@aws.EventBus.bus.default",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.notify",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.EventRule.notify@799f640b",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.EventRule.notify@fce57ad4",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    = @aws.EventBus bus.default (dry: assumed to exist, not managed)\n      @aws.Lambda notify\n      @aws.EventRule notify@799f640b\n      @aws.EventRule notify@fce57ad4\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

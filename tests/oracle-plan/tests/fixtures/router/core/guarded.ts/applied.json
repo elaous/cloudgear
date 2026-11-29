@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.S3.reports",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.S3.admins",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.Reports-read",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.Reports-audit",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.S3 reports\n      @aws.S3 admins\n      @aws.Lambda Reports-read\n      @aws.Lambda Reports-audit\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

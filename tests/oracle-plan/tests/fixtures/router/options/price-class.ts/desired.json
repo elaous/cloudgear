@@ -1,0 +1,74 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "my-site",
+    "physical_name": "my-site",
+    "dry": false,
+    "spec": {
+      "physical_name": "my-site",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "f",
+    "physical_name": "oracle-f",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-f",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "cdn.example.com",
+    "physical_name": "cdn.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "cdn.example.com",
+      "for_endpoint": true,
+      "region": "us-east-1",
+      "options": {
+        "key_algorithm": "EC_prime256v1"
+      },
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.CloudFront",
+    "name": "cdn.example.com",
+    "physical_name": "cdn.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "cdn.example.com",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com",
+      "bucket": "my-site",
+      "bucket_region": "",
+      "path": "",
+      "options": {
+        "price_class": "PriceClass_200"
+      }
+    },
+    "deps": [
+      "@aws.Certificate.cdn.example.com",
+      "@aws.S3.my-site"
+    ]
+  }
+]

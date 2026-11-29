@@ -1,0 +1,522 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.web.tranquilo.art": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "web.tranquilo.art",
+      "physical_name": "web.tranquilo.art",
+      "spec": {
+        "physical_name": "web.tranquilo.art",
+        "region": "",
+        "options": {
+          "cors": "[{\"origins\":[\"https://web.tranquilo.art\"],\"methods\":[\"GET\",\"HEAD\"],\"max_age_seconds\":3600}]",
+          "index_document": "index.html",
+          "site_cache_control": "[{\"match\":\"assets/**\",\"value\":\"public, max-age=31536000, immutable\"}]",
+          "site_dir": "../../tests/fixtures/polymorph/tranquilo/dist",
+          "site_files_count": "2",
+          "site_files_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "outputs": {
+        "id": "web.tranquilo.art-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.cdn.prod.tranquilo.art": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "cdn.prod.tranquilo.art",
+      "physical_name": "cdn.prod.tranquilo.art",
+      "spec": {
+        "physical_name": "cdn.prod.tranquilo.art",
+        "region": ""
+      },
+      "outputs": {
+        "id": "cdn.prod.tranquilo.art-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-index": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "tests-fixtures-polymorph-tranquilo-api-index",
+      "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-index-old",
+      "spec": {
+        "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-index",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "secrets": [
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "BLOB_READ_WRITE_TOKEN",
+            "env": "BLOB_READ_WRITE_TOKEN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "DATABASE_URL",
+            "env": "DATABASE_URL"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "ITEMS_CURSOR_SECRET",
+            "env": "ITEMS_CURSOR_SECRET"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "PATREON_WEBHOOK_SECRET",
+            "env": "PATREON_WEBHOOK_SECRET"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "RESEND_API_KEY",
+            "env": "RESEND_API_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "RESEND_WEBHOOK_SECRET",
+            "env": "RESEND_WEBHOOK_SECRET"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SENTRY_DSN",
+            "env": "SENTRY_DSN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SENTRY_TRACES_SAMPLE_RATE",
+            "env": "SENTRY_TRACES_SAMPLE_RATE"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SUBMIT_NOTIFY_EMAIL",
+            "env": "SUBMIT_NOTIFY_EMAIL"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "VERCEL_ENV",
+            "env": "VERCEL_ENV"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-tranquilo-api-index-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "tests-fixtures-polymorph-tranquilo-api-cron-index",
+      "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index-old",
+      "spec": {
+        "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "secrets": [
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "BLOB_READ_WRITE_TOKEN",
+            "env": "BLOB_READ_WRITE_TOKEN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "CRON_SECRET",
+            "env": "CRON_SECRET"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "DATABASE_URL",
+            "env": "DATABASE_URL"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "GITHUB_BACKUP_TOKEN",
+            "env": "GITHUB_BACKUP_TOKEN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "RESEND_API_KEY",
+            "env": "RESEND_API_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SENTRY_DSN",
+            "env": "SENTRY_DSN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SENTRY_TRACES_SAMPLE_RATE",
+            "env": "SENTRY_TRACES_SAMPLE_RATE"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SUBMIT_NOTIFY_EMAIL",
+            "env": "SUBMIT_NOTIFY_EMAIL"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "VERCEL_API_TOKEN",
+            "env": "VERCEL_API_TOKEN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "VERCEL_ENV",
+            "env": "VERCEL_ENV"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "VERCEL_ORG_ID",
+            "env": "VERCEL_ORG_ID"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "VERCEL_PROJECT_ID",
+            "env": "VERCEL_PROJECT_ID"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-tranquilo-api-cron-index-id"
+      },
+      "deps": []
+    },
+    "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@18e165e5": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "tests-fixtures-polymorph-tranquilo-api-cron-index@18e165e5",
+      "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-inde-18e165e5",
+      "spec": {
+        "cron": "11 9 1 1,4,7,10 *",
+        "query": {
+          "job": "restore-drill-reminder"
+        },
+        "expression": "cron(11 9 1 1,4,7,10 ? *)",
+        "function": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index",
+        "function_key": "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-tranquilo-api-cron-index@18e165e5-id"
+      },
+      "deps": [
+        "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      ]
+    },
+    "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@188e297a": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "tests-fixtures-polymorph-tranquilo-api-cron-index@188e297a",
+      "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-inde-188e297a",
+      "spec": {
+        "cron": "27 7 1 * *",
+        "query": {
+          "job": "db-backup"
+        },
+        "expression": "cron(27 7 1 * ? *)",
+        "function": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index",
+        "function_key": "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-tranquilo-api-cron-index@188e297a-id"
+      },
+      "deps": [
+        "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      ]
+    },
+    "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@90cdc93d": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "tests-fixtures-polymorph-tranquilo-api-cron-index@90cdc93d",
+      "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-inde-90cdc93d",
+      "spec": {
+        "cron": "41 3 * * *",
+        "query": {
+          "job": "db-backup",
+          "task": "reshuffle"
+        },
+        "expression": "cron(41 3 * * ? *)",
+        "function": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index",
+        "function_key": "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-tranquilo-api-cron-index@90cdc93d-id"
+      },
+      "deps": [
+        "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      ]
+    },
+    "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@5f8539b2": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "tests-fixtures-polymorph-tranquilo-api-cron-index@5f8539b2",
+      "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-inde-5f8539b2",
+      "spec": {
+        "cron": "13 8 * * *",
+        "query": {
+          "job": "health-check"
+        },
+        "expression": "cron(13 8 * * ? *)",
+        "function": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index",
+        "function_key": "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-tranquilo-api-cron-index@5f8539b2-id"
+      },
+      "deps": [
+        "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      ]
+    },
+    "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@b04789c4": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "tests-fixtures-polymorph-tranquilo-api-cron-index@b04789c4",
+      "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-inde-b04789c4",
+      "spec": {
+        "cron": "37 4 * * *",
+        "query": {
+          "job": "prune-visitor-data"
+        },
+        "expression": "cron(37 4 * * ? *)",
+        "function": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index",
+        "function_key": "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-tranquilo-api-cron-index@b04789c4-id"
+      },
+      "deps": [
+        "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      ]
+    },
+    "@aws.Schedule.tests-fixtures-polymorph-tranquilo-api-cron-index@d8ff8f18": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "tests-fixtures-polymorph-tranquilo-api-cron-index@d8ff8f18",
+      "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-inde-d8ff8f18",
+      "spec": {
+        "cron": "19 4 * * *",
+        "query": {
+          "commit": "1",
+          "job": "vercel-deployment-cleanup"
+        },
+        "expression": "cron(19 4 * * ? *)",
+        "function": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index",
+        "function_key": "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-tranquilo-api-cron-index@d8ff8f18-id"
+      },
+      "deps": [
+        "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      ]
+    },
+    "@aws.Certificate.web.tranquilo.art": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "web.tranquilo.art",
+      "physical_name": "web.tranquilo.art",
+      "spec": {
+        "domain": "web.tranquilo.art",
+        "for_endpoint": true,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "tranquilo.art"
+      },
+      "outputs": {
+        "id": "web.tranquilo.art-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.cdn.prod.tranquilo.art": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "cdn.prod.tranquilo.art",
+      "physical_name": "cdn.prod.tranquilo.art",
+      "spec": {
+        "domain": "cdn.prod.tranquilo.art",
+        "for_endpoint": true,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "tranquilo.art"
+      },
+      "outputs": {
+        "id": "cdn.prod.tranquilo.art-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.api.tranquilo.art": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "api.tranquilo.art",
+      "physical_name": "api.tranquilo.art",
+      "spec": {
+        "domain": "api.tranquilo.art",
+        "for_endpoint": true,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "tranquilo.art"
+      },
+      "outputs": {
+        "id": "api.tranquilo.art-id"
+      },
+      "deps": []
+    },
+    "@aws.CloudFront.web.tranquilo.art": {
+      "kind": "resource",
+      "type": "@aws.CloudFront",
+      "name": "web.tranquilo.art",
+      "physical_name": "web.tranquilo.art",
+      "spec": {
+        "domain": "web.tranquilo.art",
+        "dns_provider": "gandi",
+        "dns_zone": "tranquilo.art",
+        "bucket": "web.tranquilo.art",
+        "bucket_region": "",
+        "path": "",
+        "options": {
+          "default_root_object": "",
+          "web_acl": "true"
+        }
+      },
+      "outputs": {
+        "id": "web.tranquilo.art-id"
+      },
+      "deps": [
+        "@aws.Certificate.web.tranquilo.art",
+        "@aws.S3.web.tranquilo.art"
+      ]
+    },
+    "@aws.CloudFront.cdn.prod.tranquilo.art": {
+      "kind": "resource",
+      "type": "@aws.CloudFront",
+      "name": "cdn.prod.tranquilo.art",
+      "physical_name": "cdn.prod.tranquilo.art",
+      "spec": {
+        "domain": "cdn.prod.tranquilo.art",
+        "dns_provider": "gandi",
+        "dns_zone": "tranquilo.art",
+        "bucket": "cdn.prod.tranquilo.art",
+        "bucket_region": "",
+        "path": "",
+        "options": {
+          "default_root_object": "",
+          "web_acl": "true"
+        }
+      },
+      "outputs": {
+        "id": "cdn.prod.tranquilo.art-id"
+      },
+      "deps": [
+        "@aws.Certificate.cdn.prod.tranquilo.art",
+        "@aws.S3.cdn.prod.tranquilo.art"
+      ]
+    },
+    "@aws.CloudFront.api.tranquilo.art": {
+      "kind": "resource",
+      "type": "@aws.CloudFront",
+      "name": "api.tranquilo.art",
+      "physical_name": "api.tranquilo.art",
+      "spec": {
+        "domain": "api.tranquilo.art",
+        "dns_provider": "gandi",
+        "dns_zone": "tranquilo.art",
+        "bucket": "",
+        "bucket_region": "",
+        "path": "",
+        "options": {
+          "web_acl": "true"
+        },
+        "behaviors": [
+          {
+            "pattern": "/api/cron/",
+            "methods": [
+              "GET"
+            ],
+            "function": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index"
+          },
+          {
+            "pattern": "/api/cron",
+            "methods": [
+              "GET"
+            ],
+            "function": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index"
+          },
+          {
+            "pattern": "/",
+            "methods": [
+              "*"
+            ],
+            "function": "oracle-tests-fixtures-polymorph-tranquilo-api-index"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "api.tranquilo.art-id"
+      },
+      "deps": [
+        "@aws.Certificate.api.tranquilo.art",
+        "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-index",
+        "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index"
+      ]
+    }
+  }
+}

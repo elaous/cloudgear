@@ -1,0 +1,35 @@
+{
+  "actions": [
+    {
+      "op": "update",
+      "key": "@aws.Kinesis.stream.tranquilo-events",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Kinesis.stream.bursty",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Kinesis.stream.plain",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Kinesis stream.tranquilo-events (spec)\n    ~ @aws.Kinesis stream.bursty (spec)\n    ~ @aws.Kinesis stream.plain (spec)\n      @aws.Lambda ping\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget."
+}

@@ -1,0 +1,27 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.api.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.CloudFront.api.example.com",
+      "kind": "resource",
+      "changes": [
+        "dependencies"
+      ]
+    }
+  ],
+  "text": "  -/+ @aws.Lambda items (physical_name)\n      @aws.Certificate api.example.com\n    ~ @aws.CloudFront api.example.com (dependencies)\n\nPlan: 0 to create, 1 to update, 1 to replace, 0 to delete, 0 to forget."
+}

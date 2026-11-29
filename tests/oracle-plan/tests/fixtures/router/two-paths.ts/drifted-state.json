@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.shared": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "shared",
+      "physical_name": "shared-old",
+      "spec": {
+        "physical_name": "shared",
+        "region": ""
+      },
+      "outputs": {
+        "id": "shared-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.readImage": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "readImage",
+      "physical_name": "oracle-readImage",
+      "spec": {
+        "physical_name": "oracle-readImage",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "shared",
+            "path": "images/",
+            "actions": [
+              "s3:GetObject",
+              "s3:ListBucket"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "readImage-id"
+      },
+      "deps": [
+        "@aws.S3.shared"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

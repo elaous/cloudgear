@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.S3.web.staging.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.web.staging.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.web.staging.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.S3 web.staging.example.com\n      @aws.Lambda ping\n      @aws.Certificate web.staging.example.com\n      @aws.CloudFront web.staging.example.com\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

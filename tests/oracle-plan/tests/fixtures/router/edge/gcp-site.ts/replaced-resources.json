@@ -1,0 +1,35 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@gcp.GCS.my-site",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.f",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@gcp.Certificate.www.example.org",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@gcp.CloudCdn.www.example.org",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "  -/+ @gcp.GCS my-site (physical_name)\n      @aws.Lambda f\n  -/+ @gcp.Certificate www.example.org (physical_name)\n  -/+ @gcp.CloudCdn www.example.org (physical_name)\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget."
+}

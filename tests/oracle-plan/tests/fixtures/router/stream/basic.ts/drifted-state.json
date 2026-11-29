@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Kinesis.stream.tranquilo-events": {
+      "kind": "resource",
+      "type": "@aws.Kinesis",
+      "name": "stream.tranquilo-events",
+      "physical_name": "tranquilo-events-old",
+      "spec": {
+        "physical_name": "tranquilo-events",
+        "region": "",
+        "options": {
+          "allow_destroy": "true",
+          "mode": "provisioned",
+          "retention_hours": "48",
+          "shards": "2"
+        }
+      },
+      "outputs": {
+        "id": "stream.tranquilo-events-id"
+      },
+      "deps": []
+    },
+    "@aws.Kinesis.stream.bursty": {
+      "kind": "resource",
+      "type": "@aws.Kinesis",
+      "name": "stream.bursty",
+      "physical_name": "bursty",
+      "spec": {
+        "physical_name": "bursty",
+        "region": "",
+        "options": {
+          "mode": "on-demand"
+        }
+      },
+      "outputs": {
+        "id": "stream.bursty-id"
+      },
+      "deps": []
+    },
+    "@aws.Kinesis.stream.plain": {
+      "kind": "resource",
+      "type": "@aws.Kinesis",
+      "name": "stream.plain",
+      "physical_name": "plain",
+      "spec": {
+        "physical_name": "plain",
+        "region": ""
+      },
+      "outputs": {
+        "id": "stream.plain-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

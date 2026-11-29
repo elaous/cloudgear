@@ -1,0 +1,91 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.S3.bucket-assets",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.a.one.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.two.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.three.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.d4.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.d5.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.six.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.d8.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.d9.nine.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.api.zone.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "  -/+ @aws.S3 bucket-assets (physical_name)\n      @aws.Lambda ping\n  -/+ @aws.Certificate a.one.example.com (physical_name)\n  -/+ @aws.Certificate two.example.com (physical_name)\n  -/+ @aws.Certificate three.example.com (physical_name)\n  -/+ @aws.Certificate d4.example.com (physical_name)\n  -/+ @aws.Certificate d5.example.com (physical_name)\n  -/+ @aws.Certificate six.example.com (physical_name)\n  -/+ @aws.Certificate d8.example.com (physical_name)\n  -/+ @aws.Certificate d9.nine.example.com (physical_name)\n  -/+ @aws.Certificate api.zone.example.com (physical_name)\n\nPlan: 0 to create, 0 to update, 10 to replace, 0 to delete, 0 to forget."
+}

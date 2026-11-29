@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.notify": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "notify",
+      "physical_name": "oracle-notify",
+      "spec": {
+        "physical_name": "oracle-notify",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": []
+      },
+      "outputs": {
+        "id": "notify-id"
+      },
+      "deps": []
+    },
+    "@aws.EventRule.notify@799f640b": {
+      "kind": "resource",
+      "type": "@aws.EventRule",
+      "name": "notify@799f640b",
+      "physical_name": "oracle-notify-799f640b-old",
+      "spec": {
+        "bus": "default",
+        "event_type": "a",
+        "source": "",
+        "function": "oracle-notify",
+        "function_key": "@aws.Lambda.notify"
+      },
+      "outputs": {
+        "id": "notify@799f640b-id"
+      },
+      "deps": [
+        "@aws.Lambda.notify",
+        "@aws.EventBus.bus.default"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

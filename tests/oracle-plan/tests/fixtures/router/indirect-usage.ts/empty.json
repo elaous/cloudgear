@@ -1,0 +1,41 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.S3.indirect",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.S3.logs",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.viaClass",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.viaObject",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.viaAlias",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.inherited",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.S3 indirect\n    + @aws.S3 logs\n    + @aws.Lambda viaClass\n    + @aws.Lambda viaObject\n    + @aws.Lambda viaAlias\n    + @aws.Lambda inherited\n\nPlan: 6 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

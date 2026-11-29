@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.me": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "me",
+      "physical_name": "oracle-me",
+      "spec": {
+        "physical_name": "oracle-me",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": []
+      },
+      "outputs": {
+        "id": "me-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.api.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "api.example.com",
+      "physical_name": "api.example.com-old",
+      "spec": {
+        "domain": "api.example.com",
+        "for_endpoint": true,
+        "region": "",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "api.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

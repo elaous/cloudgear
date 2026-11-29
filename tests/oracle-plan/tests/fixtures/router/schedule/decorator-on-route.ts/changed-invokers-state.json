@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.Jobs-run": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "Jobs-run",
+      "physical_name": "oracle-Jobs-run",
+      "spec": {
+        "physical_name": "oracle-Jobs-run",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [
+          "someone"
+        ],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "Jobs-run-id"
+      },
+      "deps": []
+    },
+    "@aws.Schedule.Jobs-run@a84defe8": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "Jobs-run@a84defe8",
+      "physical_name": "oracle-Jobs-run-a84defe8",
+      "spec": {
+        "cron": "0 4 * * *",
+        "expression": "cron(0 4 * * ? *)",
+        "function": "oracle-Jobs-run",
+        "function_key": "@aws.Lambda.Jobs-run"
+      },
+      "outputs": {
+        "id": "Jobs-run@a84defe8-id"
+      },
+      "deps": [
+        "@aws.Lambda.Jobs-run"
+      ]
+    },
+    "@aws.Schedule.Jobs-run@7fa62cae": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "Jobs-run@7fa62cae",
+      "physical_name": "oracle-Jobs-run-7fa62cae",
+      "spec": {
+        "cron": "0 3 * * *",
+        "expression": "cron(0 3 * * ? *)",
+        "function": "oracle-Jobs-run",
+        "function_key": "@aws.Lambda.Jobs-run"
+      },
+      "outputs": {
+        "id": "Jobs-run@7fa62cae-id"
+      },
+      "deps": [
+        "@aws.Lambda.Jobs-run"
+      ]
+    }
+  }
+}

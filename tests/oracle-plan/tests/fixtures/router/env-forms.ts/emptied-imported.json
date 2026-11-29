@@ -1,0 +1,71 @@
+{
+  "actions": [
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.bucket-assets",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.a.one.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.two.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.three.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.d4.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.d5.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.six.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.d8.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.d9.nine.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.api.zone.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Lambda ping (imported: removed from state only)\n    ~ @aws.S3 bucket-assets (imported: removed from state only)\n    ~ @aws.Certificate a.one.example.com (imported: removed from state only)\n    ~ @aws.Certificate two.example.com (imported: removed from state only)\n    ~ @aws.Certificate three.example.com (imported: removed from state only)\n    ~ @aws.Certificate d4.example.com (imported: removed from state only)\n    ~ @aws.Certificate d5.example.com (imported: removed from state only)\n    ~ @aws.Certificate six.example.com (imported: removed from state only)\n    ~ @aws.Certificate d8.example.com (imported: removed from state only)\n    ~ @aws.Certificate d9.nine.example.com (imported: removed from state only)\n    ~ @aws.Certificate api.zone.example.com (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 11 to forget."
+}

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.api-index": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "api-index",
+      "physical_name": "oracle-api-index-imported",
+      "spec": {
+        "physical_name": "oracle-api-index",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "api-index-id"
+      },
+      "deps": [],
+      "imported": true
+    },
+    "@aws.Lambda.api-item": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "api-item",
+      "physical_name": "oracle-api-item-imported",
+      "spec": {
+        "physical_name": "oracle-api-item",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "api-item-id"
+      },
+      "deps": [],
+      "imported": true
+    }
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.my-files": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "my-files",
+      "physical_name": "my-files-old",
+      "spec": {
+        "physical_name": "my-files",
+        "region": ""
+      },
+      "outputs": {
+        "id": "my-files-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.my-web": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "my-web",
+      "physical_name": "my-web",
+      "spec": {
+        "physical_name": "my-web",
+        "region": ""
+      },
+      "outputs": {
+        "id": "my-web-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.items": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "items",
+      "physical_name": "oracle-items",
+      "spec": {
+        "physical_name": "oracle-items",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": []
+      },
+      "outputs": {
+        "id": "items-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.*.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "*.example.com",
+      "physical_name": "*.example.com",
+      "spec": {
+        "domain": "*.example.com",
+        "for_endpoint": true,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "*.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.CloudFront.files.example.com": {
+      "kind": "resource",
+      "type": "@aws.CloudFront",
+      "name": "files.example.com",
+      "physical_name": "files.example.com",
+      "spec": {
+        "domain": "files.example.com",
+        "certificate_domain": "*.example.com",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com",
+        "bucket": "my-files",
+        "bucket_region": "",
+        "path": ""
+      },
+      "outputs": {
+        "id": "files.example.com-id"
+      },
+      "deps": [
+        "@aws.Certificate.*.example.com",
+        "@aws.S3.my-files"
+      ]
+    },
+    "@aws.CloudFront.www.example.com": {
+      "kind": "resource",
+      "type": "@aws.CloudFront",
+      "name": "www.example.com",
+      "physical_name": "www.example.com",
+      "spec": {
+        "domain": "www.example.com",
+        "certificate_domain": "*.example.com",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com",
+        "bucket": "my-web",
+        "bucket_region": "",
+        "path": ""
+      },
+      "outputs": {
+        "id": "www.example.com-id"
+      },
+      "deps": [
+        "@aws.Certificate.*.example.com",
+        "@aws.S3.my-web"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

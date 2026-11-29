@@ -1,0 +1,183 @@
+// Package generate turns an analyzed setup into cloudgear.prototxt, as src/generate.ts does.
+package generate
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze"
+	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+	"github.com/elaous/cloudgear/cli/internal/prototxt"
+)
+
+type Options struct {
+	Entry      string
+	ConfigPath string
+	BuildDir   string
+	Project    string
+	Invokers   []string
+	// ReservedConcurrency is the function-level reserved concurrency; 0 means none.
+	ReservedConcurrency int
+	Env                 map[string]string
+}
+
+type Result struct {
+	Config   prototxt.Message
+	Warnings []string
+	// Notices are what the Go analyzer adds to the TypeScript one: places it could not follow.
+	Notices []string
+}
+
+var invokerPattern = regexp.MustCompile(`^(\d{12}|arn:aws[a-z-]*:iam::\d{12}:(root|(user|role)/.+))$`)
+
+func projectName(dir string) string {
+	if raw, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil {
+		var pkg struct {
+			Name any `json:"name"`
+		}
+		if json.Unmarshal(raw, &pkg) == nil {
+			if name, ok := pkg.Name.(string); ok && name != "" {
+				return name
+			}
+		}
+	}
+	return filepath.Base(dir)
+}
+
+func str(name, value string) prototxt.Field {
+	return prototxt.Field{Name: name, Value: prototxt.String(value)}
+}
+
+func num(name string, value int) prototxt.Field {
+	return prototxt.Field{Name: name, Value: prototxt.Number(fmt.Sprint(value))}
+}
+
+func msg(name string, fields ...prototxt.Field) prototxt.Field {
+	return prototxt.Field{Name: name, Value: prototxt.Message(fields)}
+}
+
+// Generate analyzes the setup and builds its config.
+func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
+	entry, err := filepath.Abs(opts.Entry)
+	if err != nil {
+		return nil, err
+	}
+	a := &analyze.Analyzer{P: p, Root: root, Env: opts.Env}
+	model, err := a.Analyze(entry)
+	if err != nil {
+		return nil, err
+	}
+	if model.Provider != "aws" {
+		return nil, &analyze.Unsupported{What: fmt.Sprintf("provider %q", model.Provider)}
+	}
+	project := opts.Project
+	if project == "" {
+		project = projectName(filepath.Dir(entry))
+	}
+	project = sanitizeProject(project)
+	configDir := filepath.Dir(opts.ConfigPath)
+	fromConfig := func(file string) string {
+		abs := file
+		if !filepath.IsAbs(abs) {
+			abs = filepath.Join(root, file)
+		}
+		rel, err := filepath.Rel(configDir, abs)
+		if err != nil {
+			return file
+		}
+		return filepath.ToSlash(rel)
+	}
+
+	warnings := append([]string{}, model.Warnings...)
+	physicalNames := map[string]string{}
+	for _, fn := range model.Functions {
+		physical := fitName(project+"-"+sanitizeName(fn.Name), 64)
+		if clash, ok := physicalNames[physical]; ok {
+			return nil, fmt.Errorf(`Functions "%s" and "%s" both deploy as "%s"; rename one`, clash, fn.Name, physical)
+		}
+		physicalNames[physical] = fn.Name
+	}
+	seen := map[string]bool{}
+	var invokers []string
+	for _, inv := range opts.Invokers {
+		if !seen[inv] {
+			seen[inv] = true
+			invokers = append(invokers, inv)
+		}
+	}
+	sort.Strings(invokers)
+	for _, inv := range invokers {
+		if !invokerPattern.MatchString(inv) {
+			return nil, fmt.Errorf("Invalid invoker \"%s\"; expected an IAM role/user ARN or a 12-digit account id", inv)
+		}
+	}
+	if opts.ReservedConcurrency < 0 {
+		return nil, fmt.Errorf(`Invalid reserved concurrency "%d"; expected a non-negative integer`, opts.ReservedConcurrency)
+	}
+
+	config := prototxt.Message{str("project", project), str("provider", model.Provider)}
+	var notices []string
+	for _, fn := range model.Functions {
+		source := []prototxt.Field{str("file", fromConfig(fn.File)), str("export", fn.ExportName)}
+		if fn.Member != "" {
+			source = append(source, str("member", fn.Member))
+		}
+		if fn.HasInput {
+			source = append(source, str("input_type", fn.InputType))
+		}
+		fields := []prototxt.Field{
+			str("name", fn.Name),
+			str("type", "@aws.Lambda"),
+			str("physical_name", fitName(project+"-"+sanitizeName(fn.Name), 64)),
+			str("runtime", "nodejs22.x"),
+			num("memory_mb", 256),
+			num("timeout_s", 10),
+			msg("source", source...),
+		}
+		for _, r := range fn.Routes {
+			fields = append(fields, msg("route", str("method", r.Method), str("path", r.Path), str("name", r.Name)))
+		}
+		fields = append(fields,
+			msg("bundle", str("path", fromConfig(filepath.Join(opts.BuildDir, fn.Name, "index.mjs"))), str("sha256", "<hash>")),
+			num("reserved_concurrency", opts.ReservedConcurrency),
+		)
+		config = append(config, msg("function", fields...))
+
+		use := p.ScanEnvUse(fn.Node)
+		if len(use.Dynamic) > 0 {
+			warnings = append(warnings, fmt.Sprintf(`%s: "%s" reads the environment in ways that cannot be listed (%s); those variables are not checked`, fn.File, fn.Name, strings.Join(use.Dynamic, ", ")))
+		}
+		for _, u := range use.Unresolved {
+			notices = append(notices, fmt.Sprintf(`%s: "%s": could not follow %s, so an environment variable may be missed`, fn.File, fn.Name, u))
+		}
+	}
+	for _, inv := range invokers {
+		config = append(config, str("invoker", inv))
+	}
+	config = append(config, str("authenticated", model.Authenticated))
+	return &Result{Config: config, Warnings: dedupe(warnings), Notices: dedupe(notices)}, nil
+}
+
+func dedupe(in []string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, s := range in {
+		if !seen[s] {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// Header is the comment block `cloudgear generate` writes above a config.
+var Header = []string{
+	"proto-file: cloudgear/config/v1/config.proto",
+	"proto-message: cloudgear.config.v1.Config",
+	"Generated by `cloudgear generate`. Do not edit by hand.",
+}

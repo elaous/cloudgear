@@ -538,6 +538,8 @@ var dataExtensions = map[string]bool{
 }
 
 // isDataFile is an import of a file that exists and is data, such as JSON, not code.
+func (p *Project) IsDataFile(from, specifier string) bool { return p.isDataFile(from, specifier) }
+
 func (p *Project) isDataFile(from, specifier string) bool {
 	if !strings.HasPrefix(specifier, ".") || !dataExtensions[strings.ToLower(filepath.Ext(specifier))] {
 		return false
@@ -548,6 +550,10 @@ func (p *Project) isDataFile(from, specifier string) bool {
 
 // isProjectSpecifier says whether a specifier names project code: a relative path, a `package.json` `imports`
 // alias, or one a tsconfig maps.
+func (p *Project) IsProjectSpecifier(from, specifier string) bool {
+	return p.isProjectSpecifier(from, specifier)
+}
+
 func (p *Project) isProjectSpecifier(from, specifier string) bool {
 	if strings.HasPrefix(specifier, ".") || strings.HasPrefix(specifier, "#") {
 		return true

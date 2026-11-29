@@ -11,7 +11,9 @@ type File struct {
 	scopeOf map[*Node]*Scope
 	sites   map[*Node]bool
 	exports map[string]*export
-	stars   []string
+	// exportOrder lists exported names in the order they are declared.
+	exportOrder []string
+	stars       []string
 	// refs maps a value-reference identifier to the binding it names in this file.
 	refs map[*Node]*Binding
 }
@@ -92,6 +94,13 @@ func bind(f *File) {
 	f.refs = map[*Node]*Binding{}
 	f.collect(f.Root, f.scope)
 	f.resolveRefs(f.Root, f.scope)
+}
+
+func (f *File) setExport(name string, e *export) {
+	if _, seen := f.exports[name]; !seen {
+		f.exportOrder = append(f.exportOrder, name)
+	}
+	f.exports[name] = e
 }
 
 func (f *File) declare(s *Scope, b *Binding) {
@@ -287,7 +296,7 @@ func (f *File) collectExport(n *Node, scope *Scope) {
 	}
 	if ns := n.FirstChildOfType("namespace_export"); ns != nil {
 		if id := ns.FirstChildOfType("identifier"); id != nil {
-			f.exports[id.Text()] = &export{from: source, name: "*"}
+			f.setExport(id.Text(), &export{from: source, name: "*"})
 		}
 		return
 	}
@@ -302,9 +311,9 @@ func (f *File) collectExport(n *Node, scope *Scope) {
 				exported = alias
 			}
 			if n.ChildByField("source") != nil {
-				f.exports[exported.Text()] = &export{from: source, name: name.Text()}
+				f.setExport(exported.Text(), &export{from: source, name: name.Text()})
 			} else {
-				f.exports[exported.Text()] = &export{name: name.Text()}
+				f.setExport(exported.Text(), &export{name: name.Text()})
 			}
 		}
 		return
@@ -317,10 +326,10 @@ func (f *File) collectExport(n *Node, scope *Scope) {
 	if value := n.ChildByField("value"); value != nil && isDefault {
 		value = value.Unwrap()
 		if value.Type == "identifier" {
-			f.exports["default"] = &export{name: value.Text()}
+			f.setExport("default", &export{name: value.Text()})
 			return
 		}
-		f.exports["default"] = &export{binding: &Binding{Name: "default", File: f, Kind: "default", Node: value, Decl: n, Init: value}}
+		f.setExport("default", &export{binding: &Binding{Name: "default", File: f, Kind: "default", Node: value, Decl: n, Init: value}})
 	}
 }
 
@@ -332,9 +341,9 @@ func (f *File) exportDeclaration(decl *Node, isDefault bool) {
 			if isDefault {
 				key = "default"
 			}
-			f.exports[key] = &export{name: name.Text()}
+			f.setExport(key, &export{name: name.Text()})
 		} else if isDefault {
-			f.exports["default"] = &export{binding: &Binding{Name: "default", File: f, Kind: "default", Node: decl, Decl: decl}}
+			f.setExport("default", &export{binding: &Binding{Name: "default", File: f, Kind: "default", Node: decl, Decl: decl}})
 		}
 	case "lexical_declaration", "variable_declaration":
 		for _, d := range decl.Children {
@@ -352,7 +361,7 @@ func (f *File) exportNames(p *Node) {
 	}
 	switch p.Type {
 	case "identifier", "shorthand_property_identifier_pattern":
-		f.exports[p.Text()] = &export{name: p.Text()}
+		f.setExport(p.Text(), &export{name: p.Text()})
 	case "object_pattern", "array_pattern", "rest_pattern":
 		for _, c := range p.NamedChildren() {
 			f.exportNames(c)

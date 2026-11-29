@@ -1,0 +1,636 @@
+// Package analyze reads a TypeScript setup and finds what it declares: the router, its routes and the functions
+// they name. It is the Go port of src/analyze/app.ts, built up one construct at a time; what it cannot read yet is
+// reported as *Unsupported, never guessed.
+package analyze
+
+import (
+	"fmt"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+)
+
+// Unsupported marks a construct the Go analyzer has not been ported for yet.
+type Unsupported struct{ What string }
+
+func (u *Unsupported) Error() string { return "not supported by the Go analyzer yet: " + u.What }
+
+func unsupported(format string, args ...any) error {
+	return &Unsupported{What: fmt.Sprintf(format, args...)}
+}
+
+type Route struct{ Method, Path, Name string }
+
+type Function struct {
+	Name         string
+	DeclaredName string
+	// File is relative to the project root, as the analyzer reports it.
+	File       string
+	ExportName string
+	Member     string
+	InputType  string
+	HasInput   bool
+	Routes     []Route
+	// Node is the function whose code the environment scan starts from.
+	Node *tsfront.Node
+	abs  string
+}
+
+type Model struct {
+	Provider      string
+	Authenticated string
+	Functions     []*Function
+	Warnings      []string
+}
+
+type Analyzer struct {
+	P *tsfront.Project
+	// Root is the working directory: paths in messages are relative to it.
+	Root string
+	// Env is the environment setup code can read; unused until a construct needs it.
+	Env map[string]string
+
+	files []*tsfront.File
+}
+
+var routeMethods = map[string]bool{"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "HEAD": true, "OPTIONS": true, "*": true}
+
+const methodList = "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS"
+
+func (a *Analyzer) rel(path string) string {
+	r, err := filepath.Rel(a.Root, path)
+	if err != nil || r == "" {
+		return path
+	}
+	return filepath.ToSlash(r)
+}
+
+func (a *Analyzer) where(n *tsfront.Node) string {
+	return fmt.Sprintf("%s:%d", a.rel(n.File.Path), n.Line())
+}
+
+// closure loads the entry and every project file its imports reach, in discovery order.
+func (a *Analyzer) closure(entry string) error {
+	seen := map[string]bool{}
+	queue := []string{entry}
+	for len(queue) > 0 {
+		path := queue[0]
+		queue = queue[1:]
+		if seen[path] {
+			continue
+		}
+		seen[path] = true
+		f := a.P.Load(path)
+		if f == nil {
+			return fmt.Errorf("cannot read %s", a.rel(path))
+		}
+		if a.P.IsAppFile(path) {
+			a.files = append(a.files, f)
+		}
+		for _, spec := range moduleSpecifiers(f) {
+			if target := a.P.Resolve(path, spec); target != "" && a.P.IsAppFile(target) && !seen[target] {
+				queue = append(queue, target)
+			}
+		}
+	}
+	return nil
+}
+
+// moduleSpecifiers lists what a file imports, re-exports, or loads with a literal import().
+func moduleSpecifiers(f *tsfront.File) []string {
+	var out []string
+	f.Root.Walk(func(n *tsfront.Node) bool {
+		switch n.Type {
+		case "import_statement", "export_statement":
+			if spec, ok := n.ChildByField("source").StringValue(); ok {
+				out = append(out, spec)
+			}
+		case "call_expression":
+			if fn := n.ChildByField("function"); fn != nil && fn.Type == "import" {
+				if args := n.ChildByField("arguments"); args != nil {
+					if named := args.NamedChildren(); len(named) > 0 {
+						if spec, ok := named[0].StringValue(); ok {
+							out = append(out, spec)
+						}
+					}
+				}
+			}
+		}
+		return true
+	})
+	return out
+}
+
+func stringLiteral(n *tsfront.Node, what string) (string, error) {
+	if v, ok := n.StringValue(); ok {
+		return v, nil
+	}
+	got := "nothing"
+	if n != nil {
+		got = n.Text()
+	}
+	return "", fmt.Errorf("%s must be a string literal, got: %s", what, got)
+}
+
+// Analyze reads the setup at entry.
+func (a *Analyzer) Analyze(entry string) (*Model, error) {
+	if err := a.closure(entry); err != nil {
+		return nil, err
+	}
+	for _, f := range a.files {
+		var decorated *tsfront.Node
+		f.Root.Walk(func(n *tsfront.Node) bool {
+			if n.Type == "decorator" && decorated == nil {
+				decorated = n
+			}
+			return true
+		})
+		if decorated != nil {
+			return nil, unsupported("decorators (%s)", a.where(decorated))
+		}
+		for _, spec := range moduleSpecifiers(f) {
+			if a.P.Resolve(f.Path, spec) == "" && !a.P.IsDataFile(f.Path, spec) && (strings.HasPrefix(spec, ".") || a.P.IsProjectSpecifier(f.Path, spec)) {
+				return nil, unsupported("an import that does not resolve (%s)", spec)
+			}
+		}
+	}
+	var routers []*tsfront.Node
+	for _, f := range a.files {
+		var found error
+		f.Root.Walk(func(n *tsfront.Node) bool {
+			if n.Type != "new_expression" {
+				return true
+			}
+			id := a.P.NewIdentity(n)
+			if id == nil || !strings.HasPrefix(id.Package, "@cloudgear/") {
+				return true
+			}
+			if id.Package == "@cloudgear/functions" && id.Name == "FunctionRouter" && id.Kind == "ClassDeclaration" {
+				routers = append(routers, n)
+			} else if found == nil {
+				found = unsupported("new %s from %s", id.Name, id.Package)
+			}
+			return true
+		})
+		if found != nil {
+			return nil, found
+		}
+	}
+	if len(routers) == 0 {
+		return nil, fmt.Errorf("No new FunctionRouter(...) found in %s or its imports", a.rel(entry))
+	}
+	if len(routers) > 1 {
+		var places []string
+		for _, r := range routers {
+			places = append(places, a.where(r))
+		}
+		return nil, fmt.Errorf("Only one FunctionRouter per app is supported, found: %s", strings.Join(places, ", "))
+	}
+	router := routers[0]
+	args := arguments(router)
+	if len(args) == 0 {
+		return nil, fmt.Errorf("%s: FunctionRouter provider must be a string literal, got: nothing", a.where(router))
+	}
+	provider, err := stringLiteral(args[0], a.where(router)+": FunctionRouter provider")
+	if err != nil {
+		return nil, err
+	}
+	var optionsArg *tsfront.Node
+	if len(args) > 1 {
+		optionsArg = args[1]
+	}
+	authenticated, err := a.readAuthenticated(optionsArg, a.where(router))
+	if err != nil {
+		return nil, err
+	}
+	model := &Model{Provider: provider, Authenticated: authenticated}
+	if authenticated == "none" {
+		model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: authenticated is "none"; deployed functions can be invoked by anyone with their URL`, a.where(router)))
+	}
+
+	calls, err := a.collectAddCalls(router)
+	if err != nil {
+		return nil, err
+	}
+	if len(calls) == 0 {
+		return nil, fmt.Errorf("%s: FunctionRouter has no .url(...) routes", a.where(router))
+	}
+	if err := a.readRoutes(model, calls); err != nil {
+		return nil, err
+	}
+	return model, nil
+}
+
+func arguments(call *tsfront.Node) []*tsfront.Node {
+	args := call.ChildByField("arguments")
+	if args == nil || args.Type != "arguments" {
+		return nil
+	}
+	var out []*tsfront.Node
+	for _, c := range args.NamedChildren() {
+		if c.Type != "comment" {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func propName(prop *tsfront.Node) (string, error) {
+	switch prop.Type {
+	case "pair":
+		key := prop.ChildByField("key")
+		switch key.Type {
+		case "property_identifier":
+			return key.Text(), nil
+		case "string":
+			v, _ := key.StringValue()
+			return v, nil
+		case "number":
+			return key.Text(), nil
+		}
+	case "shorthand_property_identifier":
+		return prop.Text(), nil
+	case "method_definition":
+		if name := prop.ChildByField("name"); name != nil && name.Type == "property_identifier" {
+			return name.Text(), nil
+		}
+	default:
+		return "", nil
+	}
+	return "", fmt.Errorf("%s:%d: computed property keys cannot be analyzed", "", prop.Line())
+}
+
+func (a *Analyzer) readAuthenticated(options *tsfront.Node, at string) (string, error) {
+	if options == nil {
+		return "iam", nil
+	}
+	if options.Type != "object" {
+		return "", fmt.Errorf("%s: FunctionRouter options must be an object literal so cloudgear can read them", at)
+	}
+	authenticated := "iam"
+	for _, prop := range options.NamedChildren() {
+		if prop.Type == "comment" {
+			continue
+		}
+		if prop.Type == "spread_element" {
+			return "", fmt.Errorf("%s: spread in FunctionRouter options cannot be analyzed", at)
+		}
+		name, err := propName(prop)
+		if err != nil {
+			return "", fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+		}
+		if name != "authenticated" {
+			return "", unsupported("FunctionRouter option %q", name)
+		}
+		var value *tsfront.Node
+		if prop.Type == "pair" {
+			value = prop.ChildByField("value")
+		}
+		if value == nil {
+			return "", unsupported("shorthand authenticated")
+		}
+		v, err := stringLiteral(value, at+": authenticated")
+		if err != nil {
+			return "", err
+		}
+		if v != "iam" && v != "none" {
+			return "", fmt.Errorf(`%s: authenticated must be the literal "iam" or "none"`, at)
+		}
+		authenticated = v
+	}
+	return authenticated, nil
+}
+
+var routerMembers = map[string]bool{"listen": true, "fetch": true, "provider": true, "mode": true}
+
+// collectAddCalls finds every `.url(...)` call on the router, following it through variables.
+func (a *Analyzer) collectAddCalls(router *tsfront.Node) ([]*tsfront.Node, error) {
+	var calls []*tsfront.Node
+	followed := map[*tsfront.Node]bool{}
+	var follow func(start *tsfront.Node) error
+	follow = func(start *tsfront.Node) error {
+		top := walkChain(start, &calls)
+		parent := top.Parent
+		// The checker's parent of an argument is the call.
+		if parent != nil && parent.Type == "arguments" {
+			parent = parent.Parent
+		}
+		switch {
+		case parent != nil && parent.Type == "variable_declarator" && parent.ChildByField("value") == top:
+			name := parent.ChildByField("name")
+			if name == nil || name.Type != "identifier" {
+				return fmt.Errorf("%s: assign the router to a plain variable so its routes can be traced", a.where(parent))
+			}
+			if followed[parent] {
+				return nil
+			}
+			followed[parent] = true
+			b := name.File.ScopeBinding(name)
+			if b == nil {
+				return nil
+			}
+			for _, ref := range a.P.ReferencesOf(b, a.files) {
+				if err := follow(ref); err != nil {
+					return err
+				}
+			}
+			return nil
+		case parent != nil && parent.Type == "expression_statement":
+			return nil
+		case parent != nil && (parent.Type == "import_specifier" || parent.Type == "export_specifier" || parent.Type == "type_query"):
+			return nil
+		case parent != nil && parent.Type == "unary_expression" && parent.ChildByField("operator") != nil && parent.ChildByField("operator").Type == "void":
+			return nil
+		case parent != nil && parent.Type == "export_statement" && parent.HasChildOfType("default"):
+			return fmt.Errorf("%s: export the router with a name (export const router = ...) so its routes can be traced", a.where(top))
+		case parent != nil && parent.Type == "member_expression" && parent.ChildByField("object") == top && routerMembers[parent.ChildByField("property").Text()]:
+			return nil
+		}
+		if parent != nil && (parent.Type == "pair" || parent.Type == "shorthand_property_identifier") {
+			return unsupported("the router passed in an object (a CDN router option)")
+		}
+		text := ""
+		if parent != nil {
+			text = parent.Text()
+			if len(text) > 60 {
+				text = text[:60]
+			}
+		}
+		return fmt.Errorf(`%s: the router is used in a way cloudgear cannot trace ("%s"); keep .url(...) calls on the router variable`, a.where(top), text)
+	}
+	if err := follow(router); err != nil {
+		return nil, err
+	}
+	return calls, nil
+}
+
+// walkChain follows `.url(...)` calls chained from a node, returning the last expression of the chain.
+func walkChain(start *tsfront.Node, calls *[]*tsfront.Node) *tsfront.Node {
+	node := start
+	for {
+		parent := node.Parent
+		if parent != nil && parent.Type == "parenthesized_expression" {
+			node = parent
+			continue
+		}
+		if parent != nil && parent.Type == "member_expression" && parent.ChildByField("object") == node {
+			if prop := parent.ChildByField("property"); prop != nil && prop.Text() == "url" {
+				if call := parent.Parent; call != nil && call.Type == "call_expression" && call.ChildByField("function") == parent {
+					*calls = append(*calls, call)
+					node = call
+					continue
+				}
+			}
+		}
+		return node
+	}
+}
+
+var identName = regexp.MustCompile(`^[A-Za-z_$][\w$]*$`)
+
+func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
+	byDecl := map[*tsfront.Node]*Function{}
+	routeNames := map[string]string{}
+	for _, call := range calls {
+		args := arguments(call)
+		at := a.where(call)
+		var methodArg, pathArg, fnArg, optArg *tsfront.Node
+		if len(args) > 0 {
+			methodArg = args[0]
+		}
+		if len(args) > 1 {
+			pathArg = args[1]
+		}
+		if len(args) > 2 {
+			fnArg = args[2]
+		}
+		if len(args) > 3 {
+			optArg = args[3]
+		}
+		m, err := stringLiteral(methodArg, at+": route method")
+		if err != nil {
+			return err
+		}
+		method := strings.ToUpper(m)
+		if !routeMethods[method] {
+			return fmt.Errorf(`%s: unsupported HTTP method "%s", expected one of %s or "*"`, at, method, methodList)
+		}
+		routePath, err := stringLiteral(pathArg, at+": route path")
+		if err != nil {
+			return err
+		}
+		if fnArg == nil {
+			return fmt.Errorf("%s: missing function argument", at)
+		}
+		if _, isScript := fnArg.StringValue(); isScript {
+			return unsupported("a script route")
+		}
+		b := a.P.BindingOf(fnArg)
+		if b != nil && b.Kind != "function" && b.Kind != "const" && b.Kind != "let" && b.Kind != "var" {
+			b = nil
+		}
+		var fnNode *tsfront.Node
+		if b != nil {
+			fnNode = functionNode(b)
+		}
+		if b == nil || fnNode == nil {
+			if b == nil && fnArg.Type == "member_expression" {
+				return unsupported("a route handler that is a member")
+			}
+			return fmt.Errorf(`%s: "%s" must reference a named function declared in your project`, at, fnArg.Text())
+		}
+		if !a.P.IsAppFile(b.File.Path) {
+			return fmt.Errorf(`%s: "%s" must reference a named function declared in your project`, at, fnArg.Text())
+		}
+		settings, err := a.readRouteOptions(optArg, at)
+		if err != nil {
+			return err
+		}
+		fn, err := a.functionFor(model, byDecl, b, fnNode)
+		if err != nil {
+			return err
+		}
+		for _, r := range fn.Routes {
+			if r.Method == method && r.Path == routePath {
+				return fmt.Errorf(`%s: route "%s %s" is registered twice`, at, method, routePath)
+			}
+		}
+		if err := a.checkPathParams(routePath, fnNode, at); err != nil {
+			return err
+		}
+		routeName := settings.name
+		if routeName == "" {
+			routeName = fn.DeclaredName
+			if routeName == "" {
+				routeName = method + " " + routePath
+			}
+		}
+		if clash, ok := routeNames[routeName]; ok {
+			return fmt.Errorf(`%s: route name "%s" is already used by %s; pass { name } to tell them apart`, at, routeName, clash)
+		}
+		routeNames[routeName] = method + " " + routePath
+		fn.Routes = append(fn.Routes, Route{method, routePath, routeName})
+	}
+	byName := map[string]*Function{}
+	for _, fn := range model.Functions {
+		if clash, ok := byName[fn.Name]; ok {
+			return fmt.Errorf(`Two functions are named "%s" (%s, %s); rename one`, fn.Name, clash.File, fn.File)
+		}
+		byName[fn.Name] = fn
+	}
+	return nil
+}
+
+type routeSettings struct{ name string }
+
+func (a *Analyzer) readRouteOptions(options *tsfront.Node, at string) (routeSettings, error) {
+	var out routeSettings
+	if options == nil {
+		return out, nil
+	}
+	if options.Type != "object" {
+		return out, fmt.Errorf("%s: route options must be an object literal", at)
+	}
+	for _, prop := range options.NamedChildren() {
+		if prop.Type == "comment" {
+			continue
+		}
+		if prop.Type == "spread_element" {
+			return out, fmt.Errorf("%s: spread in route options cannot be analyzed", at)
+		}
+		key, err := propName(prop)
+		if err != nil {
+			return out, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+		}
+		if key != "name" {
+			return out, unsupported("route option %q", key)
+		}
+		if prop.Type != "pair" {
+			return out, fmt.Errorf("%s: route name must be a string literal", at)
+		}
+		name, err := stringLiteral(prop.ChildByField("value"), at+": route name")
+		if err != nil {
+			return out, err
+		}
+		if name == "" {
+			return out, fmt.Errorf("%s: route name must not be empty", at)
+		}
+		out.name = name
+	}
+	return out, nil
+}
+
+// functionNode is the function a declaration is or holds.
+func functionNode(b *tsfront.Binding) *tsfront.Node {
+	switch b.Kind {
+	case "function":
+		return b.Decl
+	case "const", "let", "var":
+		if b.Decl != nil && b.Decl.Type == "variable_declarator" && b.Decl.ChildByField("name") == b.Node {
+			if v := b.Decl.ChildByField("value"); v != nil && (v.Type == "arrow_function" || v.Type == "function_expression") {
+				return v
+			}
+		}
+	}
+	return nil
+}
+
+func declaredNameOf(b *tsfront.Binding) string {
+	if b.Kind == "function" {
+		if name := b.Decl.ChildByField("name"); name != nil {
+			return name.Text()
+		}
+		return ""
+	}
+	if v := b.Decl.ChildByField("value"); v != nil && v.Type == "function_expression" {
+		if name := v.ChildByField("name"); name != nil {
+			return name.Text()
+		}
+	}
+	return b.Name
+}
+
+func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function, b *tsfront.Binding, fnNode *tsfront.Node) (*Function, error) {
+	if existing, ok := byDecl[b.Decl]; ok {
+		return existing, nil
+	}
+	exportName := a.P.ExportName(b)
+	if exportName == "" {
+		return nil, fmt.Errorf("%s: \"%s\" must be exported so it can be bundled on its own (a named function, a method of an exported object, a static method of an exported class, or a method of an exported instance of a class)", a.where(b.Decl), declaredNameOf(b))
+	}
+	fn := &Function{DeclaredName: declaredNameOf(b), ExportName: exportName, File: a.rel(b.File.Path), abs: b.File.Path, Node: fnNode}
+	fn.Name = exportName
+	if exportName == "default" {
+		fn.Name = strings.TrimSuffix(filepath.Base(b.File.Path), filepath.Ext(b.File.Path))
+	}
+	if params := fnNode.ChildByField("parameters"); params != nil {
+		if first := firstParameter(params); first != nil {
+			if t := first.ChildByField("type"); t != nil {
+				for _, c := range t.NamedChildren() {
+					fn.InputType, fn.HasInput = c.Text(), true
+					break
+				}
+			}
+		}
+	} else if p := fnNode.ChildByField("parameter"); p != nil {
+		_ = p
+	}
+	byDecl[b.Decl] = fn
+	model.Functions = append(model.Functions, fn)
+	return fn, nil
+}
+
+func firstParameter(params *tsfront.Node) *tsfront.Node {
+	for _, p := range params.NamedChildren() {
+		if p.Type == "required_parameter" || p.Type == "optional_parameter" {
+			return p
+		}
+	}
+	return nil
+}
+
+var pathParam = regexp.MustCompile(`\{([A-Za-z_$][\w$]*)\}`)
+
+// checkPathParams requires the handler's input type to have the route's path parameters. A type this cannot read
+// is reported as unsupported rather than passed.
+func (a *Analyzer) checkPathParams(routePath string, fnNode *tsfront.Node, at string) error {
+	var params []string
+	for _, m := range pathParam.FindAllStringSubmatch(routePath, -1) {
+		params = append(params, m[1])
+	}
+	if len(params) == 0 {
+		return nil
+	}
+	list := fnNode.ChildByField("parameters")
+	if list == nil {
+		if p := fnNode.ChildByField("parameter"); p != nil {
+			return nil
+		}
+		return nil
+	}
+	first := firstParameter(list)
+	if first == nil {
+		return nil
+	}
+	names, isAny, ok := a.P.TypeProperties(first)
+	if !ok {
+		return unsupported("checking the path parameters against an input type")
+	}
+	if isAny {
+		return nil
+	}
+	var missing []string
+	for _, p := range params {
+		if !names[p] {
+			missing = append(missing, fmt.Sprintf(`"%s"`, p))
+		}
+	}
+	if len(missing) > 0 {
+		sort.Strings(missing)
+		return unsupported("a path parameter missing from the input type (the message prints the compiler's type)")
+	}
+	return nil
+}

@@ -1,0 +1,3 @@
+project: "p"
+provider: "aws"
+resource { name: "r" type: "@aws.S3" physical_name: "Bad_Name" }

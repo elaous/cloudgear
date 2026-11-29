@@ -19,6 +19,8 @@ type Bool bool
 type Field struct {
 	Name  string
 	Value Value
+	// Line is the source line of the field name when parsed; zero otherwise.
+	Line int
 }
 
 // Message is an ordered list of fields; repeated fields repeat the name.

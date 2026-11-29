@@ -1,0 +1,74 @@
+package state
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+const oracle = "../../../tests/oracle-state"
+
+func read(t *testing.T, name string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(oracle, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func TestRoundTripsTypeScriptState(t *testing.T) {
+	for _, name := range []string{"empty", "resources", "function"} {
+		text := read(t, name+".json")
+		st, err := Parse(text, "state.json", "p", "aws")
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := Serialize(st); got != text {
+			t.Errorf("%s differs:\n%s", name, got)
+		}
+	}
+}
+
+func TestParseMatchesTypeScript(t *testing.T) {
+	for _, name := range []string{"wrong-version", "no-version", "other-project", "other-provider"} {
+		_, err := Parse(read(t, name+".json"), "state.json", "p", "aws")
+		want := strings.TrimSpace(read(t, name+".result"))
+		if err == nil || "error: "+err.Error() != want {
+			t.Errorf("%s: got %v, want %s", name, err, want)
+		}
+	}
+}
+
+func TestEntries(t *testing.T) {
+	text := read(t, "resources.json")
+	st, _ := Parse(text, "state.json", "p", "aws")
+	e, ok := st.Lookup("@aws.S3.a")
+	if !ok || !e.Imported || e.Deps == nil || len(e.Deps) != 0 {
+		t.Fatalf("entry: %+v", e)
+	}
+	st.Delete("@aws.S3.b")
+	if len(st.Entries) != 1 {
+		t.Fatal("delete")
+	}
+}
+
+func TestLoadSaveAtomic(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "sub", "state.json")
+	st, err := Load(file, "p", "aws")
+	if err != nil || len(st.Entries) != 0 {
+		t.Fatalf("missing file: %v", err)
+	}
+	text := read(t, "function.json")
+	full, _ := Parse(text, "x", "p", "aws")
+	if err := Save(file, full); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(file); string(b) != text {
+		t.Fatal("saved bytes differ")
+	}
+	if _, err := os.Stat(file + ".tmp"); !os.IsNotExist(err) {
+		t.Fatal("temp file left behind")
+	}
+}

@@ -1,0 +1,3 @@
+project: "p"
+provider: "aws"
+resource { name: "r" type: "@aws.S3" physical_name: "abc" options { key: "b" value: "1" } options { key: "a" value: "2" } options { key: "b" value: "3" } }

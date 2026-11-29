@@ -1,0 +1,6 @@
+project: "p"
+provider: "aws"
+authenticated: none
+invoker: "a"
+invoker: "b"
+region: "eu-west-1"

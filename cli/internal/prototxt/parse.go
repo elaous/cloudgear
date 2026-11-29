@@ -23,6 +23,36 @@ type token struct {
 	line int
 }
 
+// ParseRepeated reads text format like Parse and rejects a field set twice unless
+// its dotted path (for example "function.route") is in repeated.
+func ParseRepeated(text string, repeated map[string]bool) (Message, error) {
+	msg, err := Parse(text)
+	if err != nil {
+		return nil, err
+	}
+	return msg, checkRepeated(msg, "", repeated)
+}
+
+func checkRepeated(m Message, path string, repeated map[string]bool) error {
+	seen := map[string]bool{}
+	for _, f := range m {
+		fieldPath := f.Name
+		if path != "" {
+			fieldPath = path + "." + f.Name
+		}
+		if seen[f.Name] && !repeated[fieldPath] {
+			return fmt.Errorf("prototxt:%d: field %q is set more than once but is not repeated, got %q", f.Line, fieldPath, f.Name)
+		}
+		seen[f.Name] = true
+		if sub, ok := f.Value.(Message); ok {
+			if err := checkRepeated(sub, fieldPath, repeated); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // Parse reads text format into an ordered message.
 func Parse(text string) (Message, error) {
 	toks, err := tokenize(text)
@@ -148,7 +178,7 @@ func (p *parser) message(closer string) (Message, error) {
 			if err != nil {
 				return nil, err
 			}
-			msg = append(msg, Field{t.text, sub})
+			msg = append(msg, Field{t.text, sub, t.line})
 		case p.isPunct(sep, "["):
 			p.pos++
 			for !p.isPunct(p.peek(), "]") {
@@ -159,7 +189,7 @@ func (p *parser) message(closer string) (Message, error) {
 				if err != nil {
 					return nil, err
 				}
-				msg = append(msg, Field{t.text, v})
+				msg = append(msg, Field{t.text, v, t.line})
 				if p.isPunct(p.peek(), ",") {
 					p.pos++
 				}
@@ -170,7 +200,7 @@ func (p *parser) message(closer string) (Message, error) {
 			if err != nil {
 				return nil, err
 			}
-			msg = append(msg, Field{t.text, v})
+			msg = append(msg, Field{t.text, v, t.line})
 		}
 		if n := p.peek(); p.isPunct(n, ",") || p.isPunct(n, ";") {
 			p.pos++

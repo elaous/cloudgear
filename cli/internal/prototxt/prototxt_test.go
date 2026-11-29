@@ -21,9 +21,9 @@ func TestQuoteMatchesJSONStringify(t *testing.T) {
 
 func TestRoundTrip(t *testing.T) {
 	in := Message{
-		{"project", String("p")},
-		{"function", Message{{"name", String("a\nb")}, {"memory_mb", Number("256")}, {"dry", Bool(false)}}},
-		{"function", Message{{"path", String("")}}},
+		{Name: "project", Value: String("p")},
+		{Name: "function", Value: Message{{Name: "name", Value: String("a\nb")}, {Name: "memory_mb", Value: Number("256")}, {Name: "dry", Value: Bool(false)}}},
+		{Name: "function", Value: Message{{Name: "path", Value: String("")}}},
 	}
 	text := Encode(in, []string{"hdr"})
 	want := "# hdr\n\nproject: \"p\"\nfunction {\n  name: \"a\\nb\"\n  memory_mb: 256\n  dry: false\n}\nfunction {\n  path: \"\"\n}\n"

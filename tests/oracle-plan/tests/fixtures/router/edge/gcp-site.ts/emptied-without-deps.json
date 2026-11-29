@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.f",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@gcp.GCS.my-site",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@gcp.Certificate.www.example.org",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@gcp.CloudCdn.www.example.org",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.Lambda f\n    - @gcp.GCS my-site\n    - @gcp.Certificate www.example.org\n    - @gcp.CloudCdn www.example.org\n\nPlan: 0 to create, 0 to update, 0 to replace, 4 to delete, 0 to forget."
+}

@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.bucket-assets": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "bucket-assets",
+      "physical_name": "bucket-assets",
+      "spec": {
+        "physical_name": "bucket-assets",
+        "region": ""
+      },
+      "outputs": {
+        "id": "bucket-assets-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.a.one.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "a.one.example.com",
+      "physical_name": "a.one.example.com",
+      "spec": {
+        "domain": "a.one.example.com",
+        "for_endpoint": false,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "a.one.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.two.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "two.example.com",
+      "physical_name": "two.example.com",
+      "spec": {
+        "domain": "two.example.com",
+        "for_endpoint": false,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "two.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.three.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "three.example.com",
+      "physical_name": "three.example.com",
+      "spec": {
+        "domain": "three.example.com",
+        "for_endpoint": false,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "three.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.d4.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "d4.example.com",
+      "physical_name": "d4.example.com",
+      "spec": {
+        "domain": "d4.example.com",
+        "for_endpoint": false,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "d4.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.d5.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "d5.example.com",
+      "physical_name": "d5.example.com",
+      "spec": {
+        "domain": "d5.example.com",
+        "for_endpoint": false,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "d5.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.six.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "six.example.com",
+      "physical_name": "six.example.com",
+      "spec": {
+        "domain": "six.example.com",
+        "for_endpoint": false,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "six.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.d8.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "d8.example.com",
+      "physical_name": "d8.example.com",
+      "spec": {
+        "domain": "d8.example.com",
+        "for_endpoint": false,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "d8.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.d9.nine.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "d9.nine.example.com",
+      "physical_name": "d9.nine.example.com",
+      "spec": {
+        "domain": "d9.nine.example.com",
+        "for_endpoint": false,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "d9.nine.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.api.zone.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "api.zone.example.com",
+      "physical_name": "api.zone.example.com",
+      "spec": {
+        "domain": "api.zone.example.com",
+        "for_endpoint": false,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "zone.example.com"
+      },
+      "outputs": {
+        "id": "api.zone.example.com-id"
+      },
+      "deps": []
+    }
+  }
+}

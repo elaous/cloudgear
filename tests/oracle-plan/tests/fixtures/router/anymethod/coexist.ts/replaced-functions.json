@@ -1,0 +1,21 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.Lambda.api-index",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Lambda.api-item",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "  -/+ @aws.Lambda api-index (physical_name)\n  -/+ @aws.Lambda api-item (physical_name)\n\nPlan: 0 to create, 0 to update, 2 to replace, 0 to delete, 0 to forget."
+}

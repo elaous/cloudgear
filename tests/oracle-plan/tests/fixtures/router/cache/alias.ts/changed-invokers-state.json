@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.ElastiCache.cache.sessions": {
+      "kind": "resource",
+      "type": "@aws.ElastiCache",
+      "name": "cache.sessions",
+      "physical_name": "oracle-sessions",
+      "spec": {
+        "physical_name": "oracle-sessions",
+        "region": "",
+        "options": {
+          "vpc": "default"
+        }
+      },
+      "outputs": {
+        "id": "cache.sessions-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.viaAlias": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "viaAlias",
+      "physical_name": "oracle-viaAlias",
+      "spec": {
+        "physical_name": "oracle-viaAlias",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "options": {
+          "vpc": "default"
+        },
+        "auth": "iam",
+        "invokers": [
+          "someone"
+        ],
+        "env": {
+          "CLOUDGEAR_CACHE_SESSIONS": "@output:@aws.ElastiCache.cache.sessions#endpoint"
+        },
+        "permissions": []
+      },
+      "outputs": {
+        "id": "viaAlias-id"
+      },
+      "deps": [
+        "@aws.ElastiCache.cache.sessions"
+      ]
+    },
+    "@aws.Lambda.plain": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "plain",
+      "physical_name": "oracle-plain",
+      "spec": {
+        "physical_name": "oracle-plain",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [
+          "someone"
+        ],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "plain-id"
+      },
+      "deps": []
+    }
+  }
+}

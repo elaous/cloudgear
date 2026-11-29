@@ -1,0 +1,73 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.EventBus.bus.orders",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.ElastiCache.cache.sessions",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-platform-health",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-platform-tick",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-platform-orders",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-platform-tick@691d5cf7",
+      "kind": "resource",
+      "changes": [
+        "dependencies"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.EventRule.tests-fixtures-polymorph-platform-orders@d3488aea",
+      "kind": "resource",
+      "changes": [
+        "dependencies"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.EventRule.tests-fixtures-polymorph-platform-orders@faf72014",
+      "kind": "resource",
+      "changes": [
+        "dependencies"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.api.example.test",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.ApiGateway.api.example.test",
+      "kind": "resource",
+      "changes": [
+        "dependencies"
+      ]
+    }
+  ],
+  "text": "      @aws.EventBus bus.orders\n      @aws.ElastiCache cache.sessions\n    + @aws.Lambda tests-fixtures-polymorph-platform-health\n    + @aws.Lambda tests-fixtures-polymorph-platform-tick\n    + @aws.Lambda tests-fixtures-polymorph-platform-orders\n    ~ @aws.Schedule tests-fixtures-polymorph-platform-tick@691d5cf7 (dependencies)\n    ~ @aws.EventRule tests-fixtures-polymorph-platform-orders@d3488aea (dependencies)\n    ~ @aws.EventRule tests-fixtures-polymorph-platform-orders@faf72014 (dependencies)\n      @aws.Certificate api.example.test\n    ~ @aws.ApiGateway api.example.test (dependencies)\n\nPlan: 3 to create, 4 to update, 0 to replace, 0 to delete, 0 to forget."
+}

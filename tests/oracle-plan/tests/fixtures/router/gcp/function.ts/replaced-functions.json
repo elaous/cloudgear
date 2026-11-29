@@ -1,0 +1,13 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@gcp.CloudFunction.ping",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "  -/+ @gcp.CloudFunction ping (physical_name)\n\nPlan: 0 to create, 0 to update, 1 to replace, 0 to delete, 0 to forget."
+}

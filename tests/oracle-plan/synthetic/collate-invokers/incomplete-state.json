@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.cloudgear-example-archive": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "cloudgear-example-archive",
+      "physical_name": "cloudgear-example-archive",
+      "spec": {
+        "physical_name": "cloudgear-example-archive",
+        "region": ""
+      },
+      "outputs": {
+        "id": "cloudgear-example-archive-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.foo": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "foo",
+      "physical_name": "oracle-foo",
+      "spec": {
+        "physical_name": "oracle-foo",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [
+          "10",
+          "9",
+          "A",
+          "Ab",
+          "B",
+          "Z",
+          "_x",
+          "a",
+          "a b",
+          "a-b",
+          "aB",
+          "a_b",
+          "ab",
+          "ä",
+          "é"
+        ],
+        "env": {
+          "CLOUDGEAR_BLOB_MYBLOB": "myblob",
+          "CLOUDGEAR_BLOB_CLOUDGEAR_EXAMPLE_ARCHIVE": "cloudgear-example-archive"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "myblob",
+            "path": "",
+            "actions": [
+              "s3:PutObject"
+            ]
+          },
+          {
+            "type": "@aws.S3",
+            "physical_name": "cloudgear-example-archive",
+            "path": "",
+            "actions": [
+              "s3:PutObject"
+            ]
+          }
+        ],
+        "incomplete": true
+      },
+      "outputs": {
+        "id": "foo-id"
+      },
+      "deps": [
+        "@aws.S3.myblob",
+        "@aws.S3.cloudgear-example-archive"
+      ]
+    },
+    "@aws.Lambda.getFoo": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "getFoo",
+      "physical_name": "oracle-getFoo",
+      "spec": {
+        "physical_name": "oracle-getFoo",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [
+          "10",
+          "9",
+          "A",
+          "Ab",
+          "B",
+          "Z",
+          "_x",
+          "a",
+          "a b",
+          "a-b",
+          "aB",
+          "a_b",
+          "ab",
+          "ä",
+          "é"
+        ],
+        "env": {
+          "CLOUDGEAR_BLOB_MYBLOB": "myblob"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "myblob",
+            "path": "",
+            "actions": [
+              "s3:GetObject",
+              "s3:ListBucket"
+            ]
+          }
+        ],
+        "incomplete": true
+      },
+      "outputs": {
+        "id": "getFoo-id"
+      },
+      "deps": [
+        "@aws.S3.myblob"
+      ]
+    },
+    "@aws.Lambda.health": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "health",
+      "physical_name": "oracle-health",
+      "spec": {
+        "physical_name": "oracle-health",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [
+          "10",
+          "9",
+          "A",
+          "Ab",
+          "B",
+          "Z",
+          "_x",
+          "a",
+          "a b",
+          "a-b",
+          "aB",
+          "a_b",
+          "ab",
+          "ä",
+          "é"
+        ],
+        "env": {},
+        "permissions": [],
+        "incomplete": true
+      },
+      "outputs": {
+        "id": "health-id"
+      },
+      "deps": []
+    }
+  }
+}

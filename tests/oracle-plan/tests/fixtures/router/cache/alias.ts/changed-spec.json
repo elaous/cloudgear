@@ -1,0 +1,25 @@
+{
+  "actions": [
+    {
+      "op": "update",
+      "key": "@aws.ElastiCache.cache.sessions",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.viaAlias",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.plain",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.ElastiCache cache.sessions (spec)\n      @aws.Lambda viaAlias\n      @aws.Lambda plain\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget."
+}

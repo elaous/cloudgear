@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.ECR.registry.tranquilo/web": {
+      "kind": "resource",
+      "type": "@aws.ECR",
+      "name": "registry.tranquilo/web",
+      "physical_name": "tranquilo/web-old",
+      "spec": {
+        "physical_name": "tranquilo/web",
+        "region": "",
+        "options": {
+          "allow_destroy": "true",
+          "immutable_tags": "true",
+          "keep_untagged_days": "30",
+          "scan_on_push": "false"
+        }
+      },
+      "outputs": {
+        "id": "registry.tranquilo/web-id"
+      },
+      "deps": []
+    },
+    "@aws.ECR.registry.tranquilo/api": {
+      "kind": "resource",
+      "type": "@aws.ECR",
+      "name": "registry.tranquilo/api",
+      "physical_name": "tranquilo/api-old",
+      "spec": {
+        "physical_name": "tranquilo/api",
+        "region": "",
+        "options": {
+          "keep_untagged_days": "off"
+        }
+      },
+      "outputs": {
+        "id": "registry.tranquilo/api-id"
+      },
+      "deps": []
+    },
+    "@aws.ECR.registry.tranquilo/worker": {
+      "kind": "resource",
+      "type": "@aws.ECR",
+      "name": "registry.tranquilo/worker",
+      "physical_name": "tranquilo/worker-old",
+      "spec": {
+        "physical_name": "tranquilo/worker",
+        "region": ""
+      },
+      "outputs": {
+        "id": "registry.tranquilo/worker-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.ping": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "ping",
+      "physical_name": "oracle-ping",
+      "spec": {
+        "physical_name": "oracle-ping",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "ping-id"
+      },
+      "deps": []
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.EC2.instance.worker": {
+      "kind": "resource",
+      "type": "@aws.EC2",
+      "name": "instance.worker",
+      "physical_name": "oracle-worker",
+      "spec": {
+        "physical_name": "oracle-worker",
+        "region": "",
+        "options": {
+          "allow_destroy": "true",
+          "disk_gb": "20",
+          "image": "ami-0abc1234",
+          "key_name": "ops",
+          "profile": "worker-profile",
+          "size": "small",
+          "user_data": "#!/bin/sh\necho hi\n",
+          "vpc": "default"
+        }
+      },
+      "outputs": {
+        "id": "instance.worker-id"
+      },
+      "deps": []
+    },
+    "@aws.EC2.instance.plain": {
+      "kind": "resource",
+      "type": "@aws.EC2",
+      "name": "instance.plain",
+      "physical_name": "oracle-plain",
+      "spec": {
+        "physical_name": "oracle-plain",
+        "region": "",
+        "options": {
+          "vpc": "default"
+        }
+      },
+      "outputs": {
+        "id": "instance.plain-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.ping": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "ping",
+      "physical_name": "oracle-ping-old",
+      "spec": {
+        "physical_name": "oracle-ping",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "ping-id"
+      },
+      "deps": []
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@gcp.GCS.assets",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@gcp.GCS.plain",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @gcp.GCS assets (physical_name)\n  -/+ @gcp.GCS plain (physical_name)\n      @aws.Lambda ping\n\nPlan: 0 to create, 0 to update, 2 to replace, 0 to delete, 0 to forget."
+}

@@ -1,0 +1,57 @@
+{
+  "actions": [
+    {
+      "op": "dry",
+      "key": "@aws.S3.myblob",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.S3.cloudgear-example-archive",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.foo",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.getFoo",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.health",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Schedule.foo@0a6ddee5",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n  -/+ @aws.S3 cloudgear-example-archive (physical_name)\n    ~ @aws.Lambda foo (config)\n      @aws.Lambda getFoo\n      @aws.Lambda health\n    + @aws.Schedule foo@0a6ddee5\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+}

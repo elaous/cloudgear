@@ -1,0 +1,51 @@
+{
+  "actions": [
+    {
+      "op": "update",
+      "key": "@aws.S3.mybucket",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.Local-getObjects",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Certificate.www.example.com",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Certificate.api.example.com",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.CloudFront.www.example.com",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.ApiGateway.api.example.com",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    }
+  ],
+  "text": "    ~ @aws.S3 mybucket (spec)\n      @aws.Lambda Local-getObjects\n    ~ @aws.Certificate www.example.com (spec)\n    ~ @aws.Certificate api.example.com (spec)\n    ~ @aws.CloudFront www.example.com (spec)\n    ~ @aws.ApiGateway api.example.com (spec)\n\nPlan: 0 to create, 5 to update, 0 to replace, 0 to delete, 0 to forget."
+}

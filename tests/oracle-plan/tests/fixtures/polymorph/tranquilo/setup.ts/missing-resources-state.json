@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-index": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "tests-fixtures-polymorph-tranquilo-api-index",
+      "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-index",
+      "spec": {
+        "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-index",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "secrets": [
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "BLOB_READ_WRITE_TOKEN",
+            "env": "BLOB_READ_WRITE_TOKEN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "DATABASE_URL",
+            "env": "DATABASE_URL"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "ITEMS_CURSOR_SECRET",
+            "env": "ITEMS_CURSOR_SECRET"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "PATREON_WEBHOOK_SECRET",
+            "env": "PATREON_WEBHOOK_SECRET"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "RESEND_API_KEY",
+            "env": "RESEND_API_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "RESEND_WEBHOOK_SECRET",
+            "env": "RESEND_WEBHOOK_SECRET"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SENTRY_DSN",
+            "env": "SENTRY_DSN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SENTRY_TRACES_SAMPLE_RATE",
+            "env": "SENTRY_TRACES_SAMPLE_RATE"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SUBMIT_NOTIFY_EMAIL",
+            "env": "SUBMIT_NOTIFY_EMAIL"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "VERCEL_ENV",
+            "env": "VERCEL_ENV"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-tranquilo-api-index-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.tests-fixtures-polymorph-tranquilo-api-cron-index": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "tests-fixtures-polymorph-tranquilo-api-cron-index",
+      "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index",
+      "spec": {
+        "physical_name": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "secrets": [
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "BLOB_READ_WRITE_TOKEN",
+            "env": "BLOB_READ_WRITE_TOKEN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "CRON_SECRET",
+            "env": "CRON_SECRET"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "DATABASE_URL",
+            "env": "DATABASE_URL"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "GITHUB_BACKUP_TOKEN",
+            "env": "GITHUB_BACKUP_TOKEN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "RESEND_API_KEY",
+            "env": "RESEND_API_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SENTRY_DSN",
+            "env": "SENTRY_DSN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SENTRY_TRACES_SAMPLE_RATE",
+            "env": "SENTRY_TRACES_SAMPLE_RATE"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "SUBMIT_NOTIFY_EMAIL",
+            "env": "SUBMIT_NOTIFY_EMAIL"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "VERCEL_API_TOKEN",
+            "env": "VERCEL_API_TOKEN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "VERCEL_ENV",
+            "env": "VERCEL_ENV"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "VERCEL_ORG_ID",
+            "env": "VERCEL_ORG_ID"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/tranquilo-app",
+            "name": "VERCEL_PROJECT_ID",
+            "env": "VERCEL_PROJECT_ID"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-tranquilo-api-cron-index-id"
+      },
+      "deps": []
+    }
+  }
+}

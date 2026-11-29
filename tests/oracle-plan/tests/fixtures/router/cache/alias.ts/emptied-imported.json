@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.viaAlias",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.plain",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.ElastiCache.cache.sessions",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Lambda viaAlias (imported: removed from state only)\n    ~ @aws.Lambda plain (imported: removed from state only)\n    ~ @aws.ElastiCache cache.sessions (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 3 to forget."
+}

@@ -1,0 +1,35 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.S3.site",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@gcp.CloudFunction.f",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.www.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.CloudFront.www.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "  -/+ @aws.S3 site (physical_name)\n      @gcp.CloudFunction f\n  -/+ @aws.Certificate www.example.com (physical_name)\n  -/+ @aws.CloudFront www.example.com (physical_name)\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget."
+}

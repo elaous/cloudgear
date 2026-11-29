@@ -1,0 +1,55 @@
+{
+  "actions": [
+    {
+      "op": "update",
+      "key": "@aws.S3.archive",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.Jobs-nightly",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.Jobs-twiceMonthly",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.Jobs-nightly@d9839177",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.Jobs-twiceMonthly@33d91c94",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.Jobs-twiceMonthly@f4ba0a9c",
+      "kind": "resource",
+      "changes": [
+        "spec"
+      ]
+    }
+  ],
+  "text": "    ~ @aws.S3 archive (spec)\n      @aws.Lambda ping\n      @aws.Lambda Jobs-nightly\n      @aws.Lambda Jobs-twiceMonthly\n    ~ @aws.Schedule Jobs-nightly@d9839177 (spec)\n    ~ @aws.Schedule Jobs-twiceMonthly@33d91c94 (spec)\n    ~ @aws.Schedule Jobs-twiceMonthly@f4ba0a9c (spec)\n\nPlan: 0 to create, 4 to update, 0 to replace, 0 to delete, 0 to forget."
+}

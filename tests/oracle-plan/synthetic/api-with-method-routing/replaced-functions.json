@@ -1,0 +1,55 @@
+{
+  "actions": [
+    {
+      "op": "dry",
+      "key": "@aws.S3.myblob",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.S3.cloudgear-example-archive",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Lambda.foo",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Lambda.getFoo",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Lambda.health",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.api.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.ApiGateway.api.example.com",
+      "kind": "resource",
+      "changes": [
+        "dependencies"
+      ]
+    }
+  ],
+  "text": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n      @aws.S3 cloudgear-example-archive\n  -/+ @aws.Lambda foo (physical_name)\n  -/+ @aws.Lambda getFoo (physical_name)\n  -/+ @aws.Lambda health (physical_name)\n      @aws.Certificate api.example.com\n    ~ @aws.ApiGateway api.example.com (dependencies)\n\nPlan: 0 to create, 1 to update, 3 to replace, 0 to delete, 0 to forget."
+}

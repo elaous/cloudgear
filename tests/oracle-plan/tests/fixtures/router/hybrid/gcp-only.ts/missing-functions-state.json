@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "gcp",
+  "entries": {
+    "@gcp.GCS.cache": {
+      "kind": "resource",
+      "type": "@gcp.GCS",
+      "name": "cache",
+      "physical_name": "cache",
+      "spec": {
+        "physical_name": "cache",
+        "region": ""
+      },
+      "outputs": {
+        "id": "cache-id"
+      },
+      "deps": []
+    }
+  }
+}

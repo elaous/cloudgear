@@ -1,0 +1,27 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.ElastiCache.cache.sessions",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Lambda.viaAlias",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Lambda.plain",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "      @aws.ElastiCache cache.sessions\n  -/+ @aws.Lambda viaAlias (physical_name)\n  -/+ @aws.Lambda plain (physical_name)\n\nPlan: 0 to create, 0 to update, 2 to replace, 0 to delete, 0 to forget."
+}

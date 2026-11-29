@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@gcp.GCS.assets",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@gcp.GCS.plain",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.Lambda ping\n    - @gcp.GCS assets\n    - @gcp.GCS plain\n\nPlan: 0 to create, 0 to update, 0 to replace, 3 to delete, 0 to forget."
+}

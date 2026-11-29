@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.f": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "f",
+      "physical_name": "oracle-f",
+      "spec": {
+        "physical_name": "oracle-f",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "incomplete": true
+      },
+      "outputs": {
+        "id": "f-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.api.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "api.example.com",
+      "physical_name": "api.example.com",
+      "spec": {
+        "domain": "api.example.com",
+        "for_endpoint": true,
+        "region": "eu-central-1",
+        "options": {
+          "key_algorithm": "EC_prime256v1"
+        },
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "api.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.ApiGateway.api.example.com": {
+      "kind": "resource",
+      "type": "@aws.ApiGateway",
+      "name": "api.example.com",
+      "physical_name": "api.example.com",
+      "spec": {
+        "domain": "api.example.com",
+        "region": "eu-central-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com",
+        "routes": [
+          {
+            "key": "GET /f",
+            "function": "oracle-f"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "api.example.com-id"
+      },
+      "deps": [
+        "@aws.Certificate.api.example.com",
+        "@aws.Lambda.f"
+      ]
+    }
+  }
+}

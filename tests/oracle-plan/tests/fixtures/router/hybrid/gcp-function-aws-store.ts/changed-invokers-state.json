@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "gcp",
+  "entries": {
+    "@aws.S3.archive": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "archive",
+      "physical_name": "archive",
+      "spec": {
+        "physical_name": "archive",
+        "region": "",
+        "options": {
+          "versioning": "true"
+        }
+      },
+      "outputs": {
+        "id": "archive-id"
+      },
+      "deps": []
+    },
+    "@gcp.GCS.cache": {
+      "kind": "resource",
+      "type": "@gcp.GCS",
+      "name": "cache",
+      "physical_name": "cache",
+      "spec": {
+        "physical_name": "cache",
+        "region": "",
+        "options": {
+          "versioning": "true"
+        }
+      },
+      "outputs": {
+        "id": "cache-id"
+      },
+      "deps": []
+    },
+    "@gcp.CloudFunction.getReport": {
+      "kind": "function",
+      "type": "@gcp.CloudFunction",
+      "name": "getReport",
+      "physical_name": "oracle-getreport",
+      "spec": {
+        "physical_name": "oracle-getreport",
+        "runtime": "nodejs22",
+        "memory_mb": 256,
+        "timeout_s": 60,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [
+          "someone"
+        ],
+        "env": {
+          "CLOUDGEAR_BLOB_ARCHIVE": "archive",
+          "CLOUDGEAR_BLOB_CACHE": "cache"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "archive",
+            "path": "",
+            "actions": [
+              "s3:GetObject",
+              "s3:ListBucket"
+            ]
+          },
+          {
+            "type": "@gcp.GCS",
+            "physical_name": "cache",
+            "path": "",
+            "actions": [
+              "storage.objects.get"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "getReport-id"
+      },
+      "deps": [
+        "@aws.S3.archive",
+        "@gcp.GCS.cache"
+      ]
+    },
+    "@gcp.CloudFunction.warm": {
+      "kind": "function",
+      "type": "@gcp.CloudFunction",
+      "name": "warm",
+      "physical_name": "oracle-warm",
+      "spec": {
+        "physical_name": "oracle-warm",
+        "runtime": "nodejs22",
+        "memory_mb": 256,
+        "timeout_s": 60,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [
+          "someone"
+        ],
+        "env": {
+          "CLOUDGEAR_BLOB_CACHE": "cache"
+        },
+        "permissions": [
+          {
+            "type": "@gcp.GCS",
+            "physical_name": "cache",
+            "path": "",
+            "actions": [
+              "storage.objects.create"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "warm-id"
+      },
+      "deps": [
+        "@gcp.GCS.cache"
+      ]
+    }
+  }
+}

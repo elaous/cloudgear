@@ -1,0 +1,25 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@gcp.GCS.assets",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@gcp.GCS.plain",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": [
+        "permissions"
+      ]
+    }
+  ],
+  "text": "      @gcp.GCS assets\n      @gcp.GCS plain\n    ~ @aws.Lambda ping (permissions)\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget."
+}

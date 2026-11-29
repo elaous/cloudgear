@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.Lambda.Jobs-run",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.Jobs-run@a84defe8",
+      "kind": "resource",
+      "changes": [
+        "dependencies"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Schedule.Jobs-run@7fa62cae",
+      "kind": "resource",
+      "changes": [
+        "dependencies"
+      ]
+    }
+  ],
+  "text": "  -/+ @aws.Lambda Jobs-run (physical_name)\n    ~ @aws.Schedule Jobs-run@a84defe8 (dependencies)\n    ~ @aws.Schedule Jobs-run@7fa62cae (dependencies)\n\nPlan: 0 to create, 2 to update, 1 to replace, 0 to delete, 0 to forget."
+}

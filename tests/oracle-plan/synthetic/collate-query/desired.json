@@ -1,0 +1,157 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "myblob",
+    "physical_name": "myblob",
+    "dry": true,
+    "spec": {
+      "physical_name": "myblob",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "cloudgear-example-archive",
+    "physical_name": "cloudgear-example-archive",
+    "dry": false,
+    "spec": {
+      "physical_name": "cloudgear-example-archive",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "foo",
+    "physical_name": "oracle-foo",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-foo",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_MYBLOB": "myblob",
+        "CLOUDGEAR_BLOB_CLOUDGEAR_EXAMPLE_ARCHIVE": "cloudgear-example-archive"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "myblob",
+          "path": "",
+          "actions": [
+            "s3:PutObject"
+          ]
+        },
+        {
+          "type": "@aws.S3",
+          "physical_name": "cloudgear-example-archive",
+          "path": "",
+          "actions": [
+            "s3:PutObject"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.myblob",
+      "@aws.S3.cloudgear-example-archive"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "getFoo",
+    "physical_name": "oracle-getFoo",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-getFoo",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_MYBLOB": "myblob"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "myblob",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.myblob"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "health",
+    "physical_name": "oracle-health",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-health",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "foo@0a6ddee5",
+    "physical_name": "oracle-foo-0a6ddee5",
+    "dry": false,
+    "spec": {
+      "cron": "*/5 * * * *",
+      "query": {
+        "9": "v",
+        "10": "v",
+        "_x": "v",
+        "a": "v",
+        "A": "v",
+        "ä": "v",
+        "a b": "v",
+        "a_b": "v",
+        "a-b": "v",
+        "ab": "v",
+        "aB": "v",
+        "Ab": "v",
+        "B": "v",
+        "é": "v",
+        "Z": "v"
+      },
+      "expression": "cron(0/5 * * * ? *)",
+      "function": "oracle-foo",
+      "function_key": "@aws.Lambda.foo"
+    },
+    "deps": [
+      "@aws.Lambda.foo"
+    ],
+    "refresh": true
+  }
+]

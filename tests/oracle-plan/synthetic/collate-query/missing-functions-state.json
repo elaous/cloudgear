@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.cloudgear-example-archive": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "cloudgear-example-archive",
+      "physical_name": "cloudgear-example-archive",
+      "spec": {
+        "physical_name": "cloudgear-example-archive",
+        "region": ""
+      },
+      "outputs": {
+        "id": "cloudgear-example-archive-id"
+      },
+      "deps": []
+    },
+    "@aws.Schedule.foo@0a6ddee5": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "foo@0a6ddee5",
+      "physical_name": "oracle-foo-0a6ddee5",
+      "spec": {
+        "cron": "*/5 * * * *",
+        "query": {
+          "9": "v",
+          "10": "v",
+          "_x": "v",
+          "a": "v",
+          "A": "v",
+          "ä": "v",
+          "a b": "v",
+          "a_b": "v",
+          "a-b": "v",
+          "ab": "v",
+          "aB": "v",
+          "Ab": "v",
+          "B": "v",
+          "é": "v",
+          "Z": "v"
+        },
+        "expression": "cron(0/5 * * * ? *)",
+        "function": "oracle-foo",
+        "function_key": "@aws.Lambda.foo"
+      },
+      "outputs": {
+        "id": "foo@0a6ddee5-id"
+      },
+      "deps": [
+        "@aws.Lambda.foo"
+      ]
+    }
+  }
+}

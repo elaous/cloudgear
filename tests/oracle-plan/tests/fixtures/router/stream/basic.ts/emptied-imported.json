@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Kinesis.stream.tranquilo-events",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Kinesis.stream.bursty",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Kinesis.stream.plain",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Lambda ping (imported: removed from state only)\n    ~ @aws.Kinesis stream.tranquilo-events (imported: removed from state only)\n    ~ @aws.Kinesis stream.bursty (imported: removed from state only)\n    ~ @aws.Kinesis stream.plain (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 4 to forget."
+}

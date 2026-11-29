@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.api-index",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.api-item",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.Lambda api-index\n    - @aws.Lambda api-item\n\nPlan: 0 to create, 0 to update, 0 to replace, 2 to delete, 0 to forget."
+}

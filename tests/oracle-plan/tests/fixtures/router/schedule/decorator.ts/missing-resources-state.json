@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.ping": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "ping",
+      "physical_name": "oracle-ping",
+      "spec": {
+        "physical_name": "oracle-ping",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "ping-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.Jobs-nightly": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "Jobs-nightly",
+      "physical_name": "oracle-Jobs-nightly",
+      "spec": {
+        "physical_name": "oracle-Jobs-nightly",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "scheduled_only": true,
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_ARCHIVE": "archive"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "archive",
+            "path": "",
+            "actions": [
+              "s3:PutObject"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "Jobs-nightly-id"
+      },
+      "deps": [
+        "@aws.S3.archive"
+      ]
+    },
+    "@aws.Lambda.Jobs-twiceMonthly": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "Jobs-twiceMonthly",
+      "physical_name": "oracle-Jobs-twiceMonthly",
+      "spec": {
+        "physical_name": "oracle-Jobs-twiceMonthly",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "scheduled_only": true,
+        "invokers": [],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "Jobs-twiceMonthly-id"
+      },
+      "deps": []
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@gcp.GCS.my-site",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.f",
+      "kind": "function",
+      "changes": [
+        "invokers"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@gcp.Certificate.www.example.org",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@gcp.CloudCdn.www.example.org",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @gcp.GCS my-site\n    ~ @aws.Lambda f (invokers)\n      @gcp.Certificate www.example.org\n      @gcp.CloudCdn www.example.org\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget."
+}

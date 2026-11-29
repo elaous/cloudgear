@@ -1,0 +1,41 @@
+{
+  "actions": [
+    {
+      "op": "forget",
+      "key": "@aws.CloudFront.www.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.www.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.ApiGateway.api.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.Local-getObjects",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.mybucket",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.api.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.CloudFront www.example.com (imported: removed from state only)\n    ~ @aws.Certificate www.example.com (imported: removed from state only)\n    ~ @aws.ApiGateway api.example.com (imported: removed from state only)\n    ~ @aws.Lambda Local-getObjects (imported: removed from state only)\n    ~ @aws.S3 mybucket (imported: removed from state only)\n    ~ @aws.Certificate api.example.com (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 6 to forget."
+}

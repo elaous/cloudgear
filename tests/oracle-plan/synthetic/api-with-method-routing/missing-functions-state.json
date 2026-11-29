@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.cloudgear-example-archive": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "cloudgear-example-archive",
+      "physical_name": "cloudgear-example-archive",
+      "spec": {
+        "physical_name": "cloudgear-example-archive",
+        "region": ""
+      },
+      "outputs": {
+        "id": "cloudgear-example-archive-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.api.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "api.example.com",
+      "physical_name": "api.example.com",
+      "spec": {
+        "domain": "api.example.com",
+        "for_endpoint": true,
+        "region": "",
+        "dns_provider": "route53",
+        "dns_zone": "Z1"
+      },
+      "outputs": {
+        "id": "api.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.ApiGateway.api.example.com": {
+      "kind": "resource",
+      "type": "@aws.ApiGateway",
+      "name": "api.example.com",
+      "physical_name": "api.example.com",
+      "spec": {
+        "domain": "api.example.com",
+        "region": "",
+        "dns_provider": "route53",
+        "dns_zone": "Z1",
+        "routes": [
+          {
+            "key": "GET /foo/{param}",
+            "function": "oracle-getFoo"
+          },
+          {
+            "key": "GET /health",
+            "function": "oracle-health"
+          },
+          {
+            "key": "POST /foo/{param}",
+            "function": "oracle-foo"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "api.example.com-id"
+      },
+      "deps": [
+        "@aws.Certificate.api.example.com",
+        "@aws.Lambda.foo",
+        "@aws.Lambda.getFoo",
+        "@aws.Lambda.health"
+      ]
+    }
+  }
+}

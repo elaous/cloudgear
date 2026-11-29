@@ -1,0 +1,41 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.foo",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.getFoo",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.health",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.cloudgear-example-archive",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Certificate.api.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.ApiGateway.api.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.Lambda foo\n    - @aws.Lambda getFoo\n    - @aws.Lambda health\n    - @aws.S3 cloudgear-example-archive\n    - @aws.Certificate api.example.com\n    - @aws.ApiGateway api.example.com\n\nPlan: 0 to create, 0 to update, 0 to replace, 6 to delete, 0 to forget."
+}

@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.mybucket": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "mybucket",
+      "physical_name": "mybucket-imported",
+      "spec": {
+        "physical_name": "mybucket",
+        "region": ""
+      },
+      "outputs": {
+        "id": "mybucket-id"
+      },
+      "deps": [],
+      "imported": true
+    },
+    "@aws.Lambda.Local-getObjects": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "Local-getObjects",
+      "physical_name": "oracle-Local-getObjects-imported",
+      "spec": {
+        "physical_name": "oracle-Local-getObjects",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_MYBUCKET": "mybucket"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "mybucket",
+            "path": "img-cache/",
+            "actions": [
+              "s3:GetObject",
+              "s3:ListBucket",
+              "s3:PutObject"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "Local-getObjects-id"
+      },
+      "deps": [
+        "@aws.S3.mybucket"
+      ],
+      "imported": true
+    },
+    "@aws.Certificate.www.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "www.example.com",
+      "physical_name": "www.example.com-imported",
+      "spec": {
+        "domain": "www.example.com",
+        "for_endpoint": true,
+        "region": "us-east-1",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "www.example.com-id"
+      },
+      "deps": [],
+      "imported": true
+    },
+    "@aws.Certificate.api.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "api.example.com",
+      "physical_name": "api.example.com-imported",
+      "spec": {
+        "domain": "api.example.com",
+        "for_endpoint": true,
+        "region": "",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "api.example.com-id"
+      },
+      "deps": [],
+      "imported": true
+    },
+    "@aws.CloudFront.www.example.com": {
+      "kind": "resource",
+      "type": "@aws.CloudFront",
+      "name": "www.example.com",
+      "physical_name": "www.example.com-imported",
+      "spec": {
+        "domain": "www.example.com",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com",
+        "bucket": "mybucket",
+        "bucket_region": "",
+        "path": "img-cache/"
+      },
+      "outputs": {
+        "id": "www.example.com-id"
+      },
+      "deps": [
+        "@aws.Certificate.www.example.com",
+        "@aws.S3.mybucket"
+      ],
+      "imported": true
+    },
+    "@aws.ApiGateway.api.example.com": {
+      "kind": "resource",
+      "type": "@aws.ApiGateway",
+      "name": "api.example.com",
+      "physical_name": "api.example.com-imported",
+      "spec": {
+        "domain": "api.example.com",
+        "region": "",
+        "dns_provider": "gandi",
+        "dns_zone": "example.com",
+        "routes": [
+          {
+            "key": "GET /objects/{param}",
+            "function": "oracle-Local-getObjects"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "api.example.com-id"
+      },
+      "deps": [
+        "@aws.Certificate.api.example.com",
+        "@aws.Lambda.Local-getObjects"
+      ],
+      "imported": true
+    }
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.cloudgear-example-archive": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "cloudgear-example-archive",
+      "physical_name": "cloudgear-example-archive-imported",
+      "spec": {
+        "physical_name": "cloudgear-example-archive",
+        "region": ""
+      },
+      "outputs": {
+        "id": "cloudgear-example-archive-id"
+      },
+      "deps": [],
+      "imported": true
+    },
+    "@aws.Lambda.foo": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "foo",
+      "physical_name": "oracle-foo-imported",
+      "spec": {
+        "physical_name": "oracle-foo",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_MYBLOB": "myblob",
+          "CLOUDGEAR_BLOB_CLOUDGEAR_EXAMPLE_ARCHIVE": "cloudgear-example-archive"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "myblob",
+            "path": "",
+            "actions": [
+              "s3:PutObject"
+            ]
+          },
+          {
+            "type": "@aws.S3",
+            "physical_name": "cloudgear-example-archive",
+            "path": "",
+            "actions": [
+              "s3:PutObject"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "foo-id"
+      },
+      "deps": [
+        "@aws.S3.myblob",
+        "@aws.S3.cloudgear-example-archive"
+      ],
+      "imported": true
+    },
+    "@aws.Lambda.getFoo": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "getFoo",
+      "physical_name": "oracle-getFoo-imported",
+      "spec": {
+        "physical_name": "oracle-getFoo",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_MYBLOB": "myblob"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "myblob",
+            "path": "",
+            "actions": [
+              "s3:GetObject",
+              "s3:ListBucket"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "getFoo-id"
+      },
+      "deps": [
+        "@aws.S3.myblob"
+      ],
+      "imported": true
+    },
+    "@aws.Lambda.health": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "health",
+      "physical_name": "oracle-health-imported",
+      "spec": {
+        "physical_name": "oracle-health",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "health-id"
+      },
+      "deps": [],
+      "imported": true
+    },
+    "@aws.Certificate.api.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "api.example.com",
+      "physical_name": "api.example.com-imported",
+      "spec": {
+        "domain": "api.example.com",
+        "for_endpoint": true,
+        "region": "",
+        "dns_provider": "route53",
+        "dns_zone": "Z1"
+      },
+      "outputs": {
+        "id": "api.example.com-id"
+      },
+      "deps": [],
+      "imported": true
+    },
+    "@aws.ApiGateway.api.example.com": {
+      "kind": "resource",
+      "type": "@aws.ApiGateway",
+      "name": "api.example.com",
+      "physical_name": "api.example.com-imported",
+      "spec": {
+        "domain": "api.example.com",
+        "region": "",
+        "dns_provider": "route53",
+        "dns_zone": "Z1",
+        "routes": [
+          {
+            "key": "GET /foo/{param}",
+            "function": "oracle-getFoo"
+          },
+          {
+            "key": "GET /health",
+            "function": "oracle-health"
+          },
+          {
+            "key": "POST /foo/{param}",
+            "function": "oracle-foo"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "api.example.com-id"
+      },
+      "deps": [
+        "@aws.Certificate.api.example.com",
+        "@aws.Lambda.foo",
+        "@aws.Lambda.getFoo",
+        "@aws.Lambda.health"
+      ],
+      "imported": true
+    }
+  }
+}

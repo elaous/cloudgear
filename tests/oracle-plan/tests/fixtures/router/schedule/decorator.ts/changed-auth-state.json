@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.archive": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "archive",
+      "physical_name": "archive",
+      "spec": {
+        "physical_name": "archive",
+        "region": ""
+      },
+      "outputs": {
+        "id": "archive-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.ping": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "ping",
+      "physical_name": "oracle-ping",
+      "spec": {
+        "physical_name": "oracle-ping",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "none",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "scheduled_only": true
+      },
+      "outputs": {
+        "id": "ping-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.Jobs-nightly": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "Jobs-nightly",
+      "physical_name": "oracle-Jobs-nightly",
+      "spec": {
+        "physical_name": "oracle-Jobs-nightly",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "none",
+        "scheduled_only": true,
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_ARCHIVE": "archive"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "archive",
+            "path": "",
+            "actions": [
+              "s3:PutObject"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "Jobs-nightly-id"
+      },
+      "deps": [
+        "@aws.S3.archive"
+      ]
+    },
+    "@aws.Lambda.Jobs-twiceMonthly": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "Jobs-twiceMonthly",
+      "physical_name": "oracle-Jobs-twiceMonthly",
+      "spec": {
+        "physical_name": "oracle-Jobs-twiceMonthly",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "none",
+        "scheduled_only": true,
+        "invokers": [],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "Jobs-twiceMonthly-id"
+      },
+      "deps": []
+    },
+    "@aws.Schedule.Jobs-nightly@d9839177": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "Jobs-nightly@d9839177",
+      "physical_name": "oracle-Jobs-nightly-d9839177",
+      "spec": {
+        "cron": "0 3 * * *",
+        "expression": "cron(0 3 * * ? *)",
+        "function": "oracle-Jobs-nightly",
+        "function_key": "@aws.Lambda.Jobs-nightly"
+      },
+      "outputs": {
+        "id": "Jobs-nightly@d9839177-id"
+      },
+      "deps": [
+        "@aws.Lambda.Jobs-nightly"
+      ]
+    },
+    "@aws.Schedule.Jobs-twiceMonthly@33d91c94": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "Jobs-twiceMonthly@33d91c94",
+      "physical_name": "oracle-Jobs-twiceMonthly-33d91c94",
+      "spec": {
+        "cron": "30 2 1 * *",
+        "expression": "cron(30 2 1 * ? *)",
+        "function": "oracle-Jobs-twiceMonthly",
+        "function_key": "@aws.Lambda.Jobs-twiceMonthly"
+      },
+      "outputs": {
+        "id": "Jobs-twiceMonthly@33d91c94-id"
+      },
+      "deps": [
+        "@aws.Lambda.Jobs-twiceMonthly"
+      ]
+    },
+    "@aws.Schedule.Jobs-twiceMonthly@f4ba0a9c": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "Jobs-twiceMonthly@f4ba0a9c",
+      "physical_name": "oracle-Jobs-twiceMonthly-f4ba0a9c",
+      "spec": {
+        "cron": "30 2 15 * *",
+        "expression": "cron(30 2 15 * ? *)",
+        "function": "oracle-Jobs-twiceMonthly",
+        "function_key": "@aws.Lambda.Jobs-twiceMonthly"
+      },
+      "outputs": {
+        "id": "Jobs-twiceMonthly@f4ba0a9c-id"
+      },
+      "deps": [
+        "@aws.Lambda.Jobs-twiceMonthly"
+      ]
+    }
+  }
+}

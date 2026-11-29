@@ -1,0 +1,41 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.CloudFront.www.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Certificate.www.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.ApiGateway.api.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.Local-getObjects",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.mybucket",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Certificate.api.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.CloudFront www.example.com\n    - @aws.Certificate www.example.com\n    - @aws.ApiGateway api.example.com\n    - @aws.Lambda Local-getObjects\n    - @aws.S3 mybucket\n    - @aws.Certificate api.example.com\n\nPlan: 0 to create, 0 to update, 0 to replace, 6 to delete, 0 to forget."
+}

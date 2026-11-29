@@ -1,0 +1,1 @@
+tests/fixtures/router/site/bad-prune.ts:4: files: prune must be true or false, got: "yes"

@@ -1,0 +1,1 @@
+tests/fixtures/router/schedule/instance-two.ts:4: "tick" must be exported so it can be bundled on its own (a named function, a method of an exported object, a static method of an exported class, or a method of an exported instance of a class): 2 exported instances of Jobs (first, second); route the method through one of them

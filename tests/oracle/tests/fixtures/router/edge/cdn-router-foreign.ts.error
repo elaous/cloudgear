@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/cdn-router-foreign.ts:20: the CDN's router must be the app's FunctionRouter, passed as a variable

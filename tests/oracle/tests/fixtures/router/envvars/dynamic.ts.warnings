@@ -1,0 +1,1 @@
+tests/fixtures/router/envvars/dynamic.ts: "api" reads the environment in ways that cannot be listed (tests/fixtures/router/envvars/dynamic.ts:4, tests/fixtures/router/envvars/dynamic.ts:5); those variables are not checked

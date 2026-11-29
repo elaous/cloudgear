@@ -1,0 +1,1 @@
+tests/fixtures/router/vercel/bad-root.ts:3: include "." must name a file or directory below the project root

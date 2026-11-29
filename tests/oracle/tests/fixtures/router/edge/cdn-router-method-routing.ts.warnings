@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/cdn-router-method-routing.ts:22: POST requests through the CDN MUST carry an x-amz-content-sha256 header holding the SHA-256 hex digest of the body (origin access control for Lambda requires it)

@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/no-cert-declared.ts:12: the router's cert needs a Cert declared with new Cert(...)

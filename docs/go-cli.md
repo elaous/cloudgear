@@ -364,6 +364,10 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    canonical emitter and the reader with `decodeConfig`'s validation and golden files, the state types and
    stores (file and S3 with the lock), and the recording of the TypeScript analyzer's outputs for oracle 1. No
    user value yet; oracles 1 and 2 are set up here.
+   Done in PR 1a: `cli/` module, `buf generate` into `cli/internal/configpb` (CI MUST fail when it is stale), the
+   `cli/internal/prototxt` emitter and reader, and the recorded configs under `tests/oracle/`
+   (`bun scripts/oracle-corpus.ts out.json "" --record tests/oracle`); Go tests re-encode every golden byte for
+   byte. Still to do: config validation, state types and stores, and the recording of `plan` for oracle 2.
 2. **The analyzer for TypeScript.** First a spike: the Go binder and module resolver on tree-sitter trees, run
    against the TypeScript analyzer on the cases the measurement left open (library-symbol identity, re-exports,
    `paths` and `extends`, workspace packages, member resolution, `export default <expression>`) and on

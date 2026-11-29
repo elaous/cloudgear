@@ -1,0 +1,1 @@
+tests/fixtures/router/scripts/bad-param.ts:3: path param(s) "other" missing from input type { id: string; }

@@ -1,0 +1,1 @@
+tests/fixtures/router/schedule/query-bad.ts:7: route: query job=a b&c may only use letters, digits and _ . : / -

@@ -1,0 +1,1 @@
+tests/fixtures/router/instance/bad-image.ts:4: Invalid image "not-an-ami"; expected an AMI id such as "ami-0123456789abcdef0"

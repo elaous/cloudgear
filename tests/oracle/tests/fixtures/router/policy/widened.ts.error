@@ -1,0 +1,1 @@
+tests/fixtures/router/policy/widened.ts:13: BlobStore "data" is passed around as a value, so the @policy of "Api-run" cannot guard it; call it directly or declare grant(store, ...)

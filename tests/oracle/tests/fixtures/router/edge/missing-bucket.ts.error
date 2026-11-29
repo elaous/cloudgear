@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/missing-bucket.ts:9: the CDN's bucket must be a BlobStore variable declared in your project

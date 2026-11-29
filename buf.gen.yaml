@@ -1,0 +1,11 @@
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/elaous/cloudgear/cli/internal/configpb
+plugins:
+  - local: protoc-gen-go
+    out: cli/internal/configpb
+    opt:
+      - paths=source_relative

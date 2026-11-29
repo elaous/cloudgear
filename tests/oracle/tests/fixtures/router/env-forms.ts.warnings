@@ -1,0 +1,1 @@
+tests/fixtures/router/env-forms.ts:30: BlobStore "bucket-assets" is used outside any function; no permission is inferred for it

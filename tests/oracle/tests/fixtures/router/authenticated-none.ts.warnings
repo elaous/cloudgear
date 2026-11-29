@@ -1,0 +1,1 @@
+tests/fixtures/router/authenticated-none.ts:5: authenticated is "none"; deployed functions can be invoked by anyone with their URL

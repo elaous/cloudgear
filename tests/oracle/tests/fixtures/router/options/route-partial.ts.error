@@ -1,0 +1,1 @@
+tests/fixtures/router/options/route-partial.ts:7: the routes of "f" give it different options (tests/fixtures/router/options/route-partial.ts:7); set them identically or use functionOptions

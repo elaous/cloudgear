@@ -1,0 +1,1 @@
+tests/fixtures/router/envvars/wildcard.ts: "api" reads every secret under /app; list the names to grant only those

@@ -1,0 +1,1 @@
+tests/fixtures/router/policy/unknown-store.ts:8: @policy needs a BlobStore variable declared in your project as its first argument

@@ -1,0 +1,1 @@
+tests/fixtures/router/cache/mismatch.ts:6: "withCache" uses cache "sessions", which is in a different network than the one it runs in; give the router and the cache the same network

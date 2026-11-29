@@ -1,0 +1,1 @@
+tests/fixtures/router/gcp/function-project-clash.ts:4: give the project option or functionOptions.project, not both

@@ -1,0 +1,1 @@
+tests/fixtures/router/anymethod/duplicate.ts:3: route "* /x" is registered twice

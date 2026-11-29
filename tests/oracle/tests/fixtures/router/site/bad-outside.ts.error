@@ -1,0 +1,1 @@
+tests/fixtures/router/site/bad-outside.ts:4: files: sub/../../../x is outside the project (<repo>)

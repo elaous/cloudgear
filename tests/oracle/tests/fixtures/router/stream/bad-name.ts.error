@@ -1,0 +1,1 @@
+tests/fixtures/router/stream/bad-name.ts:4: Invalid stream name "bad name"; use 1-128 letters, digits, ".", "_" or "-"

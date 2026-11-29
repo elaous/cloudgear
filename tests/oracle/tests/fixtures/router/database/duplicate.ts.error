@@ -1,0 +1,1 @@
+tests/fixtures/router/database/duplicate.ts:5: Database "same" is also declared at tests/fixtures/router/database/duplicate.ts:4; declare each database once

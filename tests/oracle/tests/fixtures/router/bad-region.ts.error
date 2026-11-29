@@ -1,0 +1,1 @@
+tests/fixtures/router/bad-region.ts:4: BlobStore: "Europe" is not an AWS region such as "eu-west-1"

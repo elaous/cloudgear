@@ -1,0 +1,1 @@
+tests/fixtures/router/cache/duplicate.ts:6: Cache "same" is also declared at tests/fixtures/router/cache/duplicate.ts:5; declare each cache once

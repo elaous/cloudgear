@@ -1,0 +1,1 @@
+tests/fixtures/router/events/loop.ts: "again" runs on events of bus "jobs" and publishes to it; make sure it never publishes the event type it handles, or it will run forever

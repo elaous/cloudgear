@@ -1,0 +1,1 @@
+tests/fixtures/router/policies/numbers.ts:8: policy "numbers": statement 0 applies to every resource ("Resource": "*")

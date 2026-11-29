@@ -1,0 +1,1 @@
+tests/fixtures/router/cache/bad-engine.ts:5: Unsupported cache engine "dynamo" (supported: valkey, redis, memcached)

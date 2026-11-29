@@ -1,0 +1,1 @@
+tests/fixtures/router/database/bad-version.ts:4: Unsupported Postgres version 9 (supported: 14, 15, 16, 17)

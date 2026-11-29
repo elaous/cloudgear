@@ -1,0 +1,1 @@
+tests/fixtures/router/events/reserved-source.ts:10: route: Event source "aws.s3" is reserved: "aws." sources come from AWS services

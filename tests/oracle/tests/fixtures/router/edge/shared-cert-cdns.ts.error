@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/shared-cert-cdns.ts:17: two CDNs cannot share a Cert unless it is a wildcard (*.example.com); give each its own domain

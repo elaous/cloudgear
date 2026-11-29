@@ -1,0 +1,1 @@
+tests/fixtures/router/network/let.ts:7: network must be a Network declared in your project (const vpc = new Network("aws", { vpc: "vpc-..." }))

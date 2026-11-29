@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/jwt-variable.ts:14: jwtAuth issuer must be a string literal, got: nothing

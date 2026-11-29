@@ -1,0 +1,5 @@
+tests/fixtures/polymorph/platform/setup.ts:24: policy "read_logs": statement 0 applies to every resource ("Resource": "*")
+tests/fixtures/polymorph/platform/setup.ts:30: authenticated is "none"; deployed functions can be invoked by anyone with their URL
+tests/fixtures/polymorph/platform/health.ts: "tests-fixtures-polymorph-platform-health" reads every secret under /shared; list the names to grant only those
+tests/fixtures/polymorph/platform/tick.ts: "tests-fixtures-polymorph-platform-tick" reads every secret under /shared; list the names to grant only those
+tests/fixtures/polymorph/platform/orders.ts: "tests-fixtures-polymorph-platform-orders" reads every secret under /shared; list the names to grant only those

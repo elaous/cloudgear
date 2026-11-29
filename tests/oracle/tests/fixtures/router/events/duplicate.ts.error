@@ -1,0 +1,1 @@
+tests/fixtures/router/events/duplicate.ts:5: EventBus "orders" is also declared at tests/fixtures/router/events/duplicate.ts:4; declare each bus once and import it

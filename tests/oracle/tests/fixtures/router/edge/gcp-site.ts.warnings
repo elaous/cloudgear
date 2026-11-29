@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/gcp-site.ts:9: bucket "my-site" is not a BlobStoreWebSite, so the CDN serves objects by exact path only

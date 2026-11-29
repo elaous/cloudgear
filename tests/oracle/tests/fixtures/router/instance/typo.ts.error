@@ -1,0 +1,1 @@
+tests/fixtures/router/instance/typo.ts:5: unknown Instance option "sizee" (supported: size, image, diskGb, keyName, profile, userData, network, allowDestroy)

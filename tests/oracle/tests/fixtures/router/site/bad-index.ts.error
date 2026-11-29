@@ -1,0 +1,1 @@
+tests/fixtures/router/site/bad-index.ts:4: indexDocument must be a file name without "/", such as "index.html"

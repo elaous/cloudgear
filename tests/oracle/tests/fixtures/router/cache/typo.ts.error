@@ -1,0 +1,1 @@
+tests/fixtures/router/cache/typo.ts:6: unknown Cache option "enginee" (supported: engine, size, network, allowDestroy)

@@ -1,0 +1,1 @@
+tests/fixtures/router/registry/bad-name.ts:4: Invalid repository name "Bad Name"; use 2-256 lowercase letters, digits, ".", "_", "-" and "/" between words

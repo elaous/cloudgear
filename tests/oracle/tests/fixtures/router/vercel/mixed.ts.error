@@ -1,0 +1,1 @@
+tests/fixtures/router/vercel/mixed.ts:3: the routes of "api-echo" give it different include, request or response settings (tests/fixtures/router/vercel/mixed.ts:3); set them identically

@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/shared-bucket.ts:9: "readPrivate" also uses the CDN's bucket "my-site" under "private/"; files there are public through the CDN

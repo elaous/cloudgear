@@ -1,0 +1,1 @@
+tests/fixtures/router/options/proto-key.ts:7: FunctionRouter: functionOptions key "__proto__" must start with a letter and use letters, digits, "_" and "."

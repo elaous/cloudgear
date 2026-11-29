@@ -1,0 +1,2 @@
+tests/fixtures/router/policies/broad.ts:9: policy "everything": statement 0 allows every action ("Action": "*")
+tests/fixtures/router/policies/broad.ts:9: policy "everything": statement 0 applies to every resource ("Resource": "*")

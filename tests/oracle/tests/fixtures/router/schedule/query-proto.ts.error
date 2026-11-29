@@ -1,0 +1,1 @@
+tests/fixtures/router/schedule/query-proto.ts:7: route: query __proto__=x may only use letters, digits and _ . : / -

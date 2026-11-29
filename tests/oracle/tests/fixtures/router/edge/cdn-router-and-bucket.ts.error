@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/cdn-router-and-bucket.ts:21: a CDN serves either a bucket or a router, not both

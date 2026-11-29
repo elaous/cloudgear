@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/apex-site.ts:9: "example.com" is the zone apex, which cannot be a CNAME; serve the site from a subdomain

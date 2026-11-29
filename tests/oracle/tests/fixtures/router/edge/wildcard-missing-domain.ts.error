@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/wildcard-missing-domain.ts:14: the Cert is for "*.example.com", so the CDN needs the hostname it serves: { domain: "files.example.com" }

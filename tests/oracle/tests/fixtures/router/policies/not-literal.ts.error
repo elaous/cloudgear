@@ -1,0 +1,1 @@
+tests/fixtures/router/policies/not-literal.ts:10: a policy document can only hold literals, got: action

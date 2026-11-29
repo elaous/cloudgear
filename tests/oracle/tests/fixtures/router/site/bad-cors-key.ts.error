@@ -1,0 +1,1 @@
+tests/fixtures/router/site/bad-cors-key.ts:4: unknown cors rule option "extra"; use origins, methods, headers, exposeHeaders, maxAgeSeconds

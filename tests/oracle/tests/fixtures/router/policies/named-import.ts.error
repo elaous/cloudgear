@@ -1,0 +1,1 @@
+tests/fixtures/router/policies/named-import.ts:9: a policy document cannot use spreads, shorthands or methods

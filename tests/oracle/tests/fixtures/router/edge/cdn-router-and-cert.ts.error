@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/cdn-router-and-cert.ts:21: serve the router through API Gateway (a cert) or through a CDN, not both

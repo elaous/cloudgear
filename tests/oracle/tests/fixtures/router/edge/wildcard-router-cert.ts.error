@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/wildcard-router-cert.ts:12: a wildcard Cert cannot serve the router through API Gateway; use a Cert for the exact domain, or serve the router through a CDN

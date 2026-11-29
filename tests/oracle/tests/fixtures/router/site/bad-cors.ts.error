@@ -1,0 +1,1 @@
+tests/fixtures/router/site/bad-cors.ts:4: cors[0]: method "FETCH" must be one of GET, HEAD, POST, PUT, DELETE

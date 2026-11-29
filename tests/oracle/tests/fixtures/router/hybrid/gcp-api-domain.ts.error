@@ -1,0 +1,1 @@
+tests/fixtures/router/hybrid/gcp-api-domain.ts:12: serving the router on a Cert's domain uses API Gateway, which needs provider "aws", but the router uses "gcp"

@@ -1,0 +1,1 @@
+tests/fixtures/router/options/web-acl-variable.ts:10: CDN: webAcl must be true or a string literal, got: acl

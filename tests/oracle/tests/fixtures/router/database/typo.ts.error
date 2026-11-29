@@ -1,0 +1,1 @@
+tests/fixtures/router/database/typo.ts:5: unknown Database option "regoin" (supported: region, postgres, allowDestroy)

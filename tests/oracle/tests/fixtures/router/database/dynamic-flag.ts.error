@@ -1,0 +1,1 @@
+tests/fixtures/router/database/dynamic-flag.ts:5: Database options: allowDestroy must be true or false, got: allow

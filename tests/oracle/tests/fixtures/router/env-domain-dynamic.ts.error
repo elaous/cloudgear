@@ -1,0 +1,1 @@
+tests/fixtures/router/env-domain-dynamic.ts:6: tests/fixtures/router/env-domain-dynamic.ts:6: DNS domain must be a string literal or an environment variable, got: pick()

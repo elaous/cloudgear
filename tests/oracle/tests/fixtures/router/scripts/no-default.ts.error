@@ -1,0 +1,1 @@
+tests/fixtures/router/scripts/no-default.ts:3: script "./handlers/named.ts" must export a function as its default export

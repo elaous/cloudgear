@@ -1,0 +1,1 @@
+tests/fixtures/router/schedule/instance-method.ts:3: "run" must be exported so it can be bundled on its own (a named function, a method of an exported object, a static method of an exported class, or a method of an exported instance of a class): no exported instance of Jobs; add `export const x = new Jobs(...)`

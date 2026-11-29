@@ -1,0 +1,1 @@
+tests/fixtures/router/stream/retention-low.ts:4: retentionHours must be a whole number from 24 to 8760; got 12

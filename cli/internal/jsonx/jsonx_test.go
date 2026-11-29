@@ -49,3 +49,10 @@ func TestSetKeepsJavaScriptOrder(t *testing.T) {
 		t.Fatalf("%v", o)
 	}
 }
+
+func TestMarshalCompact(t *testing.T) {
+	v, _ := Parse(`{"a": [1, {"b": "x"}], "c": {}, "d": []}`)
+	if got := MarshalCompact(v); got != `{"a":[1,{"b":"x"}],"c":{},"d":[]}` {
+		t.Fatal(got)
+	}
+}

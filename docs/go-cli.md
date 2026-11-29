@@ -375,7 +375,12 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    become U+FFFD; `memory_mb`, `timeout_s`, `reserved_concurrency` and `position` truncate fractions and read
    non-numbers as 0; list syntax on a non-repeated field keeps every value; options and query maps keep insertion
    order, not JavaScript's integer-first order, until they are serialized; and a state file whose `entries` is not an
-   object is rejected at load. Still to do: the S3 store with its lock and the recording of `plan` for oracle 2.
+   object is rejected at load. Done in PR 1c: `cli/internal/statestore` (location parsing, the local store, the S3 store
+   with conditional writes, the lock, endpoints, `pull`, and the local mirror with its marker and backups), over a
+   small `API` interface with an AWS SDK for Go v2 implementation. Known divergences: a lone surrogate cut by the 200-unit limit on the lock command becomes U+FFFD, and `Pull`, like the TypeScript, skips overwriting a differing local `state.json` without an error when its backup fails. It is tested against an in-memory bucket and a
+   local HTTP server that checks the `If-Match` and `If-None-Match` headers and the error mapping; there is no
+   recorded oracle for it. Still to do: `holdLock`, `preserveOnFailure` and the unsaved-state files, which belong
+   with the commands, and the recording of `plan` for oracle 2.
 2. **The analyzer for TypeScript.** First a spike: the Go binder and module resolver on tree-sitter trees, run
    against the TypeScript analyzer on the cases the measurement left open (library-symbol identity, re-exports,
    `paths` and `extends`, workspace packages, member resolution, `export default <expression>`) and on

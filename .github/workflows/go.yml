@@ -57,6 +57,7 @@ jobs:
       - uses: bufbuild/buf-setup-action@v1
         with:
           version: 1.50.0
+          github_token: ${{ secrets.GITHUB_TOKEN }}
       - run: go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.5
       - run: buf lint
       - run: rm -rf cli/internal/configpb && buf generate

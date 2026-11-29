@@ -1,0 +1,81 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "objects",
+    "physical_name": "objects",
+    "dry": false,
+    "spec": {
+      "physical_name": "objects",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "local-getObjects",
+    "physical_name": "oracle-local-getObjects",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-local-getObjects",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_OBJECTS": "objects"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "objects",
+          "path": "img-cache/",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.objects"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "local-put",
+    "physical_name": "oracle-local-put",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-local-put",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_OBJECTS": "objects"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "objects",
+          "path": "img-cache/",
+          "actions": [
+            "s3:PutObject"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.objects"
+    ]
+  }
+]

@@ -1,0 +1,76 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "report",
+    "physical_name": "oracle-report",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-report",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "health",
+    "physical_name": "oracle-health",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-health",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "report@177592d4",
+    "physical_name": "oracle-report-177592d4",
+    "dry": false,
+    "spec": {
+      "cron": "*/15 * * * *",
+      "expression": "cron(0/15 * * * ? *)",
+      "function": "oracle-report",
+      "function_key": "@aws.Lambda.report"
+    },
+    "deps": [
+      "@aws.Lambda.report"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "report@1ff9962b",
+    "physical_name": "oracle-report-1ff9962b",
+    "dry": false,
+    "spec": {
+      "cron": "0 9 * * 1-5",
+      "expression": "cron(0 9 ? * 2-6 *)",
+      "function": "oracle-report",
+      "function_key": "@aws.Lambda.report"
+    },
+    "deps": [
+      "@aws.Lambda.report"
+    ],
+    "refresh": true
+  }
+]

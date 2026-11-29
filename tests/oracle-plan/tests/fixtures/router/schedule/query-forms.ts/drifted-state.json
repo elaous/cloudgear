@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.tests-fixtures-router-schedule-query-forms": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "tests-fixtures-router-schedule-query-forms",
+      "physical_name": "oracle-tests-fixtures-router-schedule-query-forms",
+      "spec": {
+        "physical_name": "oracle-tests-fixtures-router-schedule-query-forms",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": []
+      },
+      "outputs": {
+        "id": "tests-fixtures-router-schedule-query-forms-id"
+      },
+      "deps": []
+    },
+    "@aws.Schedule.tests-fixtures-router-schedule-query-forms@d969a119": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "tests-fixtures-router-schedule-query-forms@d969a119",
+      "physical_name": "oracle-tests-fixtures-router-schedule-query-forms-d969a119-old",
+      "spec": {
+        "cron": "0 1 * * *",
+        "expression": "cron(0 1 * * ? *)",
+        "function": "oracle-tests-fixtures-router-schedule-query-forms",
+        "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+      },
+      "outputs": {
+        "id": "tests-fixtures-router-schedule-query-forms@d969a119-id"
+      },
+      "deps": [
+        "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+      ]
+    },
+    "@aws.Schedule.tests-fixtures-router-schedule-query-forms@c4c793d5": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "tests-fixtures-router-schedule-query-forms@c4c793d5",
+      "physical_name": "oracle-tests-fixtures-router-schedule-query-forms-c4c793d5",
+      "spec": {
+        "cron": "0 0 * * *",
+        "query": {
+          "a": "1",
+          "b": "2"
+        },
+        "expression": "cron(0 0 * * ? *)",
+        "function": "oracle-tests-fixtures-router-schedule-query-forms",
+        "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+      },
+      "outputs": {
+        "id": "tests-fixtures-router-schedule-query-forms@c4c793d5-id"
+      },
+      "deps": [
+        "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+      ]
+    },
+    "@aws.Schedule.tests-fixtures-router-schedule-query-forms@0d7cf18d": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "tests-fixtures-router-schedule-query-forms@0d7cf18d",
+      "physical_name": "oracle-tests-fixtures-router-schedule-query-forms-0d7cf18d",
+      "spec": {
+        "cron": "0 0 * * *",
+        "query": {
+          "a": "other"
+        },
+        "expression": "cron(0 0 * * ? *)",
+        "function": "oracle-tests-fixtures-router-schedule-query-forms",
+        "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+      },
+      "outputs": {
+        "id": "tests-fixtures-router-schedule-query-forms@0d7cf18d-id"
+      },
+      "deps": [
+        "@aws.Lambda.tests-fixtures-router-schedule-query-forms"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

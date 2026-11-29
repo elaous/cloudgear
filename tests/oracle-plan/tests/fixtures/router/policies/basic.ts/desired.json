@@ -1,0 +1,66 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "a",
+    "physical_name": "oracle-a",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-a",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": [],
+      "policies": [
+        {
+          "name": "read-bucket",
+          "document": "{\"Statement\":[{\"Action\":[\"s3:GetObject\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:s3:::data/*\"}],\"Version\":\"2012-10-17\"}"
+        },
+        {
+          "name": "send-queue",
+          "document": "{\"Statement\":[{\"Action\":\"sqs:SendMessage\",\"Effect\":\"Allow\",\"Resource\":\"arn:aws:sqs:us-east-1:111122223333:jobs\"}],\"Version\":\"2012-10-17\"}"
+        },
+        {
+          "name": "shared-audit",
+          "document": "{\"Statement\":{\"Action\":[\"logs:PutLogEvents\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:logs:*:*:*\"},\"Version\":\"2012-10-17\"}"
+        }
+      ]
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "b",
+    "physical_name": "oracle-b",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-b",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": [],
+      "policies": [
+        {
+          "name": "read-bucket",
+          "document": "{\"Statement\":[{\"Action\":[\"s3:GetObject\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:s3:::data/*\"}],\"Version\":\"2012-10-17\"}"
+        },
+        {
+          "name": "shared-audit",
+          "document": "{\"Statement\":{\"Action\":[\"logs:PutLogEvents\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:logs:*:*:*\"},\"Version\":\"2012-10-17\"}"
+        }
+      ]
+    },
+    "deps": []
+  }
+]

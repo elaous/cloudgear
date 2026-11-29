@@ -1,0 +1,11 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.Lambda.tests-fixtures-router-envvars-lazy-script",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.Lambda tests-fixtures-router-envvars-lazy-script\n\nPlan: 1 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

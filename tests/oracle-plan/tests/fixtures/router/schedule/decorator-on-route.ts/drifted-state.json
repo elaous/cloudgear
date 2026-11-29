@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.Jobs-run": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "Jobs-run",
+      "physical_name": "oracle-Jobs-run",
+      "spec": {
+        "physical_name": "oracle-Jobs-run",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": []
+      },
+      "outputs": {
+        "id": "Jobs-run-id"
+      },
+      "deps": []
+    },
+    "@aws.Schedule.Jobs-run@a84defe8": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "Jobs-run@a84defe8",
+      "physical_name": "oracle-Jobs-run-a84defe8-old",
+      "spec": {
+        "cron": "0 4 * * *",
+        "expression": "cron(0 4 * * ? *)",
+        "function": "oracle-Jobs-run",
+        "function_key": "@aws.Lambda.Jobs-run"
+      },
+      "outputs": {
+        "id": "Jobs-run@a84defe8-id"
+      },
+      "deps": [
+        "@aws.Lambda.Jobs-run"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

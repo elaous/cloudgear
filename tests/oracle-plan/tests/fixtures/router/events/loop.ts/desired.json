@@ -1,0 +1,66 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.jobs",
+    "physical_name": "oracle-jobs",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-jobs",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "again",
+    "physical_name": "oracle-again",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-again",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_EVENTBUS_JOBS": "oracle-jobs"
+      },
+      "permissions": [
+        {
+          "type": "@aws.EventBus",
+          "physical_name": "oracle-jobs",
+          "path": "",
+          "actions": [
+            "events:PutEvents"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.EventBus.bus.jobs"
+    ]
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "again@d8fa6417",
+    "physical_name": "oracle-again-d8fa6417",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-jobs",
+      "event_type": "job.done",
+      "source": "",
+      "function": "oracle-again",
+      "function_key": "@aws.Lambda.again"
+    },
+    "deps": [
+      "@aws.Lambda.again",
+      "@aws.EventBus.bus.jobs"
+    ],
+    "refresh": true
+  }
+]

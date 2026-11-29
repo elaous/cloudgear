@@ -1,0 +1,75 @@
+[
+  {
+    "kind": "resource",
+    "type": "@gcp.GCS",
+    "name": "my-site",
+    "physical_name": "my-site",
+    "dry": false,
+    "spec": {
+      "physical_name": "my-site",
+      "region": "",
+      "options": {
+        "project": "my-proj-123",
+        "public_read": "true"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "f",
+    "physical_name": "oracle-f",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-f",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@gcp.Certificate",
+    "name": "www.example.org",
+    "physical_name": "www.example.org",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.org",
+      "for_endpoint": true,
+      "project": "my-proj-123",
+      "region": "global",
+      "dns_provider": "gandi",
+      "dns_zone": "example.org"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@gcp.CloudCdn",
+    "name": "www.example.org",
+    "physical_name": "www.example.org",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.org",
+      "dns_provider": "gandi",
+      "dns_zone": "example.org",
+      "bucket": "my-site",
+      "bucket_region": "",
+      "path": "",
+      "project": "my-proj-123"
+    },
+    "deps": [
+      "@gcp.Certificate.www.example.org",
+      "@gcp.GCS.my-site"
+    ],
+    "refresh": true
+  }
+]

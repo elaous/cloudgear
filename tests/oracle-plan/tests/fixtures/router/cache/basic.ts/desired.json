@@ -1,0 +1,65 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.ElastiCache",
+    "name": "cache.sessions",
+    "physical_name": "oracle-sessions",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-sessions",
+      "region": "",
+      "options": {
+        "vpc": "default"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "withCache",
+    "physical_name": "oracle-withCache",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-withCache",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "options": {
+        "vpc": "default"
+      },
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_CACHE_SESSIONS": "@output:@aws.ElastiCache.cache.sessions#endpoint"
+      },
+      "permissions": []
+    },
+    "refresh": true,
+    "deps": [
+      "@aws.ElastiCache.cache.sessions"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "plain",
+    "physical_name": "oracle-plain",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-plain",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

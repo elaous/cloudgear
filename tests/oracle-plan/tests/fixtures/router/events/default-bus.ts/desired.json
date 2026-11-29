@@ -1,0 +1,72 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.default",
+    "physical_name": "default",
+    "dry": true,
+    "spec": {
+      "physical_name": "default",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "notify",
+    "physical_name": "oracle-notify",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-notify",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "notify@799f640b",
+    "physical_name": "oracle-notify-799f640b",
+    "dry": false,
+    "spec": {
+      "bus": "default",
+      "event_type": "a",
+      "source": "",
+      "function": "oracle-notify",
+      "function_key": "@aws.Lambda.notify"
+    },
+    "deps": [
+      "@aws.Lambda.notify",
+      "@aws.EventBus.bus.default"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "notify@fce57ad4",
+    "physical_name": "oracle-notify-fce57ad4",
+    "dry": false,
+    "spec": {
+      "bus": "default",
+      "event_type": "b",
+      "source": "",
+      "function": "oracle-notify",
+      "function_key": "@aws.Lambda.notify"
+    },
+    "deps": [
+      "@aws.Lambda.notify",
+      "@aws.EventBus.bus.default"
+    ],
+    "refresh": true
+  }
+]

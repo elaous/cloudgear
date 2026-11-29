@@ -1,0 +1,45 @@
+{
+  "actions": [
+    {
+      "op": "dry",
+      "key": "@aws.S3.existing-site",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.f",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.www.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "create",
+      "key": "@aws.CloudFront.www.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    = @aws.S3 existing-site (dry: assumed to exist, not managed)\n    ~ @aws.Lambda f (config)\n  -/+ @aws.Certificate www.example.com (physical_name)\n    + @aws.CloudFront www.example.com\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+}

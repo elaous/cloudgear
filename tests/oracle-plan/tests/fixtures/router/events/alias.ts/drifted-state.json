@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.EventBus.bus.orders": {
+      "kind": "resource",
+      "type": "@aws.EventBus",
+      "name": "bus.orders",
+      "physical_name": "oracle-orders-old",
+      "spec": {
+        "physical_name": "oracle-orders",
+        "region": ""
+      },
+      "outputs": {
+        "id": "bus.orders-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.Lambda.Jobs-tick",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Schedule.Jobs-tick@6ce9ca7e",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.Lambda Jobs-tick\n    + @aws.Schedule Jobs-tick@6ce9ca7e\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

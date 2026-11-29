@@ -1,0 +1,47 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "quoted",
+    "physical_name": "quoted",
+    "dry": false,
+    "spec": {
+      "physical_name": "quoted",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "f",
+    "physical_name": "oracle-f",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-f",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "none",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_QUOTED": "quoted"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "quoted",
+          "path": "secret/",
+          "actions": [
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.quoted"
+    ]
+  }
+]

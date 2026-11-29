@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.api",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.worker",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.Lambda api\n      @aws.Lambda worker\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

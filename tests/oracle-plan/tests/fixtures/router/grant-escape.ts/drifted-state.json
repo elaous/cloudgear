@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.granted": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "granted",
+      "physical_name": "granted-old",
+      "spec": {
+        "physical_name": "granted",
+        "region": ""
+      },
+      "outputs": {
+        "id": "granted-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.viaRepo": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "viaRepo",
+      "physical_name": "oracle-viaRepo",
+      "spec": {
+        "physical_name": "oracle-viaRepo",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "granted",
+            "path": "",
+            "actions": [
+              "s3:GetObject",
+              "s3:ListBucket"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "viaRepo-id"
+      },
+      "deps": [
+        "@aws.S3.granted"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

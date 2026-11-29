@@ -1,0 +1,85 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.EventBus.bus.orders",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.ElastiCache.cache.sessions",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-platform-health",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-platform-tick",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-platform-orders",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-platform-tick@691d5cf7",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.EventRule.tests-fixtures-polymorph-platform-orders@d3488aea",
+      "kind": "resource",
+      "changes": [
+        "dependencies"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.EventRule.tests-fixtures-polymorph-platform-orders@faf72014",
+      "kind": "resource",
+      "changes": [
+        "dependencies"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.api.example.test",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.ApiGateway.api.example.test",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @aws.EventBus bus.orders (physical_name)\n      @aws.ElastiCache cache.sessions\n    ~ @aws.Lambda tests-fixtures-polymorph-platform-health (config)\n      @aws.Lambda tests-fixtures-polymorph-platform-tick\n      @aws.Lambda tests-fixtures-polymorph-platform-orders\n      @aws.Schedule tests-fixtures-polymorph-platform-tick@691d5cf7\n    ~ @aws.EventRule tests-fixtures-polymorph-platform-orders@d3488aea (dependencies)\n    ~ @aws.EventRule tests-fixtures-polymorph-platform-orders@faf72014 (dependencies)\n      @aws.Certificate api.example.test\n    + @aws.ApiGateway api.example.test\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 3 to update, 1 to replace, 1 to delete, 1 to forget."
+}

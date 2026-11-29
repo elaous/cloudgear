@@ -1,0 +1,22 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "tests-fixtures-router-envvars-lazy-script",
+    "physical_name": "oracle-tests-fixtures-router-envvars-lazy-script",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-tests-fixtures-router-envvars-lazy-script",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

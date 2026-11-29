@@ -1,0 +1,32 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "api",
+    "physical_name": "oracle-api",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-api",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": [],
+      "secrets": [
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/app",
+          "name": "",
+          "env": "",
+          "all": true
+        }
+      ]
+    },
+    "deps": []
+  }
+]

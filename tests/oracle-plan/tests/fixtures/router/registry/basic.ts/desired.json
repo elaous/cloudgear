@@ -1,0 +1,67 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.ECR",
+    "name": "registry.tranquilo/web",
+    "physical_name": "tranquilo/web",
+    "dry": false,
+    "spec": {
+      "physical_name": "tranquilo/web",
+      "region": "",
+      "options": {
+        "allow_destroy": "true",
+        "immutable_tags": "true",
+        "keep_untagged_days": "30",
+        "scan_on_push": "false"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.ECR",
+    "name": "registry.tranquilo/api",
+    "physical_name": "tranquilo/api",
+    "dry": false,
+    "spec": {
+      "physical_name": "tranquilo/api",
+      "region": "",
+      "options": {
+        "keep_untagged_days": "off"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.ECR",
+    "name": "registry.tranquilo/worker",
+    "physical_name": "tranquilo/worker",
+    "dry": false,
+    "spec": {
+      "physical_name": "tranquilo/worker",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "ping",
+    "physical_name": "oracle-ping",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-ping",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

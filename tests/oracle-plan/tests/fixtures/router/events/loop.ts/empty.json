@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.EventBus.bus.jobs",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.again",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.EventRule.again@d8fa6417",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.EventBus bus.jobs\n    + @aws.Lambda again\n    + @aws.EventRule again@d8fa6417\n\nPlan: 3 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

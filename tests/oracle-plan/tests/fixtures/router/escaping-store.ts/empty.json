@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "dry",
+      "key": "@aws.S3.shared",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.listAll",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.check",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    = @aws.S3 shared (dry: assumed to exist, not managed)\n    + @aws.Lambda listAll\n    + @aws.Lambda check\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

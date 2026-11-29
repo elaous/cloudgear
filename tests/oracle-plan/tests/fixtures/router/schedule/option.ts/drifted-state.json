@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.report": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "report",
+      "physical_name": "oracle-report",
+      "spec": {
+        "physical_name": "oracle-report",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": []
+      },
+      "outputs": {
+        "id": "report-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.health": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "health",
+      "physical_name": "oracle-health",
+      "spec": {
+        "physical_name": "oracle-health",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "health-id"
+      },
+      "deps": []
+    },
+    "@aws.Schedule.report@177592d4": {
+      "kind": "resource",
+      "type": "@aws.Schedule",
+      "name": "report@177592d4",
+      "physical_name": "oracle-report-177592d4-old",
+      "spec": {
+        "cron": "*/15 * * * *",
+        "expression": "cron(0/15 * * * ? *)",
+        "function": "oracle-report",
+        "function_key": "@aws.Lambda.report"
+      },
+      "outputs": {
+        "id": "report@177592d4-id"
+      },
+      "deps": [
+        "@aws.Lambda.report"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

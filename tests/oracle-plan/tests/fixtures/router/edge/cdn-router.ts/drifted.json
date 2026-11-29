@@ -1,0 +1,45 @@
+{
+  "actions": [
+    {
+      "op": "update",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.item",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.api.example.com",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "create",
+      "key": "@aws.CloudFront.api.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Lambda items (config)\n      @aws.Lambda item\n  -/+ @aws.Certificate api.example.com (physical_name)\n    + @aws.CloudFront api.example.com\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+}

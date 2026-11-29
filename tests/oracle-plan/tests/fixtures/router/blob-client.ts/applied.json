@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.S3.clients",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.raw",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.narrowed",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.S3 clients\n      @aws.Lambda raw\n      @aws.Lambda narrowed\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

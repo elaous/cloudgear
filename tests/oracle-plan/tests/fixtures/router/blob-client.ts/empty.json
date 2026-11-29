@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.S3.clients",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.raw",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.narrowed",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.S3 clients\n    + @aws.Lambda raw\n    + @aws.Lambda narrowed\n\nPlan: 3 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

@@ -1,0 +1,47 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.S3.my-files",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.S3.my-web",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.*.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.files.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.www.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.api.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.S3 my-files\n      @aws.S3 my-web\n      @aws.Lambda items\n      @aws.Certificate *.example.com\n      @aws.CloudFront files.example.com\n      @aws.CloudFront www.example.com\n      @aws.CloudFront api.example.com\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

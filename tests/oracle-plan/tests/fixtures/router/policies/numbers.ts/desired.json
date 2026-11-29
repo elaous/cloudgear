@@ -1,0 +1,28 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "a",
+    "physical_name": "oracle-a",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-a",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": [],
+      "policies": [
+        {
+          "name": "numbers",
+          "document": "{\"Statement\":[{\"Action\":\"s3:GetObject\",\"Condition\":{\"NumericGreaterThan\":{\"s3:max-keys\":-1},\"NumericLessThan\":{\"s3:max-keys\":1000}},\"Effect\":\"Allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}"
+        }
+      ]
+    },
+    "deps": []
+  }
+]

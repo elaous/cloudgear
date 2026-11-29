@@ -1,0 +1,45 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.S3.archive",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@gcp.GCS.cache",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@gcp.CloudFunction.getReport",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "create",
+      "key": "@gcp.CloudFunction.warm",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @aws.S3 archive (physical_name)\n      @gcp.GCS cache\n    ~ @gcp.CloudFunction getReport (config)\n    + @gcp.CloudFunction warm\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+}

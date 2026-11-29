@@ -1,0 +1,87 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.S3.bucket-assets",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.ping",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.a.one.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.two.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.three.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.d4.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.d5.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.six.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.d8.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.d9.nine.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Certificate.api.zone.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @aws.S3 bucket-assets (physical_name)\n    ~ @aws.Lambda ping (config)\n      @aws.Certificate a.one.example.com\n      @aws.Certificate two.example.com\n      @aws.Certificate three.example.com\n      @aws.Certificate d4.example.com\n      @aws.Certificate d5.example.com\n      @aws.Certificate six.example.com\n      @aws.Certificate d8.example.com\n      @aws.Certificate d9.nine.example.com\n    + @aws.Certificate api.zone.example.com\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+}

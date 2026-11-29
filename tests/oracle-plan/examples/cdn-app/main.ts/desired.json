@@ -1,0 +1,122 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "mybucket",
+    "physical_name": "mybucket",
+    "dry": false,
+    "spec": {
+      "physical_name": "mybucket",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "Local-getObjects",
+    "physical_name": "oracle-Local-getObjects",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-Local-getObjects",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_MYBUCKET": "mybucket"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "mybucket",
+          "path": "img-cache/",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket",
+            "s3:PutObject"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.mybucket"
+    ]
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "www.example.com",
+    "physical_name": "www.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.com",
+      "for_endpoint": true,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "api.example.com",
+    "physical_name": "api.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "api.example.com",
+      "for_endpoint": true,
+      "region": "",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.CloudFront",
+    "name": "www.example.com",
+    "physical_name": "www.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.com",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com",
+      "bucket": "mybucket",
+      "bucket_region": "",
+      "path": "img-cache/"
+    },
+    "deps": [
+      "@aws.Certificate.www.example.com",
+      "@aws.S3.mybucket"
+    ]
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.ApiGateway",
+    "name": "api.example.com",
+    "physical_name": "api.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "api.example.com",
+      "region": "",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com",
+      "routes": [
+        {
+          "key": "GET /objects/{param}",
+          "function": "oracle-Local-getObjects"
+        }
+      ]
+    },
+    "deps": [
+      "@aws.Certificate.api.example.com",
+      "@aws.Lambda.Local-getObjects"
+    ],
+    "refresh": true
+  }
+]

@@ -1,0 +1,81 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "shared",
+    "physical_name": "shared",
+    "dry": false,
+    "spec": {
+      "physical_name": "shared",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "readImage",
+    "physical_name": "oracle-readImage",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-readImage",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_SHARED": "shared"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "shared",
+          "path": "images/",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.shared"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "writeDoc",
+    "physical_name": "oracle-writeDoc",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-writeDoc",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_SHARED": "shared"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "shared",
+          "path": "docs/",
+          "actions": [
+            "s3:PutObject"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.shared"
+    ]
+  }
+]

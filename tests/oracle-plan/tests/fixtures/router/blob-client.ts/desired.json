@@ -1,0 +1,84 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "clients",
+    "physical_name": "clients",
+    "dry": false,
+    "spec": {
+      "physical_name": "clients",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "raw",
+    "physical_name": "oracle-raw",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-raw",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_CLIENTS": "clients"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "clients",
+          "path": "",
+          "actions": [
+            "s3:DeleteObject",
+            "s3:GetObject",
+            "s3:ListBucket",
+            "s3:PutObject"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.clients"
+    ]
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "narrowed",
+    "physical_name": "oracle-narrowed",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-narrowed",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_CLIENTS": "clients"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "clients",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.clients"
+    ]
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "my-site",
+    "physical_name": "my-site",
+    "dry": false,
+    "spec": {
+      "physical_name": "my-site",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "readPrivate",
+    "physical_name": "oracle-readPrivate",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-readPrivate",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_MY_SITE": "my-site"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "my-site",
+          "path": "private/",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.my-site"
+    ]
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "www.example.com",
+    "physical_name": "www.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.com",
+      "for_endpoint": true,
+      "region": "us-east-1",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.CloudFront",
+    "name": "www.example.com",
+    "physical_name": "www.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.com",
+      "dns_provider": "gandi",
+      "dns_zone": "example.com",
+      "bucket": "my-site",
+      "bucket_region": "",
+      "path": ""
+    },
+    "deps": [
+      "@aws.Certificate.www.example.com",
+      "@aws.S3.my-site"
+    ]
+  }
+]

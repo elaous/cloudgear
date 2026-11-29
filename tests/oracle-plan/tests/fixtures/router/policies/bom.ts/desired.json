@@ -1,0 +1,28 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "a",
+    "physical_name": "oracle-a",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-a",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": [],
+      "policies": [
+        {
+          "name": "bom",
+          "document": "{\"Statement\":[{\"Action\":[\"s3:GetObject\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:s3:::data/*\"}],\"Version\":\"2012-10-17\"}"
+        }
+      ]
+    },
+    "deps": []
+  }
+]

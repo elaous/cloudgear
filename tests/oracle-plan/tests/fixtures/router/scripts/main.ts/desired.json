@@ -1,0 +1,67 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "script-data",
+    "physical_name": "script-data",
+    "dry": false,
+    "spec": {
+      "physical_name": "script-data",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "handlers-hello",
+    "physical_name": "oracle-handlers-hello",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-handlers-hello",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "handlers-save",
+    "physical_name": "oracle-handlers-save",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-handlers-save",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_SCRIPT_DATA": "script-data"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "script-data",
+          "path": "",
+          "actions": [
+            "s3:PutObject"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.script-data"
+    ]
+  }
+]

@@ -1,0 +1,80 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "tests-fixtures-router-schedule-query",
+    "physical_name": "oracle-tests-fixtures-router-schedule-query",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-tests-fixtures-router-schedule-query",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-router-schedule-query@1960b59a",
+    "physical_name": "oracle-tests-fixtures-router-schedule-query-1960b59a",
+    "dry": false,
+    "spec": {
+      "cron": "0 0 * * *",
+      "expression": "cron(0 0 * * ? *)",
+      "function": "oracle-tests-fixtures-router-schedule-query",
+      "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-router-schedule-query"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-router-schedule-query@836419bb",
+    "physical_name": "oracle-tests-fixtures-router-schedule-query-836419bb",
+    "dry": false,
+    "spec": {
+      "cron": "27 7 1 * *",
+      "query": {
+        "job": "db-backup"
+      },
+      "expression": "cron(27 7 1 * ? *)",
+      "function": "oracle-tests-fixtures-router-schedule-query",
+      "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-router-schedule-query"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-router-schedule-query@badbf69b",
+    "physical_name": "oracle-tests-fixtures-router-schedule-query-badbf69b",
+    "dry": false,
+    "spec": {
+      "cron": "41 3 * * *",
+      "query": {
+        "job": "db-backup",
+        "task": "reshuffle"
+      },
+      "expression": "cron(41 3 * * ? *)",
+      "function": "oracle-tests-fixtures-router-schedule-query",
+      "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-router-schedule-query"
+    ],
+    "refresh": true
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.api",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.caller",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.other",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.service-handle",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.Lambda api\n      @aws.Lambda caller\n      @aws.Lambda other\n      @aws.Lambda service-handle\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.report",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.health",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.report@177592d4",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.report@1ff9962b",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.Lambda report\n      @aws.Lambda health\n      @aws.Schedule report@177592d4\n      @aws.Schedule report@1ff9962b\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

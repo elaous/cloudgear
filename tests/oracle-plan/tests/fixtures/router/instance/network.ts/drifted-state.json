@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.EC2.instance.worker": {
+      "kind": "resource",
+      "type": "@aws.EC2",
+      "name": "instance.worker",
+      "physical_name": "oracle-worker-old",
+      "spec": {
+        "physical_name": "oracle-worker",
+        "region": "",
+        "options": {
+          "subnets": "subnet-aaaa1111",
+          "vpc": "vpc-0abc1234"
+        }
+      },
+      "outputs": {
+        "id": "instance.worker-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

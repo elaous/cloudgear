@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.data": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "data",
+      "physical_name": "data-old",
+      "spec": {
+        "physical_name": "data",
+        "region": "",
+        "options": {
+          "versioning": "true"
+        }
+      },
+      "outputs": {
+        "id": "data-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.a": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "a",
+      "physical_name": "oracle-a",
+      "spec": {
+        "physical_name": "oracle-a",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "options": {
+          "env.STAGE": "prod",
+          "ephemeral_storage_mb": "1024",
+          "tracing": "PassThrough"
+        },
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "data",
+            "path": "",
+            "actions": [
+              "s3:ListBucket"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "a-id"
+      },
+      "deps": [
+        "@aws.S3.data"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+ "declarations": [
+  {
+   "name": "register",
+   "kind": "FunctionDeclaration",
+   "at": 72,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/long-trace.ts",
+     "at": 227
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 120,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/long-trace.ts",
+     "at": 199
+    },
+    {
+     "file": "tests/fixtures/router/port/long-trace.ts",
+     "at": 236
+    }
+   ]
+  },
+  {
+   "name": "h",
+   "kind": "FunctionDeclaration",
+   "at": 178,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/long-trace.ts",
+     "at": 223
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 206,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 129,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 199,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 227,
+   "new": false,
+   "file": "tests/fixtures/router/port/long-trace.ts",
+   "name": "register",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "env": {
+  "register": {
+   "variables": {},
+   "dynamic": []
+  },
+  "h": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "156": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

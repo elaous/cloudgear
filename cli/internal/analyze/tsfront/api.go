@@ -5,9 +5,6 @@ import "sort"
 // Line is the 1-based line a node starts on.
 func (n *Node) Line() int { return lineOf(n) }
 
-// ExpressionText is the source text of a node.
-func (n *Node) ExpressionText() string { return n.Text() }
-
 // NewIdentity is what a `new` expression constructs, when it is a library class or a project class.
 func (p *Project) NewIdentity(n *Node) *Identity {
 	if n.Type != "new_expression" {
@@ -20,20 +17,37 @@ func (p *Project) NewIdentity(n *Node) *Identity {
 	return p.calleeIdentity(callee)
 }
 
-// ReferencesOf lists the identifiers in the files that stand for a binding, in file order and then source order.
+// ReferencesOf lists the expressions in the files that stand for a binding, in file order and then source order:
+// identifiers, and `ns.name` accesses through a namespace import.
 func (p *Project) ReferencesOf(b *Binding, files []*File) []*Node {
 	var out []*Node
 	for _, f := range files {
-		var ids []*Node
+		var found []*Node
 		for id := range f.refs {
-			ids = append(ids, id)
-		}
-		sort.Slice(ids, func(i, j int) bool { return ids[i].Start < ids[j].Start })
-		for _, id := range ids {
 			if got := p.Reference(id); got == b {
-				out = append(out, id)
+				found = append(found, id)
 			}
 		}
+		f.Root.Walk(func(n *Node) bool {
+			switch n.Type {
+			case "member_expression":
+				if got := p.Member(n); got != nil && p.Ultimate(got) == b {
+					found = append(found, n)
+				}
+			case "import_clause":
+				// The name a default import gives the binding is a reference to it.
+				for _, c := range n.Children {
+					if c.Type == "identifier" {
+						if local := f.scope.names[c.Text()]; local != nil && local.Node == c && p.Ultimate(local) == b {
+							found = append(found, c)
+						}
+					}
+				}
+			}
+			return true
+		})
+		sort.Slice(found, func(i, j int) bool { return found[i].Start < found[j].Start })
+		out = append(out, found...)
 	}
 	return out
 }
@@ -65,8 +79,15 @@ func (p *Project) BindingOf(e *Node) *Binding {
 // TypeProperties lists the property and method names of the type a `: T` annotation names, and whether the
 // annotation is a kind this can read. `any` and `unknown` report ok with a nil set.
 func (p *Project) TypeProperties(param *Node) (names map[string]bool, any bool, ok bool) {
+	// An optional parameter, or an unannotated one with a default, has a type the checker infers.
+	if param.Type == "optional_parameter" {
+		return nil, false, false
+	}
 	ann := param.ChildByField("type")
 	if ann == nil {
+		if param.ChildByField("value") != nil {
+			return nil, false, false
+		}
 		return nil, true, true
 	}
 	var t *Node
@@ -79,6 +100,9 @@ func (p *Project) TypeProperties(param *Node) (names map[string]bool, any bool, 
 	}
 	if t.Type == "predefined_type" && (t.Text() == "any" || t.Text() == "unknown") {
 		return nil, true, true
+	}
+	if t.Type == "union_type" {
+		return nil, false, false
 	}
 	s := p.typeNode(t)
 	if s == nil || s.promised != nil || s.elem != nil {
@@ -110,8 +134,13 @@ func (p *Project) collectProperties(s *shape, names map[string]bool, depth int) 
 	}
 	for _, m := range body.Children {
 		switch m.Type {
-		case "property_signature", "method_signature", "public_field_definition", "method_definition":
+		case "property_signature", "method_signature":
 			names[memberName(m)] = true
+		case "public_field_definition", "method_definition":
+			// The instance type has neither static members nor the constructor.
+			if !m.HasChildOfType("static") && memberName(m) != "constructor" {
+				names[memberName(m)] = true
+			}
 		case "index_signature", "call_signature", "construct_signature":
 			return false
 		}

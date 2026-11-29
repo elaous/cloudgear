@@ -1,0 +1,2 @@
+Bundling "h" failed:
+Unexpected ; (<repo>/tests/fixtures/router/port/syntax-error/broken.ts:1)

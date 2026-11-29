@@ -1,0 +1,46 @@
+{
+ "declarations": [
+  {
+   "name": "extra",
+   "kind": "FunctionDeclaration",
+   "at": 49,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/default-router/entry.ts",
+     "at": 97
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 76,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 74,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "extra": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "27": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

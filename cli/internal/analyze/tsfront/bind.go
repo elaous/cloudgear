@@ -11,8 +11,10 @@ type File struct {
 	scopeOf map[*Node]*Scope
 	sites   map[*Node]bool
 	exports map[string]*export
-	// exportOrder lists exported names in the order they are declared.
+	// exportOrder lists exported names in the order the compiler's symbol table holds them: exported function
+	// declarations first, then the rest in source order.
 	exportOrder []string
+	fnExports   []string
 	stars       []string
 	// refs maps a value-reference identifier to the binding it names in this file.
 	refs map[*Node]*Binding
@@ -30,6 +32,10 @@ type Binding struct {
 	Init *Node
 	// Import is set for import bindings.
 	Import *ImportRef
+	// Overloaded is set for a function declared with overload signatures; the checker reports the first one.
+	Overloaded bool
+	// Overloads are the names of the signatures before the implementation.
+	Overloads []*Node
 }
 
 type ImportRef struct {
@@ -93,6 +99,7 @@ func bind(f *File) {
 	f.exports = map[string]*export{}
 	f.refs = map[*Node]*Binding{}
 	f.collect(f.Root, f.scope)
+	f.orderExports()
 	f.resolveRefs(f.Root, f.scope)
 }
 
@@ -101,6 +108,21 @@ func (f *File) setExport(name string, e *export) {
 		f.exportOrder = append(f.exportOrder, name)
 	}
 	f.exports[name] = e
+}
+
+// orderExports puts exported function declarations first, as the compiler binds them before other statements.
+func (f *File) orderExports() {
+	isFn := map[string]bool{}
+	for _, n := range f.fnExports {
+		isFn[n] = true
+	}
+	ordered := append([]string{}, f.fnExports...)
+	for _, n := range f.exportOrder {
+		if !isFn[n] {
+			ordered = append(ordered, n)
+		}
+	}
+	f.exportOrder = ordered
 }
 
 func (f *File) declare(s *Scope, b *Binding) {
@@ -113,15 +135,23 @@ func (f *File) collect(n *Node, scope *Scope) {
 	switch n.Type {
 	case "function_declaration", "generator_function_declaration":
 		if name := n.ChildByField("name"); name != nil {
-			f.declare(scope, &Binding{Name: name.Text(), File: f, Kind: "function", Node: name, Decl: n})
+			b := &Binding{Name: name.Text(), File: f, Kind: "function", Node: name, Decl: n}
+			if prev, ok := scope.names[name.Text()]; ok && prev.Kind == "function" && prev.Decl != nil && prev.Decl.Type == "function_signature" {
+				b.Overloaded = true
+				b.Overloads = append(append(b.Overloads, prev.Overloads...), prev.Node)
+			}
+			f.declare(scope, b)
 		}
 		inner = f.functionScope(n, scope)
 	case "function_signature":
+		inner = f.functionScope(n, scope)
 		if name := n.ChildByField("name"); name != nil {
-			if _, taken := scope.names[name.Text()]; !taken {
+			if prev, taken := scope.names[name.Text()]; !taken {
 				f.declare(scope, &Binding{Name: name.Text(), File: f, Kind: "function", Node: name, Decl: n})
 			} else {
 				f.sites[name] = true
+				prev.Overloaded = true
+				prev.Overloads = append(prev.Overloads, name)
 			}
 		}
 	case "function_expression", "generator_function":
@@ -256,6 +286,14 @@ func (f *File) declarePattern(p *Node, scope *Scope, kind string, decl, init *No
 }
 
 func (f *File) collectImport(n *Node, scope *Scope) {
+	// `import R = require("./x")` makes R the module itself, like a namespace import.
+	if req := n.FirstChildOfType("import_require_clause"); req != nil {
+		if id := req.FirstChildOfType("identifier"); id != nil {
+			spec, _ := req.ChildByField("source").StringValue()
+			f.declare(scope, &Binding{Name: id.Text(), File: f, Kind: "import", Node: id, Decl: n, Import: &ImportRef{spec, "*"}})
+		}
+		return
+	}
 	source, _ := n.ChildByField("source").StringValue()
 	clause := n.FirstChildOfType("import_clause")
 	if clause == nil {
@@ -340,6 +378,9 @@ func (f *File) exportDeclaration(decl *Node, isDefault bool) {
 			key := name.Text()
 			if isDefault {
 				key = "default"
+			}
+			if decl.Type == "function_declaration" || decl.Type == "generator_function_declaration" {
+				f.fnExports = append(f.fnExports, key)
 			}
 			f.setExport(key, &export{name: name.Text()})
 		} else if isDefault {

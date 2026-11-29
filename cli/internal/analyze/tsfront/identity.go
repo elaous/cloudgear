@@ -477,41 +477,11 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			return &shape{decl: b}
 		}
 	case "identifier", "shorthand_property_identifier":
-		b := p.Reference(e)
-		if b == nil {
-			return nil
-		}
-		switch b.Kind {
-		case "class":
-			// A static member is looked up on the class itself.
-			return &shape{decl: b}
-		case "const", "let", "var":
-			if b.Decl == nil || b.Decl.ChildByField("name") != b.Node {
-				return nil
-			}
-			if declared := p.annotation(b.Decl); declared != nil {
-				return declared
-			}
-			return p.typeOf(b.Init, depth+1)
-		case "param":
-			if b.Decl == nil {
-				return nil
-			}
-			if b.Decl.Type == "arrow_function" && b.Decl.ChildByField("parameter") == b.Node {
-				return p.callbackElement(b.Decl, depth+1)
-			}
-			if b.Decl.ChildByField("pattern") != b.Node {
-				return nil
-			}
-			if declared := p.annotation(b.Decl); declared != nil {
-				return declared
-			}
-			if fn := b.Decl.Parent; fn != nil && fn.Parent != nil && fn.Parent.Type == "arrow_function" {
-				return p.callbackElement(fn.Parent, depth+1)
-			}
-			return nil
-		}
+		return p.bindingShape(p.Reference(e), depth)
 	case "member_expression":
+		if ns := p.Member(e); ns != nil {
+			return p.bindingShape(p.Ultimate(ns), depth)
+		}
 		recv := p.typeOf(e.ChildByField("object"), depth+1)
 		prop := e.ChildByField("property")
 		if recv == nil || prop == nil {
@@ -540,6 +510,44 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 				return p.returnOf(b.Decl, depth+1)
 			}
 		}
+	}
+	return nil
+}
+
+// bindingShape is the shape of the value a binding holds.
+func (p *Project) bindingShape(b *Binding, depth int) *shape {
+	if b == nil {
+		return nil
+	}
+	switch b.Kind {
+	case "class":
+		// A static member is looked up on the class itself.
+		return &shape{decl: b}
+	case "const", "let", "var":
+		if b.Decl == nil || b.Decl.ChildByField("name") != b.Node {
+			return nil
+		}
+		if declared := p.annotation(b.Decl); declared != nil {
+			return declared
+		}
+		return p.typeOf(b.Init, depth+1)
+	case "param":
+		if b.Decl == nil {
+			return nil
+		}
+		if b.Decl.Type == "arrow_function" && b.Decl.ChildByField("parameter") == b.Node {
+			return p.callbackElement(b.Decl, depth+1)
+		}
+		if b.Decl.ChildByField("pattern") != b.Node {
+			return nil
+		}
+		if declared := p.annotation(b.Decl); declared != nil {
+			return declared
+		}
+		if fn := b.Decl.Parent; fn != nil && fn.Parent != nil && fn.Parent.Type == "arrow_function" {
+			return p.callbackElement(fn.Parent, depth+1)
+		}
+		return nil
 	}
 	return nil
 }

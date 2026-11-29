@@ -1,0 +1,48 @@
+{
+ "declarations": [
+  {
+   "name": "bRouter",
+   "kind": "VariableDeclaration",
+   "at": 68,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/many-routers/b.ts",
+     "at": 105
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 113,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 78,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 105,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "130": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

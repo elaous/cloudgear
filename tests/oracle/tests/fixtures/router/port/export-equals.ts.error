@@ -1,0 +1,1 @@
+tests/fixtures/router/port/export-equals.ts:7: export the router with a name (export const router = ...) so its routes can be traced

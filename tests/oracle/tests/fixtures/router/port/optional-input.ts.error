@@ -1,0 +1,1 @@
+tests/fixtures/router/port/optional-input.ts:9: path param(s) "id" missing from input type In | undefined

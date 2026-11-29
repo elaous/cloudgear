@@ -1,0 +1,42 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "base",
+    "physical_name": "oracle-base",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-base",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "extra",
+    "physical_name": "oracle-extra",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-extra",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

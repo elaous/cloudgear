@@ -1,0 +1,64 @@
+{
+ "declarations": [
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 80,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/syntax-error/entry.ts",
+     "at": 159
+    }
+   ]
+  },
+  {
+   "name": "h",
+   "kind": "FunctionDeclaration",
+   "at": 138,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/syntax-error/entry.ts",
+     "at": 183
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 166,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 89,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 159,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "h": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "116": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

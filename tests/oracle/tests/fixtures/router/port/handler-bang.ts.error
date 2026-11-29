@@ -1,0 +1,1 @@
+tests/fixtures/router/port/handler-bang.ts:6: "h!" must reference a named function declared in your project

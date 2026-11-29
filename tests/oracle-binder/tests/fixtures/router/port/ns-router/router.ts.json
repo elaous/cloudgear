@@ -1,0 +1,68 @@
+{
+ "declarations": [
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 68,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/ns-router/entry.ts",
+     "at": 81
+    },
+    {
+     "file": "tests/fixtures/router/port/ns-router/router.ts",
+     "at": 150
+    }
+   ]
+  },
+  {
+   "name": "base",
+   "kind": "FunctionDeclaration",
+   "at": 126,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/ns-router/router.ts",
+     "at": 177
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 157,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 77,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 150,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "base": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "104": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

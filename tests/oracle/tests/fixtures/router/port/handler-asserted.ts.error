@@ -1,0 +1,1 @@
+tests/fixtures/router/port/handler-asserted.ts:6: "h as any" must reference a named function declared in your project

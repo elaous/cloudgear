@@ -451,19 +451,29 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    and `--no-local-env`, `--allow-missing-env`, the missing-variable check, the deletion of `<config>.env.json`, the
    tracked-env-file and `optionalEnv` warnings, the `previousAttached` carry-over and the `.cloudgear/build`
    layout. The Go binary writes `cloudgear.prototxt`; TypeScript handlers are bundled by a Bun subprocess.
-   Progress of step 2, measured by `cli/internal/generate`'s oracle test, which runs the Go port on all 316
-   recorded setups and compares the config, the warnings and the error text with the TypeScript output, with the
-   matching files listed in `testdata/passing.txt` (a file may leave the list never, and joins it when it matches):
-   49 of 316 match, none differ, and the rest stop at a construct the port does not read yet, named in the error.
-   First slice: the router with `authenticated`, `.url()` routes to exported functions (named, arrow or aliased
-   exports), route `name`, the input type, the path-parameter check against a readable input type, function
-   naming and physical names, the environment scan's dynamic-access warning, and the errors on that path. What
-   stops the other 267, by count: `BlobStore` 59 (and 14 web sites), `DNS` 31, script routes 25, decorators 23,
-   `Network` 13, `SecretStore` 12, `Cache` 10, `EventBus` 9, handlers that are members 9, `Database` 7,
-   `Stream`/`Registry`/`Instance` 6 each, route `schedule` 5, and router options (`project`, `region`,
-   `optionalEnv`, `functionOptions`, `authenticate`, `cert`, `network`, `rateLimit`) about 14. The bundle hash is
-   masked in the goldens; the Go port does not bundle (a Bun subprocess does, later), so errors that come from
-   bundling are reported as not ported.
+   Progress of step 2, measured by `cli/internal/generate`'s oracle test, which runs the Go port on all 345
+   recorded setups and compares the config, the warnings and the error text with the TypeScript output. The
+   matching setups are listed in `testdata/passing.txt`: a listed setup must keep matching, a newly matching
+   one fails the test until it is listed, and a setup whose output differs fails it too (the port declines with
+   `*Unsupported` instead). 70 of 345 match, none differ, 275 stop at a construct not ported yet. Read that
+   number with its parts: 17 of the 127 recorded configs are reproduced byte for byte, and 53 of the error
+   cases match, of which 25 are only "no router found" on helper files; the 28 real ones are errors on the path
+   the port covers. First slice: the router with `authenticated`, `.url()` routes to exported functions (named,
+   arrow, aliased, default or re-exported), route `name`, the input type, the path-parameter check against an
+   input type it can read, function naming and physical names, the environment scan's dynamic-access warning,
+   and the errors on that path. The first review found twelve defects in it, now fixed and pinned by 28 new
+   fixtures under `tests/fixtures/router/port/`: a router reached through a namespace or default import, the
+   order functions and routers are found in (the compiler's program order for references, ts-morph's directory
+   order for files), the export name the compiler picks when a function is exported twice, overloads, optional,
+   union, defaulted and class input types, parenthesized or asserted handlers, string escapes, anonymous
+   default handlers, `import R = require()`, UTF-16 slicing in messages and `export =`. What stops the other
+   275, by count: `BlobStore` 59 (and 14 web sites), `DNS` 31, script routes 25, decorators 23, `Network` 13,
+   `SecretStore` 12, `Cache` 10, `EventBus` 9, handlers that are members 9, `Database` 7, `Stream`,
+   `Registry` and `Instance` 6 each, route `schedule` 5, and router options (`project`, `region`,
+   `optionalEnv`, `functionOptions`, `authenticate`, `cert`, `network`, `rateLimit`) about 14. The Go port does
+   not bundle: `generate.Options.Bundle` is required and the test supplies the masked hash, so a build without
+   a bundler returns `*Unsupported`; errors that come from bundling, an import neither project code, a data
+   file, a built-in nor an installed package, and a syntax error in a reached file are reported as not ported.
 3. **Plan:** the planner for resources, certificates, CDNs, API domains and functions, `readSecretRef`,
    `check-dns`, `state`, `plan` and `plan --permissions`, against oracle 2.
 4. **Drivers and `apply`, `destroy`, `import`,** one pull request per family, each against recorded transcripts:

@@ -1,0 +1,1 @@
+Only one FunctionRouter per app is supported, found: tests/fixtures/router/port/many-routers/b.ts:2, tests/fixtures/router/port/many-routers/c.ts:2, tests/fixtures/router/port/many-routers/entry.ts:5

@@ -1,0 +1,1 @@
+tests/fixtures/router/port/default-input.ts:6: path param(s) "id" missing from input type { other: string; }

@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf16"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 )
@@ -36,7 +37,6 @@ type Function struct {
 	Routes     []Route
 	// Node is the function whose code the environment scan starts from.
 	Node *tsfront.Node
-	abs  string
 }
 
 type Model struct {
@@ -53,7 +53,8 @@ type Analyzer struct {
 	// Env is the environment setup code can read; unused until a construct needs it.
 	Env map[string]string
 
-	files []*tsfront.File
+	files   []*tsfront.File
+	program []*tsfront.File
 }
 
 var routeMethods = map[string]bool{"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "HEAD": true, "OPTIONS": true, "*": true}
@@ -72,31 +73,65 @@ func (a *Analyzer) where(n *tsfront.Node) string {
 	return fmt.Sprintf("%s:%d", a.rel(n.File.Path), n.Line())
 }
 
-// closure loads the entry and every project file its imports reach, in discovery order.
+// closure loads the entry and every project file its imports reach. Two orders matter to the output: the
+// compiler's program order (a file after what it imports) fixes the order references are found in, and ts-morph's
+// project order (by directory depth, directory, then name) fixes the order `new` expressions are found in.
 func (a *Analyzer) closure(entry string) error {
 	seen := map[string]bool{}
-	queue := []string{entry}
-	for len(queue) > 0 {
-		path := queue[0]
-		queue = queue[1:]
+	var visit func(path string) error
+	visit = func(path string) error {
 		if seen[path] {
-			continue
+			return nil
 		}
 		seen[path] = true
 		f := a.P.Load(path)
 		if f == nil {
 			return fmt.Errorf("cannot read %s", a.rel(path))
 		}
-		if a.P.IsAppFile(path) {
-			a.files = append(a.files, f)
-		}
 		for _, spec := range moduleSpecifiers(f) {
-			if target := a.P.Resolve(path, spec); target != "" && a.P.IsAppFile(target) && !seen[target] {
-				queue = append(queue, target)
+			if target := a.P.Resolve(path, spec); target != "" && a.P.IsAppFile(target) {
+				if err := visit(target); err != nil {
+					return err
+				}
+			}
+		}
+		if a.P.IsAppFile(path) {
+			a.program = append(a.program, f)
+		}
+		return nil
+	}
+	if err := visit(entry); err != nil {
+		return err
+	}
+	a.files = append([]*tsfront.File{}, a.program...)
+	sort.SliceStable(a.files, func(i, j int) bool { return projectBefore(a.files[i].Path, a.files[j].Path) })
+	return nil
+}
+
+// projectBefore orders files the way ts-morph lists a project's source files.
+func projectBefore(x, y string) bool {
+	dx, dy := filepath.Dir(x), filepath.Dir(y)
+	if dx != dy {
+		sx, sy := strings.Split(dx, string(filepath.Separator)), strings.Split(dy, string(filepath.Separator))
+		if len(sx) != len(sy) {
+			return len(sx) < len(sy)
+		}
+		for i := range sx {
+			if sx[i] != sy[i] {
+				return localeLess(sx[i], sy[i])
 			}
 		}
 	}
-	return nil
+	return localeLess(filepath.Base(x), filepath.Base(y))
+}
+
+// localeLess approximates a locale comparison: case-insensitive, then lower case first.
+func localeLess(a, b string) bool {
+	la, lb := strings.ToLower(a), strings.ToLower(b)
+	if la != lb {
+		return la < lb
+	}
+	return a > b
 }
 
 // moduleSpecifiers lists what a file imports, re-exports, or loads with a literal import().
@@ -107,6 +142,10 @@ func moduleSpecifiers(f *tsfront.File) []string {
 		case "import_statement", "export_statement":
 			if spec, ok := n.ChildByField("source").StringValue(); ok {
 				out = append(out, spec)
+			} else if req := n.FirstChildOfType("import_require_clause"); req != nil {
+				if spec, ok := req.ChildByField("source").StringValue(); ok {
+					out = append(out, spec)
+				}
 			}
 		case "call_expression":
 			if fn := n.ChildByField("function"); fn != nil && fn.Type == "import" {
@@ -141,6 +180,9 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		return nil, err
 	}
 	for _, f := range a.files {
+		if f.HasError {
+			return nil, unsupported("a syntax error in %s", a.rel(f.Path))
+		}
 		var decorated *tsfront.Node
 		f.Root.Walk(func(n *tsfront.Node) bool {
 			if n.Type == "decorator" && decorated == nil {
@@ -152,8 +194,8 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 			return nil, unsupported("decorators (%s)", a.where(decorated))
 		}
 		for _, spec := range moduleSpecifiers(f) {
-			if a.P.Resolve(f.Path, spec) == "" && !a.P.IsDataFile(f.Path, spec) && (strings.HasPrefix(spec, ".") || a.P.IsProjectSpecifier(f.Path, spec)) {
-				return nil, unsupported("an import that does not resolve (%s)", spec)
+			if a.P.Resolve(f.Path, spec) == "" && !a.P.IsDataFile(f.Path, spec) && !a.P.IsExternalModule(f.Path, spec) {
+				return nil, unsupported("an import the bundler would fail on (%s)", spec)
 			}
 		}
 	}
@@ -238,29 +280,28 @@ func arguments(call *tsfront.Node) []*tsfront.Node {
 	return out
 }
 
-func propName(prop *tsfront.Node) (string, error) {
+// propName is the key of an object literal member, or "" when it has none; a computed key is an error.
+func propName(prop *tsfront.Node) (name string, computed bool) {
 	switch prop.Type {
 	case "pair":
 		key := prop.ChildByField("key")
 		switch key.Type {
-		case "property_identifier":
-			return key.Text(), nil
+		case "property_identifier", "number":
+			return key.Text(), false
 		case "string":
 			v, _ := key.StringValue()
-			return v, nil
-		case "number":
-			return key.Text(), nil
+			return v, false
 		}
+		return "", true
 	case "shorthand_property_identifier":
-		return prop.Text(), nil
+		return prop.Text(), false
 	case "method_definition":
 		if name := prop.ChildByField("name"); name != nil && name.Type == "property_identifier" {
-			return name.Text(), nil
+			return name.Text(), false
 		}
-	default:
-		return "", nil
+		return "", true
 	}
-	return "", fmt.Errorf("%s:%d: computed property keys cannot be analyzed", "", prop.Line())
+	return "", false
 }
 
 func (a *Analyzer) readAuthenticated(options *tsfront.Node, at string) (string, error) {
@@ -278,8 +319,8 @@ func (a *Analyzer) readAuthenticated(options *tsfront.Node, at string) (string, 
 		if prop.Type == "spread_element" {
 			return "", fmt.Errorf("%s: spread in FunctionRouter options cannot be analyzed", at)
 		}
-		name, err := propName(prop)
-		if err != nil {
+		name, computed := propName(prop)
+		if computed {
 			return "", fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
 		}
 		if name != "authenticated" {
@@ -312,6 +353,11 @@ func (a *Analyzer) collectAddCalls(router *tsfront.Node) ([]*tsfront.Node, error
 	followed := map[*tsfront.Node]bool{}
 	var follow func(start *tsfront.Node) error
 	follow = func(start *tsfront.Node) error {
+		// The checker finds the router by its name: through a namespace (`R.router`) or a default import it never
+		// chains `.url` calls, so both are routers it cannot trace.
+		if start.Type == "member_expression" || (start.Parent != nil && start.Parent.Type == "import_clause") {
+			return fmt.Errorf(`%s: the router is used in a way cloudgear cannot trace ("%s"); keep .url(...) calls on the router variable`, a.where(start), firstUnits(start.Text(), 60))
+		}
 		top := walkChain(start, &calls)
 		parent := top.Parent
 		// The checker's parent of an argument is the call.
@@ -332,7 +378,7 @@ func (a *Analyzer) collectAddCalls(router *tsfront.Node) ([]*tsfront.Node, error
 			if b == nil {
 				return nil
 			}
-			for _, ref := range a.P.ReferencesOf(b, a.files) {
+			for _, ref := range a.P.ReferencesOf(b, a.program) {
 				if err := follow(ref); err != nil {
 					return err
 				}
@@ -344,7 +390,7 @@ func (a *Analyzer) collectAddCalls(router *tsfront.Node) ([]*tsfront.Node, error
 			return nil
 		case parent != nil && parent.Type == "unary_expression" && parent.ChildByField("operator") != nil && parent.ChildByField("operator").Type == "void":
 			return nil
-		case parent != nil && parent.Type == "export_statement" && parent.HasChildOfType("default"):
+		case parent != nil && parent.Type == "export_statement" && (parent.HasChildOfType("default") || parent.HasChildOfType("=")):
 			return fmt.Errorf("%s: export the router with a name (export const router = ...) so its routes can be traced", a.where(top))
 		case parent != nil && parent.Type == "member_expression" && parent.ChildByField("object") == top && routerMembers[parent.ChildByField("property").Text()]:
 			return nil
@@ -354,10 +400,7 @@ func (a *Analyzer) collectAddCalls(router *tsfront.Node) ([]*tsfront.Node, error
 		}
 		text := ""
 		if parent != nil {
-			text = parent.Text()
-			if len(text) > 60 {
-				text = text[:60]
-			}
+			text = firstUnits(parent.Text(), 60)
 		}
 		return fmt.Errorf(`%s: the router is used in a way cloudgear cannot trace ("%s"); keep .url(...) calls on the router variable`, a.where(top), text)
 	}
@@ -428,8 +471,12 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 		if _, isScript := fnArg.StringValue(); isScript {
 			return unsupported("a script route")
 		}
-		b := a.P.BindingOf(fnArg)
-		if b != nil && b.Kind != "function" && b.Kind != "const" && b.Kind != "let" && b.Kind != "var" {
+		// The type checker has no symbol for a parenthesized, asserted or non-null handler.
+		var b *tsfront.Binding
+		if fnArg.Type == "identifier" || fnArg.Type == "member_expression" {
+			b = a.P.BindingOf(fnArg)
+		}
+		if b != nil && b.Kind != "function" && b.Kind != "const" && b.Kind != "let" && b.Kind != "var" && b.Kind != "default" {
 			b = nil
 		}
 		var fnNode *tsfront.Node
@@ -442,6 +489,9 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 			}
 			return fmt.Errorf(`%s: "%s" must reference a named function declared in your project`, at, fnArg.Text())
 		}
+		if b.Overloaded {
+			return unsupported("an overloaded handler")
+		}
 		if !a.P.IsAppFile(b.File.Path) {
 			return fmt.Errorf(`%s: "%s" must reference a named function declared in your project`, at, fnArg.Text())
 		}
@@ -449,7 +499,7 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 		if err != nil {
 			return err
 		}
-		fn, err := a.functionFor(model, byDecl, b, fnNode)
+		fn, err := a.functionFor(model, byDecl, b, fnNode, fnArg.Text())
 		if err != nil {
 			return err
 		}
@@ -458,7 +508,7 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 				return fmt.Errorf(`%s: route "%s %s" is registered twice`, at, method, routePath)
 			}
 		}
-		if err := a.checkPathParams(routePath, fnNode, at); err != nil {
+		if err := a.checkPathParams(routePath, fnNode); err != nil {
 			return err
 		}
 		routeName := settings.name
@@ -501,8 +551,8 @@ func (a *Analyzer) readRouteOptions(options *tsfront.Node, at string) (routeSett
 		if prop.Type == "spread_element" {
 			return out, fmt.Errorf("%s: spread in route options cannot be analyzed", at)
 		}
-		key, err := propName(prop)
-		if err != nil {
+		key, computed := propName(prop)
+		if computed {
 			return out, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
 		}
 		if key != "name" {
@@ -528,6 +578,15 @@ func functionNode(b *tsfront.Binding) *tsfront.Node {
 	switch b.Kind {
 	case "function":
 		return b.Decl
+	case "default":
+		// `export default function (...) {}`; a default-exported arrow is an assignment, not a function declaration.
+		node := b.Decl
+		if b.Init != nil {
+			node = b.Init
+		}
+		if node.Type == "function_declaration" || node.Type == "function_expression" || node.Type == "generator_function" || node.Type == "generator_function_declaration" {
+			return node
+		}
 	case "const", "let", "var":
 		if b.Decl != nil && b.Decl.Type == "variable_declarator" && b.Decl.ChildByField("name") == b.Node {
 			if v := b.Decl.ChildByField("value"); v != nil && (v.Type == "arrow_function" || v.Type == "function_expression") {
@@ -539,6 +598,16 @@ func functionNode(b *tsfront.Binding) *tsfront.Node {
 }
 
 func declaredNameOf(b *tsfront.Binding) string {
+	if b.Kind == "default" {
+		node := b.Decl
+		if b.Init != nil {
+			node = b.Init
+		}
+		if name := node.ChildByField("name"); name != nil {
+			return name.Text()
+		}
+		return ""
+	}
 	if b.Kind == "function" {
 		if name := b.Decl.ChildByField("name"); name != nil {
 			return name.Text()
@@ -553,15 +622,15 @@ func declaredNameOf(b *tsfront.Binding) string {
 	return b.Name
 }
 
-func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function, b *tsfront.Binding, fnNode *tsfront.Node) (*Function, error) {
+func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function, b *tsfront.Binding, fnNode *tsfront.Node, label string) (*Function, error) {
 	if existing, ok := byDecl[b.Decl]; ok {
 		return existing, nil
 	}
 	exportName := a.P.ExportName(b)
 	if exportName == "" {
-		return nil, fmt.Errorf("%s: \"%s\" must be exported so it can be bundled on its own (a named function, a method of an exported object, a static method of an exported class, or a method of an exported instance of a class)", a.where(b.Decl), declaredNameOf(b))
+		return nil, fmt.Errorf("%s: \"%s\" must be exported so it can be bundled on its own (a named function, a method of an exported object, a static method of an exported class, or a method of an exported instance of a class)", a.where(b.Decl), label)
 	}
-	fn := &Function{DeclaredName: declaredNameOf(b), ExportName: exportName, File: a.rel(b.File.Path), abs: b.File.Path, Node: fnNode}
+	fn := &Function{DeclaredName: declaredNameOf(b), ExportName: exportName, File: a.rel(b.File.Path), Node: fnNode}
 	fn.Name = exportName
 	if exportName == "default" {
 		fn.Name = strings.TrimSuffix(filepath.Base(b.File.Path), filepath.Ext(b.File.Path))
@@ -596,7 +665,7 @@ var pathParam = regexp.MustCompile(`\{([A-Za-z_$][\w$]*)\}`)
 
 // checkPathParams requires the handler's input type to have the route's path parameters. A type this cannot read
 // is reported as unsupported rather than passed.
-func (a *Analyzer) checkPathParams(routePath string, fnNode *tsfront.Node, at string) error {
+func (a *Analyzer) checkPathParams(routePath string, fnNode *tsfront.Node) error {
 	var params []string
 	for _, m := range pathParam.FindAllStringSubmatch(routePath, -1) {
 		params = append(params, m[1])
@@ -606,9 +675,7 @@ func (a *Analyzer) checkPathParams(routePath string, fnNode *tsfront.Node, at st
 	}
 	list := fnNode.ChildByField("parameters")
 	if list == nil {
-		if p := fnNode.ChildByField("parameter"); p != nil {
-			return nil
-		}
+		// A single unparenthesized arrow parameter has no annotation, so its type is any.
 		return nil
 	}
 	first := firstParameter(list)
@@ -622,15 +689,19 @@ func (a *Analyzer) checkPathParams(routePath string, fnNode *tsfront.Node, at st
 	if isAny {
 		return nil
 	}
-	var missing []string
 	for _, p := range params {
 		if !names[p] {
-			missing = append(missing, fmt.Sprintf(`"%s"`, p))
+			return unsupported("a path parameter missing from the input type (the message prints the compiler's type)")
 		}
 	}
-	if len(missing) > 0 {
-		sort.Strings(missing)
-		return unsupported("a path parameter missing from the input type (the message prints the compiler's type)")
-	}
 	return nil
+}
+
+// firstUnits keeps the first n UTF-16 code units of s, as String.prototype.slice(0, n) does.
+func firstUnits(s string, n int) string {
+	units := utf16.Encode([]rune(s))
+	if len(units) <= n {
+		return s
+	}
+	return string(utf16.Decode(units[:n]))
 }

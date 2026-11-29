@@ -52,12 +52,17 @@ func run(t *testing.T, root string, p *tsfront.Project, rel string) (outcome, st
 	wantWarnings, _ := readIf(golden + ".warnings")
 
 	configDir := filepath.Join(root, ".oracle-tmp/g")
+	project := "oracle"
 	res, err := Generate(p, root, Options{
 		Entry:      filepath.Join(root, rel),
 		ConfigPath: filepath.Join(configDir, "cloudgear.prototxt"),
 		BuildDir:   filepath.Join(configDir, "build"),
-		Project:    "oracle",
+		Project:    &project,
 		Env:        environments[rel],
+		// The goldens mask the bundle hash; the Go port does not bundle.
+		Bundle: func(name, outDir string) (string, string, error) {
+			return filepath.Join(outDir, name, "index.mjs"), "<hash>", nil
+		},
 	})
 	var u *analyze.Unsupported
 	if errors.As(err, &u) {
@@ -159,7 +164,23 @@ func TestGenerateMatchesTheTypeScriptOutput(t *testing.T) {
 			failures[rel] = detail
 		}
 	}
-	t.Logf("%d setups: %d match, %d use constructs not ported yet, %d differ", len(all), counts[matches], counts[unsupported], counts[differs])
+	configs, errorGoldens, trivial := 0, 0, 0
+	for _, rel := range matched {
+		if _, ok := readIf(filepath.Join(root, "tests/oracle", rel+".prototxt")); ok {
+			configs++
+			continue
+		}
+		errorGoldens++
+		if text, _ := readIf(filepath.Join(root, "tests/oracle", rel+".error")); strings.HasPrefix(text, "No new FunctionRouter(...) found in ") {
+			trivial++
+		}
+	}
+	t.Logf("%d setups: %d match (%d configs, %d error cases of which %d are only \"no router found\"), %d use constructs not ported yet, %d differ",
+		len(all), counts[matches], configs, errorGoldens, trivial, counts[unsupported], counts[differs])
+	// Producing a different result is a bug; declining with *Unsupported is how the port says it is not done.
+	for rel, detail := range failures {
+		t.Errorf("DIFFERS %s: %s", rel, detail)
+	}
 
 	if os.Getenv("UPDATE_PASSING") != "" {
 		if err := os.WriteFile(passingList, []byte(strings.Join(matched, "\n")+"\n"), 0o644); err != nil {
@@ -196,17 +217,22 @@ func TestGenerateMatchesTheTypeScriptOutput(t *testing.T) {
 	if len(fresh) > 0 {
 		t.Errorf("%d setups newly match; run UPDATE_PASSING=1 go test ./internal/generate to list them:\n%s", len(fresh), strings.Join(fresh, "\n"))
 	}
-	// The setups that differ, as opposed to not being ported, are the bugs to fix next.
-	var names []string
-	for rel := range failures {
-		names = append(names, rel)
+}
+
+// The environments the test gives setups must be the ones the recorder gave them.
+func TestEnvironmentsMatchTheRecorder(t *testing.T) {
+	script, err := os.ReadFile("../../../scripts/oracle-corpus.ts")
+	if err != nil {
+		t.Fatal(err)
 	}
-	sort.Strings(names)
-	for i, rel := range names {
-		if i >= 15 {
-			t.Logf("... and %d more that differ", len(names)-15)
-			break
+	for rel, env := range environments {
+		if !strings.Contains(string(script), `"`+rel+`"`) {
+			t.Errorf("%s is not in scripts/oracle-corpus.ts", rel)
 		}
-		t.Logf("DIFFERS %s: %s", rel, failures[rel])
+		for key, value := range env {
+			if !strings.Contains(string(script), key+`: "`+value+`"`) {
+				t.Errorf("%s: %s=%s is not in scripts/oracle-corpus.ts", rel, key, value)
+			}
+		}
 	}
 }

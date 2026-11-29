@@ -1,0 +1,1 @@
+tests/fixtures/router/port/require-import/entry.ts:6: the router is used in a way cloudgear cannot trace ("R.router"); keep .url(...) calls on the router variable

@@ -12,6 +12,19 @@ type Ref struct {
 	At   uint32
 }
 
+// TopLevelAt maps the position of each top-level declaration name to its binding; the name of every overload
+// signature maps to the one binding the checker sees.
+func TopLevelAt(f *File) map[uint32]*Binding {
+	out := map[uint32]*Binding{}
+	for _, b := range TopLevel(f) {
+		out[b.Node.Start] = b
+		for _, o := range b.Overloads {
+			out[o.Start] = b
+		}
+	}
+	return out
+}
+
 // TopLevel lists the names a file declares at its top level: functions, classes, enums and variables.
 func TopLevel(f *File) []*Binding {
 	var out []*Binding

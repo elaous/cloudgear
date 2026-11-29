@@ -1,0 +1,3 @@
+tests/fixtures/router/port/many-routers/c.ts:3: "async function cHandler() {
+  return {};
+}" must reference a named function declared in your project

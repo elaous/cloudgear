@@ -642,3 +642,34 @@ func collectAmbient(n *Node, names map[string]bool) {
 		}
 	}
 }
+
+var nodeBuiltins = map[string]bool{}
+
+func init() {
+	for _, m := range strings.Fields("assert async_hooks buffer child_process cluster console constants crypto dgram diagnostics_channel dns domain events fs http http2 https inspector module net os path perf_hooks process punycode querystring readline repl stream string_decoder sys timers tls trace_events tty url util v8 vm wasi worker_threads zlib") {
+		nodeBuiltins[m] = true
+	}
+}
+
+// IsExternalModule says whether a specifier names a runtime built-in or a package installed for the file, which the
+// bundler resolves and the analyzer does not read.
+func (p *Project) IsExternalModule(from, specifier string) bool {
+	if strings.HasPrefix(specifier, ".") || strings.HasPrefix(specifier, "/") || strings.HasPrefix(specifier, "#") {
+		return false
+	}
+	if strings.HasPrefix(specifier, "node:") || strings.HasPrefix(specifier, "bun:") {
+		return true
+	}
+	name, _ := packageName(specifier)
+	if nodeBuiltins[strings.Split(specifier, "/")[0]] {
+		return true
+	}
+	for c := filepath.Dir(from); ; c = filepath.Dir(c) {
+		if st, err := os.Stat(filepath.Join(c, "node_modules", name)); err == nil && st.IsDir() {
+			return true
+		}
+		if filepath.Dir(c) == c {
+			return false
+		}
+	}
+}

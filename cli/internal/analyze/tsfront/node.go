@@ -4,6 +4,7 @@ package tsfront
 import (
 	"strconv"
 	"strings"
+	"unicode/utf16"
 
 	ts "github.com/cgofree/tree-sitter"
 	tstsx "github.com/cgofree/tree-sitter-typescript/tsx"
@@ -109,20 +110,20 @@ func (n *Node) StringValue() (string, bool) {
 	}
 	switch n.Type {
 	case "string":
-		var b []byte
+		var units []uint16
 		for _, c := range n.Children {
 			switch c.Type {
 			case "string_fragment":
-				b = append(b, c.Text()...)
+				units = append(units, utf16.Encode([]rune(c.Text()))...)
 			case "escape_sequence":
-				if v, ok := unescape(c.Text()); ok {
-					b = append(b, v...)
-				} else {
+				u, ok := unescape(c.Text())
+				if !ok {
 					return "", false
 				}
+				units = append(units, u...)
 			}
 		}
-		return string(b), true
+		return decodeUnits(units)
 	case "template_string":
 		if len(n.Children) == 3 && n.Children[1].Type == "string_fragment" {
 			return n.Children[1].Text(), true
@@ -134,6 +135,64 @@ func (n *Node) StringValue() (string, bool) {
 	return "", false
 }
 
+// decodeUnits turns UTF-16 code units into a string; a lone surrogate cannot be held in one, so it is refused.
+func decodeUnits(units []uint16) (string, bool) {
+	for i := 0; i < len(units); i++ {
+		u := units[i]
+		switch {
+		case u >= 0xD800 && u < 0xDC00:
+			if i+1 >= len(units) || units[i+1] < 0xDC00 || units[i+1] > 0xDFFF {
+				return "", false
+			}
+			i++
+		case u >= 0xDC00 && u <= 0xDFFF:
+			return "", false
+		}
+	}
+	return string(utf16.Decode(units)), true
+}
+
+// unescape decodes one escape of a string literal into UTF-16 units.
+func unescape(seq string) ([]uint16, bool) {
+	body := seq[1:]
+	switch body {
+	case "n":
+		return []uint16{'\n'}, true
+	case "t":
+		return []uint16{'\t'}, true
+	case "r":
+		return []uint16{'\r'}, true
+	case "b":
+		return []uint16{'\b'}, true
+	case "f":
+		return []uint16{'\f'}, true
+	case "v":
+		return []uint16{'\v'}, true
+	case "0":
+		return []uint16{0}, true
+	case "\n", "\r\n", "\r", "\u2028", "\u2029":
+		return nil, true
+	}
+	switch {
+	case strings.HasPrefix(body, "x") && len(body) == 3:
+		if v, err := strconv.ParseUint(body[1:], 16, 16); err == nil {
+			return []uint16{uint16(v)}, true
+		}
+	case strings.HasPrefix(body, "u{") && strings.HasSuffix(body, "}"):
+		if v, err := strconv.ParseUint(body[2:len(body)-1], 16, 32); err == nil && v <= 0x10FFFF {
+			return utf16.Encode([]rune{rune(v)}), true
+		}
+	case strings.HasPrefix(body, "u") && len(body) == 5:
+		if v, err := strconv.ParseUint(body[1:], 16, 16); err == nil {
+			return []uint16{uint16(v)}, true
+		}
+	case len(body) == 1 && !strings.ContainsAny(body, "0123456789xu"):
+		return utf16.Encode([]rune(body)), true
+	}
+	return nil, false
+}
+
+// parse builds the node tree of a source file with the grammar its extension needs.
 // It reports whether the tree has syntax errors.
 func parse(f *File) (*Node, bool, error) {
 	p := ts.NewParser()
@@ -165,31 +224,3 @@ func convert(n ts.Node, parent *Node, field string, f *File) *Node {
 	}
 	return out
 }
-
-// unescape decodes the escapes a plain string literal can hold.
-func unescape(seq string) (string, bool) {
-	switch seq {
-	case `\n`:
-		return "\n", true
-	case `\t`:
-		return "\t", true
-	case `\r`:
-		return "\r", true
-	case `\\`:
-		return `\`, true
-	case `\"`:
-		return `"`, true
-	case `\'`:
-		return "'", true
-	case `\/`:
-		return "/", true
-	}
-	if len(seq) == 6 && strings.HasPrefix(seq, `\u`) {
-		if v, err := strconv.ParseUint(seq[2:], 16, 32); err == nil {
-			return string(rune(v)), true
-		}
-	}
-	return "", false
-}
-
-// parse builds the node tree of a source file with the grammar its extension needs.

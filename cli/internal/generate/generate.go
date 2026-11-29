@@ -19,11 +19,15 @@ type Options struct {
 	Entry      string
 	ConfigPath string
 	BuildDir   string
-	Project    string
-	Invokers   []string
+	// Project overrides the project name; nil derives it from package.json or the directory.
+	Project  *string
+	Invokers []string
 	// ReservedConcurrency is the function-level reserved concurrency; 0 means none.
 	ReservedConcurrency int
 	Env                 map[string]string
+	// Bundle builds one function and returns the bundle file and its SHA-256. It is required: the Go port does not
+	// bundle itself.
+	Bundle func(name, outDir string) (file, sha256 string, err error)
 }
 
 type Result struct {
@@ -35,18 +39,19 @@ type Result struct {
 
 var invokerPattern = regexp.MustCompile(`^(\d{12}|arn:aws[a-z-]*:iam::\d{12}:(root|(user|role)/.+))$`)
 
-func projectName(dir string) string {
+func projectName(dir string) (string, error) {
 	if raw, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil {
 		var pkg struct {
 			Name any `json:"name"`
 		}
-		if json.Unmarshal(raw, &pkg) == nil {
-			if name, ok := pkg.Name.(string); ok && name != "" {
-				return name
-			}
+		if err := json.Unmarshal(raw, &pkg); err != nil {
+			return "", &analyze.Unsupported{What: "an unreadable package.json (the TypeScript reports the parser's error)"}
+		}
+		if name, ok := pkg.Name.(string); ok && name != "" {
+			return name, nil
 		}
 	}
-	return filepath.Base(dir)
+	return filepath.Base(dir), nil
 }
 
 func str(name, value string) prototxt.Field {
@@ -75,9 +80,14 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	if model.Provider != "aws" {
 		return nil, &analyze.Unsupported{What: fmt.Sprintf("provider %q", model.Provider)}
 	}
-	project := opts.Project
-	if project == "" {
-		project = projectName(filepath.Dir(entry))
+	if opts.Bundle == nil {
+		return nil, &analyze.Unsupported{What: "bundling"}
+	}
+	var project string
+	if opts.Project != nil {
+		project = *opts.Project
+	} else if project, err = projectName(filepath.Dir(entry)); err != nil {
+		return nil, err
 	}
 	project = sanitizeProject(project)
 	configDir := filepath.Dir(opts.ConfigPath)
@@ -142,8 +152,12 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		for _, r := range fn.Routes {
 			fields = append(fields, msg("route", str("method", r.Method), str("path", r.Path), str("name", r.Name)))
 		}
+		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir)
+		if err != nil {
+			return nil, err
+		}
 		fields = append(fields,
-			msg("bundle", str("path", fromConfig(filepath.Join(opts.BuildDir, fn.Name, "index.mjs"))), str("sha256", "<hash>")),
+			msg("bundle", str("path", fromConfig(file)), str("sha256", sum)),
 			num("reserved_concurrency", opts.ReservedConcurrency),
 		)
 		config = append(config, msg("function", fields...))

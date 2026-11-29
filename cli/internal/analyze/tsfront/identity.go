@@ -416,6 +416,25 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 	switch e.Type {
 	case "object":
 		return &shape{lit: e}
+	case "class":
+		name := ""
+		if n := e.ChildByField("name"); n != nil {
+			name = n.Text()
+		}
+		return &shape{decl: &Binding{Name: name, File: e.File, Kind: "class", Decl: e}}
+	case "array":
+		var elem *shape
+		for _, c := range e.NamedChildren() {
+			s := p.typeOf(c, depth+1)
+			if s == nil || (elem != nil && !sameShape(elem, s)) {
+				return nil
+			}
+			elem = s
+		}
+		if elem != nil {
+			return &shape{elem: elem}
+		}
+		return nil
 	case "await_expression":
 		if named := e.NamedChildren(); len(named) == 1 {
 			if inner := p.typeOf(named[0], depth+1); inner != nil {

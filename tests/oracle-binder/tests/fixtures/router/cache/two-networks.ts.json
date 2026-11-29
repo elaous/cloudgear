@@ -1,0 +1,110 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "VariableDeclaration",
+   "at": 150,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/two-networks.ts",
+     "at": 301
+    }
+   ]
+  },
+  {
+   "name": "b",
+   "kind": "VariableDeclaration",
+   "at": 241,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/two-networks.ts",
+     "at": 316
+    }
+   ]
+  },
+  {
+   "name": "both",
+   "kind": "VariableDeclaration",
+   "at": 282,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/two-networks.ts",
+     "at": 400
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 303,
+   "package": "@cloudgear/cache",
+   "name": "location",
+   "kind": "GetAccessor",
+   "owner": "Cache"
+  },
+  {
+   "at": 318,
+   "package": "@cloudgear/cache",
+   "name": "location",
+   "kind": "GetAccessor",
+   "owner": "Cache"
+  },
+  {
+   "at": 383,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 154,
+   "new": true,
+   "package": "@cloudgear/cache",
+   "name": "Cache",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 187,
+   "new": true,
+   "package": "@cloudgear/network",
+   "name": "Network",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 245,
+   "new": true,
+   "package": "@cloudgear/cache",
+   "name": "Cache",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 331,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 331,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "both": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "289": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

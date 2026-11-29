@@ -1,0 +1,127 @@
+{
+ "declarations": [
+  {
+   "name": "apiDns",
+   "kind": "VariableDeclaration",
+   "at": 198,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/authenticate-bypass.ts",
+     "at": 301
+    }
+   ]
+  },
+  {
+   "name": "apiCert",
+   "kind": "VariableDeclaration",
+   "at": 275,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/authenticate-bypass.ts",
+     "at": 438
+    }
+   ]
+  },
+  {
+   "name": "me",
+   "kind": "FunctionDeclaration",
+   "at": 333,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/authenticate-bypass.ts",
+     "at": 547
+    }
+   ]
+  },
+  {
+   "name": "health",
+   "kind": "FunctionDeclaration",
+   "at": 377,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/authenticate-bypass.ts",
+     "at": 500
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 529,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 478,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 207,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 285,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 404,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 404,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 404,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "me": {
+   "variables": {},
+   "dynamic": []
+  },
+  "health": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "311": {
+   "variables": {},
+   "dynamic": []
+  },
+  "355": {
+   "variables": {},
+   "dynamic": []
+  },
+  "461": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,105 @@
+{
+ "declarations": [
+  {
+   "name": "vpc",
+   "kind": "VariableDeclaration",
+   "at": 108,
+   "references": [
+    {
+     "file": "tests/fixtures/router/network/default.ts",
+     "at": 258
+    }
+   ]
+  },
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 148,
+   "references": [
+    {
+     "file": "tests/fixtures/router/network/default.ts",
+     "at": 285
+    }
+   ]
+  },
+  {
+   "name": "pong",
+   "kind": "VariableDeclaration",
+   "at": 180,
+   "references": [
+    {
+     "file": "tests/fixtures/router/network/default.ts",
+     "at": 311
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 291,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 265,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 114,
+   "new": true,
+   "package": "@cloudgear/network",
+   "name": "Network",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 199,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 199,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 199,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  },
+  "pong": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "155": {
+   "variables": {},
+   "dynamic": []
+  },
+  "187": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

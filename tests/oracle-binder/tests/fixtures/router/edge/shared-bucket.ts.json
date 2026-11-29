@@ -1,0 +1,153 @@
+{
+ "declarations": [
+  {
+   "name": "site",
+   "kind": "VariableDeclaration",
+   "at": 198,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/shared-bucket.ts",
+     "at": 409
+    }
+   ]
+  },
+  {
+   "name": "siteDns",
+   "kind": "VariableDeclaration",
+   "at": 247,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/shared-bucket.ts",
+     "at": 352
+    }
+   ]
+  },
+  {
+   "name": "siteCert",
+   "kind": "VariableDeclaration",
+   "at": 325,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/shared-bucket.ts",
+     "at": 389
+    }
+   ]
+  },
+  {
+   "name": "cdn",
+   "kind": "VariableDeclaration",
+   "at": 368,
+   "references": []
+  },
+  {
+   "name": "privateData",
+   "kind": "VariableDeclaration",
+   "at": 479,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/shared-bucket.ts",
+     "at": 594
+    }
+   ]
+  },
+  {
+   "name": "readPrivate",
+   "kind": "FunctionDeclaration",
+   "at": 569,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/shared-bucket.ts",
+     "at": 672
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 606,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 649,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 205,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 257,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 336,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 374,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 493,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 594,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 623,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 623,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "readPrivate": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "547": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

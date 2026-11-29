@@ -1,0 +1,74 @@
+{
+ "declarations": [
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 350,
+   "references": [
+    {
+     "file": "tests/fixtures/router/registry/basic.ts",
+     "at": 441
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 421,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 104,
+   "new": true,
+   "package": "@cloudgear/registry",
+   "name": "Registry",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 228,
+   "new": true,
+   "package": "@cloudgear/registry",
+   "name": "Registry",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 295,
+   "new": true,
+   "package": "@cloudgear/registry",
+   "name": "Registry",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 369,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 369,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "357": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

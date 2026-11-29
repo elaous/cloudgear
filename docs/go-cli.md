@@ -172,6 +172,52 @@ single-file test fixtures; the exposure that matters for real projects is `scanE
 resolves every identifier across a handler's whole import graph, where an unresolved member silently drops an
 environment variable. An identifier the Go resolver cannot resolve MUST be treated as unknown, never as absent.
 
+**The step 2 spike measured them** (`cli/internal/analyze/tsfront`: a binder, a module resolver, a library-identity
+and member typer, and a port of `scanEnvUse`). `scripts/oracle-binder.ts` records the type-aware analyzer's answers
+for the 316 fixture and example files and for 21 more files in `tests/binder-fixtures/`, written for the cases the
+first review found missing: `tsconfig` `extends` and `paths`, class inheritance and `super`, static calls, results of
+unannotated factories, `Promise`, unions, arrays and their callbacks, default exports of functions, expressions and
+classes, `export * as`, namespaces, TSX, `for (var ... in)`, destructuring assignment and type assertions, one
+function per file so that top-level code does not hide differences. The whole recording loads, binds and resolves in
+about 2 seconds, including the library packages it imports.
+
+| What | Result |
+| --- | --- |
+| References of 817 top-level declarations (788 in the corpus); only 24 references cross files, so this row is mostly name resolution inside a file | 0 differences |
+| 1,241 distinct calls and `new` expressions that resolve to a library export or a project declaration (1,207 of the recorded calls are to `@cloudgear` libraries) | 1,240 identical, none extra |
+| 561 property accesses (methods, fields, namespace members, `this.x`, `super.x`, accessors, object-literal members) | 558 identical, none extra |
+| Environment variables reached by 329 top-level functions, and by every function with a body (407: methods, handlers, nested functions; 67 reach a variable, 88 distinct variables, 6 span more than one file) | 0 differences |
+
+The four misses are pinned by the tests so that they cannot change unnoticed. `(await loaders[key]!()).default`
+over a `Record<string, () => Promise<{ default: ... }>>` needs a generic type evaluated, and `context.auth?.subject`
+in `@guard(async (_input, context) => ...)` types `context` by the signature of a library function (contextual
+typing). Neither is rare in real projects, so "no type inference" is true only of the shapes below.
+
+What the member typing needed: a variable's initializer or annotation; a parameter, field or constructor parameter
+property; `this`, `super` and static access; an object literal; an inline object type, a type alias or a
+`ns.Type` reference; a method whose return type says `this` or names a class; a function's return type read from
+its annotation or from agreeing `return` statements, with `Promise<T>` (and `async`), `T[]`, `T | undefined`, `await`,
+indexing and `map`/`forEach`/`filter`/`find`/`some`/`every` callbacks. Overloads in a class body are method
+declarations to the checker. Findings that cost time, which the real front end MUST keep: `tsconfig` is JSON with
+comments, and a naive comment stripper breaks on `"server/*"` in `paths`; tree-sitter parses `await a.b<T>(x)` as a
+call of an await, so the call starts at `await` and the checker's starts at `a`; a tagged template is a
+`call_expression` in tree-sitter and not a call to the checker; `declare function` is a `function_signature`; an
+argument's parent is `arguments`; decorators in a class body are siblings before the method, and ts-morph starts a
+method at its decorator; `export default function` starts at `export`, `export default () =>` at the arrow;
+`extends Base`, `implements` and `typeof x` identifiers are not value references but the checker follows them, so
+the environment scan MUST resolve them by name; a namespace is wrapped in an `expression_statement`; `<T>x` and
+parenthesized comments shift the first named child; `.tsx` needs the TSX grammar.
+
+Not covered by an oracle, so only unit-tested or unproven: the shapes of package `exports` (string, array with
+fallbacks, conditions at the top level, `*` patterns, condition order), multiple and package `extends`, a relative
+directory with `package.json` `main`; and these, which are not handled at all: element-access and `super()`
+callees, `import x = require()`, `export =`, `package.json` `imports`, `.mts`/`.cts`, inheritance through
+generics, and any contextual typing. The environment scan reports nothing for an identifier it cannot resolve, which
+is the failure this section says MUST NOT happen: the real front end MUST return an "unresolved" mark for every
+identifier whose declaration it could not find, and `generate` MUST warn when one lies in a reachable region. The
+size is about 2,300 lines of Go for all of it (the estimate for the binder with module resolution alone was 800 to
+1,200; the environment scan is about 550 lines of it).
+
 **What the analyzer is.**
 
 - **A front end per language,** over tree-sitter trees: a binder with module resolution (TypeScript:
@@ -388,7 +434,7 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    (churning dependants), missing resources and functions, and removal of everything (with deps, imported, and
    without deps). Synthetic configs pin the locale sort of policies, secrets and query keys against byte order, and
    six configs the planner rejects keep their error text. Everything lands under `tests/oracle-plan/` (7 MB). Go loads and rewrites the recorded states byte for byte now; the Go planner is checked against the rest in step 3.
-2. **The analyzer for TypeScript.** First a spike: the Go binder and module resolver on tree-sitter trees, run
+2. **The analyzer for TypeScript.** The spike is done (see the analyzer section): the Go binder and module resolver on tree-sitter trees, run
    against the TypeScript analyzer on the cases the measurement left open (library-symbol identity, re-exports,
    `paths` and `extends`, workspace packages, member resolution, `export default <expression>`) and on
    `scanEnvUse`; its line count replaces the estimate below. Then the front end, the shared model and the Go
@@ -422,9 +468,8 @@ Size, from the TypeScript line counts at a ratio of about 1.3 to 1.5, as estimat
 to port is `src` outside the analyzer (about 9,900 of its 12,542 lines) and `packages` (about 4,200 lines). The CLI,
 drivers and shared package code give about 13,000 to 15,000 lines of Go for steps 3 and 4. The analyzer's TypeScript
 front end (`src/analyze` is about 2,650 lines) and the derivation (about 900 lines in `generate.ts`, `providers.ts`,
-`names.ts` and `routes.ts`) give about 4,000 to 5,000 lines of Go; the binder with module resolution is about 800
-to 1,200 lines (the prototype was about 200 lines of TypeScript on a typed AST, without module resolution, member
-resolution or `export default <expression>`, and the spike measures it). The Python and Go front ends are about
+`names.ts` and `routes.ts`) give about 4,000 to 5,000 lines of Go; the binder with module resolution, member typing and the environment scan is about 2,300
+lines (measured by the step 2 spike). The Python and Go front ends are about
 1,000 to 1,500 each; the declaration and client halves of the libraries about 3,700 Go and 3,000 Python; the
 functions runtimes about 2,000 each. In all about 30,000 to 36,000 lines of production Go and Python and 12,000 to
 15,000 of tests.
@@ -459,8 +504,8 @@ TypeScript as well as Python and Go. The rest MUST be decided before the step th
    the owner can create.
 3. **How TypeScript projects bundle:** a Bun subprocess of `cloudgear generate` (proposed), a compiled helper,
    or the user's own build step; and whether the loss of `checkPathParams` is acceptable.
-4. **The Go version and the module path.** `cgofree` requires Go 1.26, so the CLI MUST be built with it if the
-   owner accepts it; the polymorph module is on `go 1.24`. The project-name rule for Go and Python projects.
-5. **A third-party parser at 0.1.0.** Whether the owner accepts `cgofree/tree-sitter` (vendored or with a
-   tested upgrade path, as the analyzer section requires), or wants a different plan; MIT permits vendoring the
+4. **The Go version and the module path.** Decided: the owner accepted Go 1.26 and the provisional module path
+   `github.com/elaous/cloudgear/cli`; `cgofree` requires Go 1.26, so the CLI is built with it; the polymorph module is on `go 1.24`. The project-name rule for Go and Python projects.
+5. **A third-party parser at 0.1.0.** Decided: the owner accepted `cgofree/tree-sitter`; it is still to be
+   vendored or given a tested upgrade path, as the analyzer section requires; MIT permits vendoring the
    translated grammars into this repository.

@@ -1,0 +1,66 @@
+{
+ "declarations": [
+  {
+   "name": "site",
+   "kind": "VariableDeclaration",
+   "at": 114,
+   "references": []
+  },
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 254,
+   "references": [
+    {
+     "file": "tests/fixtures/router/site/bad-cors-key.ts",
+     "at": 345
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 325,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 121,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStoreWebSite",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 273,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 273,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "261": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "declarations": [],
+ "accesses": [
+  {
+   "at": 192,
+   "file": "tests/fixtures/router/anymethod/api/index.ts",
+   "name": "json",
+   "kind": "MethodSignature"
+  },
+  {
+   "at": 180,
+   "file": "tests/fixtures/router/anymethod/api/index.ts",
+   "name": "status",
+   "kind": "MethodSignature"
+  },
+  {
+   "at": 215,
+   "file": "tests/fixtures/router/anymethod/api/index.ts",
+   "name": "method",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 236,
+   "file": "tests/fixtures/router/anymethod/api/index.ts",
+   "name": "url",
+   "kind": "PropertySignature"
+  }
+ ],
+ "calls": [
+  {
+   "at": 171,
+   "new": false,
+   "file": "tests/fixtures/router/anymethod/api/index.ts",
+   "name": "json",
+   "kind": "MethodSignature"
+  },
+  {
+   "at": 171,
+   "new": false,
+   "file": "tests/fixtures/router/anymethod/api/index.ts",
+   "name": "status",
+   "kind": "MethodSignature"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "0": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

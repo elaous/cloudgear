@@ -1,0 +1,53 @@
+{
+ "declarations": [
+  {
+   "name": "f",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/numeric-key.ts",
+     "at": 219
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 202,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 142,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 142,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "73": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

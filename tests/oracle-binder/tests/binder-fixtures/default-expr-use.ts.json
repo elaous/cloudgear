@@ -1,0 +1,46 @@
+{
+ "declarations": [
+  {
+   "name": "viaDefaultExpression",
+   "kind": "FunctionDeclaration",
+   "at": 58,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [
+  {
+   "at": 92,
+   "new": false,
+   "file": "tests/binder-fixtures/lib/defexpr.ts",
+   "name": "",
+   "kind": "ExportAssignment"
+  }
+ ],
+ "env": {
+  "viaDefaultExpression": {
+   "variables": {
+    "EXPR_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/defexpr.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "42": {
+   "variables": {
+    "EXPR_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/defexpr.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

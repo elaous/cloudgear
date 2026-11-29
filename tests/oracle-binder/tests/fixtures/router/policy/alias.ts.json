@@ -1,0 +1,84 @@
+{
+ "declarations": [
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 62,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/alias.ts",
+     "at": 130
+    }
+   ]
+  },
+  {
+   "name": "api",
+   "kind": "VariableDeclaration",
+   "at": 120,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/alias.ts",
+     "at": 151
+    }
+   ]
+  },
+  {
+   "name": "alias",
+   "kind": "VariableDeclaration",
+   "at": 143,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/alias.ts",
+     "at": 203
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 183,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 209,
+   "file": "tests/fixtures/router/policy/alias.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 126,
+   "new": true,
+   "file": "tests/fixtures/router/policy/alias.ts",
+   "name": "Api",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 157,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 157,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "70": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

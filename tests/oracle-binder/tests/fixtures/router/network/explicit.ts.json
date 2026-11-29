@@ -1,0 +1,71 @@
+{
+ "declarations": [
+  {
+   "name": "network",
+   "kind": "VariableDeclaration",
+   "at": 108,
+   "references": [
+    {
+     "file": "tests/fixtures/router/network/explicit.ts",
+     "at": 328
+    }
+   ]
+  },
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 259,
+   "references": [
+    {
+     "file": "tests/fixtures/router/network/explicit.ts",
+     "at": 359
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 339,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 118,
+   "new": true,
+   "package": "@cloudgear/network",
+   "name": "Network",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 278,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 278,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "266": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

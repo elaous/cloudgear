@@ -1,0 +1,53 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "FunctionDeclaration",
+   "at": 164,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/not-a-policy.ts",
+     "at": 229
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 212,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 186,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 186,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "a": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "142": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

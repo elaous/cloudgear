@@ -1,0 +1,343 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 107,
+   "references": [
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 212
+    },
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 332
+    },
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 366
+    },
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 643
+    },
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 666
+    }
+   ]
+  },
+  {
+   "name": "logs",
+   "kind": "VariableDeclaration",
+   "at": 158,
+   "references": [
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 261
+    }
+   ]
+  },
+  {
+   "name": "alias",
+   "kind": "VariableDeclaration",
+   "at": 204,
+   "references": [
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 573
+    }
+   ]
+  },
+  {
+   "name": "repo",
+   "kind": "VariableDeclaration",
+   "at": 225,
+   "references": [
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 513
+    }
+   ]
+  },
+  {
+   "name": "Service",
+   "kind": "ClassDeclaration",
+   "at": 296,
+   "references": [
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 448
+    }
+   ]
+  },
+  {
+   "name": "viaClass",
+   "kind": "FunctionDeclaration",
+   "at": 422,
+   "references": [
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 749
+    }
+   ]
+  },
+  {
+   "name": "viaObject",
+   "kind": "FunctionDeclaration",
+   "at": 490,
+   "references": [
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 785
+    }
+   ]
+  },
+  {
+   "name": "viaAlias",
+   "kind": "FunctionDeclaration",
+   "at": 551,
+   "references": [
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 820
+    }
+   ]
+  },
+  {
+   "name": "inherited",
+   "kind": "FunctionDeclaration",
+   "at": 612,
+   "references": [
+    {
+     "file": "tests/fixtures/router/indirect-usage.ts",
+     "at": 858
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 266,
+   "package": "@cloudgear/blob",
+   "name": "delete",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 338,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 372,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 458,
+   "file": "tests/fixtures/router/indirect-usage.ts",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "Service"
+  },
+  {
+   "at": 518,
+   "file": "tests/fixtures/router/indirect-usage.ts",
+   "name": "save",
+   "kind": "MethodDeclaration"
+  },
+  {
+   "at": 579,
+   "package": "@cloudgear/blob",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 833,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 799,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 762,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 727,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 115,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 165,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 261,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "delete",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 332,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 366,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 444,
+   "new": false,
+   "file": "tests/fixtures/router/indirect-usage.ts",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "Service"
+  },
+  {
+   "at": 444,
+   "new": true,
+   "file": "tests/fixtures/router/indirect-usage.ts",
+   "name": "Service",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 513,
+   "new": false,
+   "file": "tests/fixtures/router/indirect-usage.ts",
+   "name": "save",
+   "kind": "MethodDeclaration"
+  },
+  {
+   "at": 573,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 698,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 698,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 698,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 698,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 698,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "viaClass": {
+   "variables": {},
+   "dynamic": []
+  },
+  "viaObject": {
+   "variables": {},
+   "dynamic": []
+  },
+  "viaAlias": {
+   "variables": {},
+   "dynamic": []
+  },
+  "inherited": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "236": {
+   "variables": {},
+   "dynamic": []
+  },
+  "308": {
+   "variables": {},
+   "dynamic": []
+  },
+  "400": {
+   "variables": {},
+   "dynamic": []
+  },
+  "468": {
+   "variables": {},
+   "dynamic": []
+  },
+  "529": {
+   "variables": {},
+   "dynamic": []
+  },
+  "590": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

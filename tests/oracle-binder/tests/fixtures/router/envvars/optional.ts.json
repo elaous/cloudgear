@@ -1,0 +1,175 @@
+{
+ "declarations": [
+  {
+   "name": "api",
+   "kind": "FunctionDeclaration",
+   "at": 78,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/optional.ts",
+     "at": 782
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 763,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 682,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 682,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "api": {
+   "variables": {
+    "BARE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "FLAG": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "GUARDED": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "LEVEL": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "NEEDED": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "NESTED": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "NULLISH": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "RATE": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "SENTRY_DSN": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "STRINGY": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "56": {
+   "variables": {
+    "BARE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "FLAG": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "GUARDED": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "LEVEL": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "NEEDED": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "NESTED": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "NULLISH": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "RATE": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "SENTRY_DSN": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    },
+    "STRINGY": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/optional.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

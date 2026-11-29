@@ -1,0 +1,68 @@
+{
+ "declarations": [
+  {
+   "name": "bus",
+   "kind": "VariableDeclaration",
+   "at": 112,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/only-events.ts",
+     "at": 186
+    }
+   ]
+  },
+  {
+   "name": "Worker",
+   "kind": "ClassDeclaration",
+   "at": 171,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 190,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  }
+ ],
+ "calls": [
+  {
+   "at": 118,
+   "new": true,
+   "package": "@cloudgear/events",
+   "name": "EventBus",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 183,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "on",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 186,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 269,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "182": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

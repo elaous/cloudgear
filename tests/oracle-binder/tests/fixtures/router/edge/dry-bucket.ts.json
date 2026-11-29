@@ -1,0 +1,120 @@
+{
+ "declarations": [
+  {
+   "name": "site",
+   "kind": "VariableDeclaration",
+   "at": 198,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/dry-bucket.ts",
+     "at": 390
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 271,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/dry-bucket.ts",
+     "at": 341
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 318,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/dry-bucket.ts",
+     "at": 374
+    }
+   ]
+  },
+  {
+   "name": "cdn",
+   "kind": "VariableDeclaration",
+   "at": 353,
+   "references": []
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 422,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/dry-bucket.ts",
+     "at": 487
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 470,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 205,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 277,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 325,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 359,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 444,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 444,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "400": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "declarations": [
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 171,
+   "references": [
+    {
+     "file": "tests/fixtures/router/registry/zero-days.ts",
+     "at": 262
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 242,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 104,
+   "new": true,
+   "package": "@cloudgear/registry",
+   "name": "Registry",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 190,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 190,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "178": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

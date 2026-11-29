@@ -1,0 +1,112 @@
+{
+ "declarations": [
+  {
+   "name": "orders",
+   "kind": "VariableDeclaration",
+   "at": 108,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/as-value.ts",
+     "at": 287
+    }
+   ]
+  },
+  {
+   "name": "emit",
+   "kind": "FunctionDeclaration",
+   "at": 174,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/as-value.ts",
+     "at": 282
+    }
+   ]
+  },
+  {
+   "name": "charge",
+   "kind": "FunctionDeclaration",
+   "at": 263,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/as-value.ts",
+     "at": 361
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 208,
+   "package": "@cloudgear/events",
+   "name": "publish",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 338,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 117,
+   "new": true,
+   "package": "@cloudgear/events",
+   "name": "EventBus",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 204,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "publish",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 282,
+   "new": false,
+   "file": "tests/fixtures/router/events/as-value.ts",
+   "name": "emit",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 312,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 312,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "emit": {
+   "variables": {},
+   "dynamic": []
+  },
+  "charge": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "159": {
+   "variables": {},
+   "dynamic": []
+  },
+  "241": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

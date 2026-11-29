@@ -1,0 +1,120 @@
+{
+ "declarations": [
+  {
+   "name": "firstDns",
+   "kind": "VariableDeclaration",
+   "at": 198,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/same-domain-twice.ts",
+     "at": 329
+    }
+   ]
+  },
+  {
+   "name": "secondDns",
+   "kind": "VariableDeclaration",
+   "at": 252,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/same-domain-twice.ts",
+     "at": 371
+    }
+   ]
+  },
+  {
+   "name": "first",
+   "kind": "VariableDeclaration",
+   "at": 305,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/same-domain-twice.ts",
+     "at": 462
+    }
+   ]
+  },
+  {
+   "name": "second",
+   "kind": "VariableDeclaration",
+   "at": 346,
+   "references": []
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 406,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/same-domain-twice.ts",
+     "at": 488
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 471,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 209,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 264,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 313,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 355,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 428,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 428,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "384": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

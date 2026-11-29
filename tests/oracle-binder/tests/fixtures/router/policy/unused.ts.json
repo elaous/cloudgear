@@ -1,0 +1,98 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 128,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/unused.ts",
+     "at": 232
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 174,
+   "references": []
+  },
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 216,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/unused.ts",
+     "at": 389
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 266,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 283,
+   "package": "@cloudgear/blob",
+   "name": "Delete",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 370,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 393,
+   "file": "tests/fixtures/router/policy/unused.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 135,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 225,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 344,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 344,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "224": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

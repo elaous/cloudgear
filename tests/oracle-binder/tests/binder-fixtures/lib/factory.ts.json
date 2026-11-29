@@ -1,0 +1,208 @@
+{
+ "declarations": [
+  {
+   "name": "S",
+   "kind": "ClassDeclaration",
+   "at": 13,
+   "references": [
+    {
+     "file": "tests/binder-fixtures/lib/factory.ts",
+     "at": 149
+    },
+    {
+     "file": "tests/binder-fixtures/lib/factory.ts",
+     "at": 218
+    },
+    {
+     "file": "tests/binder-fixtures/lib/factory.ts",
+     "at": 270
+    }
+   ]
+  },
+  {
+   "name": "make",
+   "kind": "FunctionDeclaration",
+   "at": 127,
+   "references": [
+    {
+     "file": "tests/binder-fixtures/factory-use.ts",
+     "at": 105
+    }
+   ]
+  },
+  {
+   "name": "makeAsync",
+   "kind": "FunctionDeclaration",
+   "at": 179,
+   "references": [
+    {
+     "file": "tests/binder-fixtures/factory-use.ts",
+     "at": 185
+    }
+   ]
+  },
+  {
+   "name": "many",
+   "kind": "FunctionDeclaration",
+   "at": 242,
+   "references": [
+    {
+     "file": "tests/binder-fixtures/factory-use.ts",
+     "at": 323
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [
+  {
+   "at": 145,
+   "new": true,
+   "file": "tests/binder-fixtures/lib/factory.ts",
+   "name": "S",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 214,
+   "new": true,
+   "file": "tests/binder-fixtures/lib/factory.ts",
+   "name": "S",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 266,
+   "new": true,
+   "file": "tests/binder-fixtures/lib/factory.ts",
+   "name": "S",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "make": {
+   "variables": {
+    "S_GO": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    },
+    "S_ST": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "makeAsync": {
+   "variables": {
+    "S_GO": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    },
+    "S_ST": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "many": {
+   "variables": {
+    "S_GO": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    },
+    "S_ST": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "19": {
+   "variables": {
+    "S_GO": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "61": {
+   "variables": {
+    "S_ST": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "111": {
+   "variables": {
+    "S_GO": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    },
+    "S_ST": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "157": {
+   "variables": {
+    "S_GO": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    },
+    "S_ST": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "226": {
+   "variables": {
+    "S_GO": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    },
+    "S_ST": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/factory.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "declarations": [
+  {
+   "name": "f",
+   "kind": "VariableDeclaration",
+   "at": 78,
+   "references": [
+    {
+     "file": "tests/fixtures/router/none-with-jwt.ts",
+     "at": 229
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 212,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 95,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 95,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 160,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "jwtAuth",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "82": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

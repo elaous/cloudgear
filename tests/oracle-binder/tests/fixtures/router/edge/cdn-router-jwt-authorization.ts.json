@@ -1,0 +1,142 @@
+{
+ "declarations": [
+  {
+   "name": "apiDns",
+   "kind": "VariableDeclaration",
+   "at": 198,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/cdn-router-jwt-authorization.ts",
+     "at": 301
+    }
+   ]
+  },
+  {
+   "name": "apiCert",
+   "kind": "VariableDeclaration",
+   "at": 275,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/cdn-router-jwt-authorization.ts",
+     "at": 636
+    }
+   ]
+  },
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 333,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/cdn-router-jwt-authorization.ts",
+     "at": 613
+    }
+   ]
+  },
+  {
+   "name": "item",
+   "kind": "FunctionDeclaration",
+   "at": 380,
+   "references": []
+  },
+  {
+   "name": "createItem",
+   "kind": "FunctionDeclaration",
+   "at": 452,
+   "references": []
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 489,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/cdn-router-jwt-authorization.ts",
+     "at": 647
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 592,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 207,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 285,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 498,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 498,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 540,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "jwtAuth",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 621,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "item": {
+   "variables": {},
+   "dynamic": []
+  },
+  "createItem": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "311": {
+   "variables": {},
+   "dynamic": []
+  },
+  "358": {
+   "variables": {},
+   "dynamic": []
+  },
+  "430": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

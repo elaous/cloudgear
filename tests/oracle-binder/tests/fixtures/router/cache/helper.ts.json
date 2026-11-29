@@ -1,0 +1,138 @@
+{
+ "declarations": [
+  {
+   "name": "cache",
+   "kind": "VariableDeclaration",
+   "at": 104,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/helper.ts",
+     "at": 165
+    }
+   ]
+  },
+  {
+   "name": "endpoint",
+   "kind": "VariableDeclaration",
+   "at": 148,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/helper.ts",
+     "at": 220
+    }
+   ]
+  },
+  {
+   "name": "viaHelper",
+   "kind": "VariableDeclaration",
+   "at": 195,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/helper.ts",
+     "at": 337
+    }
+   ]
+  },
+  {
+   "name": "plain",
+   "kind": "VariableDeclaration",
+   "at": 248,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/helper.ts",
+     "at": 365
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 171,
+   "package": "@cloudgear/cache",
+   "name": "location",
+   "kind": "GetAccessor",
+   "owner": "Cache"
+  },
+  {
+   "at": 348,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 320,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 112,
+   "new": true,
+   "package": "@cloudgear/cache",
+   "name": "Cache",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 220,
+   "new": false,
+   "file": "tests/fixtures/router/cache/helper.ts",
+   "name": "endpoint",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 268,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 268,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 268,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "endpoint": {
+   "variables": {},
+   "dynamic": []
+  },
+  "viaHelper": {
+   "variables": {},
+   "dynamic": []
+  },
+  "plain": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "159": {
+   "variables": {},
+   "dynamic": []
+  },
+  "207": {
+   "variables": {},
+   "dynamic": []
+  },
+  "256": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

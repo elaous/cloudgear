@@ -1,0 +1,145 @@
+{
+ "declarations": [
+  {
+   "name": "reader",
+   "kind": "VariableDeclaration",
+   "at": 148,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/basic.ts",
+     "at": 806
+    },
+    {
+     "file": "tests/fixtures/router/policies/basic.ts",
+     "at": 859
+    }
+   ]
+  },
+  {
+   "name": "queue",
+   "kind": "VariableDeclaration",
+   "at": 229,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/basic.ts",
+     "at": 814
+    }
+   ]
+  },
+  {
+   "name": "shared",
+   "kind": "VariableDeclaration",
+   "at": 442,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/basic.ts",
+     "at": 760
+    }
+   ]
+  },
+  {
+   "name": "a",
+   "kind": "FunctionDeclaration",
+   "at": 656,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/basic.ts",
+     "at": 790
+    }
+   ]
+  },
+  {
+   "name": "b",
+   "kind": "FunctionDeclaration",
+   "at": 700,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/basic.ts",
+     "at": 844
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 827,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 773,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 157,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 237,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 451,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 722,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 722,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 722,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "a": {
+   "variables": {},
+   "dynamic": []
+  },
+  "b": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "634": {
+   "variables": {},
+   "dynamic": []
+  },
+  "678": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

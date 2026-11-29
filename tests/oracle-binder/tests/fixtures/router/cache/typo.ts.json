@@ -1,0 +1,78 @@
+{
+ "declarations": [
+  {
+   "name": "cache",
+   "kind": "VariableDeclaration",
+   "at": 185,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/typo.ts",
+     "at": 280
+    }
+   ]
+  },
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 260,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/typo.ts",
+     "at": 368
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 286,
+   "package": "@cloudgear/cache",
+   "name": "location",
+   "kind": "GetAccessor",
+   "owner": "Cache"
+  },
+  {
+   "at": 351,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 193,
+   "new": true,
+   "package": "@cloudgear/cache",
+   "name": "Cache",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 299,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 299,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "267": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,90 @@
+{
+ "declarations": [
+  {
+   "name": "users",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/same-method-name.ts",
+     "at": 230
+    }
+   ]
+  },
+  {
+   "name": "orders",
+   "kind": "VariableDeclaration",
+   "at": 132,
+   "references": [
+    {
+     "file": "tests/fixtures/router/same-method-name.ts",
+     "at": 284
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 262,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 209,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 236,
+   "file": "tests/fixtures/router/same-method-name.ts",
+   "name": "get",
+   "kind": "MethodDeclaration"
+  },
+  {
+   "at": 291,
+   "file": "tests/fixtures/router/same-method-name.ts",
+   "name": "get",
+   "kind": "MethodDeclaration"
+  }
+ ],
+ "calls": [
+  {
+   "at": 183,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 183,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 183,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "81": {
+   "variables": {},
+   "dynamic": []
+  },
+  "145": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

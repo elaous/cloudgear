@@ -1,0 +1,59 @@
+{
+ "declarations": [],
+ "accesses": [
+  {
+   "at": 259,
+   "file": "tests/fixtures/router/vercel/api/writer.ts",
+   "name": "json",
+   "kind": "MethodSignature"
+  },
+  {
+   "at": 229,
+   "file": "tests/fixtures/router/vercel/api/writer.ts",
+   "name": "setHeader",
+   "kind": "MethodSignature"
+  },
+  {
+   "at": 217,
+   "file": "tests/fixtures/router/vercel/api/writer.ts",
+   "name": "status",
+   "kind": "MethodSignature"
+  },
+  {
+   "at": 280,
+   "file": "tests/fixtures/router/vercel/api/writer.ts",
+   "name": "query",
+   "kind": "PropertySignature"
+  }
+ ],
+ "calls": [
+  {
+   "at": 208,
+   "new": false,
+   "file": "tests/fixtures/router/vercel/api/writer.ts",
+   "name": "json",
+   "kind": "MethodSignature"
+  },
+  {
+   "at": 208,
+   "new": false,
+   "file": "tests/fixtures/router/vercel/api/writer.ts",
+   "name": "setHeader",
+   "kind": "MethodSignature"
+  },
+  {
+   "at": 208,
+   "new": false,
+   "file": "tests/fixtures/router/vercel/api/writer.ts",
+   "name": "status",
+   "kind": "MethodSignature"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "114": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

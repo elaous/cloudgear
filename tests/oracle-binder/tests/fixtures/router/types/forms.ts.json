@@ -1,0 +1,387 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 158,
+   "references": [
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 202
+    },
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 241
+    }
+   ]
+  },
+  {
+   "name": "app",
+   "kind": "VariableDeclaration",
+   "at": 196,
+   "references": [
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 417
+    },
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 491
+    },
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 503
+    },
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 554
+    },
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 815
+    },
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 944
+    }
+   ]
+  },
+  {
+   "name": "everything",
+   "kind": "VariableDeclaration",
+   "at": 228,
+   "references": [
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 566
+    }
+   ]
+  },
+  {
+   "name": "bus",
+   "kind": "VariableDeclaration",
+   "at": 269,
+   "references": [
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 440
+    },
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 584
+    },
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 600
+    }
+   ]
+  },
+  {
+   "name": "a",
+   "kind": "FunctionDeclaration",
+   "at": 339,
+   "references": [
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 543
+    },
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 805
+    },
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 934
+    },
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 1058
+    }
+   ]
+  },
+  {
+   "name": "b",
+   "kind": "FunctionDeclaration",
+   "at": 383,
+   "references": [
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 662
+    }
+   ]
+  },
+  {
+   "name": "env",
+   "kind": "VariableDeclaration",
+   "at": 411,
+   "references": [
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 667
+    }
+   ]
+  },
+  {
+   "name": "on",
+   "kind": "VariableDeclaration",
+   "at": 435,
+   "references": [
+    {
+     "file": "tests/fixtures/router/types/forms.ts",
+     "at": 672
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 208,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 247,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 444,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 645,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 526,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 588,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 604,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 788,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 917,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 1041,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 166,
+   "new": true,
+   "package": "@cloudgear/secrets",
+   "name": "SecretStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 202,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 241,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 275,
+   "new": true,
+   "package": "@cloudgear/events",
+   "name": "EventBus",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 417,
+   "new": false,
+   "file": "tests/fixtures/router/types/forms.ts",
+   "name": "app",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 440,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 457,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 457,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 457,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 491,
+   "new": false,
+   "file": "tests/fixtures/router/types/forms.ts",
+   "name": "app",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 503,
+   "new": false,
+   "file": "tests/fixtures/router/types/forms.ts",
+   "name": "app",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 554,
+   "new": false,
+   "file": "tests/fixtures/router/types/forms.ts",
+   "name": "app",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 584,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 600,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 762,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 762,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 815,
+   "new": false,
+   "file": "tests/fixtures/router/types/forms.ts",
+   "name": "app",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 891,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 891,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1015,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 1015,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "a": {
+   "variables": {},
+   "dynamic": []
+  },
+  "b": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "317": {
+   "variables": {},
+   "dynamic": []
+  },
+  "361": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

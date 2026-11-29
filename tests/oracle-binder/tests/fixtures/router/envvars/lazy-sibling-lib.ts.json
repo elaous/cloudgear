@@ -1,0 +1,83 @@
+{
+ "declarations": [
+  {
+   "name": "usedHelper",
+   "kind": "FunctionDeclaration",
+   "at": 16,
+   "references": [
+    {
+     "file": "tests/fixtures/router/envvars/lazy-sibling.ts",
+     "at": 147
+    }
+   ]
+  },
+  {
+   "name": "loadsOther",
+   "kind": "FunctionDeclaration",
+   "at": 95,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {
+  "usedHelper": {
+   "variables": {
+    "SIBLING_USED": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-sibling-lib.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "loadsOther": {
+   "variables": {
+    "LAZY_HELPER_VAR": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-helper.ts"
+     ]
+    },
+    "LAZY_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-target.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "0": {
+   "variables": {
+    "SIBLING_USED": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-sibling-lib.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "79": {
+   "variables": {
+    "LAZY_HELPER_VAR": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-helper.ts"
+     ]
+    },
+    "LAZY_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-target.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

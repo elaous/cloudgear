@@ -1,0 +1,31 @@
+{
+ "declarations": [
+  {
+   "name": "Svc",
+   "kind": "ClassDeclaration",
+   "at": 21,
+   "references": [
+    {
+     "file": "tests/binder-fixtures/default-class-use.ts",
+     "at": 84
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {},
+ "envAll": {
+  "29": {
+   "variables": {
+    "SVC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/defclass.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

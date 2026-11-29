@@ -1,0 +1,86 @@
+{
+ "declarations": [
+  {
+   "name": "compute",
+   "kind": "FunctionDeclaration",
+   "at": 73,
+   "references": [
+    {
+     "file": "tests/fixtures/router/region-variable.ts",
+     "at": 107
+    }
+   ]
+  },
+  {
+   "name": "region",
+   "kind": "VariableDeclaration",
+   "at": 98,
+   "references": [
+    {
+     "file": "tests/fixtures/router/region-variable.ts",
+     "at": 191
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 141,
+   "references": [
+    {
+     "file": "tests/fixtures/router/region-variable.ts",
+     "at": 218
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 201,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 107,
+   "new": false,
+   "file": "tests/fixtures/router/region-variable.ts",
+   "name": "compute",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 163,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 163,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "compute": {
+   "variables": {},
+   "dynamic": []
+  },
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "119": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

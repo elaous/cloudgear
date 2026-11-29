@@ -1,0 +1,19 @@
+{
+ "declarations": [],
+ "accesses": [],
+ "calls": [],
+ "env": {},
+ "envAll": {
+  "0": {
+   "variables": {
+    "DEF_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/defaults.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

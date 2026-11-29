@@ -1,0 +1,100 @@
+{
+ "declarations": [
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 139,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/spread-cert.ts",
+     "at": 211
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 188,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/spread-cert.ts",
+     "at": 235
+    }
+   ]
+  },
+  {
+   "name": "options",
+   "kind": "VariableDeclaration",
+   "at": 223,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/spread-cert.ts",
+     "at": 319
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 266,
+   "references": [
+    {
+     "file": "tests/fixtures/router/edge/spread-cert.ts",
+     "at": 347
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 330,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 145,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 195,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 288,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 288,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "244": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "declarations": [
+  {
+   "name": "impl",
+   "kind": "FunctionDeclaration",
+   "at": 65,
+   "references": [
+    {
+     "file": "tests/fixtures/router/export-alias.ts",
+     "at": 162
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 145,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 119,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 119,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "impl": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "56": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

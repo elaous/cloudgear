@@ -1,0 +1,66 @@
+{
+ "declarations": [
+  {
+   "name": "site",
+   "kind": "VariableDeclaration",
+   "at": 114,
+   "references": []
+  },
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 183,
+   "references": [
+    {
+     "file": "tests/fixtures/router/site/minimal.ts",
+     "at": 274
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 254,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 121,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStoreWebSite",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 202,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 202,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "190": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

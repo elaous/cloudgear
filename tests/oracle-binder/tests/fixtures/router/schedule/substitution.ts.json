@@ -1,0 +1,64 @@
+{
+ "declarations": [
+  {
+   "name": "minute",
+   "kind": "VariableDeclaration",
+   "at": 77,
+   "references": [
+    {
+     "file": "tests/fixtures/router/schedule/substitution.ts",
+     "at": 200
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 113,
+   "references": [
+    {
+     "file": "tests/fixtures/router/schedule/substitution.ts",
+     "at": 178
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 161,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 135,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 135,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "91": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

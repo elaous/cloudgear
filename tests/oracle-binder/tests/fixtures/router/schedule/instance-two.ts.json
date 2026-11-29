@@ -1,0 +1,69 @@
+{
+ "declarations": [
+  {
+   "name": "Jobs",
+   "kind": "ClassDeclaration",
+   "at": 85,
+   "references": [
+    {
+     "file": "tests/fixtures/router/schedule/instance-two.ts",
+     "at": 187
+    },
+    {
+     "file": "tests/fixtures/router/schedule/instance-two.ts",
+     "at": 221
+    }
+   ]
+  },
+  {
+   "name": "first",
+   "kind": "VariableDeclaration",
+   "at": 175,
+   "references": []
+  },
+  {
+   "name": "second",
+   "kind": "VariableDeclaration",
+   "at": 208,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [
+  {
+   "at": 95,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "schedule",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 183,
+   "new": true,
+   "file": "tests/fixtures/router/schedule/instance-two.ts",
+   "name": "Jobs",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 217,
+   "new": true,
+   "file": "tests/fixtures/router/schedule/instance-two.ts",
+   "name": "Jobs",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 230,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "94": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

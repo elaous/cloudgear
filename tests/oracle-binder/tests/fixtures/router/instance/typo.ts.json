@@ -1,0 +1,60 @@
+{
+ "declarations": [
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 199,
+   "references": [
+    {
+     "file": "tests/fixtures/router/instance/typo.ts",
+     "at": 290
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 270,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 139,
+   "new": true,
+   "package": "@cloudgear/instance",
+   "name": "Instance",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 218,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 218,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "206": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

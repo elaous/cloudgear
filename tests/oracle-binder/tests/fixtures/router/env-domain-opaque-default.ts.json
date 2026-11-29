@@ -1,0 +1,100 @@
+{
+ "declarations": [
+  {
+   "name": "pick",
+   "kind": "FunctionDeclaration",
+   "at": 150,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-domain-opaque-default.ts",
+     "at": 207
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 184,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-domain-opaque-default.ts",
+     "at": 262
+    }
+   ]
+  },
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 282,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-domain-opaque-default.ts",
+     "at": 373
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 353,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 190,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 207,
+   "new": false,
+   "file": "tests/fixtures/router/env-domain-opaque-default.ts",
+   "name": "pick",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 246,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 301,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 301,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "pick": {
+   "variables": {},
+   "dynamic": []
+  },
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "289": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

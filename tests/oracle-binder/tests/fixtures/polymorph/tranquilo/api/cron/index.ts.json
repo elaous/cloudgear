@@ -1,0 +1,38 @@
+{
+ "declarations": [
+  {
+   "name": "handler",
+   "kind": "FunctionDeclaration",
+   "at": 30,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {
+  "handler": {
+   "variables": {
+    "CRON_SECRET": {
+     "required": true,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/cron/index.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "0": {
+   "variables": {
+    "CRON_SECRET": {
+     "required": true,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/cron/index.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,169 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/chained-variables.ts",
+     "at": 225
+    }
+   ]
+  },
+  {
+   "name": "b",
+   "kind": "VariableDeclaration",
+   "at": 98,
+   "references": [
+    {
+     "file": "tests/fixtures/router/chained-variables.ts",
+     "at": 267
+    }
+   ]
+  },
+  {
+   "name": "c",
+   "kind": "VariableDeclaration",
+   "at": 127,
+   "references": [
+    {
+     "file": "tests/fixtures/router/chained-variables.ts",
+     "at": 294
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 150,
+   "references": [
+    {
+     "file": "tests/fixtures/router/chained-variables.ts",
+     "at": 201
+    }
+   ]
+  },
+  {
+   "name": "second",
+   "kind": "VariableDeclaration",
+   "at": 192,
+   "references": [
+    {
+     "file": "tests/fixtures/router/chained-variables.ts",
+     "at": 243
+    }
+   ]
+  },
+  {
+   "name": "third",
+   "kind": "VariableDeclaration",
+   "at": 235,
+   "references": [
+    {
+     "file": "tests/fixtures/router/chained-variables.ts",
+     "at": 271
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 208,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 250,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 297,
+   "package": "@cloudgear/functions",
+   "name": "listen",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 277,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 159,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 201,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 243,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 271,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "listen",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 271,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "a": {
+   "variables": {},
+   "dynamic": []
+  },
+  "b": {
+   "variables": {},
+   "dynamic": []
+  },
+  "c": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "73": {
+   "variables": {},
+   "dynamic": []
+  },
+  "102": {
+   "variables": {},
+   "dynamic": []
+  },
+  "131": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

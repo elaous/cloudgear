@@ -1,0 +1,73 @@
+{
+ "declarations": [
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 62,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/instance-unexported.ts",
+     "at": 122
+    }
+   ]
+  },
+  {
+   "name": "api",
+   "kind": "VariableDeclaration",
+   "at": 112,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/instance-unexported.ts",
+     "at": 175
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 156,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 179,
+   "file": "tests/fixtures/router/policy/instance-unexported.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 118,
+   "new": true,
+   "file": "tests/fixtures/router/policy/instance-unexported.ts",
+   "name": "Api",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 130,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 130,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "70": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,119 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "VariableDeclaration",
+   "at": 108,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/collide.ts",
+     "at": 240
+    }
+   ]
+  },
+  {
+   "name": "b",
+   "kind": "VariableDeclaration",
+   "at": 156,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/collide.ts",
+     "at": 268
+    }
+   ]
+  },
+  {
+   "name": "charge",
+   "kind": "FunctionDeclaration",
+   "at": 221,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/collide.ts",
+     "at": 353
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 242,
+   "package": "@cloudgear/events",
+   "name": "publish",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 270,
+   "package": "@cloudgear/events",
+   "name": "publish",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 330,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 112,
+   "new": true,
+   "package": "@cloudgear/events",
+   "name": "EventBus",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 160,
+   "new": true,
+   "package": "@cloudgear/events",
+   "name": "EventBus",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 240,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "publish",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 268,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "publish",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 304,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 304,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "charge": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "199": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

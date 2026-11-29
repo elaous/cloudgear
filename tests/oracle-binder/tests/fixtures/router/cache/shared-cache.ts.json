@@ -1,0 +1,27 @@
+{
+ "declarations": [
+  {
+   "name": "cache",
+   "kind": "VariableDeclaration",
+   "at": 56,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/other-module.ts",
+     "at": 134
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [
+  {
+   "at": 64,
+   "new": true,
+   "package": "@cloudgear/cache",
+   "name": "Cache",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {}
+}

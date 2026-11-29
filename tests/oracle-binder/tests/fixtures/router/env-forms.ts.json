@@ -1,0 +1,469 @@
+{
+ "declarations": [
+  {
+   "name": "held",
+   "kind": "VariableDeclaration",
+   "at": 184,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 661
+    }
+   ]
+  },
+  {
+   "name": "chained",
+   "kind": "VariableDeclaration",
+   "at": 213,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 254
+    }
+   ]
+  },
+  {
+   "name": "alias",
+   "kind": "VariableDeclaration",
+   "at": 246,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 745
+    }
+   ]
+  },
+  {
+   "name": "zone",
+   "kind": "VariableDeclaration",
+   "at": 269,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 1003
+    }
+   ]
+  },
+  {
+   "name": "dns0",
+   "kind": "VariableDeclaration",
+   "at": 300,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 368
+    }
+   ]
+  },
+  {
+   "name": "dns1",
+   "kind": "VariableDeclaration",
+   "at": 381,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 439
+    }
+   ]
+  },
+  {
+   "name": "dns2",
+   "kind": "VariableDeclaration",
+   "at": 452,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 518
+    }
+   ]
+  },
+  {
+   "name": "dns3",
+   "kind": "VariableDeclaration",
+   "at": 531,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 624
+    }
+   ]
+  },
+  {
+   "name": "dns4",
+   "kind": "VariableDeclaration",
+   "at": 637,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 708
+    }
+   ]
+  },
+  {
+   "name": "dns5",
+   "kind": "VariableDeclaration",
+   "at": 721,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 773
+    }
+   ]
+  },
+  {
+   "name": "dns6",
+   "kind": "VariableDeclaration",
+   "at": 786,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 855
+    }
+   ]
+  },
+  {
+   "name": "dns7",
+   "kind": "VariableDeclaration",
+   "at": 868,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 937
+    }
+   ]
+  },
+  {
+   "name": "dnsZone",
+   "kind": "VariableDeclaration",
+   "at": 950,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 1028
+    }
+   ]
+  },
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 1044,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 1148
+    }
+   ]
+  },
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 1173,
+   "references": [
+    {
+     "file": "tests/fixtures/router/env-forms.ts",
+     "at": 1307
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 1154,
+   "package": "@cloudgear/blob",
+   "name": "get",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 1287,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 307,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 352,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 388,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 423,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 459,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 502,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 538,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 608,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 644,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 692,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 728,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 757,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 793,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 839,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 875,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 921,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 960,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1012,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1052,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1192,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 1192,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {
+    "BUCKET": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D1": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D2": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D3": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D4": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D5": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D6": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D7": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D9": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "PREFIX": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "1180": {
+   "variables": {
+    "BUCKET": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D1": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D2": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D3": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D4": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D5": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D6": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D7": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D9": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "PREFIX": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

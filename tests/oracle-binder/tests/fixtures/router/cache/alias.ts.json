@@ -1,0 +1,123 @@
+{
+ "declarations": [
+  {
+   "name": "cache",
+   "kind": "VariableDeclaration",
+   "at": 104,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/alias.ts",
+     "at": 156
+    }
+   ]
+  },
+  {
+   "name": "alias",
+   "kind": "VariableDeclaration",
+   "at": 148,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/alias.ts",
+     "at": 201
+    }
+   ]
+  },
+  {
+   "name": "viaAlias",
+   "kind": "VariableDeclaration",
+   "at": 177,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/alias.ts",
+     "at": 322
+    }
+   ]
+  },
+  {
+   "name": "plain",
+   "kind": "VariableDeclaration",
+   "at": 233,
+   "references": [
+    {
+     "file": "tests/fixtures/router/cache/alias.ts",
+     "at": 349
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 207,
+   "package": "@cloudgear/cache",
+   "name": "location",
+   "kind": "GetAccessor",
+   "owner": "Cache"
+  },
+  {
+   "at": 332,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 305,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 112,
+   "new": true,
+   "package": "@cloudgear/cache",
+   "name": "Cache",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 253,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 253,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 253,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "viaAlias": {
+   "variables": {},
+   "dynamic": []
+  },
+  "plain": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "188": {
+   "variables": {},
+   "dynamic": []
+  },
+  "241": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

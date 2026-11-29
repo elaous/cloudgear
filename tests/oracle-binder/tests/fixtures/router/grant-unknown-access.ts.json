@@ -1,0 +1,78 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 114,
+   "references": [
+    {
+     "file": "tests/fixtures/router/grant-unknown-access.ts",
+     "at": 235
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 181,
+   "references": [
+    {
+     "file": "tests/fixtures/router/grant-unknown-access.ts",
+     "at": 300
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 283,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 122,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 229,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "grant",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 257,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 257,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "159": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

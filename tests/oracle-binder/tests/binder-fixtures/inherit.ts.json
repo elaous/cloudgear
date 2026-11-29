@@ -1,0 +1,301 @@
+{
+ "declarations": [
+  {
+   "name": "inherited",
+   "kind": "FunctionDeclaration",
+   "at": 92,
+   "references": []
+  },
+  {
+   "name": "inheritedOnly",
+   "kind": "FunctionDeclaration",
+   "at": 150,
+   "references": []
+  },
+  {
+   "name": "ownMethod",
+   "kind": "FunctionDeclaration",
+   "at": 214,
+   "references": []
+  },
+  {
+   "name": "statics",
+   "kind": "FunctionDeclaration",
+   "at": 273,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 125,
+   "file": "tests/binder-fixtures/lib/sub.ts",
+   "name": "go",
+   "kind": "MethodDeclaration",
+   "owner": "Sub"
+  },
+  {
+   "at": 189,
+   "file": "tests/binder-fixtures/lib/base.ts",
+   "name": "go",
+   "kind": "MethodDeclaration",
+   "owner": "Base"
+  },
+  {
+   "at": 247,
+   "file": "tests/binder-fixtures/lib/sub.ts",
+   "name": "own",
+   "kind": "MethodDeclaration",
+   "owner": "Sub"
+  },
+  {
+   "at": 299,
+   "file": "tests/binder-fixtures/lib/base.ts",
+   "name": "st",
+   "kind": "MethodDeclaration",
+   "owner": "Base"
+  }
+ ],
+ "calls": [
+  {
+   "at": 115,
+   "new": false,
+   "file": "tests/binder-fixtures/lib/sub.ts",
+   "name": "go",
+   "kind": "MethodDeclaration",
+   "owner": "Sub"
+  },
+  {
+   "at": 115,
+   "new": true,
+   "file": "tests/binder-fixtures/lib/sub.ts",
+   "name": "Sub",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 177,
+   "new": false,
+   "file": "tests/binder-fixtures/lib/base.ts",
+   "name": "go",
+   "kind": "MethodDeclaration",
+   "owner": "Base"
+  },
+  {
+   "at": 177,
+   "new": true,
+   "file": "tests/binder-fixtures/lib/sub.ts",
+   "name": "Plain",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 237,
+   "new": false,
+   "file": "tests/binder-fixtures/lib/sub.ts",
+   "name": "own",
+   "kind": "MethodDeclaration",
+   "owner": "Sub"
+  },
+  {
+   "at": 237,
+   "new": true,
+   "file": "tests/binder-fixtures/lib/sub.ts",
+   "name": "Sub",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 294,
+   "new": false,
+   "file": "tests/binder-fixtures/lib/base.ts",
+   "name": "st",
+   "kind": "MethodDeclaration",
+   "owner": "Base"
+  }
+ ],
+ "env": {
+  "inherited": {
+   "variables": {
+    "FIELD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "STATIC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "SUPER_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "inheritedOnly": {
+   "variables": {
+    "FIELD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "STATIC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "SUPER_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "ownMethod": {
+   "variables": {
+    "FIELD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "STATIC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "SUPER_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "statics": {
+   "variables": {
+    "FIELD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "STATIC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "SUPER_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "76": {
+   "variables": {
+    "FIELD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "STATIC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "SUPER_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "134": {
+   "variables": {
+    "FIELD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "STATIC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "SUPER_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "198": {
+   "variables": {
+    "FIELD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "STATIC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "SUPER_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "257": {
+   "variables": {
+    "FIELD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "STATIC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "SUPER_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

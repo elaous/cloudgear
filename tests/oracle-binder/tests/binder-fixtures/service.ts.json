@@ -1,0 +1,55 @@
+{
+ "declarations": [
+  {
+   "name": "Service",
+   "kind": "ClassDeclaration",
+   "at": 13,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {},
+ "envAll": {
+  "119": {
+   "variables": {
+    "SERVICE_CTOR": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/service.ts"
+     ]
+    },
+    "SERVICE_RUN": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/service.ts"
+     ]
+    },
+    "SERVICE_TOKEN": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/service.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "169": {
+   "variables": {
+    "SERVICE_CTOR": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/service.ts"
+     ]
+    },
+    "SERVICE_TOKEN": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/service.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,88 @@
+{
+ "declarations": [
+  {
+   "name": "viaNamespace",
+   "kind": "FunctionDeclaration",
+   "at": 59,
+   "references": []
+  },
+  {
+   "name": "viaStar",
+   "kind": "FunctionDeclaration",
+   "at": 120,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 93,
+   "file": "tests/binder-fixtures/lib/helpers.ts",
+   "name": "help",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "calls": [
+  {
+   "at": 85,
+   "new": false,
+   "file": "tests/binder-fixtures/lib/helpers.ts",
+   "name": "help",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 141,
+   "new": false,
+   "file": "tests/binder-fixtures/lib/helpers.ts",
+   "name": "help",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "env": {
+  "viaNamespace": {
+   "variables": {
+    "HELP_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/helpers.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "viaStar": {
+   "variables": {
+    "HELP_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/helpers.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "43": {
+   "variables": {
+    "HELP_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/helpers.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "104": {
+   "variables": {
+    "HELP_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/helpers.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

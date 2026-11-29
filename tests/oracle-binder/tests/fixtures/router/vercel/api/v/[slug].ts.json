@@ -1,0 +1,51 @@
+{
+ "declarations": [],
+ "accesses": [
+  {
+   "at": 345,
+   "file": "tests/fixtures/router/vercel/api/v/[slug].ts",
+   "name": "slug",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 339,
+   "file": "tests/fixtures/router/vercel/api/v/[slug].ts",
+   "name": "query",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 367,
+   "file": "tests/fixtures/router/vercel/api/v/[slug].ts",
+   "name": "method",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 433,
+   "file": "tests/fixtures/router/vercel/api/v/[slug].ts",
+   "name": "slug",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 427,
+   "file": "tests/fixtures/router/vercel/api/v/[slug].ts",
+   "name": "query",
+   "kind": "PropertySignature"
+  }
+ ],
+ "calls": [
+  {
+   "at": 314,
+   "new": false,
+   "file": "tests/fixtures/router/vercel/api/v/[slug].ts",
+   "name": "response",
+   "kind": "Parameter"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "133": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

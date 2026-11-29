@@ -1,0 +1,54 @@
+{
+ "declarations": [
+  {
+   "name": "job",
+   "kind": "FunctionDeclaration",
+   "at": 92,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 166,
+   "file": "tests/fixtures/router/schedule/query.ts",
+   "name": "query",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 208,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 182,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 182,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "job": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "62": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

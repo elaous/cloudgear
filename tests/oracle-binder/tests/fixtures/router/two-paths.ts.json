@@ -1,0 +1,153 @@
+{
+ "declarations": [
+  {
+   "name": "images",
+   "kind": "VariableDeclaration",
+   "at": 107,
+   "references": [
+    {
+     "file": "tests/fixtures/router/two-paths.ts",
+     "at": 284
+    }
+   ]
+  },
+  {
+   "name": "docs",
+   "kind": "VariableDeclaration",
+   "at": 177,
+   "references": [
+    {
+     "file": "tests/fixtures/router/two-paths.ts",
+     "at": 352
+    }
+   ]
+  },
+  {
+   "name": "readImage",
+   "kind": "FunctionDeclaration",
+   "at": 261,
+   "references": [
+    {
+     "file": "tests/fixtures/router/two-paths.ts",
+     "at": 422
+    }
+   ]
+  },
+  {
+   "name": "writeDoc",
+   "kind": "FunctionDeclaration",
+   "at": 330,
+   "references": [
+    {
+     "file": "tests/fixtures/router/two-paths.ts",
+     "at": 452
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 291,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 357,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 433,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 401,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 116,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 184,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 284,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 352,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 375,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 375,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 375,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "readImage": {
+   "variables": {},
+   "dynamic": []
+  },
+  "writeDoc": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "239": {
+   "variables": {},
+   "dynamic": []
+  },
+  "308": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

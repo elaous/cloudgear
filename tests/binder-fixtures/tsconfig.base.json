@@ -1,0 +1,14 @@
+{
+  // Shared settings; the project config extends this file.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "jsx": "preserve",
+    "skipLibCheck": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": { "lib/*": ["lib/*"] }
+  }
+}

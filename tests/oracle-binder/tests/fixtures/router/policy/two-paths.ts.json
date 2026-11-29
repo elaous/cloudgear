@@ -1,0 +1,155 @@
+{
+ "declarations": [
+  {
+   "name": "images",
+   "kind": "VariableDeclaration",
+   "at": 128,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/two-paths.ts",
+     "at": 284
+    },
+    {
+     "file": "tests/fixtures/router/policy/two-paths.ts",
+     "at": 444
+    }
+   ]
+  },
+  {
+   "name": "docs",
+   "kind": "VariableDeclaration",
+   "at": 196,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/two-paths.ts",
+     "at": 338
+    },
+    {
+     "file": "tests/fixtures/router/policy/two-paths.ts",
+     "at": 413
+    }
+   ]
+  },
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 268,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/two-paths.ts",
+     "at": 513
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 320,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 372,
+   "package": "@cloudgear/blob",
+   "name": "Put",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 418,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 451,
+   "package": "@cloudgear/blob",
+   "name": "get",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 494,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 517,
+   "file": "tests/fixtures/router/policy/two-paths.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 137,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 203,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 277,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 331,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 413,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 444,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "get",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 468,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 468,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "276": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

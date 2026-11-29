@@ -1,0 +1,205 @@
+{
+ "declarations": [
+  {
+   "name": "reports",
+   "kind": "VariableDeclaration",
+   "at": 176,
+   "references": [
+    {
+     "file": "tests/fixtures/router/core/guarded.ts",
+     "at": 339
+    },
+    {
+     "file": "tests/fixtures/router/core/guarded.ts",
+     "at": 459
+    }
+   ]
+  },
+  {
+   "name": "admins",
+   "kind": "VariableDeclaration",
+   "at": 228,
+   "references": [
+    {
+     "file": "tests/fixtures/router/core/guarded.ts",
+     "at": 523
+    }
+   ]
+  },
+  {
+   "name": "Reports",
+   "kind": "ClassDeclaration",
+   "at": 286,
+   "references": [
+    {
+     "file": "tests/fixtures/router/core/guarded.ts",
+     "at": 681
+    },
+    {
+     "file": "tests/fixtures/router/core/guarded.ts",
+     "at": 719
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 376,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 467,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 530,
+   "package": "@cloudgear/blob",
+   "name": "exists",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 551,
+   "package": "@cloudgear/functions",
+   "name": "subject",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 545,
+   "package": "@cloudgear/functions",
+   "name": "auth",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 698,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 653,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 689,
+   "file": "tests/fixtures/router/core/guarded.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Reports"
+  },
+  {
+   "at": 727,
+   "file": "tests/fixtures/router/core/guarded.ts",
+   "name": "audit",
+   "kind": "MethodDeclaration",
+   "owner": "Reports"
+  }
+ ],
+ "calls": [
+  {
+   "at": 186,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 237,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 299,
+   "new": false,
+   "package": "@cloudgear/core",
+   "name": "guard",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 305,
+   "new": false,
+   "package": "@cloudgear/core",
+   "name": "claim",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 332,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 459,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 490,
+   "new": false,
+   "package": "@cloudgear/core",
+   "name": "guard",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 523,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "exists",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 624,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 624,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 624,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "298": {
+   "variables": {},
+   "dynamic": []
+  },
+  "489": {
+   "variables": {},
+   "dynamic": []
+  },
+  "496": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

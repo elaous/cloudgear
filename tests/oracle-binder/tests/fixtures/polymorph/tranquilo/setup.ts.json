@@ -1,0 +1,301 @@
+{
+ "declarations": [
+  {
+   "name": "app_secrets",
+   "kind": "VariableDeclaration",
+   "at": 432,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 2286
+    },
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 2649
+    }
+   ]
+  },
+  {
+   "name": "web_dns",
+   "kind": "VariableDeclaration",
+   "at": 504,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 676
+    }
+   ]
+  },
+  {
+   "name": "web_cert",
+   "kind": "VariableDeclaration",
+   "at": 649,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 1396
+    }
+   ]
+  },
+  {
+   "name": "cdn_dns",
+   "kind": "VariableDeclaration",
+   "at": 700,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 877
+    }
+   ]
+  },
+  {
+   "name": "cdn_cert",
+   "kind": "VariableDeclaration",
+   "at": 850,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 1522
+    }
+   ]
+  },
+  {
+   "name": "web_bucket",
+   "kind": "VariableDeclaration",
+   "at": 901,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 1454
+    }
+   ]
+  },
+  {
+   "name": "cdn_bucket",
+   "kind": "VariableDeclaration",
+   "at": 1260,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 1580
+    }
+   ]
+  },
+  {
+   "name": "web_cdn",
+   "kind": "VariableDeclaration",
+   "at": 1371,
+   "references": []
+  },
+  {
+   "name": "cdn_cdn",
+   "kind": "VariableDeclaration",
+   "at": 1497,
+   "references": []
+  },
+  {
+   "name": "api_dns",
+   "kind": "VariableDeclaration",
+   "at": 1623,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 1795
+    }
+   ]
+  },
+  {
+   "name": "api_cert",
+   "kind": "VariableDeclaration",
+   "at": 1768,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 3408
+    }
+   ]
+  },
+  {
+   "name": "api",
+   "kind": "VariableDeclaration",
+   "at": 1819,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 2170
+    },
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 2550
+    },
+    {
+     "file": "tests/fixtures/polymorph/tranquilo/setup.ts",
+     "at": 3428
+    }
+   ]
+  },
+  {
+   "name": "api_cdn",
+   "kind": "VariableDeclaration",
+   "at": 3383,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 2174,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2298,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 2554,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2661,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  }
+ ],
+ "calls": [
+  {
+   "at": 446,
+   "new": true,
+   "package": "@cloudgear/secrets",
+   "name": "SecretStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 514,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 660,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 710,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 861,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 914,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStoreWebSite",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1273,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1381,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1507,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1633,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1779,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1825,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 2170,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2286,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 2550,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2649,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 3393,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {}
+}

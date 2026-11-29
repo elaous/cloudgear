@@ -1,0 +1,111 @@
+{
+ "declarations": [
+  {
+   "name": "bus",
+   "kind": "VariableDeclaration",
+   "at": 108,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/bad-trigger.ts",
+     "at": 287
+    }
+   ]
+  },
+  {
+   "name": "notify",
+   "kind": "FunctionDeclaration",
+   "at": 158,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/bad-trigger.ts",
+     "at": 273
+    }
+   ]
+  },
+  {
+   "name": "type",
+   "kind": "VariableDeclaration",
+   "at": 191,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/bad-trigger.ts",
+     "at": 297
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 250,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 291,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  }
+ ],
+ "calls": [
+  {
+   "at": 114,
+   "new": true,
+   "package": "@cloudgear/events",
+   "name": "EventBus",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 224,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 224,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 287,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  }
+ ],
+ "env": {
+  "notify": {
+   "variables": {
+    "TYPE": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/events/bad-trigger.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "136": {
+   "variables": {
+    "TYPE": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/events/bad-trigger.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

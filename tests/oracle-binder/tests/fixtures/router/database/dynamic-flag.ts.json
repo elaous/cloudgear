@@ -1,0 +1,71 @@
+{
+ "declarations": [
+  {
+   "name": "allow",
+   "kind": "VariableDeclaration",
+   "at": 110,
+   "references": [
+    {
+     "file": "tests/fixtures/router/database/dynamic-flag.ts",
+     "at": 180
+    }
+   ]
+  },
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 204,
+   "references": [
+    {
+     "file": "tests/fixtures/router/database/dynamic-flag.ts",
+     "at": 295
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 275,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 137,
+   "new": true,
+   "package": "@cloudgear/database",
+   "name": "Database",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 223,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 223,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "211": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

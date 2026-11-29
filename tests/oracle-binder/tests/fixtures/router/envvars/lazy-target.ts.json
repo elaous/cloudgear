@@ -1,0 +1,58 @@
+{
+ "declarations": [
+  {
+   "name": "handler",
+   "kind": "FunctionDeclaration",
+   "at": 74,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [
+  {
+   "at": 133,
+   "new": false,
+   "file": "tests/fixtures/router/envvars/lazy-helper.ts",
+   "name": "helper",
+   "kind": "VariableDeclaration"
+  }
+ ],
+ "env": {
+  "handler": {
+   "variables": {
+    "LAZY_HELPER_VAR": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-helper.ts"
+     ]
+    },
+    "LAZY_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-target.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "44": {
+   "variables": {
+    "LAZY_HELPER_VAR": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-helper.ts"
+     ]
+    },
+    "LAZY_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-target.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

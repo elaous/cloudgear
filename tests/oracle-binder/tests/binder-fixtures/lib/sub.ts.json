@@ -1,0 +1,67 @@
+{
+ "declarations": [
+  {
+   "name": "Sub",
+   "kind": "ClassDeclaration",
+   "at": 45,
+   "references": [
+    {
+     "file": "tests/binder-fixtures/inherit.ts",
+     "at": 119
+    },
+    {
+     "file": "tests/binder-fixtures/inherit.ts",
+     "at": 241
+    }
+   ]
+  },
+  {
+   "name": "Plain",
+   "kind": "ClassDeclaration",
+   "at": 144,
+   "references": [
+    {
+     "file": "tests/binder-fixtures/inherit.ts",
+     "at": 181
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 90,
+   "file": "tests/binder-fixtures/lib/base.ts",
+   "name": "go",
+   "kind": "MethodDeclaration",
+   "owner": "Base"
+  }
+ ],
+ "calls": [
+  {
+   "at": 84,
+   "new": false,
+   "file": "tests/binder-fixtures/lib/base.ts",
+   "name": "go",
+   "kind": "MethodDeclaration",
+   "owner": "Base"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "66": {
+   "variables": {
+    "SUPER_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "102": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

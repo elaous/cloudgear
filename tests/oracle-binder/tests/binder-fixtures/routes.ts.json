@@ -1,0 +1,49 @@
+{
+ "declarations": [
+  {
+   "name": "routes",
+   "kind": "VariableDeclaration",
+   "at": 13,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {},
+ "envAll": {
+  "34": {
+   "variables": {
+    "INLINE_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/routes.ts"
+     ]
+    },
+    "METHOD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/routes.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "64": {
+   "variables": {
+    "INLINE_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/routes.ts"
+     ]
+    },
+    "METHOD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/routes.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

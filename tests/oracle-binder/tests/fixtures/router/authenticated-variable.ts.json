@@ -1,0 +1,64 @@
+{
+ "declarations": [
+  {
+   "name": "mode",
+   "kind": "VariableDeclaration",
+   "at": 62,
+   "references": [
+    {
+     "file": "tests/fixtures/router/authenticated-variable.ts",
+     "at": 150
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "VariableDeclaration",
+   "at": 90,
+   "references": [
+    {
+     "file": "tests/fixtures/router/authenticated-variable.ts",
+     "at": 175
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 158,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 107,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 107,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "94": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

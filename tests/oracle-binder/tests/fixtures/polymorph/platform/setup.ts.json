@@ -1,0 +1,325 @@
+{
+ "declarations": [
+  {
+   "name": "secrets",
+   "kind": "VariableDeclaration",
+   "at": 512,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 694
+    },
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 1825
+    },
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 1917
+    }
+   ]
+  },
+  {
+   "name": "api_dns",
+   "kind": "VariableDeclaration",
+   "at": 638,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 777
+    }
+   ]
+  },
+  {
+   "name": "api_cert",
+   "kind": "VariableDeclaration",
+   "at": 750,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 1723
+    }
+   ]
+  },
+  {
+   "name": "sessions_network",
+   "kind": "VariableDeclaration",
+   "at": 794,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 1032
+    }
+   ]
+  },
+  {
+   "name": "sessions",
+   "kind": "VariableDeclaration",
+   "at": 948,
+   "references": []
+  },
+  {
+   "name": "orders",
+   "kind": "VariableDeclaration",
+   "at": 1067,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 2164
+    },
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 2195
+    }
+   ]
+  },
+  {
+   "name": "read_logs",
+   "kind": "VariableDeclaration",
+   "at": 1131,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 1786
+    }
+   ]
+  },
+  {
+   "name": "audit_orders",
+   "kind": "VariableDeclaration",
+   "at": 1340,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 2144
+    }
+   ]
+  },
+  {
+   "name": "api_network",
+   "kind": "VariableDeclaration",
+   "at": 1578,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 1807
+    }
+   ]
+  },
+  {
+   "name": "api",
+   "kind": "VariableDeclaration",
+   "at": 1660,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 1855
+    },
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 1990
+    },
+    {
+     "file": "tests/fixtures/polymorph/platform/setup.ts",
+     "at": 2075
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 702,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 1833,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 1859,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 1925,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 1994,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2079,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2171,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 2202,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  }
+ ],
+ "calls": [
+  {
+   "at": 522,
+   "new": true,
+   "package": "@cloudgear/secrets",
+   "name": "SecretStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 648,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 694,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 761,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 813,
+   "new": true,
+   "package": "@cloudgear/network",
+   "name": "Network",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 959,
+   "new": true,
+   "package": "@cloudgear/cache",
+   "name": "Cache",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1076,
+   "new": true,
+   "package": "@cloudgear/events",
+   "name": "EventBus",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1143,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1355,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1592,
+   "new": true,
+   "package": "@cloudgear/network",
+   "name": "Network",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1666,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1825,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 1855,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 1917,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 1990,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2075,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2164,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 2195,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  }
+ ],
+ "env": {},
+ "envAll": {}
+}

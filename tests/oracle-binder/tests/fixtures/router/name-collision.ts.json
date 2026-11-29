@@ -1,0 +1,87 @@
+{
+ "declarations": [
+  {
+   "name": "a$b",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/name-collision.ts",
+     "at": 165
+    }
+   ]
+  },
+  {
+   "name": "a$$b",
+   "kind": "VariableDeclaration",
+   "at": 100,
+   "references": [
+    {
+     "file": "tests/fixtures/router/name-collision.ts",
+     "at": 189
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 170,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 146,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 120,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 120,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 120,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "a$b": {
+   "variables": {},
+   "dynamic": []
+  },
+  "a$$b": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "75": {
+   "variables": {},
+   "dynamic": []
+  },
+  "107": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

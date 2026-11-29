@@ -1,0 +1,159 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 107,
+   "references": [
+    {
+     "file": "tests/fixtures/router/object-exports.ts",
+     "at": 327
+    },
+    {
+     "file": "tests/fixtures/router/object-exports.ts",
+     "at": 405
+    }
+   ]
+  },
+  {
+   "name": "local",
+   "kind": "VariableDeclaration",
+   "at": 190,
+   "references": [
+    {
+     "file": "tests/fixtures/router/object-exports.ts",
+     "at": 498
+    },
+    {
+     "file": "tests/fixtures/router/object-exports.ts",
+     "at": 550
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 290,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "prefix",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 306,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "param",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 333,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 347,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "param",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 411,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 421,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "param",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 519,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 467,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 504,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "getObjects",
+   "kind": "MethodDeclaration"
+  },
+  {
+   "at": 556,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "put",
+   "kind": "PropertyAssignment"
+  }
+ ],
+ "calls": [
+  {
+   "at": 115,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 327,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 405,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 438,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 438,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 438,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "219": {
+   "variables": {},
+   "dynamic": []
+  },
+  "369": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

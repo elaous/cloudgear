@@ -1,0 +1,132 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 128,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/widened.ts",
+     "at": 265
+    },
+    {
+     "file": "tests/fixtures/router/policy/widened.ts",
+     "at": 348
+    }
+   ]
+  },
+  {
+   "name": "helper",
+   "kind": "FunctionDeclaration",
+   "at": 178,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/widened.ts",
+     "at": 341
+    }
+   ]
+  },
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 249,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policy/widened.ts",
+     "at": 407
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 220,
+   "package": "@cloudgear/blob",
+   "name": "delete",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 299,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 388,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 411,
+   "file": "tests/fixtures/router/policy/widened.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 135,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 214,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "delete",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 258,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 341,
+   "new": false,
+   "file": "tests/fixtures/router/policy/widened.ts",
+   "name": "helper",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 362,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 362,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "helper": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "169": {
+   "variables": {},
+   "dynamic": []
+  },
+  "257": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

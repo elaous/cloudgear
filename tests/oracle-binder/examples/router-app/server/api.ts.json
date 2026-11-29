@@ -1,0 +1,199 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 187,
+   "references": [
+    {
+     "file": "examples/router-app/server/api.ts",
+     "at": 366
+    },
+    {
+     "file": "examples/router-app/server/api.ts",
+     "at": 600
+    }
+   ]
+  },
+  {
+   "name": "foo",
+   "kind": "FunctionDeclaration",
+   "at": 271,
+   "references": [
+    {
+     "file": "examples/router-app/main.ts",
+     "at": 227
+    }
+   ]
+  },
+  {
+   "name": "getFoo",
+   "kind": "FunctionDeclaration",
+   "at": 544,
+   "references": [
+    {
+     "file": "examples/router-app/main.ts",
+     "at": 297
+    }
+   ]
+  },
+  {
+   "name": "health",
+   "kind": "FunctionDeclaration",
+   "at": 747,
+   "references": [
+    {
+     "file": "examples/router-app/main.ts",
+     "at": 342
+    }
+   ]
+  },
+  {
+   "name": "archiveEvent",
+   "kind": "FunctionDeclaration",
+   "at": 799,
+   "references": [
+    {
+     "file": "examples/router-app/server/api.ts",
+     "at": 457
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 372,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 389,
+   "file": "examples/router-app/server/types.ts",
+   "name": "param",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 417,
+   "file": "examples/router-app/server/types.ts",
+   "name": "name",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 432,
+   "file": "examples/router-app/server/types.ts",
+   "name": "q",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 476,
+   "file": "examples/router-app/server/types.ts",
+   "name": "param",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 606,
+   "package": "@cloudgear/blob",
+   "name": "getJson",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 645,
+   "file": "examples/router-app/server/types.ts",
+   "name": "param",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 855,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  }
+ ],
+ "calls": [
+  {
+   "at": 195,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 366,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 457,
+   "new": false,
+   "file": "examples/router-app/server/api.ts",
+   "name": "archiveEvent",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 600,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getJson",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 677,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "response",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 847,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  }
+ ],
+ "env": {
+  "foo": {
+   "variables": {},
+   "dynamic": []
+  },
+  "getFoo": {
+   "variables": {},
+   "dynamic": []
+  },
+  "health": {
+   "variables": {},
+   "dynamic": []
+  },
+  "archiveEvent": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "249": {
+   "variables": {},
+   "dynamic": []
+  },
+  "522": {
+   "variables": {},
+   "dynamic": []
+  },
+  "731": {
+   "variables": {},
+   "dynamic": []
+  },
+  "784": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

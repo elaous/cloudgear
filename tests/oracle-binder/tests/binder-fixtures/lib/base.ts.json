@@ -1,0 +1,54 @@
+{
+ "declarations": [
+  {
+   "name": "Base",
+   "kind": "ClassDeclaration",
+   "at": 13,
+   "references": [
+    {
+     "file": "tests/binder-fixtures/inherit.ts",
+     "at": 294
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {},
+ "envAll": {
+  "22": {
+   "variables": {
+    "FIELD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "SUPER_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "67": {
+   "variables": {
+    "FIELD_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    },
+    "STATIC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/base.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

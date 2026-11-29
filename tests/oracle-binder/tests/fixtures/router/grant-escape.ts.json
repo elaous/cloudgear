@@ -1,0 +1,204 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 114,
+   "references": [
+    {
+     "file": "tests/fixtures/router/grant-escape.ts",
+     "at": 300
+    },
+    {
+     "file": "tests/fixtures/router/grant-escape.ts",
+     "at": 351
+    }
+   ]
+  },
+  {
+   "name": "Repo",
+   "kind": "ClassDeclaration",
+   "at": 165,
+   "references": [
+    {
+     "file": "tests/fixtures/router/grant-escape.ts",
+     "at": 295
+    }
+   ]
+  },
+  {
+   "name": "repo",
+   "kind": "VariableDeclaration",
+   "at": 284,
+   "references": [
+    {
+     "file": "tests/fixtures/router/grant-escape.ts",
+     "at": 376
+    },
+    {
+     "file": "tests/fixtures/router/grant-escape.ts",
+     "at": 435
+    }
+   ]
+  },
+  {
+   "name": "viaRepo",
+   "kind": "FunctionDeclaration",
+   "at": 331,
+   "references": [
+    {
+     "file": "tests/fixtures/router/grant-escape.ts",
+     "at": 499
+    }
+   ]
+  },
+  {
+   "name": "widened",
+   "kind": "FunctionDeclaration",
+   "at": 414,
+   "references": [
+    {
+     "file": "tests/fixtures/router/grant-escape.ts",
+     "at": 528
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 257,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 251,
+   "file": "tests/fixtures/router/grant-escape.ts",
+   "name": "blobs",
+   "kind": "Parameter"
+  },
+  {
+   "at": 381,
+   "file": "tests/fixtures/router/grant-escape.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Repo"
+  },
+  {
+   "at": 440,
+   "file": "tests/fixtures/router/grant-escape.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Repo"
+  },
+  {
+   "at": 508,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 477,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 122,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 246,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 291,
+   "new": true,
+   "file": "tests/fixtures/router/grant-escape.ts",
+   "name": "Repo",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 345,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "grant",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 376,
+   "new": false,
+   "file": "tests/fixtures/router/grant-escape.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Repo"
+  },
+  {
+   "at": 435,
+   "new": false,
+   "file": "tests/fixtures/router/grant-escape.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Repo"
+  },
+  {
+   "at": 451,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 451,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 451,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "viaRepo": {
+   "variables": {},
+   "dynamic": []
+  },
+  "widened": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "226": {
+   "variables": {},
+   "dynamic": []
+  },
+  "309": {
+   "variables": {},
+   "dynamic": []
+  },
+  "392": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

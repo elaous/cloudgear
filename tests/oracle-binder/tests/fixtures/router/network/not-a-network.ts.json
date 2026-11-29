@@ -1,0 +1,64 @@
+{
+ "declarations": [
+  {
+   "name": "ping",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/network/not-a-network.ts",
+     "at": 206
+    }
+   ]
+  },
+  {
+   "name": "network",
+   "kind": "VariableDeclaration",
+   "at": 94,
+   "references": [
+    {
+     "file": "tests/fixtures/router/network/not-a-network.ts",
+     "at": 175
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 186,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 125,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 125,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "76": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

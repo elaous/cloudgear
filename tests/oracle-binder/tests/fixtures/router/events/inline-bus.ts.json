@@ -1,0 +1,60 @@
+{
+ "declarations": [
+  {
+   "name": "notify",
+   "kind": "FunctionDeclaration",
+   "at": 124,
+   "references": [
+    {
+     "file": "tests/fixtures/router/events/inline-bus.ts",
+     "at": 221
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 198,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 151,
+   "new": true,
+   "package": "@cloudgear/events",
+   "name": "EventBus",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 172,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 172,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "notify": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "102": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

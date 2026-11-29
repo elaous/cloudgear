@@ -1,0 +1,89 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "FunctionDeclaration",
+   "at": 164,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/duplicate-name.ts",
+     "at": 371
+    }
+   ]
+  },
+  {
+   "name": "one",
+   "kind": "VariableDeclaration",
+   "at": 192,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/duplicate-name.ts",
+     "at": 387
+    }
+   ]
+  },
+  {
+   "name": "two",
+   "kind": "VariableDeclaration",
+   "at": 263,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policies/duplicate-name.ts",
+     "at": 392
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 354,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 198,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 269,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 328,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 328,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "a": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "142": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

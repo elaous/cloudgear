@@ -1,0 +1,19 @@
+{
+ "declarations": [],
+ "accesses": [],
+ "calls": [],
+ "env": {},
+ "envAll": {
+  "15": {
+   "variables": {
+    "STAGE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/polymorph/platform/tick.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

@@ -9,7 +9,10 @@ import { generate } from "../src/generate";
 
 const args = process.argv.slice(2);
 const recordAt = args.indexOf("--record");
-const recordDir = recordAt >= 0 ? path.resolve(args.splice(recordAt, 2)[1] ?? "") : undefined;
+const recordValue = recordAt >= 0 ? args.splice(recordAt, 2)[1] : undefined;
+if (recordAt >= 0 && !recordValue) throw new Error("--record needs a directory");
+const recordDir = recordValue ? path.resolve(recordValue) : undefined;
+if (recordDir) fs.rmSync(recordDir, { recursive: true, force: true });
 const repo = path.resolve(import.meta.dir, "..");
 // Error messages embed paths relative to the working directory.
 process.chdir(repo);
@@ -99,7 +102,7 @@ for (const file of files) {
     const result = await generate({ entry: file, configPath: path.join(tmp, "cloudgear.prototxt"), buildDir: path.join(tmp, "build"), project: "oracle", setupEnv: environments[relative] ?? {}, localEnvPath: path.join(tmp, "local.env") });
     if (recordDir) {
       const written = fs.readFileSync(path.join(tmp, "cloudgear.prototxt"), "utf8");
-      record(".prototxt", written.replace(/(sha256: ")[0-9a-f]{64}"/g, '$1<sha256>"'));
+      record(".prototxt", written.replace(/(sha256: "|key: "site_files_hash"\n\s+value: ")[0-9a-f]{64}"/g, '$1<hash>"'));
       if (result.warnings.length) record(".warnings", `${result.warnings.join("\n")}\n`);
     }
     rows.push({ file: relative, kind, readsEnv, status: "ok", warnings: result.warnings.length, functions: result.config.function.length });

@@ -30,7 +30,7 @@ function {
   }
   bundle {
     path: "build/svc-viaThis/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "props"
@@ -63,7 +63,7 @@ function {
   }
   bundle {
     path: "build/svc-viaName/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "props"

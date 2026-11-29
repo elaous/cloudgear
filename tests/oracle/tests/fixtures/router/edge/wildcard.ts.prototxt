@@ -36,7 +36,7 @@ function {
   }
   bundle {
     path: "build/items/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }

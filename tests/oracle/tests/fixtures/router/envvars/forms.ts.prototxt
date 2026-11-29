@@ -22,7 +22,7 @@ function {
   }
   bundle {
     path: "build/api/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }
@@ -44,7 +44,7 @@ function {
   }
   bundle {
     path: "build/caller/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }
@@ -66,7 +66,7 @@ function {
   }
   bundle {
     path: "build/other/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }
@@ -89,7 +89,7 @@ function {
   }
   bundle {
     path: "build/service-handle/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }

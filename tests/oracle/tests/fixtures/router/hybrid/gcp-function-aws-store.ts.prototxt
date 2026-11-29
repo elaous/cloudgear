@@ -45,7 +45,7 @@ function {
   }
   bundle {
     path: "build/getReport/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "archive"
@@ -87,7 +87,7 @@ function {
   }
   bundle {
     path: "build/warm/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "cache"

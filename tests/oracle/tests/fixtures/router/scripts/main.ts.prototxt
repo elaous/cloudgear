@@ -29,7 +29,7 @@ function {
   }
   bundle {
     path: "build/handlers-hello/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }
@@ -52,7 +52,7 @@ function {
   }
   bundle {
     path: "build/handlers-save/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "script-data"

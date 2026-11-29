@@ -22,7 +22,7 @@ function {
   }
   bundle {
     path: "build/api-v-slug/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   include: "dist/index.html"

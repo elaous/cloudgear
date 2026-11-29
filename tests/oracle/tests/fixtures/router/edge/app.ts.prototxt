@@ -35,7 +35,7 @@ function {
   }
   bundle {
     path: "build/getObject/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }
@@ -57,7 +57,7 @@ function {
   }
   bundle {
     path: "build/health/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }
@@ -80,7 +80,7 @@ function {
   }
   bundle {
     path: "build/nested/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }

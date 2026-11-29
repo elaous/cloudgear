@@ -23,7 +23,7 @@ function {
   }
   bundle {
     path: "build/b-read/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }

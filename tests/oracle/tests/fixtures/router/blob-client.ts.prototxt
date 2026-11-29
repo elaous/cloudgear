@@ -29,7 +29,7 @@ function {
   }
   bundle {
     path: "build/raw/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "clients"
@@ -63,7 +63,7 @@ function {
   }
   bundle {
     path: "build/narrowed/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "clients"

@@ -32,7 +32,7 @@ resource {
   }
   options {
     key: "site_files_hash"
-    value: "cdb0cc1a5ca84e7d6f6820f0469155cf37976cdf08da16e94281eb24f3582b86"
+    value: "<hash>"
   }
 }
 resource {
@@ -60,7 +60,7 @@ function {
   }
   bundle {
     path: "build/tests-fixtures-polymorph-tranquilo-api-index/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   include: "tests/fixtures/polymorph/tranquilo/dist/index.html"
@@ -155,7 +155,7 @@ function {
   }
   bundle {
     path: "build/tests-fixtures-polymorph-tranquilo-api-cron-index/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   query_schedule {

@@ -52,7 +52,7 @@ function {
   }
   bundle {
     path: "build/tests-fixtures-polymorph-platform-health/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   options {
@@ -111,7 +111,7 @@ function {
   }
   bundle {
     path: "build/tests-fixtures-polymorph-platform-tick/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   options {
@@ -155,7 +155,7 @@ function {
   }
   bundle {
     path: "build/tests-fixtures-polymorph-platform-orders/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   options {

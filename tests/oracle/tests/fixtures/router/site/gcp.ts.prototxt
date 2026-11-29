@@ -40,7 +40,7 @@ resource {
   }
   options {
     key: "site_files_hash"
-    value: "26d1e67507f370dd1e8c3a62b62edc2c053c704fd83cb20ce6a49c2c40eaa2a8"
+    value: "<hash>"
   }
 }
 function {
@@ -61,7 +61,7 @@ function {
   }
   bundle {
     path: "build/ping/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }

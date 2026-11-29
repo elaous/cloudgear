@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 	"unicode/utf8"
 )
 
@@ -55,6 +56,9 @@ func tokenize(s string) ([]token, error) {
 				}
 				if s[j] == '\\' {
 					j++
+					if j < len(s) && s[j] == '\n' {
+						return nil, fmt.Errorf("prototxt:%d: unterminated string", line)
+					}
 				}
 				j++
 			}
@@ -249,12 +253,16 @@ func unquote(raw string) (string, error) {
 				return "", fmt.Errorf("bad escape")
 			}
 			i += n
-			if e == 'x' {
-				b.WriteByte(byte(v))
-			} else {
-				var buf [4]byte
-				b.Write(buf[:utf8.EncodeRune(buf[:], rune(v))])
+			r := rune(v)
+			if utf16.IsSurrogate(r) && strings.HasPrefix(body[i+1:], `\u`) && i+7 <= len(body) {
+				if low, err := strconv.ParseUint(body[i+3:i+7], 16, 32); err == nil {
+					if joined := utf16.DecodeRune(r, rune(low)); joined != utf8.RuneError {
+						r = joined
+						i += 6
+					}
+				}
 			}
+			b.WriteRune(r)
 		default:
 			if e >= '0' && e <= '7' {
 				j := i
@@ -262,7 +270,7 @@ func unquote(raw string) (string, error) {
 					j++
 				}
 				v, _ := strconv.ParseUint(body[i:j], 8, 32)
-				b.WriteByte(byte(v))
+				b.WriteRune(rune(v))
 				i = j - 1
 			} else {
 				b.WriteByte(e)

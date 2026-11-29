@@ -38,7 +38,7 @@ function {
   }
   bundle {
     path: "build/a/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "data"
@@ -81,7 +81,7 @@ function {
   }
   bundle {
     path: "build/b/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   options {

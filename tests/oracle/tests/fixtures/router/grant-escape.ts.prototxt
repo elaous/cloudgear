@@ -29,7 +29,7 @@ function {
   }
   bundle {
     path: "build/viaRepo/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "granted"
@@ -61,7 +61,7 @@ function {
   }
   bundle {
     path: "build/widened/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "granted"

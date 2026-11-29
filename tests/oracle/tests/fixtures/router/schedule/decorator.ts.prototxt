@@ -29,7 +29,7 @@ function {
   }
   bundle {
     path: "build/ping/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }
@@ -47,7 +47,7 @@ function {
   }
   bundle {
     path: "build/Jobs-nightly/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "archive"
@@ -75,7 +75,7 @@ function {
   }
   bundle {
     path: "build/Jobs-twiceMonthly/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   schedule: "30 2 1 * *"

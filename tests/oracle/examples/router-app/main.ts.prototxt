@@ -37,7 +37,7 @@ function {
   }
   bundle {
     path: "build/foo/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "myblob"
@@ -78,7 +78,7 @@ function {
   }
   bundle {
     path: "build/getFoo/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "myblob"
@@ -110,7 +110,7 @@ function {
   }
   bundle {
     path: "build/health/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }

@@ -29,7 +29,7 @@ function {
   }
   bundle {
     path: "build/readImage/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "shared"
@@ -61,7 +61,7 @@ function {
   }
   bundle {
     path: "build/writeDoc/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "shared"

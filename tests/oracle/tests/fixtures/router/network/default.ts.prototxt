@@ -22,7 +22,7 @@ function {
   }
   bundle {
     path: "build/ping/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   options {
@@ -48,7 +48,7 @@ function {
   }
   bundle {
     path: "build/pong/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   options {

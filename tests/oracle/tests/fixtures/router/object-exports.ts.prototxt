@@ -31,7 +31,7 @@ function {
   }
   bundle {
     path: "build/local-getObjects/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "objects"
@@ -65,7 +65,7 @@ function {
   }
   bundle {
     path: "build/local-put/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "objects"

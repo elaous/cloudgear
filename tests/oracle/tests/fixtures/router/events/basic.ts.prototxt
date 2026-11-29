@@ -30,7 +30,7 @@ function {
   }
   bundle {
     path: "build/charge/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "bus.orders"
@@ -61,7 +61,7 @@ function {
   }
   bundle {
     path: "build/receipt/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   event {
@@ -84,7 +84,7 @@ function {
   }
   bundle {
     path: "build/Jobs-onCreated/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   event {

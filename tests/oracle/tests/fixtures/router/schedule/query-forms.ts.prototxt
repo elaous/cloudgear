@@ -22,7 +22,7 @@ function {
   }
   bundle {
     path: "build/tests-fixtures-router-schedule-query-forms/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   schedule: "0 1 * * *"

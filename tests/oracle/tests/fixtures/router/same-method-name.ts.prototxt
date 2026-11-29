@@ -23,7 +23,7 @@ function {
   }
   bundle {
     path: "build/users-get/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }
@@ -46,7 +46,7 @@ function {
   }
   bundle {
     path: "build/orders-get/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }

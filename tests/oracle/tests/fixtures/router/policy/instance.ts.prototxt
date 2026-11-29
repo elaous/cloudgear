@@ -31,7 +31,7 @@ function {
   }
   bundle {
     path: "build/api-read/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "data"

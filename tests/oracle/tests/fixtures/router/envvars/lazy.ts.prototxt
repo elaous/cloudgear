@@ -22,7 +22,7 @@ function {
   }
   bundle {
     path: "build/tests-fixtures-router-envvars-lazy-script/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   pass_request: true

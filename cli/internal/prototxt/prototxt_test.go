@@ -46,3 +46,25 @@ func TestParseErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestUnquoteMatchesTypeScriptParser(t *testing.T) {
+	cases := map[string]string{
+		`"\x41\xe9"`:     "Aé",
+		`"\351"`:         "é",
+		`"\ud83d\ude00"`: "😀",
+		`"a\nb\u00e9"`:   "a\nbé",
+		`"'\""`:          "'\"",
+	}
+	for in, want := range cases {
+		msg, err := Parse("a: " + in)
+		if err != nil {
+			t.Fatalf("%s: %v", in, err)
+		}
+		if got := string(msg[0].Value.(String)); got != want {
+			t.Errorf("%s = %q, want %q", in, got, want)
+		}
+	}
+	if _, err := Parse("a: \"x\\\ny\""); err == nil {
+		t.Error("backslash-newline accepted")
+	}
+}

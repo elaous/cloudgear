@@ -36,7 +36,7 @@ function {
   }
   bundle {
     path: "build/viaClass/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "indirect"
@@ -67,7 +67,7 @@ function {
   }
   bundle {
     path: "build/viaObject/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "logs"
@@ -98,7 +98,7 @@ function {
   }
   bundle {
     path: "build/viaAlias/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "indirect"
@@ -132,7 +132,7 @@ function {
   }
   bundle {
     path: "build/inherited/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }

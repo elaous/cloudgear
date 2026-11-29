@@ -38,7 +38,7 @@ function {
   }
   bundle {
     path: "build/Reports-read/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "reports"
@@ -71,7 +71,7 @@ function {
   }
   bundle {
     path: "build/Reports-audit/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "admins"

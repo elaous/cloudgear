@@ -26,7 +26,7 @@ function {
   }
   bundle {
     path: "build/Worker-run/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
   event {

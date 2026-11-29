@@ -30,7 +30,7 @@ function {
   }
   bundle {
     path: "build/Api-run/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   permission {
     resource: "data"

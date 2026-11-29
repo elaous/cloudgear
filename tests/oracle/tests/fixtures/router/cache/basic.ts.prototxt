@@ -33,7 +33,7 @@ function {
   }
   bundle {
     path: "build/withCache/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   env {
     key: "CLOUDGEAR_CACHE_SESSIONS"
@@ -64,7 +64,7 @@ function {
   }
   bundle {
     path: "build/plain/index.mjs"
-    sha256: "<sha256>"
+    sha256: "<hash>"
   }
   reserved_concurrency: 0
 }

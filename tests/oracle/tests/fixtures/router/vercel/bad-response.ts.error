@@ -1,0 +1,1 @@
+tests/fixtures/router/vercel/bad-response.ts:3: route response must be `response` or `VercelResponse`, imported from @cloudgear/functions

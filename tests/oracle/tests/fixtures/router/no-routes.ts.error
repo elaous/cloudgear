@@ -1,0 +1,1 @@
+tests/fixtures/router/no-routes.ts:3: FunctionRouter has no .url(...) routes

@@ -1,0 +1,1 @@
+Only one FunctionRouter per app is supported, found: tests/fixtures/router/two-routers.ts:3, tests/fixtures/router/two-routers.ts:4

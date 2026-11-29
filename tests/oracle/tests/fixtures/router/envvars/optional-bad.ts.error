@@ -1,0 +1,1 @@
+tests/fixtures/router/envvars/optional-bad.ts:7: FunctionRouter: optionalEnv "A B" is not an environment variable name

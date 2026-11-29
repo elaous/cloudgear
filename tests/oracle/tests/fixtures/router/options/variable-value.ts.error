@@ -1,0 +1,1 @@
+tests/fixtures/router/options/variable-value.ts:4: BlobStore: options.versioning must be a string, number or boolean literal, got: on

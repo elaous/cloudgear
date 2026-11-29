@@ -1,0 +1,1 @@
+tests/fixtures/router/site/bad-clash.ts:4: options.cors is set by the web site settings; remove it from options

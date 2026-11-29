@@ -1,0 +1,1 @@
+tests/fixtures/router/schedule/both-days.ts:7: route: Invalid cron "0 0 1 * 1": EventBridge cannot restrict both day-of-month and day-of-week

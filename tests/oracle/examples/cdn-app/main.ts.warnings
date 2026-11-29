@@ -1,0 +1,1 @@
+examples/cdn-app/main.ts:21: "Local-getObjects" also uses the CDN's bucket "mybucket" under "img-cache/"; files there are public through the CDN

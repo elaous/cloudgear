@@ -1,0 +1,1 @@
+tests/fixtures/router/anymethod/bad-method.ts:3: unsupported HTTP method "FOO", expected one of GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS or "*"

@@ -1,0 +1,1 @@
+tests/fixtures/router/site/bad-key.ts:4: unknown BlobStoreWebSite option "corss"; use path, region, options, driver, indexDocument, errorDocument, files, cors

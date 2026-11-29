@@ -1,0 +1,3 @@
+tests/fixtures/polymorph/tranquilo/setup.ts:23: bucket "web.tranquilo.art" contains dots; CloudFront's HTTPS connection to its S3 endpoint may fail certificate checks
+tests/fixtures/polymorph/tranquilo/setup.ts:25: bucket "cdn.prod.tranquilo.art" contains dots; CloudFront's HTTPS connection to its S3 endpoint may fail certificate checks
+tests/fixtures/polymorph/tranquilo/setup.ts:35: POST and PUT requests through the CDN MUST carry an x-amz-content-sha256 header holding the SHA-256 hex digest of the body (origin access control for Lambda requires it)

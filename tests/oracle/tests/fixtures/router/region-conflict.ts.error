@@ -1,0 +1,1 @@
+tests/fixtures/router/region-conflict.ts:5: BlobStore "shared" is also declared at tests/fixtures/router/region-conflict.ts:4 with a different provider, region, options or directives

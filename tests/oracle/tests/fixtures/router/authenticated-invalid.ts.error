@@ -1,0 +1,1 @@
+tests/fixtures/router/authenticated-invalid.ts:6: authenticated must be the literal "iam" or "none"

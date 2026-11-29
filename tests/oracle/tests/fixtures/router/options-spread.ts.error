@@ -1,0 +1,1 @@
+tests/fixtures/router/options-spread.ts:7: spread in FunctionRouter options cannot be analyzed

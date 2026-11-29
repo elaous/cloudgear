@@ -1,0 +1,1 @@
+tests/fixtures/router/duplicate-route-names.ts:6: route name "same" is already used by GET /a; pass { name } to tell them apart

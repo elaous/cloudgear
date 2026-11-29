@@ -1,0 +1,1 @@
+tests/fixtures/router/blob-client.ts:7: BlobStore "clients" uses its raw client(); granting every operation on it (use grant(store, ...) to narrow)

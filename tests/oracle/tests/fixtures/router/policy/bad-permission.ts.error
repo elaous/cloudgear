@@ -1,0 +1,1 @@
+tests/fixtures/router/policy/bad-permission.ts:8: @policy permissions must be permissions.Get/Put/Delete/List from @cloudgear/blob, got: "everything"

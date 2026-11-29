@@ -1,0 +1,1 @@
+tests/fixtures/router/options/price-class-both.ts:9: CDN: give priceClass or options.price_class, not both

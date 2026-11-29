@@ -1,0 +1,1 @@
+tests/fixtures/router/registry/zero-days.ts:4: keepUntaggedDays must be a whole number from 1 to 365, or false; got 0

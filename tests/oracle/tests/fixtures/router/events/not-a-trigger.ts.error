@@ -1,0 +1,1 @@
+tests/fixtures/router/events/not-a-trigger.ts:7: route: an event trigger must be bus.event("type") on an EventBus variable declared in your project, got: "order.created"

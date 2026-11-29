@@ -1,0 +1,1 @@
+tests/fixtures/router/vercel/bad-link.ts:3: include "linked" contains a symbolic link (tests/fixtures/router/vercel/linked); include the real files

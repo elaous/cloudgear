@@ -1,0 +1,1 @@
+tests/fixtures/router/grant-empty.ts:7: grant(store, ...) needs at least one access

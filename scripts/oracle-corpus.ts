@@ -1,11 +1,15 @@
 // Runs `generate` on every fixture and example setup, from the repository root with a fixed project name and the
 // environment the tests give each setup, and records success or the full error message.
-// Usage: bun scripts/oracle-corpus.ts [out.json] [path-filter]
+// Usage: bun scripts/oracle-corpus.ts [out.json] [path-filter] [--record <dir>]
+// --record writes each generated config (bundle hashes masked), warnings and errors under <dir>.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { generate } from "../src/generate";
 
+const args = process.argv.slice(2);
+const recordAt = args.indexOf("--record");
+const recordDir = recordAt >= 0 ? path.resolve(args.splice(recordAt, 2)[1] ?? "") : undefined;
 const repo = path.resolve(import.meta.dir, "..");
 // Error messages embed paths relative to the working directory.
 process.chdir(repo);
@@ -58,8 +62,8 @@ interface Row {
   functions?: number;
 }
 
-const out = process.argv[2] ?? path.join(os.tmpdir(), "oracle-corpus.json");
-const filter = process.argv[3];
+const out = args[0] ?? path.join(os.tmpdir(), "oracle-corpus.json");
+const filter = args[1];
 const declares = /new\s+(FunctionRouter|BlobStore|BlobStoreWebSite|Cache|Database|CDN|Cert|DNS|EventBus|Registry|Stream|Instance|SecretStore|Policy)\b/;
 const rows: Row[] = [];
 for (const file of files) {
@@ -82,12 +86,27 @@ for (const file of files) {
             ? "entry"
             : "no declaration";
   const readsEnv = /process\.env|import\.meta\.env|Bun\.env/.test(source);
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "oracle-"));
+  // Inside the repo so recorded `source` paths are relative and stable.
+  const tmp = recordDir ? path.join(repo, ".oracle-tmp/g") : fs.mkdtempSync(path.join(os.tmpdir(), "oracle-"));
+  fs.mkdirSync(tmp, { recursive: true });
+  const record = (suffix: string, content: string) => {
+    if (!recordDir) return;
+    const target = path.join(recordDir, relative + suffix);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
+  };
   try {
     const result = await generate({ entry: file, configPath: path.join(tmp, "cloudgear.prototxt"), buildDir: path.join(tmp, "build"), project: "oracle", setupEnv: environments[relative] ?? {}, localEnvPath: path.join(tmp, "local.env") });
+    if (recordDir) {
+      const written = fs.readFileSync(path.join(tmp, "cloudgear.prototxt"), "utf8");
+      record(".prototxt", written.replace(/(sha256: ")[0-9a-f]{64}"/g, '$1<sha256>"'));
+      if (result.warnings.length) record(".warnings", `${result.warnings.join("\n")}\n`);
+    }
     rows.push({ file: relative, kind, readsEnv, status: "ok", warnings: result.warnings.length, functions: result.config.function.length });
   } catch (err) {
-    rows.push({ file: relative, kind, readsEnv, status: "error", error: String((err as Error).message).replaceAll(repo, "<repo>") });
+    const error = String((err as Error).message).replaceAll(repo, "<repo>");
+    record(".error", `${error}\n`);
+    rows.push({ file: relative, kind, readsEnv, status: "error", error });
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

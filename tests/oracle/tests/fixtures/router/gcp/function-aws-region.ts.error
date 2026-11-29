@@ -1,0 +1,1 @@
+tests/fixtures/router/gcp/function-aws-region.ts:4: FunctionRouter: "us-east-1" is not a GCP region such as "us-central1"

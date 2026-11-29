@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/authenticate-all-public.ts:13: rateLimit does not apply to routes served on the cert's domain

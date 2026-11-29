@@ -1,0 +1,1 @@
+tests/fixtures/router/env-domain.ts:12: bucket "web.staging.example.com" contains dots; CloudFront's HTTPS connection to its S3 endpoint may fail certificate checks

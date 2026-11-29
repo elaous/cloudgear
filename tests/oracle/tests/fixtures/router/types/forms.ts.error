@@ -1,0 +1,1 @@
+Only one FunctionRouter per app is supported, found: tests/fixtures/router/types/forms.ts:21, tests/fixtures/router/types/forms.ts:26, tests/fixtures/router/types/forms.ts:29, tests/fixtures/router/types/forms.ts:32

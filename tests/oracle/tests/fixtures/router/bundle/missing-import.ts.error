@@ -1,0 +1,3 @@
+Bundling "api" failed:
+Could not resolve: "./does-not-exist.generated" (<repo>/tests/fixtures/router/bundle/missing-import.ts:2)
+A file with "generated" in its name is usually made by a build step of yours; run that step before `cloudgear generate`.

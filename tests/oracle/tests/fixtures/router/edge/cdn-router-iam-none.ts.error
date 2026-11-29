@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/cdn-router-iam-none.ts:19: a CDN reaches functions through CloudFront origin access control, which needs authenticated: "iam"

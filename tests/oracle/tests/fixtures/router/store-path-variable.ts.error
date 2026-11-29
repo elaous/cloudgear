@@ -1,0 +1,1 @@
+tests/fixtures/router/store-path-variable.ts:6: tests/fixtures/router/store-path-variable.ts:6: BlobStore path must be a string literal or an environment variable, got: prefix

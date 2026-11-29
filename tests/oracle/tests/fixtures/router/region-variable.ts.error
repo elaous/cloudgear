@@ -1,0 +1,1 @@
+tests/fixtures/router/region-variable.ts:10: FunctionRouter options: region must be a string literal or an environment variable, got: region

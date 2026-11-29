@@ -1,0 +1,46 @@
+name: Go CLI
+
+on:
+  pull_request:
+    paths:
+      - cli/**
+      - proto/**
+      - buf.yaml
+      - buf.gen.yaml
+      - tests/oracle/**
+      - .github/workflows/go.yml
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+      - uses: bufbuild/buf-setup-action@v1
+        with:
+          version: 1.50.0
+      - run: go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.5
+      - run: buf lint
+      - run: buf generate
+      - name: Generated code is current
+        run: git diff --exit-code -- cli/internal/configpb
+      - run: gofmt -l cli | tee /dev/stderr | (! read)
+      - run: go vet ./...
+        working-directory: cli
+      - run: go test ./...
+        working-directory: cli

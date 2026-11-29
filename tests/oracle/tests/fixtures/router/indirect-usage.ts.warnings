@@ -1,0 +1,2 @@
+tests/fixtures/router/indirect-usage.ts:6: BlobStore "indirect" is passed around as a value; granting every operation on it (use grant(store, ...) to narrow)
+tests/fixtures/router/indirect-usage.ts:19: BlobStore "indirect" is used outside any function; no permission is inferred for it

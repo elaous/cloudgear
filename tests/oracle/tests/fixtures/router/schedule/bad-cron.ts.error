@@ -1,0 +1,1 @@
+tests/fixtures/router/schedule/bad-cron.ts:7: route: Invalid cron "* */5 */4 * * *": expected 5 fields (minute hour day-of-month month day-of-week), got 6; seconds are not supported

@@ -1,0 +1,1 @@
+tests/fixtures/router/store-path-invalid.ts:4: Invalid blob path "a/../b": empty, "." and ".." segments are not allowed

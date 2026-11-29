@@ -1,0 +1,1 @@
+tests/fixtures/router/inline.ts:3: "() => ({})" must reference a named function declared in your project

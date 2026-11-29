@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/dotted-bucket.ts:9: bucket "www.example.com" contains dots; CloudFront's HTTPS connection to its S3 endpoint may fail certificate checks

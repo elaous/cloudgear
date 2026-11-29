@@ -1,0 +1,1 @@
+tests/fixtures/router/gcp/function-aws-project.ts:4: the project option is for GCP routers; it is not used with provider "aws"

@@ -1,0 +1,1 @@
+tests/fixtures/router/network/route-override.ts:7: the route options of "ping" set vpc, which the router already sets; change it on the router instead

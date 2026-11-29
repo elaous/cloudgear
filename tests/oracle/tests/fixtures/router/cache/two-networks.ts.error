@@ -1,0 +1,1 @@
+tests/fixtures/router/cache/two-networks.ts:6: "both" uses cache "b", which is in a different network than the one it runs in; give the router and the cache the same network

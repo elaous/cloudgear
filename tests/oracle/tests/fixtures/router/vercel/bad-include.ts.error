@@ -1,0 +1,1 @@
+tests/fixtures/router/vercel/bad-include.ts:3: include "dist/nope.html" not found (paths start at tests/fixtures/router/vercel)

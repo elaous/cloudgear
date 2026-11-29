@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/router-cert-host-clash.ts:16: "api.example.com" is already served by the CDN at tests/fixtures/router/edge/router-cert-host-clash.ts:17

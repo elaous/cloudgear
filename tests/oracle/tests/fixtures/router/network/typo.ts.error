@@ -1,0 +1,1 @@
+tests/fixtures/router/network/typo.ts:5: Network: unknown option "vpcs" (supported: vpc, subnets, securityGroups)

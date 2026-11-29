@@ -1,0 +1,1 @@
+tests/fixtures/router/stream/duplicate.ts:5: Stream "same" is also declared at tests/fixtures/router/stream/duplicate.ts:4; declare each stream once

@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/authenticate-bypass.ts:16: with a cert on the router, functions are called directly and the router's authenticate hook does not run for "GET /me"; mark it { public: true }, use jwtAuth, or drop the cert

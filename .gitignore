@@ -3,3 +3,4 @@ node_modules/
 cloudgear.prototxt
 .env*
 *.env
+.oracle-tmp/

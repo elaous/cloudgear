@@ -1,0 +1,1 @@
+tests/fixtures/router/events/as-value.ts:11: EventBus "orders" is used as a value; publishes made through it are not traced, so call bus.publish on the variable

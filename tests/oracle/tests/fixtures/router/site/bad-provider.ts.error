@@ -1,0 +1,1 @@
+tests/fixtures/router/site/bad-provider.ts:4: BlobStoreWebSite supports providers "aws" and "gcp" for now

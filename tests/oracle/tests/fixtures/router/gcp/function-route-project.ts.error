@@ -1,0 +1,1 @@
+tests/fixtures/router/gcp/function-route-project.ts:4: the route options of "ping" set project, which the router already sets; change it on the router instead

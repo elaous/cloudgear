@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/spread-cert.ts:13: spread in FunctionRouter options cannot be analyzed

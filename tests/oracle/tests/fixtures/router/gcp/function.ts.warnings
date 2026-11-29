@@ -1,0 +1,1 @@
+tests/fixtures/router/gcp/function.ts:4: authenticated is "none"; deployed functions can be invoked by anyone with their URL

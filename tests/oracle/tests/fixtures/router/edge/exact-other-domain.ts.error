@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/exact-other-domain.ts:14: the CDN's domain "other.example.com" is not the Cert's "www.example.com"; use a wildcard Cert to serve other hostnames

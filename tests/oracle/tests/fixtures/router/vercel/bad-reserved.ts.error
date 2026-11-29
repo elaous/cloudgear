@@ -1,0 +1,1 @@
+tests/fixtures/router/vercel/bad-reserved.ts:3: include "index.mjs" would replace the function's index.mjs

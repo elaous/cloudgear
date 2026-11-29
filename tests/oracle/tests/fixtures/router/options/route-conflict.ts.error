@@ -1,0 +1,1 @@
+tests/fixtures/router/options/route-conflict.ts:8: the routes of "f" give it different options (tests/fixtures/router/options/route-conflict.ts:8); set them identically or use functionOptions

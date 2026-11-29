@@ -1,0 +1,1 @@
+tests/fixtures/router/hybrid/gcp-function-aws-store.ts: "getReport" (gcp) uses BlobStore "archive" (aws); cross-provider access is not provisioned yet, so the function gets no credentials for it

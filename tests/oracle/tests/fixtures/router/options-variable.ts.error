@@ -1,0 +1,1 @@
+tests/fixtures/router/options-variable.ts:7: FunctionRouter options must be an object literal so cloudgear can read them

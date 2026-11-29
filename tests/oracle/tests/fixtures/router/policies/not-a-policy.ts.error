@@ -1,0 +1,1 @@
+tests/fixtures/router/policies/not-a-policy.ts:9: route: policies must be Policy variables declared in your project, got: readBucket as never

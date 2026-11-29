@@ -1,0 +1,1 @@
+tests/fixtures/router/registry/typo.ts:5: unknown Registry option "scanOnpush" (supported: scanOnPush, immutableTags, keepUntaggedDays, allowDestroy)

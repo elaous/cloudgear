@@ -1,0 +1,1 @@
+tests/fixtures/router/edge/jwt-mixed.ts: "both" serves both public and protected routes; with a cert or a CDN on the router a function verifies tokens as a whole, so give each its own function

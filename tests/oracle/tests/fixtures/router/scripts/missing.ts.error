@@ -1,0 +1,1 @@
+tests/fixtures/router/scripts/missing.ts:3: script "./handlers/nope.ts" not found; "./x" is relative to this file, any other path to the project root

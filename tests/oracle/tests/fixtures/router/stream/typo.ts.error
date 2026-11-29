@@ -1,0 +1,1 @@
+tests/fixtures/router/stream/typo.ts:5: unknown Stream option "shard" (supported: mode, shards, retentionHours, allowDestroy)

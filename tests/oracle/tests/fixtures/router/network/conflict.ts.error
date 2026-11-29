@@ -1,0 +1,1 @@
+tests/fixtures/router/network/conflict.ts:7: give the network option or functionOptions.vpc, not both

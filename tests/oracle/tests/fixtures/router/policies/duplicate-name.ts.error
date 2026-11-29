@@ -1,0 +1,1 @@
+tests/fixtures/router/policies/duplicate-name.ts:10: a policy named "same" is also declared at tests/fixtures/router/policies/duplicate-name.ts:9

@@ -1,0 +1,1 @@
+tests/fixtures/router/vercel/bad-escape.ts:3: include "escape" resolves outside the project

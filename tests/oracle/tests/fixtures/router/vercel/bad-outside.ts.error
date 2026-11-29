@@ -1,0 +1,1 @@
+tests/fixtures/router/vercel/bad-outside.ts:3: include "../../analyze.test.ts" is outside the project

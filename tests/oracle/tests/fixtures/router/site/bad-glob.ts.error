@@ -1,0 +1,1 @@
+tests/fixtures/router/site/bad-glob.ts:4: files.exclude "./index.html" must not start with "./", "/" or "!"; globs match paths such as "assets/app.js"

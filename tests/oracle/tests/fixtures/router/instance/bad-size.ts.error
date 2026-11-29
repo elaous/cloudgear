@@ -1,0 +1,1 @@
+tests/fixtures/router/instance/bad-size.ts:4: Unsupported instance size "huge" (supported: micro, small, medium)

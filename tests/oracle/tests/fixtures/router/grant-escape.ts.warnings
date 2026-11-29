@@ -1,0 +1,1 @@
+tests/fixtures/router/grant-escape.ts:13: BlobStore "granted" is passed around as a value; granting every operation on it (use grant(store, ...) to narrow)

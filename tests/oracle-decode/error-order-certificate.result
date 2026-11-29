@@ -1,0 +1,1 @@
+error: Invalid secret path "bad": expected "/segment/segment" using letters, digits, "_", "." and "-"

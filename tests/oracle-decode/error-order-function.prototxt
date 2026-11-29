@@ -1,0 +1,3 @@
+project: "p"
+provider: "aws"
+function { name: "f" type: "@aws.Lambda" physical_name: "p-f" runtime: "nodejs22.x" source { file: "a.ts" export: "f" } bundle { path: "b/index.mjs" sha256: "ab" } options { value: "v" } route { path: "/" } }

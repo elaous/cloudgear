@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/prototxt"
 )
 
@@ -85,13 +86,38 @@ func (m message) subs(name string) []message {
 	return out
 }
 
+// sub returns a nested message. A truthy scalar acts as a message without fields, as in
+// JavaScript, so reading a required field from it fails.
 func (m message) sub(name string) (message, bool) {
-	if v, ok := m.get(name); ok {
-		if sub, ok := v.(prototxt.Message); ok {
-			return message{sub}, true
-		}
+	v, ok := m.get(name)
+	if !ok {
+		return message{}, false
 	}
-	return message{}, false
+	if sub, ok := v.(prototxt.Message); ok {
+		return message{sub}, true
+	}
+	return message{}, truthy(v)
+}
+
+func truthy(v prototxt.Value) bool {
+	switch x := v.(type) {
+	case prototxt.String:
+		return x != ""
+	case prototxt.Number:
+		f, err := strconv.ParseFloat(string(x), 64)
+		return err != nil || (f != 0 && f == f)
+	case prototxt.Bool:
+		return bool(x)
+	}
+	return true
+}
+
+// optT is the text of a field the TypeScript reader tests for truthiness; falsy means absent.
+func (m message) optT(name string) string {
+	if v, ok := m.get(name); ok && truthy(v) {
+		return text(v)
+	}
+	return ""
 }
 
 // text mirrors JavaScript String(value).
@@ -100,10 +126,7 @@ func text(v prototxt.Value) string {
 	case prototxt.String:
 		return string(x)
 	case prototxt.Number:
-		if f, err := strconv.ParseFloat(string(x), 64); err == nil {
-			return strconv.FormatFloat(f, 'f', -1, 64)
-		}
-		return string(x)
+		return jsonx.FormatNumber(string(x))
 	case prototxt.Bool:
 		return strconv.FormatBool(bool(x))
 	}
@@ -185,7 +208,7 @@ func (d *decoder) config(raw message) *Config {
 		Provider:      d.str(raw, "provider"),
 		Invoker:       d.strs(raw, "invoker"),
 		Authenticated: "iam",
-		Region:        raw.opt("region"),
+		Region:        raw.optT("region"),
 	}
 	if v, ok := raw.get("authenticated"); ok && text(v) == "none" {
 		cfg.Authenticated = "none"
@@ -196,8 +219,6 @@ func (d *decoder) config(raw message) *Config {
 			Provider: "aws",
 			Domain:   d.str(c, "domain"),
 			DNS:      DNS{Provider: d.str(dns, "provider"), Domain: d.str(dns, "domain"), Zone: d.str(dns, "zone")},
-			Region:   c.opt("region"),
-			Options:  options(c.subs("options"), d),
 		}
 		if v, ok := c.get("provider"); ok {
 			cert.Provider = text(v)
@@ -206,9 +227,11 @@ func (d *decoder) config(raw message) *Config {
 			ref := d.secretRef(tok)
 			cert.DNS.Token = &ref
 		}
-		if u := c.opt("usage"); u == "cdn" || u == "api" {
+		if u := c.optT("usage"); u == "cdn" || u == "api" {
 			cert.Usage = u
 		}
+		cert.Region = c.optT("region")
+		cert.Options = options(c.subs("options"), d)
 		cfg.Certificate = append(cfg.Certificate, cert)
 	}
 	for _, c := range raw.subs("cdn") {
@@ -217,7 +240,7 @@ func (d *decoder) config(raw message) *Config {
 			Domain:      d.str(c, "domain"),
 			Bucket:      d.str(c, "bucket"),
 			Path:        c.opt("path"),
-			Certificate: c.opt("certificate"),
+			Certificate: c.optT("certificate"),
 			Options:     options(c.subs("options"), d),
 			Attached:    d.attached(c),
 		})
@@ -226,7 +249,7 @@ func (d *decoder) config(raw message) *Config {
 		a := &API{
 			Provider:    d.str(api, "provider"),
 			Domain:      d.str(api, "domain"),
-			Certificate: api.opt("certificate"),
+			Certificate: api.optT("certificate"),
 			Options:     options(api.subs("options"), d),
 			Attached:    d.attached(api),
 		}
@@ -243,7 +266,7 @@ func (d *decoder) config(raw message) *Config {
 			PhysicalName: d.str(r, "physical_name"),
 			Dry:          r.isTrue("dry"),
 			Source:       r.opt("source"),
-			Region:       r.opt("region"),
+			Region:       r.optT("region"),
 			Options:      options(r.subs("options"), d),
 		})
 	}
@@ -253,39 +276,39 @@ func (d *decoder) config(raw message) *Config {
 	return cfg
 }
 
+// function reads fields in the order decodeConfig does, so the first error is the same.
 func (d *decoder) function(f message) Function {
 	src, _ := f.sub("source")
 	bundle, _ := f.sub("bundle")
 	fn := Function{
-		Name:                d.str(f, "name"),
-		Type:                d.str(f, "type"),
-		PhysicalName:        d.str(f, "physical_name"),
-		Runtime:             d.str(f, "runtime"),
-		MemoryMB:            f.number("memory_mb", 128),
-		TimeoutS:            f.number("timeout_s", 10),
-		Source:              Source{File: d.str(src, "file"), Export: d.str(src, "export"), Member: src.opt("member"), InputType: src.opt("input_type")},
-		Bundle:              Bundle{Path: d.str(bundle, "path"), SHA256: d.str(bundle, "sha256"), Archive: bundle.isTrue("archive")},
-		Handler:             f.opt("handler"),
-		Architecture:        f.opt("architecture"),
-		ReservedConcurrency: f.number("reserved_concurrency", 0),
-		Schedule:            d.strs(f, "schedule"),
-		Include:             d.strs(f, "include"),
-		PassRequest:         f.isTrue("pass_request"),
-		Options:             options(f.subs("options"), d),
+		Name:         d.str(f, "name"),
+		Type:         d.str(f, "type"),
+		PhysicalName: d.str(f, "physical_name"),
+		Runtime:      d.str(f, "runtime"),
+		MemoryMB:     f.number("memory_mb", 128),
+		TimeoutS:     f.number("timeout_s", 10),
+		Source:       Source{File: d.str(src, "file"), Export: d.str(src, "export"), Member: src.opt("member"), InputType: src.opt("input_type")},
 	}
 	for _, r := range f.subs("route") {
 		fn.Route = append(fn.Route, Route{Method: d.str(r, "method"), Path: d.str(r, "path"), Name: r.opt("name")})
 	}
+	fn.Bundle = Bundle{Path: d.str(bundle, "path"), SHA256: d.str(bundle, "sha256"), Archive: bundle.isTrue("archive")}
+	fn.Handler = f.optT("handler")
+	fn.Architecture = f.optT("architecture")
 	for _, p := range f.subs("permission") {
 		fn.Permission = append(fn.Permission, Permission{Resource: d.str(p, "resource"), Path: p.opt("path"), Action: d.strs(p, "action")})
 	}
 	for _, e := range f.subs("env") {
 		if _, ok := e.get("value_from"); ok {
-			fn.Env = append(fn.Env, Env{Key: d.str(e, "key"), ValueFrom: d.str(e, "value_from"), Output: e.opt("output"), FromEntry: true})
+			fn.Env = append(fn.Env, Env{Key: d.str(e, "key"), ValueFrom: d.str(e, "value_from"), Output: e.optT("output"), FromEntry: true})
 		} else {
 			fn.Env = append(fn.Env, Env{Key: d.str(e, "key"), Value: e.opt("value")})
 		}
 	}
+	fn.ReservedConcurrency = f.number("reserved_concurrency", 0)
+	fn.Schedule = d.strs(f, "schedule")
+	fn.Include = d.strs(f, "include")
+	fn.PassRequest = f.isTrue("pass_request")
 	if v := f.opt("response_arg"); v == "helper" || v == "writer" {
 		fn.ResponseArg = v
 	}
@@ -299,8 +322,9 @@ func (d *decoder) function(f message) Function {
 		fn.Policy = append(fn.Policy, Policy{Name: d.str(p, "name"), Document: d.str(p, "document")})
 	}
 	for _, e := range f.subs("event") {
-		fn.Event = append(fn.Event, EventTrigger{Bus: d.str(e, "bus"), Type: d.str(e, "type"), Source: e.opt("source")})
+		fn.Event = append(fn.Event, EventTrigger{Bus: d.str(e, "bus"), Type: d.str(e, "type"), Source: e.optT("source")})
 	}
+	fn.Options = options(f.subs("options"), d)
 	return fn
 }
 
@@ -330,7 +354,7 @@ func (d *decoder) secretRef(raw message) SecretRef {
 			return SecretRef{}
 		}
 	}
-	region := raw.opt("region")
+	region := raw.optT("region")
 	if region != "" && !secretRegion.MatchString(region) {
 		d.fail("cloudgear config: invalid secret region \"%s\"", region)
 		return SecretRef{}
@@ -339,7 +363,7 @@ func (d *decoder) secretRef(raw message) SecretRef {
 	if v, ok := raw.get("provider"); ok {
 		provider = text(v)
 	}
-	return SecretRef{Provider: provider, Service: service, Region: region, KMSKey: raw.opt("kms_key"), Path: prefix, Name: name}
+	return SecretRef{Provider: provider, Service: service, Region: region, KMSKey: raw.optT("kms_key"), Path: prefix, Name: name}
 }
 
 func jsonObject(raw string) (map[string]any, error) {

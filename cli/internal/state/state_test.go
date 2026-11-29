@@ -32,12 +32,28 @@ func TestRoundTripsTypeScriptState(t *testing.T) {
 }
 
 func TestParseMatchesTypeScript(t *testing.T) {
-	for _, name := range []string{"wrong-version", "no-version", "other-project", "other-provider"} {
-		_, err := Parse(read(t, name+".json"), "state.json", "p", "aws")
-		want := strings.TrimSpace(read(t, name+".result"))
-		if err == nil || "error: "+err.Error() != want {
-			t.Errorf("%s: got %v, want %s", name, err, want)
-		}
+	results, _ := filepath.Glob(filepath.Join(oracle, "*.result"))
+	if len(results) < 10 {
+		t.Fatalf("only %d cases", len(results))
+	}
+	for _, path := range results {
+		name := strings.TrimSuffix(filepath.Base(path), ".result")
+		t.Run(name, func(t *testing.T) {
+			want := strings.TrimSpace(read(t, name+".result"))
+			st, err := Parse(read(t, name+".json"), "state.json", "p", "aws")
+			if want != "ok" {
+				if err == nil || "error: "+err.Error() != want {
+					t.Fatalf("got %v, want %s", err, want)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := Serialize(st); got != read(t, name+".roundtrip") {
+				t.Fatalf("load then save differs from TypeScript:\n%s", got)
+			}
+		})
 	}
 }
 

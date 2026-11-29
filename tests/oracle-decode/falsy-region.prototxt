@@ -1,0 +1,4 @@
+project: "p"
+provider: "aws"
+region: 0
+resource { name: "r" type: "@aws.S3" physical_name: "abc" region: false }

@@ -1,0 +1,3 @@
+project: "p"
+provider: "aws"
+function { name: "f" type: "t" physical_name: "p" runtime: "r" source { file: "a" export: "b" } route { path: "/" } bundle { sha256: "x" } }

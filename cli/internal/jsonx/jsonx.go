@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -60,7 +61,7 @@ func (o Object) Set(key string, v Value) Object {
 			return o
 		}
 	}
-	return append(o, Member{key, v})
+	return jsOrder(append(o, Member{key, v}))
 }
 
 // Parse reads one JSON document. Duplicate keys keep the first position and the last value.
@@ -88,7 +89,7 @@ func read(dec *json.Decoder) (Value, error) {
 	case bool:
 		return Bool(t), nil
 	case json.Number:
-		return Number(t), nil
+		return Number(FormatNumber(string(t))), nil
 	case string:
 		return String(t), nil
 	case json.Delim:
@@ -169,7 +170,7 @@ func write(b *bytes.Buffer, v Value, depth int) {
 	case Bool:
 		b.WriteString(strconv.FormatBool(bool(x)))
 	case Number:
-		b.WriteString(string(x))
+		b.WriteString(FormatNumber(string(x)))
 	case String:
 		b.WriteString(prototxt.Quote(string(x)))
 	case Array:
@@ -203,4 +204,47 @@ func write(b *bytes.Buffer, v Value, depth int) {
 		}
 		b.WriteString(end + "}")
 	}
+}
+
+// FormatNumber renders a decimal literal the way JavaScript's String(Number(text)) does.
+func FormatNumber(text string) string {
+	f, err := strconv.ParseFloat(text, 64)
+	if err != nil && !math.IsInf(f, 0) {
+		return text
+	}
+	switch {
+	case math.IsInf(f, 1):
+		return "Infinity"
+	case math.IsInf(f, -1):
+		return "-Infinity"
+	case f == 0:
+		return "0"
+	}
+	sign := ""
+	if f < 0 {
+		sign, f = "-", -f
+	}
+	e := strconv.FormatFloat(f, 'e', -1, 64)
+	mant, expText, _ := strings.Cut(e, "e")
+	digits := strings.Replace(mant, ".", "", 1)
+	n, _ := strconv.Atoi(expText)
+	n++ // value = 0.digits * 10^n
+	k := len(digits)
+	switch {
+	case k <= n && n <= 21:
+		return sign + digits + strings.Repeat("0", n-k)
+	case 0 < n && n <= 21:
+		return sign + digits[:n] + "." + digits[n:]
+	case -6 < n && n <= 0:
+		return sign + "0." + strings.Repeat("0", -n) + digits
+	}
+	exp := n - 1
+	expSign := "+"
+	if exp < 0 {
+		expSign, exp = "-", -exp
+	}
+	if k == 1 {
+		return sign + digits + "e" + expSign + strconv.Itoa(exp)
+	}
+	return sign + digits[:1] + "." + digits[1:] + "e" + expSign + strconv.Itoa(exp)
 }

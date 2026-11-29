@@ -370,8 +370,12 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    byte. Done in PR 1b: `cli/internal/config` (`Decode`, a port of `decodeConfig` checked against
    `tests/oracle-decode/`, recorded by `scripts/oracle-decode.ts`), `cli/internal/jsonx` (ordered JSON written like
    `JSON.stringify(v, null, 2)`) and `cli/internal/state` (read, write and atomic save, checked against
-   `tests/oracle-state/`). Known divergence: the text of a JSON syntax error inside an attached origin or behavior
-   comes from Go, not V8. Still to do: the S3 store with its lock and the recording of `plan` for oracle 2.
+   `tests/oracle-state/`). Known divergences, none reachable from a file the TypeScript CLI wrote: the text of a JSON
+   syntax error inside an attached origin or behavior comes from Go, not V8; lone UTF-16 surrogates in strings
+   become U+FFFD; `memory_mb`, `timeout_s`, `reserved_concurrency` and `position` truncate fractions and read
+   non-numbers as 0; list syntax on a non-repeated field keeps every value; options and query maps keep insertion
+   order, not JavaScript's integer-first order, until they are serialized; and a state file whose `entries` is not an
+   object is rejected at load. Still to do: the S3 store with its lock and the recording of `plan` for oracle 2.
 2. **The analyzer for TypeScript.** First a spike: the Go binder and module resolver on tree-sitter trees, run
    against the TypeScript analyzer on the cases the measurement left open (library-symbol identity, re-exports,
    `paths` and `extends`, workspace packages, member resolution, `export default <expression>`) and on

@@ -1,0 +1,1 @@
+{"version":1,"project":"p","provider":"aws","entries":{"x":{"kind":"resource","type":"t","name":"x","physical_name":"x","spec":{"a":1.0,"b":1e2,"c":-0,"d":12345678901234567890,"e":1E21,"f":0.50,"g":1e-7},"outputs":{}}}}

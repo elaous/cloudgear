@@ -28,3 +28,24 @@ func TestParseErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestFormatNumberMatchesJavaScript(t *testing.T) {
+	cases := map[string]string{
+		"1.0": "1", "1e2": "100", "-0": "0", "12345678901234567890": "12345678901234567000", "1E21": "1e+21",
+		"1e-7": "1e-7", "0.000001": "0.000001", "0.50": "0.5", "123.456": "123.456", "1e400": "Infinity",
+		"1.5e300": "1.5e+300", "100": "100", "2.5": "2.5", "-12.5e-8": "-1.25e-7", "999999999999999900000": "999999999999999900000",
+	}
+	for in, want := range cases {
+		if got := FormatNumber(in); got != want {
+			t.Errorf("FormatNumber(%s) = %s, want %s", in, got, want)
+		}
+	}
+}
+
+func TestSetKeepsJavaScriptOrder(t *testing.T) {
+	var o Object
+	o = o.Set("b", Null{}).Set("10", Null{}).Set("2", Null{})
+	if o[0].Key != "2" || o[1].Key != "10" || o[2].Key != "b" {
+		t.Fatalf("%v", o)
+	}
+}

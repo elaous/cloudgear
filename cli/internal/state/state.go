@@ -2,9 +2,12 @@
 package state
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
+	"syscall"
 
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 )
@@ -32,12 +35,15 @@ type State struct {
 	Provider string
 	Entries  []Entry
 	Extra    jsonx.Object
+	// Order is the root field order read from a file; empty for new states.
+	Order []string
 }
 
 func Key(typ, name string) string { return typ + "." + name }
 
 func New(project, provider string) *State { return &State{Project: project, Provider: provider} }
 
+// Lookup returns a pointer into the entry list; it is valid until the next Put or Delete.
 func (s *State) Lookup(key string) (*Entry, bool) {
 	for i := range s.Entries {
 		if s.Entries[i].Key == key {
@@ -59,7 +65,9 @@ func (s *State) Put(e Entry) {
 func (s *State) Delete(key string) {
 	for i := range s.Entries {
 		if s.Entries[i].Key == key {
-			s.Entries = append(s.Entries[:i], s.Entries[i+1:]...)
+			kept := make([]Entry, 0, len(s.Entries)-1)
+			kept = append(kept, s.Entries[:i]...)
+			s.Entries = append(kept, s.Entries[i+1:]...)
 			return
 		}
 	}
@@ -75,7 +83,7 @@ func Parse(text, source, project, provider string) (*State, error) {
 	if !ok {
 		return nil, fmt.Errorf("%s: state is not a JSON object", source)
 	}
-	if ver, _ := root.Get("version"); ver != jsonx.Number("1") {
+	if ver, _ := root.Get("version"); !isOne(ver) {
 		return nil, fmt.Errorf("%s: unsupported state version %s", source, jsDisplay(ver))
 	}
 	st := &State{Project: stringField(root, "project"), Provider: stringField(root, "provider")}
@@ -95,6 +103,7 @@ func Parse(text, source, project, provider string) (*State, error) {
 		st.Entries = append(st.Entries, entryFrom(m.Key, obj))
 	}
 	for _, m := range root {
+		st.Order = append(st.Order, m.Key)
 		switch m.Key {
 		case "version", "project", "provider", "entries":
 		default:
@@ -104,6 +113,12 @@ func Parse(text, source, project, provider string) (*State, error) {
 	return st, nil
 }
 
+func isOne(v jsonx.Value) bool {
+	n, ok := v.(jsonx.Number)
+	return ok && jsonx.FormatNumber(string(n)) == "1"
+}
+
+// jsDisplay mirrors a JavaScript template literal: `${value}`.
 func jsDisplay(v jsonx.Value) string {
 	switch x := v.(type) {
 	case nil:
@@ -111,7 +126,7 @@ func jsDisplay(v jsonx.Value) string {
 	case jsonx.String:
 		return string(x)
 	case jsonx.Number:
-		return string(x)
+		return jsonx.FormatNumber(string(x))
 	case jsonx.Bool:
 		if x {
 			return "true"
@@ -119,8 +134,16 @@ func jsDisplay(v jsonx.Value) string {
 		return "false"
 	case jsonx.Null:
 		return "null"
+	case jsonx.Array:
+		parts := make([]string, len(x))
+		for i, e := range x {
+			if _, null := e.(jsonx.Null); !null {
+				parts[i] = jsDisplay(e)
+			}
+		}
+		return strings.Join(parts, ",")
 	}
-	return jsonx.Marshal(v)
+	return "[object Object]"
 }
 
 func stringField(o jsonx.Object, key string) string {
@@ -130,23 +153,68 @@ func stringField(o jsonx.Object, key string) string {
 	return ""
 }
 
+// entryFrom reads the known fields; a field of an unexpected type is kept in Extra so a save writes it back.
 func entryFrom(key string, o jsonx.Object) Entry {
-	e := Entry{Key: key, Kind: stringField(o, "kind"), Type: stringField(o, "type"), Name: stringField(o, "name"), PhysicalName: stringField(o, "physical_name")}
-	e.Imported = o.MustGet("imported") == jsonx.Bool(true)
-	e.Spec, _ = o.MustGet("spec").(jsonx.Object)
-	e.Outputs, _ = o.MustGet("outputs").(jsonx.Object)
-	if deps, ok := o.MustGet("deps").(jsonx.Array); ok {
+	e := Entry{Key: key}
+	stray := map[string]bool{}
+	text := func(field string, dst *string) {
+		switch v := o.MustGet(field).(type) {
+		case jsonx.String:
+			*dst = string(v)
+		case nil:
+		default:
+			stray[field] = true
+		}
+	}
+	text("kind", &e.Kind)
+	text("type", &e.Type)
+	text("name", &e.Name)
+	text("physical_name", &e.PhysicalName)
+	switch v := o.MustGet("imported").(type) {
+	case jsonx.Bool:
+		e.Imported = bool(v)
+		stray["imported"] = !bool(v)
+	case nil:
+	default:
+		stray["imported"] = true
+	}
+	for _, field := range []string{"spec", "outputs"} {
+		dst := &e.Spec
+		if field == "outputs" {
+			dst = &e.Outputs
+		}
+		switch v := o.MustGet(field).(type) {
+		case jsonx.Object:
+			*dst = v
+		case nil:
+		default:
+			stray[field] = true
+		}
+	}
+	switch v := o.MustGet("deps").(type) {
+	case jsonx.Array:
 		e.Deps = []string{}
-		for _, d := range deps {
+		for _, d := range v {
 			if s, ok := d.(jsonx.String); ok {
 				e.Deps = append(e.Deps, string(s))
+			} else {
+				stray["deps"] = true
 			}
 		}
+	case nil:
+	default:
+		stray["deps"] = true
+	}
+	if stray["deps"] {
+		e.Deps = nil
 	}
 	for _, m := range o {
 		e.Order = append(e.Order, m.Key)
 		switch m.Key {
 		case "kind", "type", "name", "physical_name", "imported", "spec", "outputs", "deps":
+			if stray[m.Key] {
+				e.Extra = append(e.Extra, m)
+			}
 		default:
 			e.Extra = append(e.Extra, m)
 		}
@@ -160,20 +228,39 @@ func Serialize(s *State) string {
 	for _, e := range s.Entries {
 		entries = append(entries, jsonx.Member{Key: e.Key, Value: e.object()})
 	}
-	root := jsonx.Object{
-		{Key: "version", Value: jsonx.Number("1")},
-		{Key: "project", Value: jsonx.String(s.Project)},
-		{Key: "provider", Value: jsonx.String(s.Provider)},
-		{Key: "entries", Value: entries},
+	fields := map[string]jsonx.Value{
+		"version":  jsonx.Number("1"),
+		"project":  jsonx.String(s.Project),
+		"provider": jsonx.String(s.Provider),
+		"entries":  entries,
 	}
-	root = append(root, s.Extra...)
+	for _, m := range s.Extra {
+		fields[m.Key] = m.Value
+	}
+	var root jsonx.Object
+	written := map[string]bool{}
+	emit := func(key string) {
+		if v, ok := fields[key]; ok && !written[key] {
+			root = append(root, jsonx.Member{Key: key, Value: v})
+			written[key] = true
+		}
+	}
+	for _, key := range s.Order {
+		emit(key)
+	}
+	for _, key := range []string{"version", "project", "provider", "entries"} {
+		emit(key)
+	}
+	for _, m := range s.Extra {
+		emit(m.Key)
+	}
 	return jsonx.Marshal(root) + "\n"
 }
 
 // Load returns an empty state when the file does not exist.
 func Load(file, project, provider string) (*State, error) {
 	text, err := os.ReadFile(file)
-	if os.IsNotExist(err) {
+	if os.IsNotExist(err) || errors.Is(err, syscall.ENOTDIR) {
 		return New(project, provider), nil
 	}
 	if err != nil {
@@ -222,7 +309,9 @@ func (e Entry) object() jsonx.Object {
 		fields["deps"] = deps
 	}
 	for _, m := range e.Extra {
-		fields[m.Key] = m.Value
+		if _, typed := fields[m.Key]; !typed || stray(e, m.Key) {
+			fields[m.Key] = m.Value
+		}
 	}
 	order := e.Order
 	if len(order) == 0 {
@@ -247,4 +336,27 @@ func (e Entry) object() jsonx.Object {
 		emit(m.Key)
 	}
 	return o
+}
+
+// stray reports whether the entry's typed field is unset, so its raw Extra value stands.
+func stray(e Entry, key string) bool {
+	switch key {
+	case "kind":
+		return e.Kind == ""
+	case "type":
+		return e.Type == ""
+	case "name":
+		return e.Name == ""
+	case "physical_name":
+		return e.PhysicalName == ""
+	case "imported":
+		return !e.Imported
+	case "spec":
+		return e.Spec == nil
+	case "outputs":
+		return e.Outputs == nil
+	case "deps":
+		return e.Deps == nil || len(e.Deps) == 0
+	}
+	return false
 }

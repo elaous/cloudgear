@@ -1,0 +1,3 @@
+project: "p"
+provider: "aws"
+function { name: "f" type: "@aws.Lambda" physical_name: "p-f" runtime: "nodejs22.x" source { file: "a.ts" export: "f" } bundle { path: "b/index.mjs" sha256: "ab" } env { key: "A" value: 1e21 } env { key: "B" value: 1e-7 } env { key: "C" value: -0 } env { key: "D" value: 0.50 } }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
 )
@@ -26,31 +27,12 @@ type token struct {
 // ParseRepeated reads text format like Parse and rejects a field set twice unless
 // its dotted path (for example "function.route") is in repeated.
 func ParseRepeated(text string, repeated map[string]bool) (Message, error) {
-	msg, err := Parse(text)
+	toks, err := tokenize(text)
 	if err != nil {
 		return nil, err
 	}
-	return msg, checkRepeated(msg, "", repeated)
-}
-
-func checkRepeated(m Message, path string, repeated map[string]bool) error {
-	seen := map[string]bool{}
-	for _, f := range m {
-		fieldPath := f.Name
-		if path != "" {
-			fieldPath = path + "." + f.Name
-		}
-		if seen[f.Name] && !repeated[fieldPath] {
-			return fmt.Errorf("prototxt:%d: field %q is set more than once but is not repeated, got %q", f.Line, fieldPath, f.Name)
-		}
-		seen[f.Name] = true
-		if sub, ok := f.Value.(Message); ok {
-			if err := checkRepeated(sub, fieldPath, repeated); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	p := &parser{toks: toks, repeated: repeated, check: true}
+	return p.message("", "")
 }
 
 // Parse reads text format into an ordered message.
@@ -60,7 +42,13 @@ func Parse(text string) (Message, error) {
 		return nil, err
 	}
 	p := &parser{toks: toks}
-	return p.message("")
+	return p.message("", "")
+}
+
+// isJSSpace reports whether s starts with a character JavaScript's \s matches beyond ASCII.
+func isJSSpace(s string) bool {
+	r, _ := utf8.DecodeRuneInString(s)
+	return r == 0xFEFF || unicode.IsSpace(r)
 }
 
 func tokenize(s string) ([]token, error) {
@@ -72,8 +60,11 @@ func tokenize(s string) ([]token, error) {
 		case c == '\n':
 			line++
 			i++
-		case c == ' ' || c == '\t' || c == '\r':
+		case c == ' ' || c == '\t' || c == '\r' || c == '\v' || c == '\f':
 			i++
+		case c >= 0x80 && isJSSpace(s[i:]):
+			_, size := utf8.DecodeRuneInString(s[i:])
+			i += size
 		case c == '#':
 			for i < len(s) && s[i] != '\n' {
 				i++
@@ -115,15 +106,18 @@ func tokenize(s string) ([]token, error) {
 			toks = append(toks, token{tPunct, string(c), line})
 			i++
 		default:
-			return nil, fmt.Errorf("prototxt:%d: unexpected character %q", line, c)
+			r, _ := utf8.DecodeRuneInString(s[i:])
+			return nil, fmt.Errorf("prototxt:%d: unexpected character \"%c\"", line, r)
 		}
 	}
 	return toks, nil
 }
 
 type parser struct {
-	toks []token
-	pos  int
+	toks     []token
+	pos      int
+	repeated map[string]bool
+	check    bool
 }
 
 func (p *parser) peek() *token {
@@ -144,8 +138,9 @@ func (p *parser) fail(t *token, msg string) error {
 	return fmt.Errorf("prototxt:%d: %s, got %q", t.line, msg, t.text)
 }
 
-func (p *parser) message(closer string) (Message, error) {
+func (p *parser) message(path, closer string) (Message, error) {
 	msg := Message{}
+	seen := map[string]bool{}
 	for {
 		t := p.peek()
 		if t == nil {
@@ -162,6 +157,11 @@ func (p *parser) message(closer string) (Message, error) {
 			return nil, p.fail(t, "expected a field name")
 		}
 		p.pos++
+		fieldPath := t.text
+		if path != "" {
+			fieldPath = path + "." + t.text
+		}
+		before := len(msg)
 		sep := p.peek()
 		if p.isPunct(sep, ":") {
 			p.pos++
@@ -174,7 +174,7 @@ func (p *parser) message(closer string) (Message, error) {
 			if sep.text == "<" {
 				end = ">"
 			}
-			sub, err := p.message(end)
+			sub, err := p.message(fieldPath, end)
 			if err != nil {
 				return nil, err
 			}
@@ -202,6 +202,10 @@ func (p *parser) message(closer string) (Message, error) {
 			}
 			msg = append(msg, Field{t.text, v, t.line})
 		}
+		if p.check && len(msg) > before && seen[t.text] && !p.repeated[fieldPath] {
+			return nil, fmt.Errorf("prototxt:%d: field %q is set more than once but is not repeated, got %q", t.line, fieldPath, t.text)
+		}
+		seen[t.text] = true
 		if n := p.peek(); p.isPunct(n, ",") || p.isPunct(n, ";") {
 			p.pos++
 		}

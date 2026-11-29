@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "project": "p",
+  "provider": "aws",
+  "entries": {
+    "x": {
+      "kind": "resource",
+      "type": "t",
+      "name": "x",
+      "physical_name": "x",
+      "imported": true,
+      "spec": {
+        "physical_name": "x"
+      },
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

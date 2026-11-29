@@ -13,6 +13,9 @@ on:
       - tests/fixtures/**
       - examples/**
       - src/**
+      - packages/**
+      - package.json
+      - bun.lock
       - scripts/oracle-*.ts
       - .github/workflows/go.yml
   push:

@@ -18,6 +18,26 @@
    "references": []
   }
  ],
+ "accesses": [
+  {
+   "at": 256,
+   "file": "tests/fixtures/router/envvars/lazy-script.ts",
+   "name": "default",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 234,
+   "file": "tests/fixtures/router/envvars/lazy-script.ts",
+   "name": "part",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 228,
+   "file": "tests/fixtures/router/envvars/lazy-script.ts",
+   "name": "query",
+   "kind": "PropertySignature"
+  }
+ ],
  "calls": [
   {
    "at": 209,
@@ -29,6 +49,42 @@
  ],
  "env": {
   "handler": {
+   "variables": {
+    "LAZY_HELPER_VAR": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-helper.ts"
+     ]
+    },
+    "LAZY_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-target.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "87": {
+   "variables": {
+    "LAZY_HELPER_VAR": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-helper.ts"
+     ]
+    },
+    "LAZY_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-target.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "125": {
    "variables": {
     "LAZY_HELPER_VAR": {
      "required": false,

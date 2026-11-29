@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/jsonx"
 )
 
 // Project loads files on demand and resolves module specifiers the way the TypeScript compiler's bundler mode does.
@@ -129,19 +131,26 @@ func (p *Project) config(path string) *tsconfig {
 		parents = []string{e}
 	case []any:
 		for _, x := range e {
-			if s, ok := x.(string); ok {
-				parents = append(parents, s)
+			if str, ok := x.(string); ok {
+				parents = append(parents, str)
 			}
 		}
 	}
+	// A later parent overrides an earlier one only for the options it sets.
 	for _, parent := range parents {
-		target := filepath.Join(c.dir, parent)
-		if !strings.HasSuffix(target, ".json") {
-			target += ".json"
+		target := p.extendsTarget(c.dir, parent)
+		if target == "" {
+			continue
 		}
-		if strings.HasPrefix(parent, ".") {
-			inherited := p.config(target)
-			c.baseURL, c.paths, c.pathsBase = inherited.baseURL, inherited.paths, inherited.pathsBase
+		inherited := p.config(target)
+		if inherited.baseURL != "" {
+			c.baseURL = inherited.baseURL
+		}
+		if inherited.paths != nil {
+			c.paths, c.pathsBase = inherited.paths, inherited.pathsBase
+		}
+		if inherited.baseURL != "" && inherited.paths == nil && c.paths != nil {
+			c.pathsBase = inherited.baseURL
 		}
 	}
 	if raw.CompilerOptions.BaseURL != nil {
@@ -155,6 +164,35 @@ func (p *Project) config(path string) *tsconfig {
 		}
 	}
 	return c
+}
+
+// extendsTarget finds the config file an `extends` names: a relative path, or a file in a package.
+func (p *Project) extendsTarget(dir, parent string) string {
+	withExt := func(path string) string {
+		if st, err := os.Stat(path); err == nil && !st.IsDir() {
+			return path
+		}
+		if _, err := os.Stat(path + ".json"); err == nil {
+			return path + ".json"
+		}
+		if st, err := os.Stat(path); err == nil && st.IsDir() {
+			if _, err := os.Stat(filepath.Join(path, "tsconfig.json")); err == nil {
+				return filepath.Join(path, "tsconfig.json")
+			}
+		}
+		return ""
+	}
+	if strings.HasPrefix(parent, ".") || filepath.IsAbs(parent) {
+		return withExt(filepath.Join(dir, parent))
+	}
+	for c := dir; ; c = filepath.Dir(c) {
+		if found := withExt(filepath.Join(c, "node_modules", parent)); found != "" {
+			return found
+		}
+		if filepath.Dir(c) == c {
+			return ""
+		}
+	}
 }
 
 func findUp(dir, name string) string {
@@ -196,7 +234,14 @@ func (p *Project) tryFile(path string) string {
 func (p *Project) Resolve(from, specifier string) string {
 	dir := filepath.Dir(from)
 	if strings.HasPrefix(specifier, ".") {
-		return p.tryFile(filepath.Join(dir, specifier))
+		path := filepath.Join(dir, specifier)
+		if found := p.tryFile(path); found != "" {
+			return found
+		}
+		if st, err := os.Stat(path); err == nil && st.IsDir() {
+			return p.packageEntry(path, ".")
+		}
+		return ""
 	}
 	if cfgPath := findUp(dir, "tsconfig.json"); cfgPath != "" {
 		cfg := p.config(cfgPath)
@@ -241,7 +286,7 @@ func matchPattern(pattern, specifier string) (string, bool) {
 
 type packageInfo struct {
 	dir     string
-	exports map[string]string
+	exports jsonx.Value
 	main    string
 }
 
@@ -279,39 +324,36 @@ func (p *Project) resolvePackage(dir, specifier string) string {
 	}
 }
 
-func (p *Project) packageEntry(dir, sub string) string {
-	info, ok := p.packages[dir]
-	if !ok {
-		info = &packageInfo{dir: dir, exports: map[string]string{}}
-		var raw struct {
-			Main    string `json:"main"`
-			Module  string `json:"module"`
-			Types   string `json:"types"`
-			Exports any    `json:"exports"`
-		}
-		if readJSONC(filepath.Join(dir, "package.json"), &raw) == nil {
-			info.main = raw.Types
-			if info.main == "" {
-				info.main = raw.Module
-			}
-			if info.main == "" {
-				info.main = raw.Main
-			}
-			switch e := raw.Exports.(type) {
-			case string:
-				info.exports["."] = e
-			case map[string]any:
-				for k, v := range e {
-					if s := exportTarget(v); s != "" {
-						info.exports[k] = s
+func (p *Project) packageInfo(dir string) *packageInfo {
+	if info, ok := p.packages[dir]; ok {
+		return info
+	}
+	info := &packageInfo{dir: dir}
+	if raw, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil {
+		if v, err := jsonx.Parse(string(raw)); err == nil {
+			if obj, ok := v.(jsonx.Object); ok {
+				for _, key := range []string{"types", "typings", "module", "main"} {
+					if s, ok := obj.MustGet(key).(jsonx.String); ok && info.main == "" {
+						info.main = string(s)
 					}
 				}
+				info.exports = obj.MustGet("exports")
 			}
 		}
-		p.packages[dir] = info
 	}
-	if target, ok := info.exports[sub]; ok {
-		return p.tryFile(filepath.Join(dir, target))
+	p.packages[dir] = info
+	return info
+}
+
+func (p *Project) packageEntry(dir, sub string) string {
+	info := p.packageInfo(dir)
+	if info.exports != nil {
+		for _, target := range resolveExports(info.exports, sub) {
+			if found := p.tryFile(filepath.Join(dir, target)); found != "" {
+				return found
+			}
+		}
+		return ""
 	}
 	if sub == "." {
 		if info.main != "" {
@@ -324,21 +366,64 @@ func (p *Project) packageEntry(dir, sub string) string {
 	return p.tryFile(filepath.Join(dir, sub))
 }
 
-// exportTarget picks a file from a conditional exports entry.
-func exportTarget(v any) string {
-	switch x := v.(type) {
-	case string:
-		return x
-	case map[string]any:
-		for _, key := range []string{"types", "import", "default", "bun", "node"} {
-			if t, ok := x[key]; ok {
-				if s := exportTarget(t); s != "" {
-					return s
-				}
+// resolveExports applies the package.json `exports` field to a subpath ("." or "./x"), returning the candidate
+// targets in order.
+func resolveExports(exports jsonx.Value, sub string) []string {
+	table, isTable := exports.(jsonx.Object)
+	if isTable {
+		isTable = false
+		for _, m := range table {
+			if strings.HasPrefix(m.Key, ".") {
+				isTable = true
 			}
 		}
 	}
-	return ""
+	if !isTable {
+		// A string, an array or a set of conditions stands for the package root.
+		if sub != "." {
+			return nil
+		}
+		return exportTargets(exports, "")
+	}
+	if v, ok := table.Get(sub); ok {
+		return exportTargets(v, "")
+	}
+	best, rest := "", ""
+	for _, m := range table {
+		if strings.Contains(m.Key, "*") {
+			if r, ok := matchPattern(m.Key, sub); ok && len(m.Key) > len(best) {
+				best, rest = m.Key, r
+			}
+		}
+	}
+	if best != "" {
+		v, _ := table.Get(best)
+		return exportTargets(v, rest)
+	}
+	return nil
+}
+
+// exportTargets lists the files an exports entry names: a string, every item of an array, or what the first
+// accepted condition in the object's own order names.
+func exportTargets(v jsonx.Value, star string) []string {
+	switch x := v.(type) {
+	case jsonx.String:
+		return []string{strings.ReplaceAll(string(x), "*", star)}
+	case jsonx.Array:
+		var out []string
+		for _, item := range x {
+			out = append(out, exportTargets(item, star)...)
+		}
+		return out
+	case jsonx.Object:
+		for _, m := range x {
+			switch m.Key {
+			case "types", "import", "default", "bun", "node":
+				return exportTargets(m.Value, star)
+			}
+		}
+	}
+	return nil
 }
 
 // ExportOf returns the binding a module exports under a name, following re-exports.
@@ -356,6 +441,8 @@ func (p *Project) exportOf(f *File, name string, seen map[string]bool) *Binding 
 		switch {
 		case e.binding != nil:
 			return e.binding
+		case e.from != "" && e.name == "*":
+			return &Binding{Name: name, File: f, Kind: "import", Import: &ImportRef{e.from, "*"}}
 		case e.from != "":
 			target := p.Load(p.Resolve(f.Path, e.from))
 			if target == nil {
@@ -416,8 +503,16 @@ func (p *Project) Member(access *Node) *Binding {
 	if obj == nil || prop == nil || obj.Type != "identifier" {
 		return nil
 	}
-	b := obj.File.refs[obj]
-	if b == nil || b.Kind != "import" || b.Import.Imported != "*" {
+	b := p.Ultimate(obj.File.refs[obj])
+	if b != nil && b.Kind == "namespace" {
+		if body := b.Decl.ChildByField("body"); body != nil {
+			if sc := b.File.scopeOf[body]; sc != nil {
+				return sc.names[prop.Text()]
+			}
+		}
+		return nil
+	}
+	if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Imported != "*" {
 		return nil
 	}
 	target := p.Load(p.Resolve(b.File.Path, b.Import.Specifier))
@@ -425,4 +520,10 @@ func (p *Project) Member(access *Node) *Binding {
 		return nil
 	}
 	return p.ExportOf(target, prop.Text())
+}
+
+// ReferenceAny resolves an identifier by name even where it is not a value reference, such as the base class in
+// `extends Base`; the type checker follows those too.
+func (p *Project) ReferenceAny(id *Node) *Binding {
+	return p.Ultimate(id.File.scopeAt(id).lookup(id.Text()))
 }

@@ -136,6 +136,12 @@ func (f *File) collect(n *Node, scope *Scope) {
 		if name := n.ChildByField("name"); name != nil {
 			f.declare(scope, &Binding{Name: name.Text(), File: f, Kind: "enum", Node: name, Decl: n})
 		}
+	case "internal_module":
+		if name := n.ChildByField("name"); name != nil && name.Type == "identifier" {
+			if _, taken := scope.names[name.Text()]; !taken {
+				f.declare(scope, &Binding{Name: name.Text(), File: f, Kind: "namespace", Node: name, Decl: n})
+			}
+		}
 	case "type_alias_declaration":
 		if name := n.ChildByField("name"); name != nil {
 			if _, taken := scope.names[name.Text()]; !taken {
@@ -173,7 +179,11 @@ func (f *File) collect(n *Node, scope *Scope) {
 		inner = newScope(scope, false)
 		f.scopeOf[n] = inner
 		if k := n.ChildByField("kind"); k != nil {
-			f.declarePattern(n.ChildByField("left"), inner, k.Text(), n, nil)
+			target := inner
+			if k.Text() == "var" {
+				target = scope.functionScope()
+			}
+			f.declarePattern(n.ChildByField("left"), target, k.Text(), n, nil)
 		}
 	default:
 		if blockScopes[n.Type] {
@@ -269,10 +279,13 @@ func (f *File) collectExport(n *Node, scope *Scope) {
 		return
 	}
 	if n.HasChildOfType("*") && n.ChildByField("source") != nil {
-		if n.HasChildOfType("namespace_export") {
-			return
-		}
 		f.stars = append(f.stars, source)
+		return
+	}
+	if ns := n.FirstChildOfType("namespace_export"); ns != nil {
+		if id := ns.FirstChildOfType("identifier"); id != nil {
+			f.exports[id.Text()] = &export{from: source, name: "*"}
+		}
 		return
 	}
 	if clause := n.FirstChildOfType("export_clause"); clause != nil {
@@ -310,7 +323,7 @@ func (f *File) collectExport(n *Node, scope *Scope) {
 
 func (f *File) exportDeclaration(decl *Node, isDefault bool) {
 	switch decl.Type {
-	case "function_declaration", "generator_function_declaration", "class_declaration", "abstract_class_declaration", "enum_declaration":
+	case "function_declaration", "generator_function_declaration", "class_declaration", "abstract_class_declaration", "enum_declaration", "interface_declaration", "type_alias_declaration", "function_signature":
 		if name := decl.ChildByField("name"); name != nil {
 			key := name.Text()
 			if isDefault {
@@ -359,7 +372,7 @@ func (f *File) resolveRefs(n *Node, scope *Scope) {
 		scope = s
 	}
 	switch n.Type {
-	case "identifier", "shorthand_property_identifier":
+	case "identifier", "shorthand_property_identifier", "shorthand_property_identifier_pattern":
 		if !f.sites[n] && (n.Parent == nil || !notReference[n.Parent.Type]) {
 			if b := scope.lookup(n.Text()); b != nil {
 				f.refs[n] = b

@@ -1,6 +1,6 @@
 // Records what the type-aware analyzer knows about every fixture and example file, for the Go front end to match:
-// the references of each top-level declaration, what each call or `new` resolves to, and the environment
-// variables each top-level function reaches.
+// the references of each top-level declaration, what each call, `new` or property access resolves to, and the
+// environment variables each function reaches.
 // Usage: bun scripts/oracle-binder.ts <out-dir>
 import fs from "node:fs";
 import path from "node:path";
@@ -22,6 +22,7 @@ const walk = (dir: string) => {
   }
 };
 walk(path.join(repo, "tests/fixtures"));
+walk(path.join(repo, "tests/binder-fixtures"));
 walk(path.join(repo, "examples"));
 files.sort();
 
@@ -54,7 +55,8 @@ const resolveAlias = (symbol: MorphSymbol | undefined) => (symbol?.isAlias() ? s
 const byteOffset = (node: Node) => Buffer.byteLength(node.getSourceFile().getFullText().slice(0, node.getStart()));
 const skipParent = (n: Node) => {
   const p = n.getParent();
-  return !p || Node.isImportSpecifier(p) || Node.isExportSpecifier(p) || Node.isImportClause(p) || Node.isNamespaceImport(p) || Node.isTypeReference(p) || Node.isTypeQuery(p) || Node.isExpressionWithTypeArguments(p) || Node.isQualifiedName(p);
+  // A re-exported name is reported as the import list that holds it.
+  return n.getKindName() === "SyntaxList" || !p || Node.isImportSpecifier(p) || Node.isExportSpecifier(p) || Node.isImportClause(p) || Node.isNamespaceImport(p) || Node.isTypeReference(p) || Node.isTypeQuery(p) || Node.isExpressionWithTypeArguments(p) || Node.isQualifiedName(p);
 };
 const isAppFile = (file: SourceFile) => !file.isDeclarationFile() && !file.isInNodeModules() && !(packageOf(file.getFilePath())?.startsWith("@cloudgear/") ?? false);
 
@@ -104,6 +106,14 @@ for (const [config, group] of groups) {
         declarations.push({ name, kind, at: byteOffset(node), references: refs });
       }
     }
+    // What the name of every property access resolves to: methods, fields, namespace members, `this.x`, `super.x`.
+    const accesses: unknown[] = [];
+    for (const node of sf.getDescendants()) {
+      if (!Node.isPropertyAccessExpression(node)) continue;
+      const nameNode = node.getNameNode();
+      const target = identity(nameNode.getSymbol());
+      if (target) accesses.push({ at: byteOffset(nameNode), ...target });
+    }
     const calls: unknown[] = [];
     for (const node of sf.getDescendants()) {
       if (!Node.isNewExpression(node) && !Node.isCallExpression(node)) continue;
@@ -116,9 +126,17 @@ for (const [config, group] of groups) {
     for (const statement of sf.getStatements()) {
       for (const { name, node } of functionLike(statement)) env[name] = scanEnvUse(node, isAppFile, rel);
     }
+    // Every function-like, by where it starts: methods, handlers and nested functions too.
+    const envAll: Record<string, unknown> = {};
+    for (const node of sf.getDescendants()) {
+      if (Node.isFunctionDeclaration(node) || Node.isMethodDeclaration(node) || Node.isArrowFunction(node) || Node.isFunctionExpression(node)) {
+        if (!node.getBody()) continue;
+        envAll[String(byteOffset(node))] = scanEnvUse(node, isAppFile, rel);
+      }
+    }
     const target = path.join(out, `${rel(file)}.json`);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, `${JSON.stringify({ declarations, calls, env }, null, 1)}\n`);
+    fs.writeFileSync(target, `${JSON.stringify({ declarations, accesses, calls, env, envAll }, null, 1)}\n`);
     count++;
   }
 }

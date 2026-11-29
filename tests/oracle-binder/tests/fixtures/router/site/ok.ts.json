@@ -33,6 +33,15 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 578,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 161,
@@ -59,6 +68,19 @@
  ],
  "env": {
   "ping": {
+   "variables": {
+    "ENV_DOMAIN": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/site/ok.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "514": {
    "variables": {
     "ENV_DOMAIN": {
      "required": true,

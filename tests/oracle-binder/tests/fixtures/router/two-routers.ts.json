@@ -1,5 +1,6 @@
 {
  "declarations": [],
+ "accesses": [],
  "calls": [
   {
    "at": 56,
@@ -16,5 +17,6 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {}
 }

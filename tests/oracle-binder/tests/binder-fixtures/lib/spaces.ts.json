@@ -1,0 +1,69 @@
+{
+ "declarations": [
+  {
+   "name": "usesNamespace",
+   "kind": "FunctionDeclaration",
+   "at": 94,
+   "references": [
+    {
+     "file": "tests/binder-fixtures/inner-namespace-use.ts",
+     "at": 94
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 127,
+   "file": "tests/binder-fixtures/lib/spaces.ts",
+   "name": "f",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "calls": [
+  {
+   "at": 121,
+   "new": false,
+   "file": "tests/binder-fixtures/lib/spaces.ts",
+   "name": "f",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "env": {
+  "usesNamespace": {
+   "variables": {
+    "NS_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/spaces.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "20": {
+   "variables": {
+    "NS_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/spaces.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "78": {
+   "variables": {
+    "NS_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/spaces.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

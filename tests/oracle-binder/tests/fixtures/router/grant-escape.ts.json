@@ -64,6 +64,49 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 257,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 251,
+   "file": "tests/fixtures/router/grant-escape.ts",
+   "name": "blobs",
+   "kind": "Parameter"
+  },
+  {
+   "at": 381,
+   "file": "tests/fixtures/router/grant-escape.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Repo"
+  },
+  {
+   "at": 440,
+   "file": "tests/fixtures/router/grant-escape.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Repo"
+  },
+  {
+   "at": 508,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 477,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 122,
@@ -140,6 +183,20 @@
    "dynamic": []
   },
   "widened": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "226": {
+   "variables": {},
+   "dynamic": []
+  },
+  "309": {
+   "variables": {},
+   "dynamic": []
+  },
+  "392": {
    "variables": {},
    "dynamic": []
   }

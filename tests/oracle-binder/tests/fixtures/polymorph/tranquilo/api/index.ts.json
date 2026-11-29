@@ -18,9 +18,83 @@
    "references": []
   }
  ],
+ "accesses": [],
  "calls": [],
  "env": {
   "handler": {
+   "variables": {
+    "BLOB_USAGE_SOFT_CAP_BYTES": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/index.ts"
+     ]
+    },
+    "CANONICAL_ORIGIN": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/index.ts"
+     ]
+    },
+    "DATABASE_URL": {
+     "required": true,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/index.ts"
+     ]
+    },
+    "IMG_ADMIT_FASTPATH_REQUESTS": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/index.ts"
+     ]
+    },
+    "IMG_ADMIT_FASTPATH_WINDOW_SECONDS": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/index.ts"
+     ]
+    },
+    "ITEMS_CURSOR_SECRET": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/index.ts"
+     ]
+    },
+    "OPS_ALERT_EMAIL": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/index.ts"
+     ]
+    },
+    "PRINT_REGION_DEV_COUNTRY": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/index.ts"
+     ]
+    },
+    "RESEND_FROM_EMAIL": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/index.ts"
+     ]
+    },
+    "SENTRY_DSN": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/index.ts"
+     ]
+    },
+    "VERCEL_TEAM_ID": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/tranquilo/api/index.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "283": {
    "variables": {
     "BLOB_USAGE_SOFT_CAP_BYTES": {
      "required": false,

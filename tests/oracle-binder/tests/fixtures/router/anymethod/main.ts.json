@@ -23,6 +23,22 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 178,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 219,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 136,
@@ -62,5 +78,6 @@
    "kind": "VariableDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {}
 }

@@ -27,6 +27,29 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 211,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 253,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 269,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  }
+ ],
  "calls": [
   {
    "at": 114,
@@ -69,6 +92,12 @@
  ],
  "env": {
   "notify": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "136": {
    "variables": {},
    "dynamic": []
   }

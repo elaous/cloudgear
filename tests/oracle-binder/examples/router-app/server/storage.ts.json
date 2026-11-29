@@ -12,6 +12,7 @@
    ]
   }
  ],
+ "accesses": [],
  "calls": [
   {
    "at": 69,
@@ -21,5 +22,6 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {}
 }

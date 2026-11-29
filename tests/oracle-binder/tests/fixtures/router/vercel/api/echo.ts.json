@@ -1,5 +1,49 @@
 {
  "declarations": [],
+ "accesses": [
+  {
+   "at": 334,
+   "file": "tests/fixtures/router/vercel/api/echo.ts",
+   "name": "query",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 357,
+   "file": "tests/fixtures/router/vercel/api/echo.ts",
+   "name": "query",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 382,
+   "file": "tests/fixtures/router/vercel/api/echo.ts",
+   "name": "method",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 403,
+   "file": "tests/fixtures/router/vercel/api/echo.ts",
+   "name": "url",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 422,
+   "file": "tests/fixtures/router/vercel/api/echo.ts",
+   "name": "body",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 444,
+   "file": "tests/fixtures/router/vercel/api/echo.ts",
+   "name": "cookies",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 505,
+   "file": "tests/fixtures/router/vercel/api/echo.ts",
+   "name": "query",
+   "kind": "PropertySignature"
+  }
+ ],
  "calls": [
   {
    "at": 304,
@@ -9,5 +53,11 @@
    "kind": "Parameter"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "229": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

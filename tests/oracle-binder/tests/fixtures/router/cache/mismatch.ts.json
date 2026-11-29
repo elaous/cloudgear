@@ -34,6 +34,22 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 293,
+   "package": "@cloudgear/cache",
+   "name": "location",
+   "kind": "GetAccessor",
+   "owner": "Cache"
+  },
+  {
+   "at": 375,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 159,
@@ -67,6 +83,12 @@
  ],
  "env": {
   "withCache": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "274": {
    "variables": {},
    "dynamic": []
   }

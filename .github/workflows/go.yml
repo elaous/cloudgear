@@ -12,6 +12,7 @@ on:
       - tests/oracle-state/**
       - tests/oracle-plan/**
       - tests/oracle-binder/**
+      - tests/binder-fixtures/**
       - tests/fixtures/**
       - examples/**
       - src/**

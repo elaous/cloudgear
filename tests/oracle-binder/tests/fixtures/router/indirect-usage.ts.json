@@ -116,6 +116,77 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 266,
+   "package": "@cloudgear/blob",
+   "name": "delete",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 338,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 372,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 458,
+   "file": "tests/fixtures/router/indirect-usage.ts",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "Service"
+  },
+  {
+   "at": 518,
+   "file": "tests/fixtures/router/indirect-usage.ts",
+   "name": "save",
+   "kind": "MethodDeclaration"
+  },
+  {
+   "at": 579,
+   "package": "@cloudgear/blob",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 833,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 799,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 762,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 727,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 115,
@@ -239,6 +310,32 @@
    "dynamic": []
   },
   "inherited": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "236": {
+   "variables": {},
+   "dynamic": []
+  },
+  "308": {
+   "variables": {},
+   "dynamic": []
+  },
+  "400": {
+   "variables": {},
+   "dynamic": []
+  },
+  "468": {
+   "variables": {},
+   "dynamic": []
+  },
+  "529": {
+   "variables": {},
+   "dynamic": []
+  },
+  "590": {
    "variables": {},
    "dynamic": []
   }

@@ -1,0 +1,62 @@
+{
+ "declarations": [
+  {
+   "name": "viaDefaultClass",
+   "kind": "FunctionDeclaration",
+   "at": 51,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 90,
+   "file": "tests/binder-fixtures/lib/defclass.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "Svc"
+  }
+ ],
+ "calls": [
+  {
+   "at": 80,
+   "new": false,
+   "file": "tests/binder-fixtures/lib/defclass.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "Svc"
+  },
+  {
+   "at": 80,
+   "new": true,
+   "file": "tests/binder-fixtures/lib/defclass.ts",
+   "name": "Svc",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "viaDefaultClass": {
+   "variables": {
+    "SVC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/defclass.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "35": {
+   "variables": {
+    "SVC_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/defclass.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

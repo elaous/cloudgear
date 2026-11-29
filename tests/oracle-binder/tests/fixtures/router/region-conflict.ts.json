@@ -34,6 +34,29 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 310,
+   "package": "@cloudgear/blob",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 326,
+   "package": "@cloudgear/blob",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 364,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 111,
@@ -83,6 +106,12 @@
  ],
  "env": {
   "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "264": {
    "variables": {},
    "dynamic": []
   }

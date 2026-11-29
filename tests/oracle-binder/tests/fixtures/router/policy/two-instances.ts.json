@@ -38,6 +38,36 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 215,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 190,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 209,
+   "file": "tests/fixtures/router/policy/two-instances.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  },
+  {
+   "at": 234,
+   "file": "tests/fixtures/router/policy/two-instances.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
  "calls": [
   {
    "at": 124,
@@ -77,5 +107,11 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "70": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

@@ -23,6 +23,29 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 140,
+   "package": "@cloudgear/cache",
+   "name": "location",
+   "kind": "GetAccessor",
+   "owner": "Cache"
+  },
+  {
+   "at": 266,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 238,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 186,
@@ -54,6 +77,16 @@
    "dynamic": []
   },
   "plain": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "121": {
+   "variables": {},
+   "dynamic": []
+  },
+  "174": {
    "variables": {},
    "dynamic": []
   }

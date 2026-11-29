@@ -23,6 +23,22 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 156,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 179,
+   "file": "tests/fixtures/router/policy/instance-unexported.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
  "calls": [
   {
    "at": 118,
@@ -47,5 +63,11 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "70": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

@@ -34,6 +34,7 @@
    ]
   }
  ],
+ "accesses": [],
  "calls": [],
  "env": {
   "region": {
@@ -54,6 +55,48 @@
    "dynamic": []
   },
   "check": {
+   "variables": {
+    "DB_URL": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    },
+    "FEATURE_FLAG": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    },
+    "OTHER": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "42": {
+   "variables": {
+    "DB_URL": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    },
+    "REGION": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "119": {
    "variables": {
     "DB_URL": {
      "required": true,

@@ -26,13 +26,16 @@ type truthFile struct {
 			At   uint32 `json:"at"`
 		} `json:"references"`
 	} `json:"declarations"`
-	Env map[string]struct {
-		Variables map[string]struct {
-			Required bool     `json:"required"`
-			Files    []string `json:"files"`
-		} `json:"variables"`
-		Dynamic []string `json:"dynamic"`
-	} `json:"env"`
+	Env      map[string]envTruth `json:"env"`
+	EnvAll   map[string]envTruth `json:"envAll"`
+	Accesses []struct {
+		At      uint32 `json:"at"`
+		Package string `json:"package"`
+		File    string `json:"file"`
+		Name    string `json:"name"`
+		Kind    string `json:"kind"`
+		Owner   string `json:"owner"`
+	} `json:"accesses"`
 	Calls []struct {
 		At      uint32 `json:"at"`
 		New     bool   `json:"new"`
@@ -42,6 +45,14 @@ type truthFile struct {
 		Kind    string `json:"kind"`
 		Owner   string `json:"owner"`
 	} `json:"calls"`
+}
+
+type envTruth struct {
+	Variables map[string]struct {
+		Required bool     `json:"required"`
+		Files    []string `json:"files"`
+	} `json:"variables"`
+	Dynamic []string `json:"dynamic"`
 }
 
 type corpus struct {
@@ -118,12 +129,13 @@ func TestReferencesMatchTheTypeChecker(t *testing.T) {
 				report = append(report, fmt.Sprintf("%s: declaration %s not found", rel, d.Name))
 				continue
 			}
+			found := refs[b]
 			want := map[string]bool{}
 			for _, r := range d.References {
 				want[fmt.Sprintf("%s:%d", r.File, r.At)] = true
 			}
 			got := map[string]bool{}
-			for _, r := range refs[b] {
+			for _, r := range found {
 				got[fmt.Sprintf("%s:%d", c.rel(r.File), r.At)] = true
 			}
 			var m, e []string
@@ -212,6 +224,27 @@ func TestCallIdentitiesMatchTheTypeChecker(t *testing.T) {
 	}
 }
 
+func compareEnv(got EnvUse, want envTruth) []string {
+	var diffs []string
+	for v, w := range want.Variables {
+		g, ok := got.Variables[v]
+		if !ok {
+			diffs = append(diffs, "missing "+v)
+		} else if g.Required != w.Required || strings.Join(g.Files, ",") != strings.Join(w.Files, ",") {
+			diffs = append(diffs, fmt.Sprintf("%s: required %v files %v, want required %v files %v", v, g.Required, g.Files, w.Required, w.Files))
+		}
+	}
+	for v := range got.Variables {
+		if _, ok := want.Variables[v]; !ok {
+			diffs = append(diffs, "extra "+v)
+		}
+	}
+	if strings.Join(got.Dynamic, ",") != strings.Join(want.Dynamic, ",") {
+		diffs = append(diffs, fmt.Sprintf("dynamic %v, want %v", got.Dynamic, want.Dynamic))
+	}
+	return diffs
+}
+
 func TestEnvUseMatchesTheTypeChecker(t *testing.T) {
 	c := loadCorpus(t)
 	total, differ, varsTotal := 0, 0, 0
@@ -219,8 +252,7 @@ func TestEnvUseMatchesTheTypeChecker(t *testing.T) {
 	for _, f := range c.files {
 		rel := c.rel(f.Path)
 		fns := FunctionLikes(f)
-		truth := c.truth[rel].Env
-		for name, want := range truth {
+		for name, want := range c.truth[rel].Env {
 			total++
 			varsTotal += len(want.Variables)
 			node := fns[name]
@@ -229,36 +261,105 @@ func TestEnvUseMatchesTheTypeChecker(t *testing.T) {
 				report = append(report, fmt.Sprintf("%s: function %s not found", rel, name))
 				continue
 			}
-			got := c.project.ScanEnvUse(node)
-			var diffs []string
-			for v, w := range want.Variables {
-				g, ok := got.Variables[v]
-				if !ok {
-					diffs = append(diffs, "missing "+v)
-				} else if g.Required != w.Required || strings.Join(g.Files, ",") != strings.Join(w.Files, ",") {
-					diffs = append(diffs, fmt.Sprintf("%s: required %v files %v, want required %v files %v", v, g.Required, g.Files, w.Required, w.Files))
-				}
-			}
-			for v := range got.Variables {
-				if _, ok := want.Variables[v]; !ok {
-					diffs = append(diffs, "extra "+v)
-				}
-			}
-			if strings.Join(got.Dynamic, ",") != strings.Join(want.Dynamic, ",") {
-				diffs = append(diffs, fmt.Sprintf("dynamic %v, want %v", got.Dynamic, want.Dynamic))
-			}
-			if len(diffs) > 0 {
+			if diffs := compareEnv(c.project.ScanEnvUse(node), want); len(diffs) > 0 {
 				differ++
 				report = append(report, fmt.Sprintf("%s: %s: %s", rel, name, strings.Join(diffs, "; ")))
 			}
 		}
 	}
-	t.Logf("functions %d (%d variables), differing %d", total, varsTotal, differ)
+	t.Logf("top-level functions %d (%d variable uses), differing %d", total, varsTotal, differ)
 	sort.Strings(report)
 	for _, line := range report {
 		t.Log(line)
 	}
 	if differ > 0 {
 		t.Fail()
+	}
+}
+
+// Every function with a body, wherever it is: methods, handlers, nested functions.
+func TestEnvUseOfEveryFunctionMatchesTheTypeChecker(t *testing.T) {
+	c := loadCorpus(t)
+	total, differ := 0, 0
+	var report []string
+	for _, f := range c.files {
+		rel := c.rel(f.Path)
+		fns := AllFunctionLikes(f)
+		for key, want := range c.truth[rel].EnvAll {
+			total++
+			var at uint32
+			fmt.Sscan(key, &at)
+			node := fns[at]
+			if node == nil {
+				differ++
+				report = append(report, fmt.Sprintf("%s: function at %d not found", rel, at))
+				continue
+			}
+			if diffs := compareEnv(c.project.ScanEnvUse(node), want); len(diffs) > 0 {
+				differ++
+				report = append(report, fmt.Sprintf("%s@%d: %s", rel, at, strings.Join(diffs, "; ")))
+			}
+		}
+		for at := range fns {
+			if _, ok := c.truth[rel].EnvAll[fmt.Sprint(at)]; !ok {
+				report = append(report, fmt.Sprintf("%s: function at %d is not in the recording", rel, at))
+				differ++
+			}
+		}
+	}
+	t.Logf("functions %d, differing %d", total, differ)
+	sort.Strings(report)
+	for _, line := range report {
+		t.Log(line)
+	}
+	if differ > 0 {
+		t.Fail()
+	}
+}
+
+// What the name of every property access resolves to.
+func TestAccessIdentitiesMatchTheTypeChecker(t *testing.T) {
+	c := loadCorpus(t)
+	total, missing, extra := 0, 0, 0
+	var report []string
+	for _, f := range c.files {
+		rel := c.rel(f.Path)
+		want := map[string]bool{}
+		for _, a := range c.truth[rel].Accesses {
+			want[c.callKey(a.At, false, Identity{Package: a.Package, File: a.File, Name: a.Name, Kind: a.Kind, Owner: a.Owner})] = true
+		}
+		got := map[string]bool{}
+		for _, a := range c.project.Accesses(f) {
+			got[c.callKey(a.At, false, a.Identity)] = true
+		}
+		total += len(want)
+		for k := range want {
+			if !got[k] {
+				missing++
+				report = append(report, fmt.Sprintf("%s: missing %s", rel, k))
+			}
+		}
+		for k := range got {
+			if !want[k] {
+				extra++
+				report = append(report, fmt.Sprintf("%s: extra %s", rel, k))
+			}
+		}
+	}
+	t.Logf("identified accesses %d, missing %d, extra %d", total, missing, extra)
+	sort.Strings(report)
+	for _, line := range report {
+		t.Log(line)
+	}
+	// Known misses: `(await loaders[key]!()).default` over a generic Record, and `context.auth?.subject` where
+	// `context` is a callback parameter typed by the signature of a library function.
+	known := []string{"core/guarded.ts: missing 545 ", "core/guarded.ts: missing 551 ", "envvars/lazy-script.ts: missing 256 "}
+	if missing != len(known) || extra != 0 {
+		t.Fatalf("expected the %d known misses and no extra, got %d missing and %d extra", len(known), missing, extra)
+	}
+	for _, k := range known {
+		if !strings.Contains(strings.Join(report, "\n"), k) {
+			t.Fatalf("the known miss %q changed", k)
+		}
 	}
 }

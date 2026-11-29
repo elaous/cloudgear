@@ -12,6 +12,13 @@
    ]
   }
  ],
+ "accesses": [],
  "calls": [],
- "env": {}
+ "env": {},
+ "envAll": {
+  "21": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

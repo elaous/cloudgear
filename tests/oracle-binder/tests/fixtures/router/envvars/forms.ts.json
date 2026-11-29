@@ -71,6 +71,50 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 1204,
+   "file": "tests/fixtures/router/envvars/forms.ts",
+   "name": "key",
+   "kind": "PropertyDeclaration",
+   "owner": "Service"
+  },
+  {
+   "at": 1375,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 1344,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 1311,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 1284,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 1406,
+   "file": "tests/fixtures/router/envvars/forms.ts",
+   "name": "handle",
+   "kind": "MethodDeclaration",
+   "owner": "Service"
+  }
+ ],
  "calls": [
   {
    "at": 229,
@@ -260,6 +304,153 @@
      ]
     },
     "VIA_GLOBAL": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "56": {
+   "variables": {
+    "CLASS_FIELD": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "HELPER_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "112": {
+   "variables": {
+    "CLASS_FIELD": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "OTHER_FN_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "182": {
+   "variables": {
+    "CLASS_FIELD": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "HELPER_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "OTHER_FN_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "262": {
+   "variables": {
+    "ALIASED": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "BANG": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "CAST": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "CLASS_FIELD": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "DEBUG_FLAG": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "DEFAULTED": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "MUST_HAVE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "NODE_ENV": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "SAME": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "SOFT_CHECK": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "TRIMMED": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    },
+    "VIA_GLOBAL": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/forms.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "1171": {
+   "variables": {
+    "CLASS_FIELD": {
      "required": true,
      "files": [
       "tests/fixtures/router/envvars/forms.ts"

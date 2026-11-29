@@ -38,6 +38,35 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 220,
+   "package": "@cloudgear/blob",
+   "name": "delete",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 299,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 388,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 411,
+   "file": "tests/fixtures/router/policy/widened.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
  "calls": [
   {
    "at": 135,
@@ -86,6 +115,16 @@
  ],
  "env": {
   "helper": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "169": {
+   "variables": {},
+   "dynamic": []
+  },
+  "257": {
    "variables": {},
    "dynamic": []
   }

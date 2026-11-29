@@ -12,6 +12,15 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 164,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  }
+ ],
  "calls": [
   {
    "at": 59,
@@ -29,5 +38,11 @@
    "owner": "BlobStore"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "115": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

@@ -1,5 +1,7 @@
 {
  "declarations": [],
+ "accesses": [],
  "calls": [],
- "env": {}
+ "env": {},
+ "envAll": {}
 }

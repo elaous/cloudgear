@@ -33,6 +33,28 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 287,
+   "package": "@cloudgear/blob",
+   "name": "Put",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 340,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 572,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 154,
@@ -95,6 +117,20 @@
  ],
  "env": {
   "ping": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "213": {
+   "variables": {},
+   "dynamic": []
+  },
+  "386": {
+   "variables": {},
+   "dynamic": []
+  },
+  "499": {
    "variables": {},
    "dynamic": []
   }

@@ -1,0 +1,38 @@
+{
+ "declarations": [
+  {
+   "name": "View",
+   "kind": "FunctionDeclaration",
+   "at": 16,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {
+  "View": {
+   "variables": {
+    "VIEW_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/view.tsx"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "0": {
+   "variables": {
+    "VIEW_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/view.tsx"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

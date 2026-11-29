@@ -12,6 +12,15 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 237,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 211,
@@ -31,6 +40,22 @@
  ],
  "env": {
   "api": {
+   "variables": {
+    "FIXED": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/dynamic.ts"
+     ]
+    }
+   },
+   "dynamic": [
+    "tests/fixtures/router/envvars/dynamic.ts:4",
+    "tests/fixtures/router/envvars/dynamic.ts:5"
+   ]
+  }
+ },
+ "envAll": {
+  "56": {
    "variables": {
     "FIXED": {
      "required": true,

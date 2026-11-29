@@ -68,6 +68,49 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 233,
+   "package": "@cloudgear/blob",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 382,
+   "package": "@cloudgear/blob",
+   "name": "exists",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 395,
+   "file": "tests/fixtures/router/escaping-store.ts",
+   "name": "key",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 455,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 525,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 491,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 142,
@@ -141,6 +184,20 @@
    "dynamic": []
   },
   "check": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "176": {
+   "variables": {},
+   "dynamic": []
+  },
+  "267": {
+   "variables": {},
+   "dynamic": []
+  },
+  "297": {
    "variables": {},
    "dynamic": []
   }

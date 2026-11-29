@@ -38,6 +38,47 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 313,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 390,
+   "file": "tests/fixtures/router/policy/instance.ts",
+   "name": "greeting",
+   "kind": "Parameter"
+  },
+  {
+   "at": 425,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 419,
+   "file": "tests/fixtures/router/policy/instance.ts",
+   "name": "store",
+   "kind": "Parameter"
+  },
+  {
+   "at": 528,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 552,
+   "file": "tests/fixtures/router/policy/instance.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
  "calls": [
   {
    "at": 135,
@@ -84,5 +125,11 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "271": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

@@ -7,9 +7,16 @@
    "references": []
   }
  ],
+ "accesses": [],
  "calls": [],
  "env": {
   "named": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "0": {
    "variables": {},
    "dynamic": []
   }

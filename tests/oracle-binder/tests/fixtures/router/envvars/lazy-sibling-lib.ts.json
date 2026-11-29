@@ -18,6 +18,7 @@
    "references": []
   }
  ],
+ "accesses": [],
  "calls": [],
  "env": {
   "usedHelper": {
@@ -32,6 +33,36 @@
    "dynamic": []
   },
   "loadsOther": {
+   "variables": {
+    "LAZY_HELPER_VAR": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-helper.ts"
+     ]
+    },
+    "LAZY_VAR": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-target.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "0": {
+   "variables": {
+    "SIBLING_USED": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-sibling-lib.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "79": {
    "variables": {
     "LAZY_HELPER_VAR": {
      "required": false,

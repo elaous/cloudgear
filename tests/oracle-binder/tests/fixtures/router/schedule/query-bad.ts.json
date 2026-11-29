@@ -7,6 +7,15 @@
    "references": []
   }
  ],
+ "accesses": [
+  {
+   "at": 142,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 116,
@@ -26,6 +35,12 @@
  ],
  "env": {
   "job": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "62": {
    "variables": {},
    "dynamic": []
   }

@@ -12,6 +12,22 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 192,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 216,
+   "file": "tests/fixtures/router/schedule/decorator-on-route.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "Jobs"
+  }
+ ],
  "calls": [
   {
    "at": 95,
@@ -36,5 +52,11 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "94": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

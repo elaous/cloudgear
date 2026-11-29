@@ -23,6 +23,34 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 262,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 209,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 236,
+   "file": "tests/fixtures/router/same-method-name.ts",
+   "name": "get",
+   "kind": "MethodDeclaration"
+  },
+  {
+   "at": 291,
+   "file": "tests/fixtures/router/same-method-name.ts",
+   "name": "get",
+   "kind": "MethodDeclaration"
+  }
+ ],
  "calls": [
   {
    "at": 183,
@@ -48,5 +76,15 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "81": {
+   "variables": {},
+   "dynamic": []
+  },
+  "145": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

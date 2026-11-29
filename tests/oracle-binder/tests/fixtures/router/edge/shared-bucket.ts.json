@@ -62,6 +62,22 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 606,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 649,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 205,
@@ -124,6 +140,12 @@
  ],
  "env": {
   "readPrivate": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "547": {
    "variables": {},
    "dynamic": []
   }

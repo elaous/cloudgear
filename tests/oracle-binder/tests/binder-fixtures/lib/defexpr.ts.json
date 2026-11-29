@@ -1,0 +1,19 @@
+{
+ "declarations": [],
+ "accesses": [],
+ "calls": [],
+ "env": {},
+ "envAll": {
+  "15": {
+   "variables": {
+    "EXPR_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/defexpr.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

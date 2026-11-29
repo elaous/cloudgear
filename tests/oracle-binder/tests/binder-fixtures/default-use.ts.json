@@ -1,0 +1,46 @@
+{
+ "declarations": [
+  {
+   "name": "viaDefault",
+   "kind": "FunctionDeclaration",
+   "at": 55,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [
+  {
+   "at": 79,
+   "new": false,
+   "file": "tests/binder-fixtures/lib/defaults.ts",
+   "name": "",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "env": {
+  "viaDefault": {
+   "variables": {
+    "DEF_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/defaults.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "39": {
+   "variables": {
+    "DEF_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/defaults.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

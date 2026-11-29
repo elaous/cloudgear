@@ -12,6 +12,22 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 142,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 166,
+   "file": "tests/fixtures/router/policy/other-file/api.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
  "calls": [
   {
    "at": 104,
@@ -36,5 +52,6 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {}
 }

@@ -34,6 +34,22 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 169,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 283,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 120,
@@ -68,6 +84,19 @@
  ],
  "env": {
   "api": {
+   "variables": {
+    "ANYTHING": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/wildcard.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "186": {
    "variables": {
     "ANYTHING": {
      "required": true,

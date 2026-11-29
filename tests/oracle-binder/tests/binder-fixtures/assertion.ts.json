@@ -1,0 +1,50 @@
+{
+ "declarations": [
+  {
+   "name": "assertion",
+   "kind": "FunctionDeclaration",
+   "at": 16,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {
+  "assertion": {
+   "variables": {
+    "ASSERTED_V": {
+     "required": false,
+     "files": [
+      "tests/binder-fixtures/assertion.ts"
+     ]
+    },
+    "CAST_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/assertion.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "0": {
+   "variables": {
+    "ASSERTED_V": {
+     "required": false,
+     "files": [
+      "tests/binder-fixtures/assertion.ts"
+     ]
+    },
+    "CAST_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/assertion.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

@@ -18,6 +18,15 @@
    "references": []
   }
  ],
+ "accesses": [
+  {
+   "at": 190,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  }
+ ],
  "calls": [
   {
    "at": 118,
@@ -49,5 +58,11 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "182": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

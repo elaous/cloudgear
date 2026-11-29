@@ -197,11 +197,17 @@ func isDeclarationOnly(s *Node) bool {
 	case "function_declaration", "generator_function_declaration", "function_signature", "class_declaration", "abstract_class_declaration",
 		"interface_declaration", "type_alias_declaration", "enum_declaration", "import_statement", "ambient_declaration", "internal_module", "module":
 		return true
+	case "expression_statement":
+		// A namespace is declared, not run, when its file is loaded.
+		if c := s.NamedChildren(); len(c) == 1 && (c[0].Type == "internal_module" || c[0].Type == "module") {
+			return true
+		}
+		return false
 	case "export_statement":
 		if d := s.ChildByField("declaration"); d != nil {
 			return isDeclarationOnly(d)
 		}
-		return !s.HasChildOfType("default")
+		return !s.HasChildOfType("default") && !s.HasChildOfType("=")
 	case "lexical_declaration", "variable_declaration":
 		for _, d := range s.Children {
 			if d.Type != "variable_declarator" {
@@ -344,10 +350,8 @@ func (s *envScan) declarations(n *Node) []*Node {
 	case "identifier":
 		b = s.p.Reference(n)
 		if b == nil {
-			// A declaration's own name names that declaration.
-			if own := n.File.scopeAt(n).lookup(n.Text()); own != nil && own.Node == n {
-				b = s.p.Ultimate(own)
-			}
+			// Declaration names and base classes are names too.
+			b = s.p.ReferenceAny(n)
 		}
 	case "type_identifier":
 		b = s.p.typeName(n)
@@ -377,6 +381,38 @@ func (s *envScan) declarations(n *Node) []*Node {
 		}
 	}
 	return nil
+}
+
+// AllFunctionLikes lists every function with a body in a file, by where it starts: methods, handlers and nested
+// functions as well as top-level ones. An exported declaration starts at its `export`.
+func AllFunctionLikes(f *File) map[uint32]*Node {
+	out := map[uint32]*Node{}
+	f.Root.Walk(func(n *Node) bool {
+		switch n.Type {
+		case "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "function_expression", "generator_function":
+			if n.ChildByField("body") == nil || (n.Type == "method_definition" && memberName(n) == "constructor") {
+				return true
+			}
+			start := n.Start
+			// An exported function starts at its `export`, a default-exported arrow at the arrow.
+			if p := n.Parent; p != nil && p.Type == "export_statement" && n.Type != "arrow_function" {
+				start = p.Start
+			}
+			// Decorators in a class body come before the method they decorate.
+			if n.Type == "method_definition" && n.Parent != nil {
+				for i, c := range n.Parent.Children {
+					if c == n {
+						for j := i - 1; j >= 0 && n.Parent.Children[j].Type == "decorator"; j-- {
+							start = n.Parent.Children[j].Start
+						}
+					}
+				}
+			}
+			out[start] = n
+		}
+		return true
+	})
+	return out
 }
 
 func (s *envScan) isEnvObject(n *Node) bool {

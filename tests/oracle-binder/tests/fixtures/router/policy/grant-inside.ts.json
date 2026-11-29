@@ -42,6 +42,41 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 227,
+   "package": "@cloudgear/blob",
+   "name": "get",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 303,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 320,
+   "package": "@cloudgear/blob",
+   "name": "List",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 435,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 458,
+   "file": "tests/fixtures/router/policy/grant-inside.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
  "calls": [
   {
    "at": 142,
@@ -97,6 +132,16 @@
  ],
  "env": {
   "helper": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "176": {
+   "variables": {},
+   "dynamic": []
+  },
+  "261": {
    "variables": {},
    "dynamic": []
   }

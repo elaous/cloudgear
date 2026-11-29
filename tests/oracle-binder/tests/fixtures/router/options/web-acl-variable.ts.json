@@ -67,6 +67,15 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 618,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 196,
@@ -114,6 +123,12 @@
  ],
  "env": {
   "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "539": {
    "variables": {},
    "dynamic": []
   }

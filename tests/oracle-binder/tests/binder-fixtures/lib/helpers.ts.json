@@ -1,0 +1,47 @@
+{
+ "declarations": [
+  {
+   "name": "help",
+   "kind": "FunctionDeclaration",
+   "at": 16,
+   "references": [
+    {
+     "file": "tests/binder-fixtures/namespace-use.ts",
+     "at": 93
+    },
+    {
+     "file": "tests/binder-fixtures/namespace-use.ts",
+     "at": 141
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {
+  "help": {
+   "variables": {
+    "HELP_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/helpers.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "0": {
+   "variables": {
+    "HELP_V": {
+     "required": true,
+     "files": [
+      "tests/binder-fixtures/lib/helpers.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

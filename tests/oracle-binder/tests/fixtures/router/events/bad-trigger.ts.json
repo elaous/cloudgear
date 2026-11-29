@@ -34,6 +34,22 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 250,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 291,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  }
+ ],
  "calls": [
   {
    "at": 114,
@@ -68,6 +84,19 @@
  ],
  "env": {
   "notify": {
+   "variables": {
+    "TYPE": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/events/bad-trigger.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "136": {
    "variables": {
     "TYPE": {
      "required": false,

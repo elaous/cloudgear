@@ -166,6 +166,22 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 1154,
+   "package": "@cloudgear/blob",
+   "name": "get",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 1287,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 307,
@@ -318,6 +334,73 @@
  ],
  "env": {
   "ping": {
+   "variables": {
+    "BUCKET": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D1": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D2": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D3": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D4": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D5": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D6": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D7": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "D9": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    },
+    "PREFIX": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/env-forms.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "1180": {
    "variables": {
     "BUCKET": {
      "required": true,

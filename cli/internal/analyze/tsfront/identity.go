@@ -24,7 +24,7 @@ type CallIdentity struct {
 }
 
 var kindNames = map[string]string{
-	"class": "ClassDeclaration", "function": "FunctionDeclaration", "const": "VariableDeclaration", "let": "VariableDeclaration",
+	"class": "ClassDeclaration", "function": "FunctionDeclaration", "namespace": "ModuleDeclaration", "const": "VariableDeclaration", "let": "VariableDeclaration",
 	"var": "VariableDeclaration", "param": "Parameter", "enum": "EnumDeclaration", "interface": "InterfaceDeclaration",
 }
 
@@ -69,6 +69,20 @@ func (p *Project) identityOf(b *Binding, owner string) *Identity {
 	if b == nil || b.Kind == "import" {
 		return nil
 	}
+	if b.Kind == "default" {
+		kind, name := "ExportAssignment", ""
+		node := b.Decl
+		if b.Init != nil {
+			node = b.Init
+		}
+		switch node.Type {
+		case "function_declaration", "generator_function_declaration", "function_expression", "generator_function":
+			kind = "FunctionDeclaration"
+		case "class_declaration", "abstract_class_declaration", "class":
+			kind = "ClassDeclaration"
+		}
+		return p.identify(b.File.Path, name, kind, owner)
+	}
 	kind := kindNames[b.Kind]
 	if kind == "" {
 		return nil
@@ -94,10 +108,15 @@ func (p *Project) calleeIdentity(callee *Node) *Identity {
 	if callee.Type == "identifier" {
 		return p.identityOf(p.Reference(callee), "")
 	}
-	if b := p.Member(callee); b != nil {
+	return p.accessIdentity(callee)
+}
+
+// accessIdentity resolves `object.name`: a namespace member, or a member of the object's shape.
+func (p *Project) accessIdentity(access *Node) *Identity {
+	if b := p.Member(access); b != nil {
 		return p.identityOf(p.Ultimate(b), "")
 	}
-	obj, prop := callee.ChildByField("object"), callee.ChildByField("property")
+	obj, prop := access.ChildByField("object"), access.ChildByField("property")
 	if obj == nil || prop == nil {
 		return nil
 	}
@@ -116,6 +135,8 @@ func (p *Project) calleeIdentity(callee *Node) *Identity {
 type shape struct {
 	decl *Binding
 	lit  *Node
+	// promised and elem are set for `Promise<T>` and `T[]`: the type of what they hold.
+	promised, elem *shape
 }
 
 func (s *shape) file() *File {
@@ -123,6 +144,10 @@ func (s *shape) file() *File {
 		return s.decl.File
 	}
 	return s.lit.File
+}
+
+func sameShape(a, b *shape) bool {
+	return a != nil && b != nil && a.decl == b.decl && a.lit == b.lit && a.promised == nil && b.promised == nil && a.elem == nil && b.elem == nil
 }
 
 // A member is a declaration in a shape, with the shape it was found in.
@@ -134,12 +159,29 @@ type member struct {
 func (p *Project) memberIdentity(m *member) *Identity {
 	path := m.owner.file().Path
 	class := ""
-	if m.owner.decl != nil && m.owner.decl.Kind == "class" {
-		class = m.owner.decl.Name
+	if d := m.owner.decl; d != nil && d.Kind == "class" && d.Decl.Type != "class" {
+		class = d.Name
 	}
 	name := memberName(m.node)
+	if m.node.Type == "required_parameter" {
+		if pat := m.node.ChildByField("pattern"); pat != nil {
+			name = pat.Text()
+		}
+	}
 	switch m.node.Type {
+	case "pair":
+		return p.identify(path, memberKey(m.node), "PropertyAssignment", "")
+	case "shorthand_property_identifier":
+		return p.identify(path, m.node.Text(), "ShorthandPropertyAssignment", "")
+	case "required_parameter":
+		return p.identify(path, name, "Parameter", "")
 	case "method_definition":
+		if m.node.HasChildOfType("get") {
+			return p.identify(path, name, "GetAccessor", class)
+		}
+		if m.node.HasChildOfType("set") {
+			return p.identify(path, name, "SetAccessor", class)
+		}
 		return p.identify(path, name, "MethodDeclaration", class)
 	case "public_field_definition":
 		return p.identify(path, name, "PropertyDeclaration", class)
@@ -153,6 +195,13 @@ func (p *Project) memberIdentity(m *member) *Identity {
 		return p.identify(path, name, "PropertySignature", "")
 	}
 	return nil
+}
+
+func memberKey(n *Node) string {
+	if k := n.ChildByField("key"); k != nil {
+		return k.Text()
+	}
+	return ""
 }
 
 func memberName(n *Node) string {
@@ -234,7 +283,7 @@ func (p *Project) bases(owner *Binding) []*Binding {
 			for _, c := range n.Children {
 				switch c.Type {
 				case "identifier":
-					if b := p.Reference(c); b != nil {
+					if b := p.ReferenceAny(c); b != nil {
 						out = append(out, b)
 					}
 				case "type_identifier":
@@ -261,7 +310,8 @@ func (p *Project) typeName(t *Node) *Binding {
 	return nil
 }
 
-// annotation is the shape named by a `: T` annotation, when it is a plain reference or a type literal.
+// annotation is the shape named by a `: T` annotation: a plain reference, a type literal, `Promise<T>`, `T[]`, or a
+// union with only one type besides undefined and null.
 func (p *Project) annotation(holder *Node) *shape {
 	if holder == nil {
 		return nil
@@ -276,14 +326,81 @@ func (p *Project) annotation(holder *Node) *shape {
 	if ann == nil {
 		return nil
 	}
-	for _, c := range ann.Children {
-		switch c.Type {
-		case "type_identifier":
-			if b := p.typeName(c); b != nil {
-				return &shape{decl: b}
+	for _, c := range ann.NamedChildren() {
+		if c.Type == "comment" {
+			continue
+		}
+		return p.typeNode(c)
+	}
+	return nil
+}
+
+// typeNode reads a type expression as a shape.
+func (p *Project) typeNode(t *Node) *shape {
+	switch t.Type {
+	case "type_identifier":
+		if b := p.typeName(t); b != nil {
+			return &shape{decl: b}
+		}
+	case "nested_type_identifier":
+		// `ns.Type` where ns is a namespace import.
+		module, name := t.ChildByField("module"), t.ChildByField("name")
+		if module == nil || name == nil || module.Type != "identifier" {
+			return nil
+		}
+		b := p.Ultimate(module.File.scopeAt(module).lookup(module.Text()))
+		if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Imported != "*" {
+			return nil
+		}
+		if target := p.Load(p.Resolve(b.File.Path, b.Import.Specifier)); target != nil {
+			if e := p.Ultimate(p.ExportOf(target, name.Text())); e != nil && (e.Kind == "class" || e.Kind == "interface" || e.Kind == "type") {
+				return &shape{decl: e}
 			}
-		case "object_type":
-			return &shape{lit: c}
+		}
+	case "object_type":
+		return &shape{lit: t}
+	case "parenthesized_type":
+		if named := t.NamedChildren(); len(named) == 1 {
+			return p.typeNode(named[0])
+		}
+	case "array_type":
+		if named := t.NamedChildren(); len(named) >= 1 {
+			if inner := p.typeNode(named[0]); inner != nil {
+				return &shape{elem: inner}
+			}
+		}
+	case "generic_type":
+		name, args := t.ChildByField("name"), t.ChildByField("type_arguments")
+		if name == nil || args == nil || len(args.NamedChildren()) != 1 {
+			return nil
+		}
+		inner := p.typeNode(args.NamedChildren()[0])
+		switch name.Text() {
+		case "Promise", "PromiseLike":
+			if inner != nil {
+				return &shape{promised: inner}
+			}
+		case "Array", "ReadonlyArray":
+			if inner != nil {
+				return &shape{elem: inner}
+			}
+		}
+	case "union_type":
+		var only *Node
+		for _, c := range t.NamedChildren() {
+			if c.Type == "predefined_type" && (c.Text() == "undefined" || c.Text() == "null") {
+				continue
+			}
+			if c.Type == "literal_type" && (c.Text() == "null" || c.Text() == "undefined") {
+				continue
+			}
+			if only != nil {
+				return nil
+			}
+			only = c
+		}
+		if only != nil {
+			return p.typeNode(only)
 		}
 	}
 	return nil
@@ -299,8 +416,32 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 	switch e.Type {
 	case "object":
 		return &shape{lit: e}
+	case "await_expression":
+		if named := e.NamedChildren(); len(named) == 1 {
+			if inner := p.typeOf(named[0], depth+1); inner != nil {
+				if inner.promised != nil {
+					return inner.promised
+				}
+				return inner
+			}
+		}
+		return nil
+	case "subscript_expression":
+		if recv := p.typeOf(e.ChildByField("object"), depth+1); recv != nil {
+			return recv.elem
+		}
+		return nil
 	case "this":
 		return p.thisShape(e)
+	case "super":
+		if self := p.thisShape(e); self != nil && self.decl != nil {
+			for _, base := range p.bases(self.decl) {
+				if base.Kind == "class" {
+					return &shape{decl: base}
+				}
+			}
+		}
+		return nil
 	case "new_expression":
 		ctor := e.ChildByField("constructor")
 		if ctor == nil {
@@ -322,6 +463,9 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			return nil
 		}
 		switch b.Kind {
+		case "class":
+			// A static member is looked up on the class itself.
+			return &shape{decl: b}
 		case "const", "let", "var":
 			if b.Decl == nil || b.Decl.ChildByField("name") != b.Node {
 				return nil
@@ -331,10 +475,22 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			}
 			return p.typeOf(b.Init, depth+1)
 		case "param":
-			if b.Decl == nil || b.Decl.ChildByField("pattern") != b.Node {
+			if b.Decl == nil {
 				return nil
 			}
-			return p.annotation(b.Decl)
+			if b.Decl.Type == "arrow_function" && b.Decl.ChildByField("parameter") == b.Node {
+				return p.callbackElement(b.Decl, depth+1)
+			}
+			if b.Decl.ChildByField("pattern") != b.Node {
+				return nil
+			}
+			if declared := p.annotation(b.Decl); declared != nil {
+				return declared
+			}
+			if fn := b.Decl.Parent; fn != nil && fn.Parent != nil && fn.Parent.Type == "arrow_function" {
+				return p.callbackElement(fn.Parent, depth+1)
+			}
+			return nil
 		}
 	case "member_expression":
 		recv := p.typeOf(e.ChildByField("object"), depth+1)
@@ -362,7 +518,7 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			return p.returnType(m, recv)
 		case "identifier":
 			if b := p.Reference(fn); b != nil && b.Kind == "function" {
-				return p.annotation(b.Decl.ChildByField("return_type"))
+				return p.returnOf(b.Decl, depth+1)
 			}
 		}
 	}
@@ -430,4 +586,84 @@ func (p *Project) returnType(m *member, recv *shape) *shape {
 		return recv
 	}
 	return p.annotation(ret)
+}
+
+var elementCallbacks = map[string]bool{"map": true, "forEach": true, "filter": true, "find": true, "some": true, "every": true, "flatMap": true}
+
+// callbackElement types the first parameter of a callback given to an array method as the array's element.
+func (p *Project) callbackElement(fn *Node, depth int) *shape {
+	args := fn.Parent
+	if args == nil || args.Type != "arguments" || args.Parent == nil || args.Parent.Type != "call_expression" {
+		return nil
+	}
+	if first := args.NamedChildren(); len(first) == 0 || first[0] != fn {
+		return nil
+	}
+	callee := args.Parent.ChildByField("function")
+	if callee == nil || callee.Type != "member_expression" {
+		return nil
+	}
+	if prop := callee.ChildByField("property"); prop == nil || !elementCallbacks[prop.Text()] {
+		return nil
+	}
+	if recv := p.typeOf(callee.ChildByField("object"), depth+1); recv != nil {
+		return recv.elem
+	}
+	return nil
+}
+
+// returnOf is the shape a function returns: the annotated one, or the one every `return` agrees on. An async
+// function returns a promise of it.
+func (p *Project) returnOf(fn *Node, depth int) *shape {
+	if declared := p.annotation(fn.ChildByField("return_type")); declared != nil {
+		return declared
+	}
+	if fn.ChildByField("return_type") != nil {
+		return nil
+	}
+	body := fn.ChildByField("body")
+	if body == nil {
+		return nil
+	}
+	var found *shape
+	consistent := true
+	var visit func(n *Node)
+	visit = func(n *Node) {
+		if !consistent {
+			return
+		}
+		if n != body && functionish[n.Type] {
+			return
+		}
+		if n.Type == "return_statement" {
+			var value *Node
+			for _, c := range n.NamedChildren() {
+				value = c
+			}
+			s := (*shape)(nil)
+			if value != nil {
+				s = p.typeOf(value, depth+1)
+			}
+			switch {
+			case s == nil:
+				consistent = false
+			case found == nil:
+				found = s
+			case !sameShape(found, s):
+				consistent = false
+			}
+			return
+		}
+		for _, c := range n.Children {
+			visit(c)
+		}
+	}
+	visit(body)
+	if !consistent || found == nil {
+		return nil
+	}
+	if fn.HasChildOfType("async") {
+		return &shape{promised: found}
+	}
+	return found
 }

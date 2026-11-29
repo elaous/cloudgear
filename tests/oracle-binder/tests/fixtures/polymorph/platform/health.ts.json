@@ -1,5 +1,19 @@
 {
  "declarations": [],
+ "accesses": [],
  "calls": [],
- "env": {}
+ "env": {},
+ "envAll": {
+  "15": {
+   "variables": {
+    "API_KEY": {
+     "required": true,
+     "files": [
+      "tests/fixtures/polymorph/platform/health.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
 }

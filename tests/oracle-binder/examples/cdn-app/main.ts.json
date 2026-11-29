@@ -104,6 +104,68 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 383,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 400,
+   "package": "@cloudgear/blob",
+   "name": "Put",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 417,
+   "package": "@cloudgear/blob",
+   "name": "List",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 516,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 611,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 693,
+   "package": "@cloudgear/blob",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 1091,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 1128,
+   "file": "examples/cdn-app/main.ts",
+   "name": "getObjects",
+   "kind": "MethodDeclaration",
+   "owner": "Local"
+  },
+  {
+   "at": 1186,
+   "package": "@cloudgear/functions",
+   "name": "listen",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 253,
@@ -202,5 +264,11 @@
    "owner": "FunctionRouter"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "339": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

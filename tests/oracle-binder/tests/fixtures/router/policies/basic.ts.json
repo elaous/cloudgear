@@ -60,6 +60,22 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 827,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 773,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 157,
@@ -112,6 +128,16 @@
    "dynamic": []
   },
   "b": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "634": {
+   "variables": {},
+   "dynamic": []
+  },
+  "678": {
    "variables": {},
    "dynamic": []
   }

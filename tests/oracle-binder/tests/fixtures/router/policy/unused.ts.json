@@ -29,6 +29,34 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 266,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 283,
+   "package": "@cloudgear/blob",
+   "name": "Delete",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 370,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 393,
+   "file": "tests/fixtures/router/policy/unused.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
  "calls": [
   {
    "at": 135,
@@ -60,5 +88,11 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "224": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

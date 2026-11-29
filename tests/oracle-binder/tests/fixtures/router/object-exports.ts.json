@@ -31,6 +31,72 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 290,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "prefix",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 306,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "param",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 333,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 347,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "param",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 411,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 421,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "param",
+   "kind": "PropertySignature"
+  },
+  {
+   "at": 519,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 467,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 504,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "getObjects",
+   "kind": "MethodDeclaration"
+  },
+  {
+   "at": 556,
+   "file": "tests/fixtures/router/object-exports.ts",
+   "name": "put",
+   "kind": "PropertyAssignment"
+  }
+ ],
  "calls": [
   {
    "at": 115,
@@ -79,5 +145,15 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "219": {
+   "variables": {},
+   "dynamic": []
+  },
+  "369": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

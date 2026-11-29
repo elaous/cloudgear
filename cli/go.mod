@@ -8,6 +8,8 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.5
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.116.2
 	github.com/aws/smithy-go v1.28.11
+	github.com/cgofree/tree-sitter v0.1.0
+	github.com/cgofree/tree-sitter-typescript v0.1.0
 	google.golang.org/protobuf v1.36.5
 )
 
@@ -25,6 +27,4 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sso v1.39.7 // indirect
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.7 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.53.2 // indirect
-	github.com/cgofree/tree-sitter v0.1.0 // indirect
-	github.com/cgofree/tree-sitter-typescript v0.1.0 // indirect
 )

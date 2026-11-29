@@ -12,9 +12,23 @@
    ]
   }
  ],
+ "accesses": [],
  "calls": [],
  "env": {
   "helper": {
+   "variables": {
+    "LAZY_HELPER_VAR": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-helper.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "22": {
    "variables": {
     "LAZY_HELPER_VAR": {
      "required": false,

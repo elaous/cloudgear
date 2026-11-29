@@ -12,6 +12,15 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 190,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 147,
@@ -38,6 +47,19 @@
  ],
  "env": {
   "api": {
+   "variables": {
+    "SIBLING_USED": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lazy-sibling-lib.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "108": {
    "variables": {
     "SIBLING_USED": {
      "required": false,

@@ -18,6 +18,22 @@
    "references": []
   }
  ],
+ "accesses": [
+  {
+   "at": 170,
+   "file": "tests/fixtures/router/schedule/instance.ts",
+   "name": "runs",
+   "kind": "PropertyDeclaration",
+   "owner": "Jobs"
+  },
+  {
+   "at": 205,
+   "file": "tests/fixtures/router/schedule/instance.ts",
+   "name": "runs",
+   "kind": "PropertyDeclaration",
+   "owner": "Jobs"
+  }
+ ],
  "calls": [
   {
    "at": 116,
@@ -41,5 +57,11 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "115": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

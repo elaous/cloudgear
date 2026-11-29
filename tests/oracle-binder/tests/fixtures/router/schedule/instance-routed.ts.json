@@ -23,6 +23,22 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 212,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 237,
+   "file": "tests/fixtures/router/schedule/instance-routed.ts",
+   "name": "tick",
+   "kind": "MethodDeclaration",
+   "owner": "Jobs"
+  }
+ ],
  "calls": [
   {
    "at": 88,
@@ -54,5 +70,11 @@
    "kind": "ClassDeclaration"
   }
  ],
- "env": {}
+ "env": {},
+ "envAll": {
+  "87": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
 }

@@ -117,3 +117,27 @@ func (p *Project) PackageOf(path string) string {
 func (p *Project) IsAppFile(path string) bool {
 	return !strings.HasSuffix(path, ".d.ts") && !strings.Contains(path, "/node_modules/") && !strings.HasPrefix(p.PackageOf(path), "@cloudgear/")
 }
+
+// AccessIdentity is the identity of a property access name.
+type AccessIdentity struct {
+	At uint32
+	Identity
+}
+
+// Accesses lists the property accesses in a file whose name resolves to a library or project declaration: methods
+// and fields of known receivers, namespace members, `this.x` and `super.x`.
+func (p *Project) Accesses(f *File) []AccessIdentity {
+	var out []AccessIdentity
+	f.Root.Walk(func(n *Node) bool {
+		if n.Type != "member_expression" {
+			return true
+		}
+		if prop := n.ChildByField("property"); prop != nil && prop.Type == "property_identifier" {
+			if id := p.accessIdentity(n); id != nil {
+				out = append(out, AccessIdentity{At: prop.Start, Identity: *id})
+			}
+		}
+		return true
+	})
+	return out
+}

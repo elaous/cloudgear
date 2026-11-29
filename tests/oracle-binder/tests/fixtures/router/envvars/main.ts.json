@@ -45,6 +45,29 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 208,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 730,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 673,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 166,
@@ -179,6 +202,96 @@
    "dynamic": []
   },
   "worker": {
+   "variables": {
+    "DB_URL": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    },
+    "WORKER_ONLY": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/main.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "223": {
+   "variables": {
+    "API_TOKEN": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/main.ts"
+     ]
+    },
+    "AWS_REGION": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/main.ts"
+     ]
+    },
+    "DB_URL": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    },
+    "FEATURE_FLAG": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    },
+    "LITERAL": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/main.ts"
+     ]
+    },
+    "MODE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/main.ts"
+     ]
+    },
+    "OTHER": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    },
+    "REGION": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/lib.ts"
+     ]
+    },
+    "RETRIES": {
+     "required": false,
+     "files": [
+      "tests/fixtures/router/envvars/main.ts"
+     ]
+    },
+    "STRIPE_KEY": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/main.ts"
+     ]
+    },
+    "TZ": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/envvars/main.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "518": {
    "variables": {
     "DB_URL": {
      "required": true,

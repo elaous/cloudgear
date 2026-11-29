@@ -49,6 +49,43 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 367,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 400,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 485,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 598,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 557,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 117,
@@ -118,6 +155,16 @@
    "dynamic": []
   },
   "warm": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "274": {
+   "variables": {},
+   "dynamic": []
+  },
+  "418": {
    "variables": {},
    "dynamic": []
   }

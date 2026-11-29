@@ -12,6 +12,54 @@
    ]
   }
  ],
+ "accesses": [
+  {
+   "at": 310,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 260,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 189,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 227,
+   "file": "examples/router-app/server/api.ts",
+   "name": "foo",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 297,
+   "file": "examples/router-app/server/api.ts",
+   "name": "getFoo",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 342,
+   "file": "examples/router-app/server/api.ts",
+   "name": "health",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 373,
+   "package": "@cloudgear/functions",
+   "name": "listen",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
  "calls": [
   {
    "at": 132,
@@ -62,6 +110,12 @@
  ],
  "env": {
   "main": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "97": {
    "variables": {},
    "dynamic": []
   }

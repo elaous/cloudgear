@@ -377,7 +377,7 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    order, not JavaScript's integer-first order, until they are serialized; and a state file whose `entries` is not an
    object is rejected at load. Done in PR 1c: `cli/internal/statestore` (location parsing, the local store, the S3 store
    with conditional writes, the lock, endpoints, `pull`, and the local mirror with its marker and backups), over a
-   small `API` interface with an AWS SDK for Go v2 implementation. It is tested against an in-memory bucket and a
+   small `API` interface with an AWS SDK for Go v2 implementation. Known divergences: a lone surrogate cut by the 200-unit limit on the lock command becomes U+FFFD, and `Pull`, like the TypeScript, skips overwriting a differing local `state.json` without an error when its backup fails. It is tested against an in-memory bucket and a
    local HTTP server that checks the `If-Match` and `If-None-Match` headers and the error mapping; there is no
    recorded oracle for it. Still to do: `holdLock`, `preserveOnFailure` and the unsaved-state files, which belong
    with the commands, and the recording of `plan` for oracle 2.

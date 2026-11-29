@@ -248,3 +248,22 @@ func FormatNumber(text string) string {
 	}
 	return sign + digits[:1] + "." + digits[1:] + "e" + expSign + strconv.Itoa(exp)
 }
+
+// MarshalCompact renders v like JSON.stringify(v).
+func MarshalCompact(v Value) string {
+	switch x := v.(type) {
+	case Object:
+		parts := make([]string, len(x))
+		for i, m := range x {
+			parts[i] = prototxt.Quote(m.Key) + ":" + MarshalCompact(m.Value)
+		}
+		return "{" + strings.Join(parts, ",") + "}"
+	case Array:
+		parts := make([]string, len(x))
+		for i, e := range x {
+			parts[i] = MarshalCompact(e)
+		}
+		return "[" + strings.Join(parts, ",") + "]"
+	}
+	return Marshal(v)
+}

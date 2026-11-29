@@ -3,8 +3,8 @@ package statestore
 
 import (
 	"fmt"
-	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -48,21 +48,56 @@ func ParseS3Location(raw string) (S3Location, error) {
 			return S3Location{}, fmt.Errorf("State location \"%s\" has an empty or \".\" path segment", raw)
 		}
 	}
-	params, _ := url.ParseQuery(query)
-	for name := range params {
-		if name != "region" {
-			return S3Location{}, fmt.Errorf("State location \"%s\" has an unknown option \"%s\"; only region is supported", raw, name)
+	params := parseQuery(query)
+	for _, p := range params {
+		if p[0] != "region" {
+			return S3Location{}, fmt.Errorf("State location \"%s\" has an unknown option \"%s\"; only region is supported", raw, p[0])
 		}
 	}
 	loc := S3Location{Bucket: bucket}
 	if len(segments) > 0 {
 		loc.Prefix = strings.Join(segments, "/") + "/"
 	}
-	if _, has := params["region"]; has {
-		loc.Region = params.Get("region")
-		if loc.Region == "" {
-			return S3Location{}, fmt.Errorf("State location \"%s\" has an empty region", raw)
+	for _, p := range params {
+		if p[0] == "region" {
+			loc.Region = p[1]
+			break
 		}
 	}
+	if len(params) > 0 && loc.Region == "" {
+		return S3Location{}, fmt.Errorf("State location \"%s\" has an empty region", raw)
+	}
 	return loc, nil
+}
+
+// parseQuery splits like URLSearchParams: "+" is a space and a bad %-escape stays as written.
+func parseQuery(query string) [][2]string {
+	var out [][2]string
+	for _, part := range strings.Split(query, "&") {
+		if part == "" {
+			continue
+		}
+		name, value, _ := strings.Cut(part, "=")
+		out = append(out, [2]string{decodeQueryPart(name), decodeQueryPart(value)})
+	}
+	return out
+}
+
+func decodeQueryPart(s string) string {
+	s = strings.ReplaceAll(s, "+", " ")
+	var b []byte
+	for i := 0; i < len(s); i++ {
+		if s[i] == '%' && i+2 < len(s) && isHex(s[i+1]) && isHex(s[i+2]) {
+			v, _ := strconv.ParseUint(s[i+1:i+3], 16, 8)
+			b = append(b, byte(v))
+			i += 2
+			continue
+		}
+		b = append(b, s[i])
+	}
+	return string(b)
+}
+
+func isHex(c byte) bool {
+	return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
 }

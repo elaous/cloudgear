@@ -139,3 +139,19 @@ func TestSDKFollowsARegionRedirect(t *testing.T) {
 		t.Fatalf("requests: %+v", got)
 	}
 }
+
+func TestSDKFollowsA400WithARegionHeader(t *testing.T) {
+	calls := 0
+	sdk, _ := sdkAgainst(t, func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if calls == 1 {
+			w.Header().Set("X-Amz-Bucket-Region", "eu-west-1")
+			s3Error(w, 400, "AuthorizationHeaderMalformed")
+			return
+		}
+		w.Header().Set("ETag", `"ok"`)
+	})
+	if _, err := sdk.Put(ctx, "k", "x", Condition{}); err != nil || calls != 2 {
+		t.Fatalf("calls %d err %v", calls, err)
+	}
+}

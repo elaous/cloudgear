@@ -12,6 +12,7 @@ import (
 	"os/user"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf16"
 
@@ -34,7 +35,7 @@ type LockInfo struct {
 }
 
 func (i *LockInfo) json() string {
-	return jsonx.Marshal(jsonx.Object{
+	return jsonx.MarshalCompact(jsonx.Object{
 		{Key: "id", Value: jsonx.String(i.ID)},
 		{Key: "holder", Value: jsonx.String(i.Holder)},
 		{Key: "command", Value: jsonx.String(i.Command)},
@@ -50,8 +51,13 @@ func parseLockInfo(text string) *LockInfo {
 		return nil
 	}
 	str := func(key string) string {
-		s, _ := obj.MustGet(key).(jsonx.String)
-		return string(s)
+		switch v := obj.MustGet(key).(type) {
+		case jsonx.String:
+			return string(v)
+		case nil:
+			return "undefined"
+		}
+		return jsonx.MarshalCompact(obj.MustGet(key))
 	}
 	info := &LockInfo{ID: str("id"), Holder: str("holder"), Command: str("command"), Since: str("since")}
 	if n, ok := obj.MustGet("pid").(jsonx.Number); ok {
@@ -90,6 +96,7 @@ type S3Store struct {
 
 	known         bool
 	lastLockID    string
+	writeBackup   func(path, text string) error
 	etag          string
 	firstLoad     bool
 	backedUp      string
@@ -97,7 +104,7 @@ type S3Store struct {
 }
 
 func NewS3Store(location S3Location, api API, options S3Options) *S3Store {
-	return &S3Store{Location: location, api: api, options: options, firstLoad: true}
+	return &S3Store{Location: location, api: api, options: options, firstLoad: true, writeBackup: state.WriteFileAtomic}
 }
 
 func (s *S3Store) key(name string) string { return s.Location.Prefix + name }
@@ -135,14 +142,18 @@ func (s *S3Store) Load(ctx context.Context, project, provider string) (*state.St
 		return nil, "", err
 	}
 	if remote == nil {
-		s.checkLocalCopy(ctx, nil)
+		if err := s.checkLocalCopy(ctx, nil); err != nil {
+			return nil, "", err
+		}
 		return state.New(project, provider), "", nil
 	}
 	st, err := state.Parse(remote.Text, s.Describe()+"state.json", project, provider)
 	if err != nil {
 		return nil, "", err
 	}
-	s.checkLocalCopy(ctx, &remote.Text)
+	if err := s.checkLocalCopy(ctx, &remote.Text); err != nil {
+		return nil, "", err
+	}
 	s.mirror(remote.Text, remote.ETag, "")
 	return st, remote.ETag, nil
 }
@@ -252,16 +263,19 @@ func (s *S3Store) Lock(ctx context.Context, request LockRequest) (Release, error
 		}
 	}
 	s.debug("lock taken")
+	var mu sync.Mutex
 	released := false
 	return func(ctx context.Context) error {
+		mu.Lock()
+		defer mu.Unlock()
 		if released {
 			return nil
 		}
-		released = true
 		held, err := s.readLock(ctx)
 		if err != nil {
 			return err
 		}
+		released = true
 		if held == nil {
 			s.warn(fmt.Sprintf("the lock at %sstate.lock was already removed before this run released it", s.Describe()))
 			return nil
@@ -325,7 +339,9 @@ func (s *S3Store) Pull(ctx context.Context, directory string) (endpoints bool, e
 	if remote == nil {
 		return false, fmt.Errorf("No state at %sstate.json", s.Describe())
 	}
-	s.checkLocalCopy(ctx, &remote.Text)
+	if err := s.checkLocalCopy(ctx, &remote.Text); err != nil {
+		return false, err
+	}
 	s.mirror(remote.Text, remote.ETag, directory)
 	text, err := s.ReadEndpoints(ctx)
 	if err != nil {
@@ -398,12 +414,12 @@ func (s *S3Store) remove(ctx context.Context, key string, cond Condition) error 
 
 func (s *S3Store) withHint(err error, key string) error {
 	if errors.Is(err, ErrNoSuchBucket) {
-		return fmt.Errorf("The bucket %s does not exist; cloudgear does not create it: %w", s.Location.Bucket, err)
+		return &hinted{message: fmt.Sprintf("The bucket %s does not exist; cloudgear does not create it", s.Location.Bucket), cause: err}
 	}
 	if !errors.Is(err, ErrAccessDenied) {
 		return err
 	}
-	return fmt.Errorf("Access denied to s3://%s/%s: the credentials need s3:GetObject, s3:PutObject and s3:DeleteObject on the prefix, and s3:ListBucket on the bucket (plus kms:Decrypt and kms:GenerateDataKey when the bucket encrypts with a KMS key): %w", s.Location.Bucket, key, err)
+	return &hinted{message: fmt.Sprintf("Access denied to s3://%s/%s: the credentials need s3:GetObject, s3:PutObject and s3:DeleteObject on the prefix, and s3:ListBucket on the bucket (plus kms:Decrypt and kms:GenerateDataKey when the bucket encrypts with a KMS key)", s.Location.Bucket, key), cause: err}
 }
 
 func readLocal(file string) (string, bool) {
@@ -458,19 +474,19 @@ func (s *S3Store) cacheIntact(file string, local string, have bool) bool {
 	return marker != nil && have && marker.Location == s.Describe() && marker.SHA256 == sha256Hex(local)
 }
 
-func (s *S3Store) checkLocalCopy(ctx context.Context, remoteText *string) {
+func (s *S3Store) checkLocalCopy(ctx context.Context, remoteText *string) error {
 	s.remoteMissing = remoteText == nil
 	if !s.firstLoad {
-		return
+		return nil
 	}
 	s.firstLoad = false
 	file := s.options.CachePath
 	if file == "" {
-		return
+		return nil
 	}
 	local, have := readLocal(file)
 	if !have {
-		return
+		return nil
 	}
 	name := file
 	if cwd, err := os.Getwd(); err == nil {
@@ -482,7 +498,7 @@ func (s *S3Store) checkLocalCopy(ctx context.Context, remoteText *string) {
 	if remoteText == nil {
 		entries := entryCount(local)
 		if entries == 0 {
-			return
+			return nil
 		}
 		s.UnpushedLocalEntries = entries
 		if intact {
@@ -490,34 +506,39 @@ func (s *S3Store) checkLocalCopy(ctx context.Context, remoteText *string) {
 		} else {
 			s.warn(fmt.Sprintf("%s holds %d entries but %s holds no state, so the remote is treated as empty. To migrate the local state, run `cloudgear state push`", name, entries, s.Describe()))
 		}
-		return
+		return nil
 	}
 	if intact || sameState(local, *remoteText) {
-		return
+		return nil
 	}
-	kept := s.backupLocal(file, local)
+	kept, err := s.backupLocal(file, local)
+	if err != nil {
+		return fmt.Errorf("%s differs from the remote state at %s and could not be backed up (%w); nothing was replaced", name, s.Describe(), err)
+	}
 	suffix := ""
 	if kept != "" {
 		suffix = fmt.Sprintf(" (kept as %s)", filepath.Base(kept))
 	}
 	s.warn(fmt.Sprintf("%s differs from the remote state at %s; the remote is used and the local copy is replaced%s. To migrate the local state instead, run `cloudgear state push --force`", name, s.Describe(), suffix))
+	return nil
 }
 
-func (s *S3Store) backupLocal(file, local string) string {
+// backupLocal copies the local state aside; it returns "" when this exact copy was already kept.
+func (s *S3Store) backupLocal(file, local string) (string, error) {
 	digest := sha256Hex(local)
 	if s.backedUp == digest {
-		return ""
+		return "", nil
 	}
 	stamp := strings.NewReplacer("-", "", ":", "", ".", "").Replace(time.Now().UTC().Format("2006-01-02T15:04:05.000Z"))
 	target := fmt.Sprintf("%s.pre-remote-%s", file, stamp)
 	for n := 1; exists(target); n++ {
 		target = fmt.Sprintf("%s.pre-remote-%s-%d", file, stamp, n)
 	}
-	if err := state.WriteFileAtomic(target, local); err != nil {
-		return ""
+	if err := s.writeBackup(target, local); err != nil {
+		return "", err
 	}
 	s.backedUp = digest
-	return target
+	return target, nil
 }
 
 func exists(path string) bool {
@@ -535,7 +556,10 @@ func (s *S3Store) mirror(text, etag, directory string) {
 	}
 	local, have := readLocal(file)
 	if have && (!s.cacheIntact(file, local, have) || s.remoteMissing) && !sameState(local, text) {
-		s.backupLocal(file, local)
+		if _, err := s.backupLocal(file, local); err != nil {
+			s.debug("local cache not written: " + err.Error())
+			return
+		}
 	}
 	s.remoteMissing = false
 	if err := state.WriteFileAtomic(file, text); err != nil {
@@ -546,3 +570,12 @@ func (s *S3Store) mirror(text, etag, directory string) {
 		s.debug("local cache not written: " + err.Error())
 	}
 }
+
+// hinted carries a message for people and the underlying error for errors.Is.
+type hinted struct {
+	message string
+	cause   error
+}
+
+func (h *hinted) Error() string { return h.message }
+func (h *hinted) Unwrap() error { return h.cause }

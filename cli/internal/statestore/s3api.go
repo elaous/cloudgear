@@ -68,7 +68,7 @@ func (s *SDK) do(call func(*s3.Client) error) error {
 	s.mu.Unlock()
 	err := call(client)
 	var re *smithyhttp.ResponseError
-	if err != nil && errors.As(err, &re) && re.HTTPStatusCode() == http.StatusMovedPermanently {
+	if err != nil && errors.As(err, &re) && (re.HTTPStatusCode() == http.StatusMovedPermanently || re.HTTPStatusCode() == http.StatusBadRequest) {
 		if region := re.HTTPResponse().Header.Get("X-Amz-Bucket-Region"); region != "" {
 			s.mu.Lock()
 			s.client = s.newClient(region)
@@ -95,7 +95,7 @@ func classify(err error) error {
 	if errors.As(err, &api) {
 		code = api.ErrorCode()
 	}
-	wrap := func(sentinel error) error { return fmt.Errorf("%w: %w", sentinel, err) }
+	wrap := func(sentinel error) error { return &classified{sentinel: sentinel, cause: err} }
 	switch {
 	case code == "PreconditionFailed" || status == http.StatusPreconditionFailed:
 		return wrap(ErrPreconditionFailed)
@@ -169,3 +169,13 @@ func (s *SDK) Delete(ctx context.Context, key string, cond Condition) error {
 		return err
 	})
 }
+
+// classified reads as the SDK error and matches a sentinel.
+type classified struct {
+	sentinel error
+	cause    error
+}
+
+func (c *classified) Error() string        { return c.cause.Error() }
+func (c *classified) Unwrap() error        { return c.cause }
+func (c *classified) Is(target error) bool { return target == c.sentinel }

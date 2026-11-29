@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
@@ -408,3 +409,109 @@ func TestPull(t *testing.T) {
 }
 
 func errorsIs(err, target error) bool { return errors.Is(err, target) }
+
+func TestFailedBackupKeepsTheLocalState(t *testing.T) {
+	dir := t.TempDir()
+	cache := filepath.Join(dir, "state.json")
+	local := state.Serialize(stateWith("local"))
+	os.WriteFile(cache, []byte(local), 0o644)
+	f := newFake()
+	f.set("tranquilo-app/state.json", state.Serialize(stateWith("remote")))
+	s := newStore(f, cache, &warnings{})
+	s.writeBackup = func(string, string) error { return errors.New("disk full") }
+	if _, _, err := s.Load(ctx, "p", "aws"); err == nil || !strings.Contains(err.Error(), "could not be backed up") {
+		t.Fatalf("load: %v", err)
+	}
+	if b, _ := os.ReadFile(cache); string(b) != local {
+		t.Fatal("local state was replaced although the backup failed")
+	}
+	// Pull must not overwrite it either.
+	pullDir := t.TempDir()
+	os.WriteFile(filepath.Join(pullDir, "state.json"), []byte(local), 0o644)
+	p := newStore(f, "", &warnings{})
+	p.writeBackup = func(string, string) error { return errors.New("disk full") }
+	p.Pull(ctx, pullDir)
+	if b, _ := os.ReadFile(filepath.Join(pullDir, "state.json")); string(b) != local {
+		t.Fatal("pull replaced the local state")
+	}
+}
+
+func TestLockIsCompactJSON(t *testing.T) {
+	f := newFake()
+	s := newStore(f, "", &warnings{})
+	s.Lock(ctx, LockRequest{Command: "apply"})
+	text := f.objects["tranquilo-app/state.lock"]
+	if strings.Contains(text, "\n") || !strings.HasPrefix(text, `{"id":"`) || !strings.Contains(text, `","holder":"me@host","command":"apply","since":"`) {
+		t.Fatalf("%s", text)
+	}
+}
+
+func TestLockWithMissingFields(t *testing.T) {
+	f := newFake()
+	f.set("tranquilo-app/state.lock", `{"id":"x"}`)
+	_, err := newStore(f, "", &warnings{}).Lock(ctx, LockRequest{Command: "a"})
+	if err == nil || !strings.Contains(err.Error(), "undefined since undefined (command undefined)") {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestConcurrentReleaseRunsOnce(t *testing.T) {
+	f := newFake()
+	w := &warnings{}
+	s := newStore(f, "", w)
+	release, _ := s.Lock(ctx, LockRequest{Command: "a"})
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() { defer wg.Done(); release(ctx) }()
+	}
+	wg.Wait()
+	if len(w.list) != 0 {
+		t.Fatalf("a second release ran: %v", w.list)
+	}
+}
+
+func TestReleaseCanBeRetriedAfterAReadFailure(t *testing.T) {
+	f := newFake()
+	s := newStore(f, "", &warnings{})
+	release, _ := s.Lock(ctx, LockRequest{Command: "a"})
+	f.getErr = func(string) error { return errors.New("network down") }
+	if err := release(ctx); err == nil {
+		t.Fatal("expected the read failure")
+	}
+	f.getErr = nil
+	if err := release(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := f.objects["tranquilo-app/state.lock"]; ok {
+		t.Fatal("lock leaked")
+	}
+}
+
+func TestHintedErrorsAreClean(t *testing.T) {
+	f := newFake()
+	s := newStore(f, "", &warnings{})
+	f.getErr = func(string) error {
+		return classifiedFor(ErrNoSuchBucket, "operation error S3: GetObject, NoSuchBucket")
+	}
+	_, _, err := s.Load(ctx, "p", "aws")
+	if err == nil || err.Error() != "The bucket state.tranquilo.art does not exist; cloudgear does not create it" {
+		t.Fatalf("%v", err)
+	}
+}
+
+func classifiedFor(sentinel error, text string) error {
+	return &classified{sentinel: sentinel, cause: errors.New(text)}
+}
+
+func TestQueryParsingLikeURLSearchParams(t *testing.T) {
+	if loc, err := ParseS3Location("s3://my-bucket/p?region=us%2Deast-1"); err != nil || loc.Region != "us-east-1" {
+		t.Fatalf("%+v %v", loc, err)
+	}
+	if _, err := ParseS3Location("s3://my-bucket/p?colour=%zz"); err == nil || !strings.Contains(err.Error(), `unknown option "colour"`) {
+		t.Fatalf("%v", err)
+	}
+	if loc, err := ParseS3Location("s3://my-bucket/p?region=a;b"); err != nil || loc.Region != "a;b" {
+		t.Fatalf("%+v %v", loc, err)
+	}
+}

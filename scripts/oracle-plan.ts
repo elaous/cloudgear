@@ -71,53 +71,53 @@ const scenarios: Record<string, Scenario> = {
   },
   incomplete: (state) => {
     const fns = entriesOf(state, "function");
-    fns.forEach((f) => (f.spec = { ...f.spec, incomplete: true }));
+    for (const f of fns) f.spec = { ...f.spec, incomplete: true };
     return fns.length ? state : undefined;
   },
   "changed-code": (state) => {
     const fns = entriesOf(state, "function");
-    fns.forEach((f) => (f.spec = { ...f.spec, code: "other", architecture: "arm64" }));
+    for (const f of fns) f.spec = { ...f.spec, code: "other", architecture: "arm64" };
     return fns.length ? state : undefined;
   },
   "changed-permissions": (state) => {
     const fns = entriesOf(state, "function");
-    fns.forEach((f) => (f.spec = { ...f.spec, permissions: [], secrets: [{ x: 1 }], policies: [] }));
+    for (const f of fns) f.spec = { ...f.spec, permissions: [], secrets: [{ x: 1 }], policies: [] };
     return fns.length ? state : undefined;
   },
   "changed-auth": (state) => {
     const fns = entriesOf(state, "function");
-    fns.forEach((f) => (f.spec = { ...f.spec, auth: f.spec.auth === "none" ? "iam" : "none", scheduled_only: true }));
+    for (const f of fns) f.spec = { ...f.spec, auth: f.spec.auth === "none" ? "iam" : "none", scheduled_only: true };
     return fns.length ? state : undefined;
   },
   "changed-invokers": (state) => {
     const fns = entriesOf(state, "function");
-    fns.forEach((f) => (f.spec = { ...f.spec, invokers: ["someone"] }));
+    for (const f of fns) f.spec = { ...f.spec, invokers: ["someone"] };
     return fns.length ? state : undefined;
   },
   "changed-spec": (state) => {
     const others = entriesOf(state, "resource");
-    others.forEach((r) => (r.spec = { ...r.spec, extra: 1 }));
+    for (const r of others) r.spec = { ...r.spec, extra: 1 };
     return others.length ? state : undefined;
   },
   "replaced-resources": (state) => {
     const rs = entriesOf(state, "resource");
-    rs.forEach((r) => (r.physical_name = `${r.physical_name}-old`));
+    for (const r of rs) r.physical_name = `${r.physical_name}-old`;
     return rs.length ? state : undefined;
   },
   "replaced-functions": (state) => {
     const fns = entriesOf(state, "function");
-    fns.forEach((f) => (f.physical_name = `${f.physical_name}-old`));
+    for (const f of fns) f.physical_name = `${f.physical_name}-old`;
     return fns.length ? state : undefined;
   },
   // Dependants exist but what they need does not.
   "missing-resources": (state) => {
     const keys = Object.keys(state.entries).filter((k) => state.entries[k]!.kind === "resource");
-    keys.forEach((k) => delete state.entries[k]);
+    for (const k of keys) delete state.entries[k];
     return keys.length ? state : undefined;
   },
   "missing-functions": (state) => {
     const keys = Object.keys(state.entries).filter((k) => state.entries[k]!.kind === "function");
-    keys.forEach((k) => delete state.entries[k]);
+    for (const k of keys) delete state.entries[k];
     return keys.length ? state : undefined;
   },
 };
@@ -126,16 +126,15 @@ const scenarios: Record<string, Scenario> = {
 const removals: Record<string, (state: State) => State> = {
   emptied: (state) => state,
   "emptied-imported": (state) => {
-    entriesOf(state).forEach((e) => (e.imported = true));
+    for (const e of entriesOf(state)) e.imported = true;
     return state;
   },
   "emptied-without-deps": (state) => {
-    entriesOf(state).forEach((e) => delete e.deps);
+    for (const e of entriesOf(state)) delete e.deps;
     return state;
   },
 };
 
-const records: { target: string; config: CloudgearConfig }[] = [];
 let thrown = 0;
 
 function run(target: string, config: CloudgearConfig, wide: boolean, expectError: boolean) {
@@ -203,25 +202,44 @@ const synthetic = (name: string, edit: (config: CloudgearConfig) => void, expect
   run(target, decodeConfig(encodeConfig(config)), true, expectError);
 };
 const mixed = ["B", "a", "_x", "Z", "é", "a-b", "a_b", "A", "ab", "aB", "10", "9", "a b", "Ab", "ä"];
-synthetic("collate-invokers", (c) => void (c.invoker = mixed), false);
-synthetic("collate-policies", (c) => void (c.function[0]!.policy = mixed.map((name) => ({ name, document: "{}" }))), false);
-synthetic(
-  "collate-secrets",
-  (c) => void (c.function[0]!.secret = mixed.filter((name) => /^[A-Za-z0-9_.-]+$/.test(name)).map((name) => ({ provider: "aws", service: "ssm", path: `/app/${name}`, name: "", env: `E_${name.replace(/\W/g, "_")}` }))),
-  false,
-);
-synthetic("collate-query", (c) => void (c.function[0]!.query_schedule = [{ cron: "*/5 * * * *", query: Object.fromEntries(mixed.map((k) => [k, "v"])) }]), false);
-synthetic("unknown-env-resource", (c) => void c.function[0]!.env.push({ key: "X", value_from: "nope" }), true);
-synthetic("unknown-permission-resource", (c) => void c.function[0]!.permission.push({ resource: "nope", path: "", action: ["s3:GetObject"] }), true);
-synthetic("unknown-event-bus", (c) => void (c.function[0]!.event = [{ bus: "nope", type: "x" }]), true);
+const safe = mixed.filter((name) => /^[A-Za-z0-9_.-]+$/.test(name));
 const dns = { provider: "route53", domain: "example.com", zone: "Z1" };
 const cdnCertificate = { provider: "aws", domain: "cdn.example.com", dns, usage: "cdn" as const, region: "us-east-1" };
-synthetic("cdn-without-certificate", (c) => void (c.cdn = [{ provider: "aws", domain: "cdn.example.com", bucket: c.resource[0]!.name, path: "" }]), true);
-synthetic("cdn-undeclared-bucket", (c) => void ((c.certificate = [cdnCertificate]), (c.cdn = [{ provider: "aws", domain: "cdn.example.com", bucket: "nope", path: "" }])), true);
-synthetic("cdn-wrong-certificate-region", (c) => void ((c.certificate = [{ ...cdnCertificate, region: "eu-west-1" }]), (c.cdn = [{ provider: "aws", domain: "cdn.example.com", bucket: c.resource[1]!.name, path: "" }])), true);
-synthetic(
-  "api-with-method-routing",
-  (c) => void ((c.certificate = [{ provider: "aws", domain: "api.example.com", dns, usage: "api" as const, region: c.region }]), (c.api = { provider: "aws", domain: "api.example.com", method_routing: true })),
-  false,
-);
+
+synthetic("collate-invokers", (c) => {
+  c.invoker = mixed;
+}, false);
+synthetic("collate-policies", (c) => {
+  c.function[0]!.policy = mixed.map((name) => ({ name, document: "{}" }));
+}, false);
+synthetic("collate-secrets", (c) => {
+  c.function[0]!.secret = safe.map((name) => ({ provider: "aws", service: "ssm", path: `/app/${name}`, name: "", env: `E_${name.replace(/\W/g, "_")}` }));
+}, false);
+synthetic("collate-query", (c) => {
+  c.function[0]!.query_schedule = [{ cron: "*/5 * * * *", query: Object.fromEntries(mixed.map((k) => [k, "v"])) }];
+}, false);
+synthetic("unknown-env-resource", (c) => {
+  c.function[0]!.env.push({ key: "X", value_from: "nope" });
+}, true);
+synthetic("unknown-permission-resource", (c) => {
+  c.function[0]!.permission.push({ resource: "nope", path: "", action: ["s3:GetObject"] });
+}, true);
+synthetic("unknown-event-bus", (c) => {
+  c.function[0]!.event = [{ bus: "nope", type: "x" }];
+}, true);
+synthetic("cdn-without-certificate", (c) => {
+  c.cdn = [{ provider: "aws", domain: "cdn.example.com", bucket: c.resource[0]!.name, path: "" }];
+}, true);
+synthetic("cdn-undeclared-bucket", (c) => {
+  c.certificate = [cdnCertificate];
+  c.cdn = [{ provider: "aws", domain: "cdn.example.com", bucket: "nope", path: "" }];
+}, true);
+synthetic("cdn-wrong-certificate-region", (c) => {
+  c.certificate = [{ ...cdnCertificate, region: "eu-west-1" }];
+  c.cdn = [{ provider: "aws", domain: "cdn.example.com", bucket: c.resource[1]!.name, path: "" }];
+}, true);
+synthetic("api-with-method-routing", (c) => {
+  c.certificate = [{ provider: "aws", domain: "api.example.com", dns, usage: "api" as const, region: c.region }];
+  c.api = { provider: "aws", domain: "api.example.com", method_routing: true };
+}, false);
 console.log(`${files.length} configs, ${thrown} synthetic errors, ${seen.size} signatures`);

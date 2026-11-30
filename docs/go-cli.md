@@ -455,16 +455,24 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    recorded setups and compares the config, the warnings and the error text with the TypeScript output. The
    matching setups are listed in `testdata/passing.txt`: a listed setup must keep matching, a newly matching
    one fails the test until it is listed, and a setup whose output differs fails it too (the port declines with
-   `*Unsupported` instead). 91 of 345 match, none differ, 254 stop at a construct not ported yet. Read that
-   number with its parts: 25 of the 127 recorded configs are reproduced byte for byte, and 66 of the error
-   cases match, of which 28 are only "no router found" on helper files; the other 38 are errors on the path the
+   `*Unsupported` instead). 103 of 364 match, none differ, 261 stop at a construct not ported yet. Read that
+   number with its parts: 33 of the 142 recorded configs are reproduced byte for byte, and 70 of the error
+   cases match, of which 31 are only "no router found" on helper files; the other 39 are errors on the path the
    port covers. Slice 1: the router with `authenticated`, `.url()` routes to exported functions (named, arrow,
    aliased, default or re-exported), route `name`, the input type, the path-parameter check against an input
    type it can read, function naming and physical names, the environment scan's dynamic-access warning, and the
    errors on that path. Slice 2: `new BlobStore(...)` with `path`, `region` and directives, setup values read from
    constants and environment variables (`ConfigString`), the usage of each store by each function through the
    project code it reaches (operations, `grant`, a store passed around or used through `client()`), the
-   permissions and environment variables that come from it, and the warning for use outside any function. The first review found twelve defects in it, now fixed and pinned by 28 new
+   permissions and environment variables that come from it, and the warning for use outside any function. The
+   first review of slice 2 found nine groups, now fixed or declined and pinned by 19 fixtures under
+   `tests/fixtures/router/blob/`: a call through a receiver whose type the port cannot read is declined whenever
+   the project declares something of that name (it used to drop the permission), overloaded and redeclared
+   declarations are declined, accessors are not traced, an imported constant is not followed, `typeof store` is a
+   use, a module namespace used as a value is declined, directive comments follow the compiler's leading-comment
+   rule, `options` skips spreads where the other readers do not, and a shorthand member `{ store }` names the
+   store. Two remain as differences in output only: the order of module-level warnings when a store is
+   reached through aliases, and the location of a warning for a destructured property name. The first review found twelve defects in it, now fixed and pinned by 28 new
    fixtures under `tests/fixtures/router/port/`: a router reached through a namespace or default import, the
    order functions and routers are found in (the compiler's program order for references, ts-morph's directory
    order for files), the export name the compiler picks when a function is exported twice, overloads, optional,

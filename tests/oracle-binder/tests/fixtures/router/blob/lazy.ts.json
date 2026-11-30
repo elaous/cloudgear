@@ -1,0 +1,27 @@
+{
+ "declarations": [
+  {
+   "name": "lazy",
+   "kind": "VariableDeclaration",
+   "at": 59,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/dynamic-import.ts",
+     "at": 173
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [
+  {
+   "at": 66,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {}
+}

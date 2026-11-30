@@ -195,3 +195,12 @@ func (p *Project) ClassOfType(t *Node) *Node {
 
 // DeclarationOf is the declaration node a binding stands for.
 func (b *Binding) DeclarationOf() *Node { return b.Decl }
+
+// RawReference is the binding an identifier names in its own file, without following an import.
+func (p *Project) RawReference(id *Node) *Binding { return id.File.refs[id] }
+
+// ReferenceInType resolves an identifier that is only a reference in a type position, such as `typeof x`.
+func (p *Project) ReferenceInType(id *Node) *Binding { return p.ReferenceAny(id) }
+
+// ExportNames are the names a file exports.
+func (f *File) ExportNames() []string { return append([]string{}, f.exportOrder...) }

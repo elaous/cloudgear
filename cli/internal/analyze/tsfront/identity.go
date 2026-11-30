@@ -412,6 +412,26 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 	if e == nil || depth > 16 {
 		return nil
 	}
+	// An assertion gives the expression the asserted type; one this cannot read leaves it unknown.
+	if e.Type == "as_expression" || e.Type == "type_assertion" {
+		var typ *Node
+		for _, c := range e.NamedChildren() {
+			if c.Type == "comment" {
+				continue
+			}
+			if e.Type == "type_assertion" && c.Type == "type_arguments" {
+				if named := c.NamedChildren(); len(named) == 1 {
+					typ = named[0]
+				}
+			} else if e.Type == "as_expression" {
+				typ = c
+			}
+		}
+		if typ == nil || (typ.Type == "type_identifier" && typ.Text() == "const") || typ.Text() == "const" {
+			return p.typeOf(e.wrapped(), depth+1)
+		}
+		return p.typeNode(typ)
+	}
 	e = e.Unwrap()
 	switch e.Type {
 	case "object":

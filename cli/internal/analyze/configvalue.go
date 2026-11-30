@@ -75,7 +75,8 @@ func (a *Analyzer) resolve(n *tsfront.Node, seen map[*tsfront.Node]bool) resolve
 		return resolved{unset: name, ok: true}
 	}
 	if n.Type == "identifier" || n.Type == "shorthand_property_identifier" {
-		b := a.P.Reference(n)
+		// The first declaration of the name, without following an import to what it names.
+		b := a.P.RawReference(n)
 		if b == nil || b.Decl == nil || b.Decl.Type != "variable_declarator" || b.Decl.ChildByField("name") != b.Node || seen[b.Decl] {
 			return resolved{}
 		}

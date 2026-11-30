@@ -1,0 +1,134 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 107,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/overloaded-method.ts",
+     "at": 236
+    }
+   ]
+  },
+  {
+   "name": "R",
+   "kind": "ClassDeclaration",
+   "at": 158,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/overloaded-method.ts",
+     "at": 337
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 267,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/overloaded-method.ts",
+     "at": 364
+    }
+   ]
+  },
+  {
+   "name": "h",
+   "kind": "FunctionDeclaration",
+   "at": 325,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/overloaded-method.ts",
+     "at": 388
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 242,
+   "package": "@cloudgear/blob",
+   "name": "delete",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 341,
+   "file": "tests/fixtures/router/blob/overloaded-method.ts",
+   "name": "m",
+   "kind": "MethodDeclaration",
+   "owner": "R"
+  },
+  {
+   "at": 371,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 115,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 236,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "delete",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 276,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 333,
+   "new": false,
+   "file": "tests/fixtures/router/blob/overloaded-method.ts",
+   "name": "m",
+   "kind": "MethodDeclaration",
+   "owner": "R"
+  },
+  {
+   "at": 333,
+   "new": true,
+   "file": "tests/fixtures/router/blob/overloaded-method.ts",
+   "name": "R",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 364,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "h": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "208": {
+   "variables": {},
+   "dynamic": []
+  },
+  "303": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

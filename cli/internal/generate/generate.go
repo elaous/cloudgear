@@ -226,6 +226,11 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		config = append(config, msg("function", fields...))
 
 		use := p.ScanEnvUse(fn.Node)
+		for name := range use.Variables {
+			if !dotenvName.MatchString(name) {
+				return nil, &analyze.Unsupported{What: fmt.Sprintf("the environment variable %q, which local.env cannot hold", name)}
+			}
+		}
 		if len(use.Dynamic) > 0 {
 			warnings = append(warnings, fmt.Sprintf(`%s: "%s" reads the environment in ways that cannot be listed (%s); those variables are not checked`, fn.File, fn.Name, strings.Join(use.Dynamic, ", ")))
 		}
@@ -249,6 +254,9 @@ var s3Actions = map[string][]string{
 }
 
 var nonAlnum = regexp.MustCompile(`[^A-Z0-9]`)
+
+// dotenvName is what a line of a dotenv file can name; the TypeScript warns about the others.
+var dotenvName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // blobEnvVar is the variable that tells a function where a store is.
 func blobEnvVar(name string) string {

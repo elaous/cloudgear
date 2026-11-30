@@ -55,9 +55,10 @@ type Analyzer struct {
 	// Env is the environment setup code can read; unused until a construct needs it.
 	Env map[string]string
 
-	files   []*tsfront.File
-	program []*tsfront.File
-	stores  map[*tsfront.Node]*Store
+	files    []*tsfront.File
+	program  []*tsfront.File
+	stores   map[*tsfront.Node]*Store
+	declared map[string]bool
 }
 
 var routeMethods = map[string]bool{"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "HEAD": true, "OPTIONS": true, "*": true}
@@ -305,6 +306,10 @@ func propName(prop *tsfront.Node) (name string, computed bool) {
 	case "shorthand_property_identifier":
 		return prop.Text(), false
 	case "method_definition":
+		// The checker reads names from methods only, not from accessors.
+		if prop.HasChildOfType("get") || prop.HasChildOfType("set") {
+			return "", false
+		}
 		if name := prop.ChildByField("name"); name != nil && name.Type == "property_identifier" {
 			return name.Text(), false
 		}

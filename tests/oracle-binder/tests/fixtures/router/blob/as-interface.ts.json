@@ -1,0 +1,132 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 107,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/as-interface.ts",
+     "at": 245
+    }
+   ]
+  },
+  {
+   "name": "Repo",
+   "kind": "ClassDeclaration",
+   "at": 198,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/as-interface.ts",
+     "at": 353
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 273,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/as-interface.ts",
+     "at": 403
+    }
+   ]
+  },
+  {
+   "name": "h",
+   "kind": "FunctionDeclaration",
+   "at": 331,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/as-interface.ts",
+     "at": 427
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 251,
+   "package": "@cloudgear/blob",
+   "name": "get",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 393,
+   "file": "tests/fixtures/router/blob/as-interface.ts",
+   "name": "read",
+   "kind": "MethodSignature"
+  },
+  {
+   "at": 410,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 115,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 245,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "get",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 282,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 349,
+   "new": true,
+   "file": "tests/fixtures/router/blob/as-interface.ts",
+   "name": "Repo",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 391,
+   "new": false,
+   "file": "tests/fixtures/router/blob/as-interface.ts",
+   "name": "read",
+   "kind": "MethodSignature"
+  },
+  {
+   "at": 403,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "h": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "225": {
+   "variables": {},
+   "dynamic": []
+  },
+  "309": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

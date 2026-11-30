@@ -102,12 +102,15 @@ func normalizeBlobPath(path string) (string, error) {
 }
 
 // findOption returns the member of an object literal with a name, failing on spreads.
-func (a *Analyzer) findOption(options *tsfront.Node, name, at string) (*tsfront.Node, error) {
+func (a *Analyzer) findOption(options *tsfront.Node, name, at string, skipSpread bool) (*tsfront.Node, error) {
 	for _, prop := range options.NamedChildren() {
 		if prop.Type == "comment" {
 			continue
 		}
 		if prop.Type == "spread_element" {
+			if skipSpread {
+				continue
+			}
 			return nil, fmt.Errorf("%s: spread cannot be analyzed", at)
 		}
 		key, computed := propName(prop)
@@ -129,7 +132,7 @@ func (a *Analyzer) readStringOption(options *tsfront.Node, name, at string) (val
 	if options.Type != "object" {
 		return "", false, fmt.Errorf("%s must be an object literal", at)
 	}
-	prop, err := a.findOption(options, name, at)
+	prop, err := a.findOption(options, name, at, false)
 	if err != nil || prop == nil {
 		return "", false, err
 	}
@@ -202,7 +205,7 @@ func (a *Analyzer) readOptionsMap(options *tsfront.Node, name, at string) ([]Opt
 	if options == nil || options.Type != "object" {
 		return nil, nil
 	}
-	prop, err := a.findOption(options, name, at)
+	prop, err := a.findOption(options, name, at, true)
 	if err != nil || prop == nil {
 		return nil, err
 	}
@@ -268,8 +271,16 @@ func (a *Analyzer) readDirectives(decl *tsfront.Node, at string) (map[string]boo
 			if c != stmt {
 				continue
 			}
-			for j := i - 1; j >= 0 && p.Children[j].Type == "comment"; j-- {
+			j := i - 1
+			for ; j >= 0 && p.Children[j].Type == "comment"; j-- {
 				comments = append([]*tsfront.Node{p.Children[j]}, comments...)
+			}
+			// A comment on the line where the previous statement ends belongs to that statement.
+			if j >= 0 {
+				prevEnd := p.Children[j].Line() + strings.Count(p.Children[j].Text(), "\n")
+				for len(comments) > 0 && comments[0].Line() == prevEnd {
+					comments = comments[1:]
+				}
 			}
 			endLine := stmt.Line() + strings.Count(stmt.Text(), "\n")
 			for j := i + 1; j < len(p.Children) && p.Children[j].Type == "comment" && p.Children[j].Line() == endLine; j++ {
@@ -281,7 +292,7 @@ func (a *Analyzer) readDirectives(decl *tsfront.Node, at string) (map[string]boo
 	for _, c := range comments {
 		text := commentEnds.ReplaceAllString(c.Text(), "")
 		m := directive.FindStringSubmatch(text)
-		if m == nil || strings.Contains(text, "\n") {
+		if m == nil {
 			continue
 		}
 		for _, token := range regexp.MustCompile(`[\s,]+`).Split(m[1], -1) {
@@ -427,7 +438,14 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 		}
 	}
 	visit := func(n *tsfront.Node) {
-		for _, decl := range a.usageDeclarations(n) {
+		decls, err := a.usageDeclarations(n)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			return
+		}
+		for _, decl := range decls {
 			if store := a.stores[decl]; store != nil {
 				key := store.Resource.Name + "\x00" + store.Path
 				tl := t.by[key]
@@ -494,7 +512,13 @@ func memberNameOf(n *tsfront.Node) string {
 // declFunction is the function a declaration is or holds.
 func declFunction(decl *tsfront.Node) *tsfront.Node {
 	switch decl.Type {
-	case "function_declaration", "generator_function_declaration", "method_definition":
+	case "method_definition":
+		// The checker traces methods, not accessors.
+		if decl.HasChildOfType("get") || decl.HasChildOfType("set") {
+			return nil
+		}
+		return decl
+	case "function_declaration", "generator_function_declaration":
 		return decl
 	case "variable_declarator", "pair":
 		if v := decl.ChildByField("value"); v != nil && (v.Type == "arrow_function" || v.Type == "function_expression") {
@@ -513,27 +537,102 @@ func (a *Analyzer) isLocal(decl *tsfront.Node) bool {
 	return false
 }
 
-// usageDeclarations are the declarations an identifier-like node names, as the type checker reports them.
-func (a *Analyzer) usageDeclarations(n *tsfront.Node) []*tsfront.Node {
+// usageDeclarations are the declarations an identifier-like node names, as the type checker reports them. Where
+// the checker would resolve a name but this cannot, it is an error: skipping it would drop a permission.
+func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 	switch n.Type {
 	case "identifier", "shorthand_property_identifier":
+		var b *tsfront.Binding
+		if n.Parent != nil && n.Parent.Type == "type_query" {
+			b = a.P.ReferenceInType(n)
+		} else {
+			b = a.P.Reference(n)
+		}
+		if b != nil && b.Kind == "import" && b.Import != nil && b.Import.Imported == "*" {
+			// A module namespace used as a value hides which of its members are used.
+			if p := n.Parent; p == nil || (p.Type != "member_expression" || p.ChildByField("object") != n) && p.Type != "nested_type_identifier" && p.Type != "nested_identifier" {
+				return nil, unsupported("a module namespace used as a value (%s)", a.where(n))
+			}
+		}
+		if b != nil && b.Overloaded {
+			return nil, unsupported("a declaration with several parts (%s)", a.where(n))
+		}
 		// A shorthand member `{ store }` names the value it copies, as the checker's declarations do.
-		return a.bindingDecls(a.P.Reference(n))
+		return a.bindingDecls(b), nil
 	case "type_identifier":
 		if c := a.P.ClassOfType(n); c != nil {
-			return []*tsfront.Node{c}
+			return []*tsfront.Node{c}, nil
 		}
 	case "property_identifier":
-		if parent := n.Parent; parent != nil && parent.Type == "member_expression" && parent.ChildByField("property") == n {
-			if m := a.P.MemberNode(parent); m != nil {
-				if m.Type == "shorthand_property_identifier" {
-					return a.bindingDecls(a.P.Reference(m))
+		parent := n.Parent
+		if parent == nil || parent.Type != "member_expression" || parent.ChildByField("property") != n {
+			return nil, nil
+		}
+		m := a.P.MemberNode(parent)
+		if m == nil {
+			// The receiver's type is unknown. If project code declares something by this name, the checker may
+			// know a declaration this cannot find, and any store it uses would be missed.
+			if a.declaredName(n.Text()) {
+				return nil, unsupported("%q on a receiver whose type cannot be read (%s)", n.Text(), a.where(n))
+			}
+			return nil, nil
+		}
+		switch {
+		case m.Type == "shorthand_property_identifier":
+			return a.bindingDecls(a.P.Reference(m)), nil
+		case m.Type == "method_signature" && m.Parent != nil && m.Parent.Type == "class_body":
+			return nil, unsupported("an overloaded method (%s)", a.where(n))
+		}
+		return []*tsfront.Node{m}, nil
+	}
+	return nil, nil
+}
+
+// declaredName says whether the project's reached files declare a function, a class, a store, or a member that
+// holds something other than a plain literal, under this name: the things a call through an unknown receiver
+// could reach.
+func (a *Analyzer) declaredName(name string) bool {
+	if a.declared == nil {
+		a.declared = map[string]bool{}
+		for _, f := range a.files {
+			f.Root.Walk(func(n *tsfront.Node) bool {
+				switch n.Type {
+				case "method_definition":
+					a.declared[memberNameOf(n)] = true
+				case "public_field_definition":
+					if v := n.ChildByField("value"); v != nil && !plainLiteral(v) {
+						a.declared[memberNameOf(n)] = true
+					}
+				case "pair":
+					if v := n.ChildByField("value"); v != nil && !plainLiteral(v) {
+						if k, computed := propName(n); !computed {
+							a.declared[k] = true
+						}
+					}
+				case "shorthand_property_identifier":
+					a.declared[n.Text()] = true
 				}
-				return []*tsfront.Node{m}
+				return true
+			})
+			for _, e := range f.ExportNames() {
+				if b := a.P.ExportOf(f, e); b != nil && (b.Kind == "function" || b.Kind == "class" || a.stores[b.Decl] != nil) {
+					a.declared[e] = true
+				}
 			}
 		}
 	}
-	return nil
+	return a.declared[name]
+}
+
+// plainLiteral is a value that cannot hold code or a store.
+func plainLiteral(n *tsfront.Node) bool {
+	switch n.Type {
+	case "string", "number", "true", "false", "null", "undefined":
+		return true
+	case "template_string":
+		return !n.HasChildOfType("template_substitution")
+	}
+	return false
 }
 
 func (a *Analyzer) bindingDecls(b *tsfront.Binding) []*tsfront.Node {

@@ -1,0 +1,19 @@
+{
+ "declarations": [
+  {
+   "name": "BUCKET",
+   "kind": "VariableDeclaration",
+   "at": 13,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/imported-const.ts",
+     "at": 168
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {},
+ "envAll": {}
+}

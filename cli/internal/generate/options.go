@@ -1,0 +1,288 @@
+package generate
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+	"unicode/utf16"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze"
+	"github.com/elaous/cloudgear/cli/internal/prototxt"
+)
+
+// rule checks one option value: a problem text, or declined when the rule is not ported.
+type rule func(value string) (problem string, declined bool)
+
+type optionSchema struct {
+	keys     []string
+	rules    map[string]rule
+	prefixes map[string]rule
+	// prefixOrder keeps the order the supported list names the prefixes in.
+	prefixOrder []string
+}
+
+func units(s string) int { return len(utf16.Encode([]rune(s))) }
+
+func oneOf(allowed ...string) rule {
+	return func(value string) (string, bool) {
+		for _, a := range allowed {
+			if a == value {
+				return "", false
+			}
+		}
+		return "must be one of " + strings.Join(allowed, ", "), false
+	}
+}
+
+var digits = regexp.MustCompile(`^[0-9]+$`)
+
+func integerBetween(min, max int) rule {
+	message := fmt.Sprintf("must be an integer from %d to %d", min, max)
+	return func(value string) (string, bool) {
+		if !digits.MatchString(value) {
+			return message, false
+		}
+		trimmed := strings.TrimLeft(value, "0")
+		if len(trimmed) > 7 {
+			return message, false
+		}
+		n := 0
+		for _, c := range trimmed {
+			n = n*10 + int(c-'0')
+		}
+		if n < min || n > max {
+			return message, false
+		}
+		return "", false
+	}
+}
+
+func idList(pattern *regexp.Regexp, max int, label string) rule {
+	return func(value string) (string, bool) {
+		ids := strings.Split(value, ",")
+		if len(ids) > max {
+			return fmt.Sprintf("accepts at most %d %s ids", max, label), false
+		}
+		seen := map[string]bool{}
+		ok := true
+		for _, id := range ids {
+			if !pattern.MatchString(id) {
+				ok = false
+			}
+			seen[id] = true
+		}
+		if ok && len(seen) == len(ids) {
+			return "", false
+		}
+		return fmt.Sprintf("must be a comma-separated list of distinct %s ids", label), false
+	}
+}
+
+func matchesPattern(pattern *regexp.Regexp, message string) rule {
+	return func(value string) (string, bool) {
+		if pattern.MatchString(value) {
+			return "", false
+		}
+		return message, false
+	}
+}
+
+func notPorted(string) (string, bool) { return "", true }
+
+var (
+	vpcID       = regexp.MustCompile(`^vpc-[0-9a-f]{8,17}$`)
+	subnetID    = regexp.MustCompile(`^subnet-[0-9a-f]{8,17}$`)
+	securityID  = regexp.MustCompile(`^sg-[0-9a-f]{8,17}$`)
+	sha256Hex   = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	webACL      = regexp.MustCompile(`^arn:aws:wafv2:us-east-1:[0-9]{12}:global/webacl/[A-Za-z0-9_-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	rootObject  = regexp.MustCompile(`^[A-Za-z0-9_./-]*$`)
+	envVarName  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
+	awsReserved = regexp.MustCompile(`^(AWS_|CLOUDGEAR_|LAMBDA_|NODE_OPTIONS$|_)`)
+)
+
+func networkRules() ([]string, map[string]rule) {
+	return []string{"vpc", "subnets", "security_groups"}, map[string]rule{
+		"vpc": func(v string) (string, bool) {
+			if v == "default" || vpcID.MatchString(v) {
+				return "", false
+			}
+			return `must be "default" or a VPC id such as "vpc-0123456789abcdef0"`, false
+		},
+		"subnets":         idList(subnetID, 16, "subnet"),
+		"security_groups": idList(securityID, 5, "security group"),
+	}
+}
+
+func schemas() map[string]*optionSchema {
+	netKeys, netRules := networkRules()
+	lambda := &optionSchema{
+		keys:  append([]string{"tracing", "ephemeral_storage_mb"}, netKeys...),
+		rules: map[string]rule{"tracing": oneOf("Active", "PassThrough"), "ephemeral_storage_mb": integerBetween(512, 10240)},
+		prefixes: map[string]rule{"env.": func(v string) (string, bool) {
+			if units(v) <= 4096 {
+				return "", false
+			}
+			return "must be at most 4096 characters", false
+		}},
+		prefixOrder: []string{"env."},
+	}
+	for k, r := range netRules {
+		lambda.rules[k] = r
+	}
+	s3 := &optionSchema{
+		keys: []string{"versioning", "index_document", "error_document", "cors", "site_dir", "site_include", "site_exclude", "site_cache_control", "site_prune", "site_files_hash", "site_files_count"},
+		rules: map[string]rule{
+			"versioning": oneOf("true", "false"),
+			"index_document": func(v string) (string, bool) {
+				if n := units(v); n >= 1 && n <= 255 && !strings.Contains(v, "/") {
+					return "", false
+				}
+				return `must be a file name without "/"`, false
+			},
+			"error_document": func(v string) (string, bool) {
+				n := units(v)
+				if n >= 1 && n <= 1024 && !strings.HasPrefix(v, "/") && !strings.ContainsAny(v[len(string([]rune(v)[:1])):], "\r\n") {
+					return "", false
+				}
+				return `must be a key that does not start with "/"`, false
+			},
+			"cors": notPorted,
+			"site_dir": func(v string) (string, bool) {
+				if n := units(v); n > 0 && n <= 4096 {
+					return "", false
+				}
+				return "must be a directory path", false
+			},
+			"site_include":       notPorted,
+			"site_exclude":       notPorted,
+			"site_cache_control": notPorted,
+			"site_prune":         oneOf("true"),
+			"site_files_hash":    matchesPattern(sha256Hex, "must be a SHA-256 in hex"),
+			"site_files_count":   integerBetween(0, 10000),
+		},
+	}
+	return map[string]*optionSchema{
+		"@aws.S3":     s3,
+		"@aws.Lambda": lambda,
+		"@aws.CloudFront": {
+			keys: []string{"price_class", "web_acl", "default_root_object"},
+			rules: map[string]rule{
+				"price_class": oneOf("PriceClass_100", "PriceClass_200", "PriceClass_All"),
+				"web_acl": func(v string) (string, bool) {
+					if v == "true" || webACL.MatchString(v) {
+						return "", false
+					}
+					return "must be true (keep the web ACL the distribution has) or a WAFv2 web ACL ARN in us-east-1 (arn:aws:wafv2:us-east-1:<account>:global/webacl/<name>/<id>); only the aws partition is supported", false
+				},
+				"default_root_object": func(v string) (string, bool) {
+					if !strings.HasPrefix(v, "/") && !strings.Contains(v, "..") && rootObject.MatchString(v) {
+						return "", false
+					}
+					return "must be a relative object key", false
+				},
+			},
+		},
+		"@aws.Certificate": {keys: []string{"key_algorithm"}, rules: map[string]rule{"key_algorithm": oneOf("RSA_2048", "EC_prime256v1", "EC_secp384r1")}},
+	}
+}
+
+// validateOne is validateOptions in src/providers.ts for the aws types the Go analyzer can produce.
+func validateOne(typ string, options []analyze.Option, label string) error {
+	schema := schemas()[typ]
+	for _, o := range options {
+		var r rule
+		prefix := ""
+		if schema != nil {
+			for _, p := range schema.prefixOrder {
+				if strings.HasPrefix(o.Key, p) {
+					prefix = p
+					break
+				}
+			}
+			r = schema.rules[o.Key]
+			if r == nil && prefix != "" {
+				r = schema.prefixes[prefix]
+			}
+		}
+		if r == nil {
+			var supported []string
+			if schema != nil {
+				supported = append(supported, schema.keys...)
+				for _, p := range schema.prefixOrder {
+					supported = append(supported, p+"<NAME>")
+				}
+			}
+			list := "none"
+			if len(supported) > 0 {
+				list = strings.Join(supported, ", ")
+			}
+			return fmt.Errorf(`%s: unknown option "%s" for %s (supported: %s)`, label, o.Key, typ, list)
+		}
+		problem, declined := r(o.Value)
+		if declined {
+			return &analyze.Unsupported{What: fmt.Sprintf("the %q option rule (JSON values are not checked yet)", o.Key)}
+		}
+		if problem != "" {
+			return fmt.Errorf(`%s: option "%s" %s`, label, o.Key, problem)
+		}
+		if prefix == "env." {
+			name := o.Key[len(prefix):]
+			if !envVarName.MatchString(name) || awsReserved.MatchString(name) {
+				return fmt.Errorf(`%s: option "%s" is not a usable environment variable name`, label, o.Key)
+			}
+		}
+	}
+	return nil
+}
+
+// validateOptions is validateConfigOptions: resources, functions, certificates, CDNs, then the API's CloudFront.
+func validateOptions(model *analyze.Model) error {
+	for _, r := range model.Resources {
+		if err := validateOne("@aws.S3", r.Options, fmt.Sprintf(`@aws.S3 "%s"`, r.Name)); err != nil {
+			return err
+		}
+	}
+	for _, fn := range model.Functions {
+		if err := validateOne("@aws.Lambda", model.FunctionOptions, fmt.Sprintf(`@aws.Lambda "%s"`, fn.Name)); err != nil {
+			return err
+		}
+		hasVPC, hasMore := false, false
+		for _, o := range model.FunctionOptions {
+			switch o.Key {
+			case "vpc":
+				hasVPC = o.Value != ""
+			case "subnets", "security_groups":
+				hasMore = hasMore || o.Value != ""
+			}
+		}
+		if !hasVPC && hasMore {
+			return fmt.Errorf(`@aws.Lambda "%s": subnets and security_groups need a vpc`, fn.Name)
+		}
+	}
+	for _, c := range model.Certificates {
+		if err := validateOne("@aws.Certificate", c.Options, fmt.Sprintf(`@aws.Certificate "%s"`, c.Domain)); err != nil {
+			return err
+		}
+	}
+	for _, c := range model.CDNs {
+		if err := validateOne("@aws.CloudFront", c.Options, fmt.Sprintf(`@aws.CloudFront "%s"`, c.Domain)); err != nil {
+			return err
+		}
+	}
+	if api := model.API; api != nil && api.Via == "cloudfront" {
+		return validateOne("@aws.CloudFront", api.Options, fmt.Sprintf(`@aws.CloudFront "%s"`, api.Domain))
+	}
+	return nil
+}
+
+// optionFields writes a map the way the config encoder does: entries sorted by key as localeCompare orders them.
+func optionFields(options []analyze.Option) []prototxt.Field {
+	sorted := append([]analyze.Option{}, options...)
+	sort.SliceStable(sorted, func(i, j int) bool { return analyze.LocaleCompare(sorted[i].Key, sorted[j].Key) < 0 })
+	var fields []prototxt.Field
+	for _, o := range sorted {
+		fields = append(fields, msg("options", str("key", o.Key), str("value", o.Value)))
+	}
+	return fields
+}

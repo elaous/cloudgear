@@ -1,0 +1,1 @@
+@aws.Lambda "items": option "tracing" must be one of Active, PassThrough

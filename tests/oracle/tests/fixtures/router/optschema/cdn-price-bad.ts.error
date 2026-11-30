@@ -1,0 +1,1 @@
+@aws.CloudFront "assets.example.com": option "price_class" must be one of PriceClass_100, PriceClass_200, PriceClass_All

@@ -1,0 +1,1 @@
+@aws.Lambda "items": subnets and security_groups need a vpc

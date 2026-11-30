@@ -1,0 +1,1 @@
+@aws.S3 "optschema-two-errors": option "versioning" must be one of true, false

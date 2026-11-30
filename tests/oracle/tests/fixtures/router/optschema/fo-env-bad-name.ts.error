@@ -1,0 +1,1 @@
+@aws.Lambda "items": option "env.1bad" is not a usable environment variable name

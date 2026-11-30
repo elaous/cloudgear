@@ -1,0 +1,1 @@
+@aws.Lambda "items": option "env.BIG" must be at most 4096 characters

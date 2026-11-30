@@ -1,0 +1,1 @@
+@aws.Lambda "items": option "security_groups" must be a comma-separated list of distinct security group ids

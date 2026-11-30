@@ -1,0 +1,1 @@
+@aws.Lambda "items": option "subnets" accepts at most 16 subnet ids

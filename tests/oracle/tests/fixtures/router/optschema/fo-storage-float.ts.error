@@ -1,0 +1,1 @@
+@aws.Lambda "items": option "ephemeral_storage_mb" must be an integer from 512 to 10240

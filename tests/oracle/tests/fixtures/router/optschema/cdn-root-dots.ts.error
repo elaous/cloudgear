@@ -1,0 +1,1 @@
+@aws.CloudFront "assets.example.com": option "default_root_object" must be a relative object key

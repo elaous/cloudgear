@@ -1,0 +1,1 @@
+@aws.S3 "optschema-unknown": unknown option "bogus" for @aws.S3 (supported: versioning, index_document, error_document, cors, site_dir, site_include, site_exclude, site_cache_control, site_prune, site_files_hash, site_files_count)

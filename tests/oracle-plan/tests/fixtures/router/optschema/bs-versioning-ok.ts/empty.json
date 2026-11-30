@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.S3.optschema-versioning-ok",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.reads",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.S3 optschema-versioning-ok\n    + @aws.Lambda reads\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

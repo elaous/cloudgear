@@ -1,0 +1,1 @@
+@aws.S3 "optschema-index-slash": option "index_document" must be a file name without "/"

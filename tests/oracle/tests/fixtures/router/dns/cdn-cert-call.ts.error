@@ -1,0 +1,1 @@
+tests/fixtures/router/dns/cdn-cert-call.ts:15: the Cert's DNS must be a variable initialized with new ...(...)

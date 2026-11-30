@@ -455,9 +455,9 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    recorded setups and compares the config, the warnings and the error text with the TypeScript output. The
    matching setups are listed in `testdata/passing.txt`: a listed setup must keep matching, a newly matching
    one fails the test until it is listed, and a setup whose output differs fails it too (the port declines with
-   `*Unsupported` instead). 103 of 364 match, none differ, 261 stop at a construct not ported yet. Read that
-   number with its parts: 33 of the 142 recorded configs are reproduced byte for byte, and 70 of the error
-   cases match, of which 31 are only "no router found" on helper files; the other 39 are errors on the path the
+   `*Unsupported` instead). 172 of 394 match, none differ, 222 stop at a construct not ported yet. Read that
+   number with its parts: 55 of the recorded configs are reproduced byte for byte, and 117 of the error
+   cases match, of which 32 are only "no router found" on helper files; the other 85 are errors on the path the
    port covers. Slice 1: the router with `authenticated`, `.url()` routes to exported functions (named, arrow,
    aliased, default or re-exported), route `name`, the input type, the path-parameter check against an input
    type it can read, function naming and physical names, the environment scan's dynamic-access warning, and the
@@ -477,8 +477,12 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    order functions and routers are found in (the compiler's program order for references, ts-morph's directory
    order for files), the export name the compiler picks when a function is exported twice, overloads, optional,
    union, defaulted and class input types, parenthesized or asserted handlers, string escapes, anonymous
-   default handlers, `import R = require()`, UTF-16 slicing in messages and `export =`. What stops the other
-   254, by the first construct each meets: `DNS` (with its certificates and CDNs) 58, script routes 26,
+   default handlers, `import R = require()`, UTF-16 slicing in messages and `export =`. Slice 3: `DNS`, `Cert` and `CDN` (site and router CDNs) and the router's `cert`: hostname and zone rules, wildcard
+   certificates, the API Gateway and CloudFront domains, route conflicts CloudFront cannot serve, and their
+   warnings, pinned by 30 fixtures under `tests/fixtures/router/dns/`. Declined: gcp certificates and CDNs, DNS
+   tokens (secrets), `options` on a Cert, CDN or API (schema check), non-ASCII domains, and a config on disk with
+   attached origins. What stops the other
+   222, by the first construct each meets: script routes 26,
    decorators 23, `BlobStoreWebSite` 14, `Network` 13, `SecretStore` 12, handlers that are members 11, `Cache` 10,
    `Policy` 9, `EventBus` 9, `Database` 7, `Stream`, `Registry` and `Instance` 6 each, route `schedule` 5, and
    router options (`region`, `project`, `functionOptions`, `authenticate`, `optionalEnv`) about 14. The Go port does

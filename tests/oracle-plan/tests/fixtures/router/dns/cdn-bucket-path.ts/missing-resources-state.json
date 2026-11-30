@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.reader": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "reader",
+      "physical_name": "oracle-reader",
+      "spec": {
+        "physical_name": "oracle-reader",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_ASSETS_BUCKET": "assets-bucket"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "assets-bucket",
+            "path": "",
+            "actions": [
+              "s3:GetObject",
+              "s3:ListBucket"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "reader-id"
+      },
+      "deps": [
+        "@aws.S3.assets-bucket"
+      ]
+    },
+    "@aws.Lambda.writer": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "writer",
+      "physical_name": "oracle-writer",
+      "spec": {
+        "physical_name": "oracle-writer",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_ASSETS_BUCKET": "assets-bucket"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "assets-bucket",
+            "path": "",
+            "actions": [
+              "s3:PutObject"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "writer-id"
+      },
+      "deps": [
+        "@aws.S3.assets-bucket"
+      ]
+    }
+  }
+}

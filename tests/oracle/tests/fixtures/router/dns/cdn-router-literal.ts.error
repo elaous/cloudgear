@@ -1,0 +1,1 @@
+Only one FunctionRouter per app is supported, found: tests/fixtures/router/dns/cdn-router-literal.ts:15, tests/fixtures/router/dns/cdn-router-literal.ts:16

@@ -1,0 +1,132 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-router-chain.ts",
+     "at": 438
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "FunctionDeclaration",
+   "at": 252,
+   "references": []
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 284,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-router-chain.ts",
+     "at": 354
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 331,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-router-chain.ts",
+     "at": 461
+    }
+   ]
+  },
+  {
+   "name": "base",
+   "kind": "VariableDeclaration",
+   "at": 366,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-router-chain.ts",
+     "at": 412
+    }
+   ]
+  },
+  {
+   "name": "api",
+   "kind": "VariableDeclaration",
+   "at": 406,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-router-chain.ts",
+     "at": 477
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 417,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 290,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 338,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 373,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 412,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 446,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "other": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "183": {
+   "variables": {},
+   "dynamic": []
+  },
+  "230": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

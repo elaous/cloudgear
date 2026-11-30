@@ -1,0 +1,1 @@
+tests/fixtures/router/dns/cdn-web-acl-both.ts:17: CDN: give webAcl or options.web_acl, not both

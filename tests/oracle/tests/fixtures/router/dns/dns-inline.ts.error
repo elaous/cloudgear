@@ -1,0 +1,1 @@
+tests/fixtures/router/dns/dns-inline.ts:13: the Cert's DNS must be a variable initialized with new ...(...)

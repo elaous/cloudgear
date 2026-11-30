@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.S3.sub-files",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Certificate.*.sub.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.CloudFront.a.sub.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.S3 sub-files\n    + @aws.Lambda items\n    + @aws.Certificate *.sub.example.com\n    + @aws.CloudFront a.sub.example.com\n\nPlan: 4 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

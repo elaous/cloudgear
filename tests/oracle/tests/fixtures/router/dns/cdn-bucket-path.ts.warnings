@@ -1,0 +1,2 @@
+tests/fixtures/router/dns/cdn-bucket-path.ts:24: "reader" also uses the CDN's bucket "assets-bucket"; files there are public through the CDN
+tests/fixtures/router/dns/cdn-bucket-path.ts:24: "writer" also uses the CDN's bucket "assets-bucket"; files there are public through the CDN

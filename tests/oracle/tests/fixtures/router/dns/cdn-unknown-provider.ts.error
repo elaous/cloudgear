@@ -1,0 +1,1 @@
+tests/fixtures/router/dns/cdn-unknown-provider.ts:17: CDN provider must be "aws" or "gcp"

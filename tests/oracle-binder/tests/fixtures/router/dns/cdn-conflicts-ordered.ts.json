@@ -1,0 +1,373 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": []
+  },
+  {
+   "name": "other",
+   "kind": "FunctionDeclaration",
+   "at": 252,
+   "references": []
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 284,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-conflicts-ordered.ts",
+     "at": 354
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 331,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-conflicts-ordered.ts",
+     "at": 1001
+    }
+   ]
+  },
+  {
+   "name": "a1",
+   "kind": "FunctionDeclaration",
+   "at": 382,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-conflicts-ordered.ts",
+     "at": 764
+    }
+   ]
+  },
+  {
+   "name": "a2",
+   "kind": "FunctionDeclaration",
+   "at": 424,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-conflicts-ordered.ts",
+     "at": 795
+    }
+   ]
+  },
+  {
+   "name": "b1",
+   "kind": "FunctionDeclaration",
+   "at": 466,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-conflicts-ordered.ts",
+     "at": 826
+    }
+   ]
+  },
+  {
+   "name": "b2",
+   "kind": "FunctionDeclaration",
+   "at": 508,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-conflicts-ordered.ts",
+     "at": 857
+    }
+   ]
+  },
+  {
+   "name": "c1",
+   "kind": "FunctionDeclaration",
+   "at": 550,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-conflicts-ordered.ts",
+     "at": 888
+    }
+   ]
+  },
+  {
+   "name": "c2",
+   "kind": "FunctionDeclaration",
+   "at": 592,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-conflicts-ordered.ts",
+     "at": 919
+    }
+   ]
+  },
+  {
+   "name": "d1",
+   "kind": "FunctionDeclaration",
+   "at": 634,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-conflicts-ordered.ts",
+     "at": 950
+    }
+   ]
+  },
+  {
+   "name": "d2",
+   "kind": "FunctionDeclaration",
+   "at": 676,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-conflicts-ordered.ts",
+     "at": 981
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 702,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-conflicts-ordered.ts",
+     "at": 1009
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 957,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 926,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 895,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 864,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 833,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 802,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 771,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 740,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 290,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 338,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 711,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 711,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 711,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 711,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 711,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 711,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 711,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 711,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 711,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 986,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "other": {
+   "variables": {},
+   "dynamic": []
+  },
+  "a1": {
+   "variables": {},
+   "dynamic": []
+  },
+  "a2": {
+   "variables": {},
+   "dynamic": []
+  },
+  "b1": {
+   "variables": {},
+   "dynamic": []
+  },
+  "b2": {
+   "variables": {},
+   "dynamic": []
+  },
+  "c1": {
+   "variables": {},
+   "dynamic": []
+  },
+  "c2": {
+   "variables": {},
+   "dynamic": []
+  },
+  "d1": {
+   "variables": {},
+   "dynamic": []
+  },
+  "d2": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "183": {
+   "variables": {},
+   "dynamic": []
+  },
+  "230": {
+   "variables": {},
+   "dynamic": []
+  },
+  "360": {
+   "variables": {},
+   "dynamic": []
+  },
+  "402": {
+   "variables": {},
+   "dynamic": []
+  },
+  "444": {
+   "variables": {},
+   "dynamic": []
+  },
+  "486": {
+   "variables": {},
+   "dynamic": []
+  },
+  "528": {
+   "variables": {},
+   "dynamic": []
+  },
+  "570": {
+   "variables": {},
+   "dynamic": []
+  },
+  "612": {
+   "variables": {},
+   "dynamic": []
+  },
+  "654": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

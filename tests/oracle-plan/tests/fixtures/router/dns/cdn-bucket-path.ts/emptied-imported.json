@@ -1,0 +1,35 @@
+{
+  "actions": [
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.reader",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.writer",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.CloudFront.assets.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.assets-bucket",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Certificate.assets.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Lambda reader (imported: removed from state only)\n    ~ @aws.Lambda writer (imported: removed from state only)\n    ~ @aws.CloudFront assets.example.com (imported: removed from state only)\n    ~ @aws.S3 assets-bucket (imported: removed from state only)\n    ~ @aws.Certificate assets.example.com (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 5 to forget."
+}

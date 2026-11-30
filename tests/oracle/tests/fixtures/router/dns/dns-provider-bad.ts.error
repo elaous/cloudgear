@@ -1,0 +1,1 @@
+tests/fixtures/router/dns/dns-provider-bad.ts:13: DNS provider must be "gandi" or "aws"

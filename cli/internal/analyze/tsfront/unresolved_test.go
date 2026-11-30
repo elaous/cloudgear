@@ -86,7 +86,8 @@ export function f() { return [new S()].map((s) => s.go()); }`}, nil},
 	}
 }
 
-// Across the corpus three places are unresolved: two imports of files that do not exist and a computed dynamic import.
+// Across the corpus six places are unresolved: two imports of files that do not exist, a computed dynamic import,
+// and three method calls on receivers of unknown type, the same cases the blob analysis declines.
 func TestUnresolvedInTheCorpus(t *testing.T) {
 	c := loadCorpus(t)
 	seen := map[string]bool{}
@@ -103,6 +104,9 @@ func TestUnresolvedInTheCorpus(t *testing.T) {
 	}
 	sort.Strings(got)
 	want := []string{
+		"tests/fixtures/router/blob/arrow-factory.ts:13: write (member)",
+		"tests/fixtures/router/blob/destructured.ts:13: remove (member)",
+		"tests/fixtures/router/blob/unknown-generic.ts:15: write (member)",
 		"tests/fixtures/router/bundle/missing-import.ts:2: ./does-not-exist.generated (import)",
 		"tests/fixtures/router/envvars/lazy-computed.ts:4: dynamic import (dynamic import)",
 		"tests/fixtures/router/policies/missing-json.ts:9: ./nope.json (import)",

@@ -445,7 +445,7 @@ func AllFunctionLikes(f *File) map[uint32]*Node {
 	f.Root.Walk(func(n *Node) bool {
 		switch n.Type {
 		case "function_declaration", "generator_function_declaration", "method_definition", "arrow_function", "function_expression", "generator_function":
-			if n.ChildByField("body") == nil || (n.Type == "method_definition" && memberName(n) == "constructor") {
+			if n.ChildByField("body") == nil || (n.Type == "method_definition" && (memberName(n) == "constructor" || n.HasChildOfType("get") || n.HasChildOfType("set"))) {
 				return true
 			}
 			start := n.Start

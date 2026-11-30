@@ -60,7 +60,7 @@ func run(t *testing.T, root string, p *tsfront.Project, rel string) (outcome, st
 		Project:    &project,
 		Env:        environments[rel],
 		// The goldens mask the bundle hash; the Go port does not bundle.
-		Bundle: func(name, outDir string, trustContext bool) (string, string, error) {
+		Bundle: func(name, outDir string, spec BundleSpec) (string, string, error) {
 			return filepath.Join(outDir, name, "index.mjs"), "<hash>", nil
 		},
 	})

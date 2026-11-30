@@ -11,7 +11,11 @@ import (
 )
 
 // Dns is the domain and zone a certificate is validated through.
-type Dns struct{ Provider, Domain, Zone string }
+type Dns struct {
+	Provider, Domain, Zone string
+	// Token is the secret the DNS API is called with.
+	Token *SecretBinding
+}
 
 type Certificate struct {
 	Provider string
@@ -529,25 +533,16 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		if err != nil {
 			return Dns{}, err
 		}
-		if o := arg(args, 2); o != nil && o.Type == "object" {
-			for _, prop := range o.NamedChildren() {
-				if prop.Type == "comment" || prop.Type == "spread_element" {
-					continue
-				}
-				name, computed := propName(prop)
-				if computed {
-					return Dns{}, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
-				}
-				if name == "token" {
-					return Dns{}, unsupported("a DNS token (secrets are not ported)")
-				}
-			}
+		token, err := a.readSecretToken(arg(args, 2), at)
+		if err != nil {
+			return Dns{}, err
 		}
 		domain, err := a.ConfigString(arg(args, 1), at+": DNS domain")
 		if err == nil {
 			var parsed Dns
 			if parsed, err = newDNS(domain, zone); err == nil {
 				parsed.Provider = providerName
+				parsed.Token = token
 				return parsed, nil
 			}
 		}

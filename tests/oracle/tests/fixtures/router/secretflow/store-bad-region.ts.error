@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/store-bad-region.ts:10: SecretStore: "mars" is not an AWS region such as "eu-west-1"

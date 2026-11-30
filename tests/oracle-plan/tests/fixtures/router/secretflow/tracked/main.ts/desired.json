@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "charge",
+    "physical_name": "oracle-charge",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-charge",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": [],
+      "secrets": [
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/myproject",
+          "name": "DB_URL",
+          "env": "DB_URL"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/myproject",
+          "name": "STRIPE_KEY",
+          "env": "STRIPE_KEY"
+        }
+      ]
+    },
+    "deps": []
+  }
+]

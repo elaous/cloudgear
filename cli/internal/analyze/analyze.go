@@ -36,6 +36,7 @@ type Function struct {
 	HasInput   bool
 	Routes     []Route
 	Uses       []Use
+	Secrets    []SecretBinding
 	// Node is the function whose code the environment scan starts from.
 	Node *tsfront.Node
 }
@@ -54,6 +55,7 @@ type Model struct {
 	API             *API
 	Warnings        []string
 
+	routerSecrets   []SecretBinding
 	hasAuthenticate bool
 	hasRateLimit    bool
 	// firstRoute is "METHOD path" of the first route registered.
@@ -67,10 +69,12 @@ type Analyzer struct {
 	// Env is the environment setup code can read; unused until a construct needs it.
 	Env map[string]string
 
-	files    []*tsfront.File
-	program  []*tsfront.File
-	stores   map[*tsfront.Node]*Store
-	declared map[string]bool
+	files   []*tsfront.File
+	program []*tsfront.File
+	stores  map[*tsfront.Node]*Store
+	// secretStores are the SecretStore variables, by declarator.
+	secretStores map[*tsfront.Node]*secretStore
+	declared     map[string]bool
 }
 
 var routeMethods = map[string]bool{"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "HEAD": true, "OPTIONS": true, "*": true}
@@ -229,6 +233,9 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	if err := a.readBlobStores(model, news); err != nil {
 		return nil, err
 	}
+	if err := a.readSecretStores(news); err != nil {
+		return nil, err
+	}
 	for _, n := range news {
 		id := a.P.NewIdentity(n)
 		if id == nil || !strings.HasPrefix(id.Package, "@cloudgear/") {
@@ -238,6 +245,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		case id.Package == "@cloudgear/functions" && id.Name == "FunctionRouter" && id.Kind == "ClassDeclaration":
 			routers = append(routers, n)
 		case id.Package == "@cloudgear/blob" && id.Name == "BlobStore" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/secrets" && id.Name == "SecretStore" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/dns" && id.Name == "DNS" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/cdn" && (id.Name == "Cert" || id.Name == "CDN") && id.Kind == "ClassDeclaration":
 		default:
@@ -285,6 +293,9 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	}
 	if err := a.readRoutes(model, calls); err != nil {
 		return nil, err
+	}
+	for _, fn := range model.Functions {
+		fn.Secrets = uniqueSecrets(append(append([]SecretBinding{}, model.routerSecrets...), fn.Secrets...))
 	}
 	a.warnModuleLevelUse(model)
 	if err := a.analyzeEdge(model, news, router, optionsArg); err != nil {
@@ -565,6 +576,11 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 		}
 		routeNames[routeName] = method + " " + routePath
 		fn.Routes = append(fn.Routes, Route{method, routePath, routeName})
+		secrets, err := a.readEnvOption(optArg, at+": route")
+		if err != nil {
+			return err
+		}
+		fn.Secrets = uniqueSecrets(append(fn.Secrets, secrets...))
 	}
 	byName := map[string]*Function{}
 	for _, fn := range model.Functions {
@@ -597,8 +613,13 @@ func (a *Analyzer) readRouteOptions(options *tsfront.Node, at string) (routeSett
 		if computed {
 			return out, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
 		}
-		if key != "name" {
+		switch key {
+		case "name":
+		case "public", "request", "response", "include", "schedule", "on", "policies", "options":
 			return out, unsupported("route option %q", key)
+		default:
+			// Other keys are ignored here; `env` is read once the route is registered.
+			continue
 		}
 		if prop.Type != "pair" {
 			return out, fmt.Errorf("%s: route name must be a string literal", at)
@@ -693,6 +714,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 	if err := a.collectUsage(fnNode, t, map[*tsfront.Node]bool{}); err != nil {
 		return nil, err
 	}
+	fn.Secrets = uniqueSecrets(t.secrets)
 	for _, key := range t.order {
 		tl := t.by[key]
 		accesses := addUnique(append([]string{}, tl.ops...), tl.grants...)
@@ -888,7 +910,12 @@ func (a *Analyzer) readRouterOptions(model *Model, router, options *tsfront.Node
 			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: authenticate is set but authenticated is "none"; deployed functions will not receive the caller's identity`, at))
 		}
 	}
-	for _, name := range []string{"env", "policy", "network"} {
+	secrets, err := a.readEnvOption(options, at+": FunctionRouter")
+	if err != nil {
+		return err
+	}
+	model.routerSecrets = secrets
+	for _, name := range []string{"policy", "network"} {
 		prop, err := a.namedProperty(options, name)
 		if err != nil {
 			return err

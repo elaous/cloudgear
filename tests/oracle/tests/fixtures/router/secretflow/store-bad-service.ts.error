@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/store-bad-service.ts:10: SecretStore service must be "ssm" or "secretsmanager"

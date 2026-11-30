@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/env-and-option.ts: "items" sets TOKEN_X as a plain env option and as a secret; keep one

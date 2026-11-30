@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/wildcard-warning.ts: "items" reads every secret under /app; list the names to grant only those

@@ -431,8 +431,9 @@ func addUnique(list []string, items ...string) []string {
 }
 
 type tallies struct {
-	order []string
-	by    map[string]*tally
+	order   []string
+	by      map[string]*tally
+	secrets []SecretBinding
 }
 
 // collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
@@ -447,6 +448,14 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 		}
 	}
 	visit := func(n *tsfront.Node) {
+		if n.Type == "call_expression" {
+			if err := a.noteSecretCall(n, &t.secrets); err != nil {
+				if firstErr == nil {
+					firstErr = err
+				}
+				return
+			}
+		}
 		decls, err := a.usageDeclarations(n)
 		if err != nil {
 			if firstErr == nil {
@@ -455,6 +464,15 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			return
 		}
 		for _, decl := range decls {
+			if decl.Type == "variable_declarator" && decl.ChildByField("name") == n {
+				continue
+			}
+			if err := a.noteSecretRef(decl, &t.secrets); err != nil {
+				if firstErr == nil {
+					firstErr = err
+				}
+				return
+			}
 			if store := a.stores[decl]; store != nil {
 				key := store.Resource.Name + "\x00" + store.Path
 				tl := t.by[key]
@@ -498,6 +516,9 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					}
 				}
 			case "variable_declarator", "pair", "public_field_definition":
+				if decl.Type == "variable_declarator" && !plainDeclarator(decl) {
+					break
+				}
 				if v := decl.ChildByField("value"); v != nil {
 					trace(v)
 				}
@@ -578,6 +599,9 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 			return nil, nil
 		}
 		m := a.P.MemberNode(parent)
+		if m == nil && a.isLibraryEnvObject(parent.ChildByField("object")) {
+			return nil, nil
+		}
 		if m == nil {
 			// The receiver's type is unknown. If project code declares something by this name, the checker may
 			// know a declaration this cannot find, and any store it uses would be missed.
@@ -738,4 +762,16 @@ func widenedHow(n *tsfront.Node) string {
 		return "uses its raw client()"
 	}
 	return "is passed around as a value"
+}
+
+// isLibraryEnvObject is `process`, `Bun` or `import.meta` as the runtime's own globals: they name library
+// declarations, never project code.
+func (a *Analyzer) isLibraryEnvObject(obj *tsfront.Node) bool {
+	if obj == nil {
+		return false
+	}
+	if obj.Type == "identifier" && (obj.Text() == "process" || obj.Text() == "Bun") {
+		return a.P.Reference(obj) == nil
+	}
+	return obj.Text() == "import.meta"
 }

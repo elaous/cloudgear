@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": [],
+      "secrets": [
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/app",
+          "name": "A",
+          "env": "A"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/app",
+          "name": "b-name",
+          "env": "B"
+        }
+      ]
+    },
+    "deps": []
+  }
+]

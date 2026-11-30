@@ -1,0 +1,160 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/env-router-list.ts",
+     "at": 443
+    }
+   ]
+  },
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 237,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/env-router-list.ts",
+     "at": 281
+    },
+    {
+     "file": "tests/fixtures/router/secretflow/env-router-list.ts",
+     "at": 315
+    },
+    {
+     "file": "tests/fixtures/router/secretflow/env-router-list.ts",
+     "at": 397
+    }
+   ]
+  },
+  {
+   "name": "app",
+   "kind": "VariableDeclaration",
+   "at": 275,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/env-router-list.ts",
+     "at": 371
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 307,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/env-router-list.ts",
+     "at": 383
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 287,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 321,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 422,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 403,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  }
+ ],
+ "calls": [
+  {
+   "at": 245,
+   "new": true,
+   "package": "@cloudgear/secrets",
+   "name": "SecretStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 281,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 315,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 337,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 337,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 371,
+   "new": false,
+   "file": "tests/fixtures/router/secretflow/env-router-list.ts",
+   "name": "app",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 383,
+   "new": false,
+   "file": "tests/fixtures/router/secretflow/env-router-list.ts",
+   "name": "other",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 397,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "183": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/store-unassigned.ts:10: assign new SecretStore(...) to a variable so its paths can be traced

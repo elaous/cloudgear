@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/dns-token-names.ts:12: the DNS token must be a secret, for example token: ss.path("/app")("GANDI_TOKEN"); a literal would be committed with the code

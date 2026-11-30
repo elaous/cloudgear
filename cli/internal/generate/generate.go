@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -28,7 +29,14 @@ type Options struct {
 	Env                 map[string]string
 	// Bundle builds one function and returns the bundle file and its SHA-256. It is required: the Go port does not
 	// bundle itself.
-	Bundle func(name, outDir string, trustContext bool) (file, sha256 string, err error)
+	Bundle func(name, outDir string, spec BundleSpec) (file, sha256 string, err error)
+}
+
+// BundleSpec is what the bundle of a function depends on besides its code.
+type BundleSpec struct {
+	TrustContext bool
+	// Secrets are the bindings filled into the environment when the function starts.
+	Secrets []analyze.SecretBinding
 }
 
 type Result struct {
@@ -162,18 +170,11 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	for i, fn := range model.Functions {
 		uses[i] = p.ScanEnvUse(fn.Node)
 	}
-	for _, name := range model.OptionalEnv {
-		read := objectPrototypeNames[name]
-		for _, u := range uses {
-			if _, ok := u.Variables[name]; ok {
-				read = true
-			}
-		}
-		if !read {
-			warnings = append(warnings, fmt.Sprintf(`optionalEnv "%s" is not read by any function; check the spelling`, name))
-		}
-	}
+	var dynamicWarnings []string
 	for index, fn := range model.Functions {
+		if err := checkSecrets(fn, model.FunctionOptions, &warnings); err != nil {
+			return nil, err
+		}
 		source := []prototxt.Field{str("file", fromConfig(fn.File)), str("export", fn.ExportName)}
 		if fn.Member != "" {
 			source = append(source, str("member", fn.Member))
@@ -193,7 +194,14 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		for _, r := range fn.Routes {
 			fields = append(fields, msg("route", str("method", r.Method), str("path", r.Path), str("name", r.Name)))
 		}
-		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil)
+		var hydrated []analyze.SecretBinding
+		for _, b := range fn.Secrets {
+			if b.Env != "" || b.All {
+				b.KMSKey = "" // the bundle's bindings carry no key
+				hydrated = append(hydrated, b)
+			}
+		}
+		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, BundleSpec{TrustContext: model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil, Secrets: hydrated})
 		if err != nil {
 			return nil, err
 		}
@@ -238,6 +246,12 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		}
 		fields = append(fields, num("reserved_concurrency", opts.ReservedConcurrency))
 		fields = append(fields, optionFields(model.FunctionOptions)...)
+		for _, b := range fn.Secrets {
+			fields = append(fields, msg("secret", append(secretRefFields(b), str("env", b.Env))...))
+			if b.All {
+				fields[len(fields)-1] = secretWithAll(fields[len(fields)-1])
+			}
+		}
 		config = append(config, msg("function", fields...))
 
 		use := uses[index]
@@ -247,10 +261,34 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			}
 		}
 		if len(use.Dynamic) > 0 {
-			warnings = append(warnings, fmt.Sprintf(`%s: "%s" reads the environment in ways that cannot be listed (%s); those variables are not checked`, fn.File, fn.Name, strings.Join(use.Dynamic, ", ")))
+			dynamicWarnings = append(dynamicWarnings, fmt.Sprintf(`%s: "%s" reads the environment in ways that cannot be listed (%s); those variables are not checked`, fn.File, fn.Name, strings.Join(use.Dynamic, ", ")))
 		}
 		for _, u := range use.Unresolved {
 			notices = append(notices, fmt.Sprintf(`%s: "%s": could not follow %s, so an environment variable may be missed`, fn.File, fn.Name, u))
+		}
+	}
+	for _, name := range model.OptionalEnv {
+		read := objectPrototypeNames[name]
+		for _, u := range uses {
+			if _, ok := u.Variables[name]; ok {
+				read = true
+			}
+		}
+		if !read {
+			warnings = append(warnings, fmt.Sprintf(`optionalEnv "%s" is not read by any function; check the spelling`, name))
+		}
+	}
+	warnings = append(warnings, dynamicWarnings...)
+	hasSecrets := false
+	for _, fn := range model.Functions {
+		hasSecrets = hasSecrets || len(fn.Secrets) > 0
+	}
+	for _, c := range model.Certificates {
+		hasSecrets = hasSecrets || c.DNS.Token != nil
+	}
+	if hasSecrets {
+		for _, file := range trackedEnvFiles(filepath.Dir(entry)) {
+			warnings = append(warnings, fmt.Sprintf("%s is tracked by git; keep env files out of the repository (add them to .gitignore) and load them with `cloudgear secrets set`", file))
 		}
 	}
 	for _, inv := range invokers {
@@ -319,7 +357,7 @@ func edgeFields(model *analyze.Model, configPath string) ([]prototxt.Field, erro
 		cert := []prototxt.Field{
 			str("provider", c.Provider),
 			str("domain", c.Domain),
-			msg("dns", str("provider", c.DNS.Provider), str("domain", c.DNS.Domain), str("zone", c.DNS.Zone)),
+			msg("dns", dnsFields(c.DNS)...),
 		}
 		if c.Usage != "" {
 			cert = append(cert, str("usage", c.Usage))
@@ -388,4 +426,83 @@ var objectPrototypeNames = map[string]bool{
 	"constructor": true, "hasOwnProperty": true, "isPrototypeOf": true, "propertyIsEnumerable": true, "toLocaleString": true,
 	"toString": true, "valueOf": true, "__proto__": true, "__defineGetter__": true, "__defineSetter__": true,
 	"__lookupGetter__": true, "__lookupSetter__": true,
+}
+
+func dnsFields(d analyze.Dns) []prototxt.Field {
+	fields := []prototxt.Field{str("provider", d.Provider), str("domain", d.Domain), str("zone", d.Zone)}
+	if d.Token != nil {
+		fields = append(fields, msg("token", secretRefFields(*d.Token)...))
+	}
+	return fields
+}
+
+// secretRefFields are the reference part of a secret: provider, service, region, kms_key, path, name.
+func secretRefFields(b analyze.SecretBinding) []prototxt.Field {
+	fields := []prototxt.Field{str("provider", b.Provider), str("service", b.Service)}
+	if b.Region != "" {
+		fields = append(fields, str("region", b.Region))
+	}
+	if b.KMSKey != "" {
+		fields = append(fields, str("kms_key", b.KMSKey))
+	}
+	return append(fields, str("path", b.Path), str("name", b.Name))
+}
+
+// secretWithAll adds `all: true` after env to a secret message.
+func secretWithAll(f prototxt.Field) prototxt.Field {
+	m := f.Value.(prototxt.Message)
+	return prototxt.Field{Name: f.Name, Value: prototxt.Message(append(append([]prototxt.Field{}, m...), prototxt.Field{Name: "all", Value: prototxt.Bool(true)}))}
+}
+
+var secretish = regexp.MustCompile(`(?i)SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE|CREDENTIAL|API_?KEY`)
+
+// checkSecrets is checkSecrets in src/generate.ts: the environment must be unambiguous and secrets stay out of options.
+func checkSecrets(fn *analyze.Function, options []analyze.Option, warnings *[]string) error {
+	targets := map[string]string{}
+	for _, b := range fn.Secrets {
+		if b.Env == "" {
+			continue
+		}
+		if awsReserved.MatchString(b.Env) {
+			return fmt.Errorf(`%s: "%s" cannot fill %s; it is reserved by the platform`, fn.File, fn.Name, b.Env)
+		}
+		target := b.Path + "/" + b.Name
+		if clash, ok := targets[b.Env]; ok && clash != target {
+			return fmt.Errorf(`%s: "%s" fills %s from both %s and %s`, fn.File, fn.Name, b.Env, clash, target)
+		}
+		targets[b.Env] = target
+		for _, o := range options {
+			if o.Key == "env."+b.Env {
+				return fmt.Errorf(`%s: "%s" sets %s as a plain env option and as a secret; keep one`, fn.File, fn.Name, b.Env)
+			}
+		}
+	}
+	for _, b := range fn.Secrets {
+		if b.All {
+			*warnings = append(*warnings, fmt.Sprintf(`%s: "%s" reads every secret under %s; list the names to grant only those`, fn.File, fn.Name, b.Path))
+		}
+	}
+	for _, o := range options {
+		if strings.HasPrefix(o.Key, "env.") && secretish.MatchString(o.Key[4:]) {
+			*warnings = append(*warnings, fmt.Sprintf(`%s: "%s" sets %s as a plain option, which is committed and readable on the function; use a SecretStore for secrets`, fn.File, fn.Name, o.Key))
+		}
+	}
+	return nil
+}
+
+// trackedEnvFiles lists env files git tracks next to the entry: the one way secrets reach a repository.
+func trackedEnvFiles(dir string) []string {
+	cmd := exec.Command("git", "ls-files", "--", ".env*", "*.env")
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	if err != nil {
+		return nil
+	}
+	var files []string
+	for _, line := range strings.Split(string(out), "\n") {
+		if line != "" {
+			files = append(files, line)
+		}
+	}
+	return files
 }

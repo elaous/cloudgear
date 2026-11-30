@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/env-nonliteral-value.ts:13: FunctionRouter: secret K must be a string literal, got: v

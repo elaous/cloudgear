@@ -98,10 +98,10 @@ func (a *Analyzer) exportedInstances(cls *tsfront.Node) []*tsfront.Node {
 			continue
 		}
 		ctor := init.ChildByField("constructor")
-		if ctor == nil || ctor.Type != "identifier" {
+		if ctor == nil {
 			continue
 		}
-		b := a.P.Reference(ctor)
+		b := a.P.BindingOf(ctor)
 		if b == nil || b.Decl != cls || a.exportNameOfNode(d) == "" {
 			continue
 		}
@@ -204,4 +204,31 @@ func (a *Analyzer) instanceProblem(decl, receiver *tsfront.Node) string {
 		return fmt.Sprintf("%d exported instances of %s (%s); route the method through one of them", len(names), className, strings.Join(names, ", "))
 	}
 	return fmt.Sprintf("the receiver must be an exported instance variable itself (one of %s), not an alias or property", strings.Join(names, ", "))
+}
+
+// memberAccessMatches checks the access reaches the member from the right side: a static member through the class
+// itself, an instance member through an instance. `Class.constructor` is the function's own, not a method.
+func (a *Analyzer) memberAccessMatches(access, member *tsfront.Node) bool {
+	owner := member.Parent
+	if owner == nil || owner.Type != "class_body" {
+		return true
+	}
+	obj := access.ChildByField("object")
+	viaClass := false
+	if obj != nil {
+		if b := a.P.BindingOf(obj); b != nil && b.Kind == "class" {
+			viaClass = true
+		}
+	}
+	static := false
+	switch member.Type {
+	case "method_definition":
+		static = isStatic(member)
+	case "public_field_definition":
+		static = member.HasChildOfType("static")
+	}
+	if viaClass && static && memberNameOf(member) == "constructor" {
+		return false
+	}
+	return viaClass == static
 }

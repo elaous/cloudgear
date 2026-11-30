@@ -1,0 +1,63 @@
+{
+ "declarations": [
+  {
+   "name": "x",
+   "kind": "VariableDeclaration",
+   "at": 100,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-instance-new-ns.ts",
+     "at": 159
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 111,
+   "file": "tests/fixtures/router/routes/lib-c.ts",
+   "name": "C",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 142,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 161,
+   "file": "tests/fixtures/router/routes/lib-c.ts",
+   "name": "m",
+   "kind": "MethodDeclaration",
+   "owner": "C"
+  }
+ ],
+ "calls": [
+  {
+   "at": 104,
+   "new": true,
+   "file": "tests/fixtures/router/routes/lib-c.ts",
+   "name": "C",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 116,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 116,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {}
+}

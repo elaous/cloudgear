@@ -287,6 +287,10 @@ tests/fixtures/router/routes/handlers/named.ts
 tests/fixtures/router/routes/handlers/none.ts
 tests/fixtures/router/routes/handlers/notfunction.ts
 tests/fixtures/router/routes/handlers/plain.ts
+tests/fixtures/router/routes/handlers/wrapped-as.ts
+tests/fixtures/router/routes/handlers/wrapped-named.ts
+tests/fixtures/router/routes/handlers/wrapped-nonnull.ts
+tests/fixtures/router/routes/handlers/wrapped-paren.ts
 tests/fixtures/router/routes/jwt-audience-list.ts
 tests/fixtures/router/routes/jwt-cdn-authorization.ts
 tests/fixtures/router/routes/jwt-cdn-header.ts
@@ -294,6 +298,7 @@ tests/fixtures/router/routes/jwt-cert-all-public.ts
 tests/fixtures/router/routes/jwt-cert-mixed.ts
 tests/fixtures/router/routes/jwt-cert.ts
 tests/fixtures/router/routes/jwt-clock-bad.ts
+tests/fixtures/router/routes/jwt-empty-key.ts
 tests/fixtures/router/routes/jwt-hook-call.ts
 tests/fixtures/router/routes/jwt-namespace-call.ts
 tests/fixtures/router/routes/jwt-namespace.ts
@@ -305,10 +310,12 @@ tests/fixtures/router/routes/jwt-not-object.ts
 tests/fixtures/router/routes/jwt-shorthand.ts
 tests/fixtures/router/routes/jwt-spread.ts
 tests/fixtures/router/routes/jwt-unknown-option.ts
+tests/fixtures/router/routes/lib-c.ts
 tests/fixtures/router/routes/member-class-private.ts
 tests/fixtures/router/routes/member-input-type.ts
 tests/fixtures/router/routes/member-instance-alias.ts
 tests/fixtures/router/routes/member-instance-getter.ts
+tests/fixtures/router/routes/member-instance-new-ns.ts
 tests/fixtures/router/routes/member-instance-none.ts
 tests/fixtures/router/routes/member-instance-unexported.ts
 tests/fixtures/router/routes/member-instance.ts
@@ -357,8 +364,11 @@ tests/fixtures/router/routes/opt-response-writer.ts
 tests/fixtures/router/routes/opt-same-routes.ts
 tests/fixtures/router/routes/script-and-function.ts
 tests/fixtures/router/routes/script-arrow.ts
+tests/fixtures/router/routes/script-directory.ts
+tests/fixtures/router/routes/script-dts.ts
 tests/fixtures/router/routes/script-escape.ts
 tests/fixtures/router/routes/script-identifier.ts
+tests/fixtures/router/routes/script-js.ts
 tests/fixtures/router/routes/script-lowercase.ts
 tests/fixtures/router/routes/script-missing.ts
 tests/fixtures/router/routes/script-named.ts
@@ -373,6 +383,11 @@ tests/fixtures/router/routes/script-slug.ts
 tests/fixtures/router/routes/script-template-method.ts
 tests/fixtures/router/routes/script-template.ts
 tests/fixtures/router/routes/script-two-routes.ts
+tests/fixtures/router/routes/script-upper-ext.ts
+tests/fixtures/router/routes/script-wrapped-as.ts
+tests/fixtures/router/routes/script-wrapped-named.ts
+tests/fixtures/router/routes/script-wrapped-nonnull.ts
+tests/fixtures/router/routes/script-wrapped-paren.ts
 tests/fixtures/router/same-method-name.ts
 tests/fixtures/router/schedule/options-variable.ts
 tests/fixtures/router/scripts/handlers/echo.ts

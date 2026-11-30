@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/script-wrapped-nonnull.ts:3: script "./handlers/wrapped-nonnull.ts" must export a function as its default export

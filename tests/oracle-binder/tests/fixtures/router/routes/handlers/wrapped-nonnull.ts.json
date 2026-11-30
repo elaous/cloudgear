@@ -1,0 +1,29 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "VariableDeclaration",
+   "at": 6,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/handlers/wrapped-nonnull.ts",
+     "at": 37
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {
+  "a": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "10": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/member-static-constructor.ts:4: "C.constructor" must reference a named function declared in your project

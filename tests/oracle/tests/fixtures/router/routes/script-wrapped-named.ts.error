@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/script-wrapped-named.ts:3: script "./handlers/wrapped-named.ts" must export a function as its default export

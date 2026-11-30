@@ -158,6 +158,9 @@ func (a *Analyzer) closure(entry string) error {
 				return true
 			})
 			for _, script := range scripts {
+				if info, err := os.Stat(script); err == nil && info.IsDir() {
+					return fmt.Errorf("EISDIR: illegal operation on a directory, read")
+				}
 				if !seen[script] {
 					if err := visit(script); err != nil {
 						return err
@@ -606,7 +609,15 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 				}
 			}
 			if file == nil {
+				if scriptFile != "" {
+					if _, err := os.Stat(scriptFile); err == nil {
+						return fmt.Errorf(`%s: script "%s" must export a function as its default export`, at, *scriptText)
+					}
+				}
 				return fmt.Errorf(`%s: script "%s" not found; "./x" is relative to this file, any other path to the project root`, at, *scriptText)
+			}
+			if !compiledExtension(scriptFile) || wrappedDefaultExport(file) {
+				return fmt.Errorf(`%s: script "%s" must export a function as its default export`, at, *scriptText)
 			}
 			b = a.P.ExportOf(file, "default")
 			if b != nil {
@@ -647,6 +658,9 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 				}
 				if overloadedMember(memberDecl) {
 					return unsupported("an overloaded method handler")
+				}
+				if !a.memberAccessMatches(fnArg, memberDecl) {
+					return fmt.Errorf(`%s: "%s" must reference a named function declared in your project`, at, fnArg.Text())
 				}
 			} else {
 				if b == nil || fnNode == nil {
@@ -1546,7 +1560,7 @@ func (a *Analyzer) readJwtSettings(call *tsfront.Node, at string) (*JwtSettings,
 			}
 			settings.ClockTolerance = value.Text()
 		default:
-			if key != "" {
+			if p.Type == "pair" || p.Type == "shorthand_property_identifier" || (p.Type == "method_definition" && !p.HasChildOfType("get") && !p.HasChildOfType("set")) {
 				return nil, fmt.Errorf(`%s: unknown option "%s"`, what, key)
 			}
 		}
@@ -1555,4 +1569,33 @@ func (a *Analyzer) readJwtSettings(call *tsfront.Node, at string) (*JwtSettings,
 		return nil, fmt.Errorf("%s needs an issuer", what)
 	}
 	return settings, nil
+}
+
+// compiledExtension is a file the compiler reads as TypeScript, with the project's default options.
+func compiledExtension(path string) bool {
+	if strings.HasSuffix(path, ".d.ts") || strings.HasSuffix(path, ".d.mts") || strings.HasSuffix(path, ".d.cts") {
+		return false
+	}
+	switch filepath.Ext(path) {
+	case ".ts", ".tsx", ".mts", ".cts":
+		return true
+	}
+	return false
+}
+
+// wrappedDefaultExport is `export default (expr)`, `expr as T`, `expr!` and the like: the compiler's exported
+// declaration is then the wrapper, not a function.
+func wrappedDefaultExport(f *tsfront.File) bool {
+	for _, n := range f.Root.Children {
+		if n.Type != "export_statement" || !n.HasChildOfType("default") {
+			continue
+		}
+		if v := n.ChildByField("value"); v != nil {
+			switch v.Type {
+			case "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression", "type_assertion":
+				return true
+			}
+		}
+	}
+	return false
 }

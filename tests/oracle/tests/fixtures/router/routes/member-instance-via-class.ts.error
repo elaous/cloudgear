@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/member-instance-via-class.ts:5: "C.m" must reference a named function declared in your project

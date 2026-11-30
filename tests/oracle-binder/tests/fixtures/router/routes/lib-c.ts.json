@@ -1,0 +1,24 @@
+{
+ "declarations": [
+  {
+   "name": "C",
+   "kind": "ClassDeclaration",
+   "at": 13,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-instance-new-ns.ts",
+     "at": 111
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {},
+ "envAll": {
+  "17": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

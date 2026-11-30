@@ -137,6 +137,18 @@ type shape struct {
 	lit  *Node
 	// promised and elem are set for `Promise<T>` and `T[]`: the type of what they hold.
 	promised, elem *shape
+	// static means the class value itself, whose members are the static ones; otherwise an instance.
+	static bool
+}
+
+// staticMember reports a class member declared `static`.
+func staticMember(m *Node) bool {
+	for _, c := range m.Children {
+		if c.Type == "static" {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *shape) file() *File {
@@ -227,6 +239,11 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 		for _, m := range body.Children {
 			switch m.Type {
 			case "method_definition", "public_field_definition", "method_signature", "property_signature":
+				if s.decl != nil && s.decl.Kind == "class" {
+					if staticMember(m) != s.static || (m.Type == "method_definition" && memberName(m) == "constructor") {
+						continue
+					}
+				}
 				if memberName(m) == name {
 					return &member{node: m, owner: s}
 				}
@@ -242,7 +259,7 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 		}
 		// Constructor parameter properties: `constructor(private readonly x: T)`.
 		for _, m := range body.Children {
-			if m.Type == "method_definition" && memberName(m) == "constructor" {
+			if !s.static && m.Type == "method_definition" && memberName(m) == "constructor" {
 				if params := m.ChildByField("parameters"); params != nil {
 					for _, param := range params.NamedChildren() {
 						if pat := param.ChildByField("pattern"); param.Type == "required_parameter" && param.HasChildOfType("accessibility_modifier") && pat != nil && pat.Text() == name {
@@ -255,7 +272,7 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 	}
 	if s.decl != nil {
 		for _, base := range p.bases(s.decl) {
-			if found := p.findMember(&shape{decl: base}, name, depth+1); found != nil {
+			if found := p.findMember(&shape{decl: base, static: s.static}, name, depth+1); found != nil {
 				return found
 			}
 		}
@@ -542,7 +559,7 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 	switch b.Kind {
 	case "class":
 		// A static member is looked up on the class itself.
-		return &shape{decl: b}
+		return &shape{decl: b, static: true}
 	case "const", "let", "var":
 		if b.Decl == nil || b.Decl.ChildByField("name") != b.Node {
 			return nil

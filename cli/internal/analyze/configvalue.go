@@ -1,0 +1,143 @@
+package analyze
+
+import (
+	"fmt"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+)
+
+type resolved struct {
+	value string
+	unset string
+	ok    bool
+}
+
+var envObjects = map[string]bool{"process.env": true, "Bun.env": true, "import.meta.env": true}
+
+// ConfigString reads a value setup code gives as a string literal, a constant, a template or concatenation of
+// those, or an environment variable (with `??` or `||` defaults), the way src/analyze/configvalue.ts does.
+func (a *Analyzer) ConfigString(n *tsfront.Node, what string) (string, error) {
+	if n != nil {
+		r := a.resolve(n, map[*tsfront.Node]bool{})
+		if r.ok && r.unset == "" {
+			return r.value, nil
+		}
+		if r.ok {
+			return "", fmt.Errorf("%s: environment variable %s is unset or empty; export it, pass --env-file, or give a default with ??", what, r.unset)
+		}
+	}
+	got := "nothing"
+	if n != nil {
+		got = n.Text()
+	}
+	return "", fmt.Errorf("%s must be a string literal or an environment variable, got: %s", what, got)
+}
+
+func (a *Analyzer) resolve(n *tsfront.Node, seen map[*tsfront.Node]bool) resolved {
+	if v, ok := n.StringValue(); ok {
+		return resolved{value: v, ok: true}
+	}
+	switch n.Type {
+	case "parenthesized_expression", "non_null_expression", "as_expression", "satisfies_expression":
+		return a.resolve(n.Unwrap(), seen)
+	case "template_string":
+		var out string
+		for _, c := range n.Children {
+			switch c.Type {
+			case "string_fragment":
+				out += c.Text()
+			case "escape_sequence":
+				if v, ok := (&tsfront.Node{Type: "string", Children: []*tsfront.Node{c}}).StringValue(); ok {
+					out += v
+				} else {
+					return resolved{}
+				}
+			case "template_substitution":
+				named := c.NamedChildren()
+				if len(named) != 1 {
+					return resolved{}
+				}
+				part := a.resolve(named[0], seen)
+				if !part.ok || part.unset != "" {
+					return part
+				}
+				out += part.value
+			}
+		}
+		return resolved{value: out, ok: true}
+	case "binary_expression":
+		return a.resolveBinary(n, seen)
+	}
+	if name, ok := envName(n); ok {
+		if v := a.Env[name]; v != "" {
+			return resolved{value: v, ok: true}
+		}
+		return resolved{unset: name, ok: true}
+	}
+	if n.Type == "identifier" || n.Type == "shorthand_property_identifier" {
+		b := a.P.Reference(n)
+		if b == nil || b.Decl == nil || b.Decl.Type != "variable_declarator" || b.Decl.ChildByField("name") != b.Node || seen[b.Decl] {
+			return resolved{}
+		}
+		init := b.Decl.ChildByField("value")
+		if init == nil || b.Kind != "const" {
+			return resolved{}
+		}
+		next := map[*tsfront.Node]bool{b.Decl: true}
+		for k := range seen {
+			next[k] = true
+		}
+		return a.resolve(init, next)
+	}
+	return resolved{}
+}
+
+func (a *Analyzer) resolveBinary(n *tsfront.Node, seen map[*tsfront.Node]bool) resolved {
+	op := ""
+	if o := n.ChildByField("operator"); o != nil {
+		op = o.Type
+	}
+	left := a.resolve(n.ChildByField("left"), seen)
+	switch op {
+	case "+":
+		right := a.resolve(n.ChildByField("right"), seen)
+		if !left.ok || !right.ok {
+			return resolved{}
+		}
+		if left.unset != "" {
+			return left
+		}
+		if right.unset != "" {
+			return right
+		}
+		return resolved{value: left.value + right.value, ok: true}
+	case "??", "||":
+		if !left.ok {
+			return resolved{}
+		}
+		if left.unset != "" || (op == "||" && left.value == "") {
+			return a.resolve(n.ChildByField("right"), seen)
+		}
+		return left
+	}
+	return resolved{}
+}
+
+// envName is the variable a `process.env.X`, `Bun.env.X` or `import.meta.env["X"]` read names.
+func envName(n *tsfront.Node) (string, bool) {
+	switch n.Type {
+	case "member_expression":
+		obj, prop := n.ChildByField("object"), n.ChildByField("property")
+		if obj != nil && prop != nil && envObjects[obj.Text()] {
+			return prop.Text(), true
+		}
+	case "subscript_expression":
+		obj, idx := n.ChildByField("object"), n.ChildByField("index")
+		if obj != nil && envObjects[obj.Text()] {
+			if v, ok := idx.StringValue(); ok {
+				return v, true
+			}
+		}
+	}
+	return "", false
+}

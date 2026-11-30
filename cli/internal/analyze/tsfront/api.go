@@ -162,3 +162,36 @@ func (f *File) ScopeBinding(name *Node) *Binding {
 	}
 	return nil
 }
+
+// MemberNode is the declaration a property access names: a method, field or object-literal member of a known
+// receiver, or the binding's declaration for a namespace member. It is nil when the access cannot be resolved.
+func (p *Project) MemberNode(access *Node) *Node {
+	if access.Type != "member_expression" {
+		return nil
+	}
+	if b := p.Member(access); b != nil {
+		if b = p.Ultimate(b); b != nil {
+			return b.Decl
+		}
+		return nil
+	}
+	obj, prop := access.ChildByField("object"), access.ChildByField("property")
+	if obj == nil || prop == nil {
+		return nil
+	}
+	if m := p.findMember(p.typeOf(obj, 0), prop.Text(), 0); m != nil {
+		return m.node
+	}
+	return nil
+}
+
+// ClassOfType is the class declaration a type reference names.
+func (p *Project) ClassOfType(t *Node) *Node {
+	if b := p.typeName(t); b != nil && b.Kind == "class" {
+		return b.Decl
+	}
+	return nil
+}
+
+// DeclarationOf is the declaration node a binding stands for.
+func (b *Binding) DeclarationOf() *Node { return b.Decl }

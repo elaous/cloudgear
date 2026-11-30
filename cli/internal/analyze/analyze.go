@@ -35,6 +35,7 @@ type Function struct {
 	InputType  string
 	HasInput   bool
 	Routes     []Route
+	Uses       []Use
 	// Node is the function whose code the environment scan starts from.
 	Node *tsfront.Node
 }
@@ -42,6 +43,7 @@ type Function struct {
 type Model struct {
 	Provider      string
 	Authenticated string
+	Resources     []*Resource
 	Functions     []*Function
 	Warnings      []string
 }
@@ -55,6 +57,7 @@ type Analyzer struct {
 
 	files   []*tsfront.File
 	program []*tsfront.File
+	stores  map[*tsfront.Node]*Store
 }
 
 var routeMethods = map[string]bool{"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "HEAD": true, "OPTIONS": true, "*": true}
@@ -199,26 +202,31 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 			}
 		}
 	}
-	var routers []*tsfront.Node
+	a.stores = map[*tsfront.Node]*Store{}
+	model := &Model{}
+	var news, routers []*tsfront.Node
 	for _, f := range a.files {
-		var found error
 		f.Root.Walk(func(n *tsfront.Node) bool {
-			if n.Type != "new_expression" {
-				return true
-			}
-			id := a.P.NewIdentity(n)
-			if id == nil || !strings.HasPrefix(id.Package, "@cloudgear/") {
-				return true
-			}
-			if id.Package == "@cloudgear/functions" && id.Name == "FunctionRouter" && id.Kind == "ClassDeclaration" {
-				routers = append(routers, n)
-			} else if found == nil {
-				found = unsupported("new %s from %s", id.Name, id.Package)
+			if n.Type == "new_expression" {
+				news = append(news, n)
 			}
 			return true
 		})
-		if found != nil {
-			return nil, found
+	}
+	if err := a.readBlobStores(model, news); err != nil {
+		return nil, err
+	}
+	for _, n := range news {
+		id := a.P.NewIdentity(n)
+		if id == nil || !strings.HasPrefix(id.Package, "@cloudgear/") {
+			continue
+		}
+		switch {
+		case id.Package == "@cloudgear/functions" && id.Name == "FunctionRouter" && id.Kind == "ClassDeclaration":
+			routers = append(routers, n)
+		case id.Package == "@cloudgear/blob" && id.Name == "BlobStore" && id.Kind == "ClassDeclaration":
+		default:
+			return nil, unsupported("new %s from %s", id.Name, id.Package)
 		}
 	}
 	if len(routers) == 0 {
@@ -248,7 +256,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	model := &Model{Provider: provider, Authenticated: authenticated}
+	model.Provider, model.Authenticated = provider, authenticated
 	if authenticated == "none" {
 		model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: authenticated is "none"; deployed functions can be invoked by anyone with their URL`, a.where(router)))
 	}
@@ -263,6 +271,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	if err := a.readRoutes(model, calls); err != nil {
 		return nil, err
 	}
+	a.warnModuleLevelUse(model)
 	return model, nil
 }
 
@@ -647,6 +656,19 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 	} else if p := fnNode.ChildByField("parameter"); p != nil {
 		_ = p
 	}
+	t := &tallies{by: map[string]*tally{}}
+	if err := a.collectUsage(fnNode, t, map[*tsfront.Node]bool{}); err != nil {
+		return nil, err
+	}
+	for _, key := range t.order {
+		tl := t.by[key]
+		accesses := addUnique(append([]string{}, tl.ops...), tl.grants...)
+		if tl.widenedAt != nil && len(tl.grants) == 0 {
+			accesses = append([]string{}, allAccess...)
+			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: BlobStore "%s" %s; granting every operation on it (use grant(store, ...) to narrow)`, a.where(tl.widenedAt), tl.store.Resource.Name, widenedHow(tl.widenedAt)))
+		}
+		fn.Uses = append(fn.Uses, Use{Resource: tl.store.Resource.Name, Path: tl.store.Path, Accesses: accesses})
+	}
 	byDecl[b.Decl] = fn
 	model.Functions = append(model.Functions, fn)
 	return fn, nil
@@ -704,4 +726,59 @@ func firstUnits(s string, n int) string {
 		return s
 	}
 	return string(utf16.Decode(units[:n]))
+}
+
+// warnModuleLevelUse notes store operations outside any function, which grant nothing.
+func (a *Analyzer) warnModuleLevelUse(model *Model) {
+	var decls []*tsfront.Node
+	for decl := range a.stores {
+		decls = append(decls, decl)
+	}
+	sort.Slice(decls, func(i, j int) bool { return a.declBefore(decls[i], decls[j]) })
+	for _, decl := range decls {
+		name := decl.ChildByField("name")
+		if name == nil || name.Type != "identifier" {
+			continue
+		}
+		b := name.File.ScopeBinding(name)
+		if b == nil {
+			continue
+		}
+		for _, ref := range a.P.ReferencesOf(b, a.program) {
+			if ref.Type != "identifier" {
+				continue
+			}
+			parent := ref.Parent
+			if parent == nil || parent.Type != "member_expression" || parent.ChildByField("object") != ref {
+				continue
+			}
+			member := parent.ChildByField("property").Text()
+			if _, ok := blobOperations[member]; !ok && member != "client" {
+				continue
+			}
+			inside := false
+			for n := ref.Parent; n != nil; n = n.Parent {
+				if n.Type == "class_declaration" || n.Type == "abstract_class_declaration" || functionLike[n.Type] {
+					inside = true
+					break
+				}
+			}
+			if !inside {
+				model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: BlobStore "%s" is used outside any function; no permission is inferred for it`, a.where(ref), a.stores[decl].Resource.Name))
+			}
+		}
+	}
+}
+
+var functionLike = map[string]bool{
+	"function_declaration": true, "generator_function_declaration": true, "function_expression": true, "generator_function": true,
+	"arrow_function": true, "method_definition": true,
+}
+
+// declBefore orders declarations by file (project order) and position, as the type checker's map keeps them.
+func (a *Analyzer) declBefore(x, y *tsfront.Node) bool {
+	if x.File != y.File {
+		return projectBefore(x.File.Path, y.File.Path)
+	}
+	return x.Start < y.Start
 }

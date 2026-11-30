@@ -455,22 +455,25 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    recorded setups and compares the config, the warnings and the error text with the TypeScript output. The
    matching setups are listed in `testdata/passing.txt`: a listed setup must keep matching, a newly matching
    one fails the test until it is listed, and a setup whose output differs fails it too (the port declines with
-   `*Unsupported` instead). 70 of 345 match, none differ, 275 stop at a construct not ported yet. Read that
-   number with its parts: 17 of the 127 recorded configs are reproduced byte for byte, and 53 of the error
-   cases match, of which 25 are only "no router found" on helper files; the 28 real ones are errors on the path
-   the port covers. First slice: the router with `authenticated`, `.url()` routes to exported functions (named,
-   arrow, aliased, default or re-exported), route `name`, the input type, the path-parameter check against an
-   input type it can read, function naming and physical names, the environment scan's dynamic-access warning,
-   and the errors on that path. The first review found twelve defects in it, now fixed and pinned by 28 new
+   `*Unsupported` instead). 91 of 345 match, none differ, 254 stop at a construct not ported yet. Read that
+   number with its parts: 25 of the 127 recorded configs are reproduced byte for byte, and 66 of the error
+   cases match, of which 28 are only "no router found" on helper files; the other 38 are errors on the path the
+   port covers. Slice 1: the router with `authenticated`, `.url()` routes to exported functions (named, arrow,
+   aliased, default or re-exported), route `name`, the input type, the path-parameter check against an input
+   type it can read, function naming and physical names, the environment scan's dynamic-access warning, and the
+   errors on that path. Slice 2: `new BlobStore(...)` with `path`, `region` and directives, setup values read from
+   constants and environment variables (`ConfigString`), the usage of each store by each function through the
+   project code it reaches (operations, `grant`, a store passed around or used through `client()`), the
+   permissions and environment variables that come from it, and the warning for use outside any function. The first review found twelve defects in it, now fixed and pinned by 28 new
    fixtures under `tests/fixtures/router/port/`: a router reached through a namespace or default import, the
    order functions and routers are found in (the compiler's program order for references, ts-morph's directory
    order for files), the export name the compiler picks when a function is exported twice, overloads, optional,
    union, defaulted and class input types, parenthesized or asserted handlers, string escapes, anonymous
    default handlers, `import R = require()`, UTF-16 slicing in messages and `export =`. What stops the other
-   275, by count: `BlobStore` 59 (and 14 web sites), `DNS` 31, script routes 25, decorators 23, `Network` 13,
-   `SecretStore` 12, `Cache` 10, `EventBus` 9, handlers that are members 9, `Database` 7, `Stream`,
-   `Registry` and `Instance` 6 each, route `schedule` 5, and router options (`project`, `region`,
-   `optionalEnv`, `functionOptions`, `authenticate`, `cert`, `network`, `rateLimit`) about 14. The Go port does
+   254, by the first construct each meets: `DNS` (with its certificates and CDNs) 58, script routes 26,
+   decorators 23, `BlobStoreWebSite` 14, `Network` 13, `SecretStore` 12, handlers that are members 11, `Cache` 10,
+   `Policy` 9, `EventBus` 9, `Database` 7, `Stream`, `Registry` and `Instance` 6 each, route `schedule` 5, and
+   router options (`region`, `project`, `functionOptions`, `authenticate`, `optionalEnv`) about 14. The Go port does
    not bundle: `generate.Options.Bundle` is required and the test supplies the masked hash, so a build without
    a bundler returns `*Unsupported`; errors that come from bundling, an import neither project code, a data
    file, a built-in nor an installed package, and a syntax error in a reached file are reported as not ported.

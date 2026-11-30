@@ -104,6 +104,20 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	}
 
 	warnings := append([]string{}, model.Warnings...)
+	envVars := map[string]string{}
+	for _, r := range model.Resources {
+		if r.Provider != "aws" {
+			return nil, &analyze.Unsupported{What: fmt.Sprintf("a %s BlobStore", r.Provider)}
+		}
+		if len(r.Options) > 0 {
+			return nil, &analyze.Unsupported{What: "BlobStore options (the schema check is not ported)"}
+		}
+		envVar := blobEnvVar(r.Name)
+		if clash, ok := envVars[envVar]; ok {
+			return nil, fmt.Errorf(`BlobStores "%s" and "%s" map to the same env var %s; rename one`, clash, r.Name, envVar)
+		}
+		envVars[envVar] = r.Name
+	}
 	physicalNames := map[string]string{}
 	for _, fn := range model.Functions {
 		physical := fitName(project+"-"+sanitizeName(fn.Name), 64)
@@ -131,6 +145,19 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	}
 
 	config := prototxt.Message{str("project", project), str("provider", model.Provider)}
+	for _, r := range model.Resources {
+		fields := []prototxt.Field{
+			str("name", r.Name),
+			str("type", "@aws.S3"),
+			str("physical_name", r.Name),
+			{Name: "dry", Value: prototxt.Bool(r.Dry)},
+			str("source", fmt.Sprintf("%s:%d", fromConfig(r.File), r.Line)),
+		}
+		if r.HasRegion {
+			fields = append(fields, str("region", r.Region))
+		}
+		config = append(config, msg("resource", fields...))
+	}
 	var notices []string
 	for _, fn := range model.Functions {
 		source := []prototxt.Field{str("file", fromConfig(fn.File)), str("export", fn.ExportName)}
@@ -156,10 +183,46 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		if err != nil {
 			return nil, err
 		}
-		fields = append(fields,
-			msg("bundle", str("path", fromConfig(file)), str("sha256", sum)),
-			num("reserved_concurrency", opts.ReservedConcurrency),
-		)
+		fields = append(fields, msg("bundle", str("path", fromConfig(file)), str("sha256", sum)))
+		var used []analyze.Use
+		var usedResources []string
+		for _, u := range fn.Uses {
+			if len(u.Accesses) == 0 {
+				continue
+			}
+			used = append(used, u)
+			seen := false
+			for _, r := range usedResources {
+				if r == u.Resource {
+					seen = true
+				}
+			}
+			if !seen {
+				usedResources = append(usedResources, u.Resource)
+			}
+		}
+		for _, u := range used {
+			actions := map[string]bool{}
+			for _, access := range u.Accesses {
+				for _, action := range s3Actions[access] {
+					actions[action] = true
+				}
+			}
+			var sorted []string
+			for action := range actions {
+				sorted = append(sorted, action)
+			}
+			sort.Strings(sorted)
+			permission := []prototxt.Field{str("resource", u.Resource), str("path", u.Path)}
+			for _, action := range sorted {
+				permission = append(permission, str("action", action))
+			}
+			fields = append(fields, msg("permission", permission...))
+		}
+		for _, r := range usedResources {
+			fields = append(fields, msg("env", str("key", blobEnvVar(r)), str("value_from", r)))
+		}
+		fields = append(fields, num("reserved_concurrency", opts.ReservedConcurrency))
 		config = append(config, msg("function", fields...))
 
 		use := p.ScanEnvUse(fn.Node)
@@ -175,6 +238,21 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	}
 	config = append(config, str("authenticated", model.Authenticated))
 	return &Result{Config: config, Warnings: dedupe(warnings), Notices: dedupe(notices)}, nil
+}
+
+// s3Actions maps a store access to the IAM actions it needs.
+var s3Actions = map[string][]string{
+	"read":   {"s3:GetObject", "s3:ListBucket"},
+	"write":  {"s3:PutObject"},
+	"delete": {"s3:DeleteObject"},
+	"list":   {"s3:ListBucket"},
+}
+
+var nonAlnum = regexp.MustCompile(`[^A-Z0-9]`)
+
+// blobEnvVar is the variable that tells a function where a store is.
+func blobEnvVar(name string) string {
+	return "CLOUDGEAR_BLOB_" + nonAlnum.ReplaceAllString(strings.ToUpper(name), "_")
 }
 
 func dedupe(in []string) []string {

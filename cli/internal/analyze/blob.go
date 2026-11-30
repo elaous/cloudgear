@@ -516,13 +516,9 @@ func (a *Analyzer) isLocal(decl *tsfront.Node) bool {
 // usageDeclarations are the declarations an identifier-like node names, as the type checker reports them.
 func (a *Analyzer) usageDeclarations(n *tsfront.Node) []*tsfront.Node {
 	switch n.Type {
-	case "identifier":
-		if b := a.P.Reference(n); b != nil && b.Decl != nil {
-			switch b.Kind {
-			case "function", "class", "const", "let", "var":
-				return []*tsfront.Node{b.Decl}
-			}
-		}
+	case "identifier", "shorthand_property_identifier":
+		// A shorthand member `{ store }` names the value it copies, as the checker's declarations do.
+		return a.bindingDecls(a.P.Reference(n))
 	case "type_identifier":
 		if c := a.P.ClassOfType(n); c != nil {
 			return []*tsfront.Node{c}
@@ -530,8 +526,21 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) []*tsfront.Node {
 	case "property_identifier":
 		if parent := n.Parent; parent != nil && parent.Type == "member_expression" && parent.ChildByField("property") == n {
 			if m := a.P.MemberNode(parent); m != nil {
+				if m.Type == "shorthand_property_identifier" {
+					return a.bindingDecls(a.P.Reference(m))
+				}
 				return []*tsfront.Node{m}
 			}
+		}
+	}
+	return nil
+}
+
+func (a *Analyzer) bindingDecls(b *tsfront.Binding) []*tsfront.Node {
+	if b != nil && b.Decl != nil {
+		switch b.Kind {
+		case "function", "class", "const", "let", "var":
+			return []*tsfront.Node{b.Decl}
 		}
 	}
 	return nil

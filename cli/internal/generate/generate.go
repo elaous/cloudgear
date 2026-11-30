@@ -165,7 +165,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		uses[i] = p.ScanEnvUse(fn.Node)
 	}
 	for _, name := range model.OptionalEnv {
-		read := false
+		read := objectPrototypeNames[name]
 		for _, u := range uses {
 			if _, ok := u.Variables[name]; ok {
 				read = true
@@ -381,4 +381,11 @@ func previousHasAttached(configPath string) bool {
 		}
 	}
 	return old.API != nil && len(old.API.Attached) > 0
+}
+
+// objectPrototypeNames are what the TypeScript's `name in variables` finds on any plain object.
+var objectPrototypeNames = map[string]bool{
+	"constructor": true, "hasOwnProperty": true, "isPrototypeOf": true, "propertyIsEnumerable": true, "toLocaleString": true,
+	"toString": true, "valueOf": true, "__proto__": true, "__defineGetter__": true, "__defineSetter__": true,
+	"__lookupGetter__": true, "__lookupSetter__": true,
 }

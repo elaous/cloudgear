@@ -179,10 +179,13 @@ tests/fixtures/router/ropts/function-options-bad.ts
 tests/fixtures/router/ropts/function-options-empty.ts
 tests/fixtures/router/ropts/optional-env-bad-name.ts
 tests/fixtures/router/ropts/optional-env-const.ts
+tests/fixtures/router/ropts/optional-env-hole.ts
+tests/fixtures/router/ropts/optional-env-inherited.ts
 tests/fixtures/router/ropts/optional-env-nonliteral.ts
 tests/fixtures/router/ropts/optional-env-not-array.ts
 tests/fixtures/router/ropts/optional-env-ok.ts
 tests/fixtures/router/ropts/optional-env-shorthand.ts
+tests/fixtures/router/ropts/optional-env-trailing-comma.ts
 tests/fixtures/router/ropts/optional-env-unread.ts
 tests/fixtures/router/ropts/project-aws.ts
 tests/fixtures/router/ropts/rate-limit-cdn.ts

@@ -1,0 +1,67 @@
+{
+ "declarations": [
+  {
+   "name": "reads",
+   "kind": "FunctionDeclaration",
+   "at": 78,
+   "references": [
+    {
+     "file": "tests/fixtures/router/ropts/optional-env-trailing-comma.ts",
+     "at": 210
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 189,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 130,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 130,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "reads": {
+   "variables": {
+    "OPT_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/optional-env-trailing-comma.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "56": {
+   "variables": {
+    "OPT_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/optional-env-trailing-comma.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

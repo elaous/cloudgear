@@ -928,10 +928,19 @@ func (a *Analyzer) readOptionalEnv(options *tsfront.Node, at string) ([]string, 
 		return nil, fmt.Errorf("%s: optionalEnv must be an array of string literals", at)
 	}
 	var names []string
-	for _, item := range value.NamedChildren() {
-		if item.Type == "comment" {
+	expectElement := true
+	for _, item := range value.Children {
+		switch item.Type {
+		case "[", "]", "comment":
+			continue
+		case ",":
+			if expectElement {
+				return nil, fmt.Errorf("%s: optionalEnv must be a string literal, got: ", at)
+			}
+			expectElement = true
 			continue
 		}
+		expectElement = false
 		name, err := stringLiteral(item, at+": optionalEnv")
 		if err != nil {
 			return nil, err

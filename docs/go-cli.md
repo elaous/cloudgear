@@ -455,9 +455,9 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    recorded setups and compares the config, the warnings and the error text with the TypeScript output. The
    matching setups are listed in `testdata/passing.txt`: a listed setup must keep matching, a newly matching
    one fails the test until it is listed, and a setup whose output differs fails it too (the port declines with
-   `*Unsupported` instead). 215 of 423 match, none differ, 208 stop at a construct not ported yet. Read that
-   number with its parts: 73 of the recorded configs are reproduced byte for byte, and 142 of the error
-   cases match, of which 32 are only "no router found" on helper files; the other 110 are errors on the path the
+   `*Unsupported` instead). 218 of 426 match, none differ, 208 stop at a construct not ported yet. Read that
+   number with its parts: 75 of the recorded configs are reproduced byte for byte, and 143 of the error
+   cases match, of which 32 are only "no router found" on helper files; the other 111 are errors on the path the
    port covers. Slice 1: the router with `authenticated`, `.url()` routes to exported functions (named, arrow,
    aliased, default or re-exported), route `name`, the input type, the path-parameter check against an input
    type it can read, function naming and physical names, the environment scan's dynamic-access warning, and the
@@ -482,7 +482,7 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    warnings, pinned by 32 fixtures under `tests/fixtures/router/dns/`. Declined: gcp certificates and CDNs, DNS
    tokens (secrets), `options` on a Cert, CDN or API (schema check), non-ASCII domains, and a config on disk with
    attached origins. Slice 4: the router options `region`, `project`, `optionalEnv`, `authenticate` (a hook, not `jwtAuth`), `rateLimit` and an empty `functionOptions`, with
-   the direct-call checks they cause under a cert or CDN, pinned by 27 fixtures under `tests/fixtures/router/ropts/`.
+   the direct-call checks they cause under a cert or CDN, pinned by 30 fixtures under `tests/fixtures/router/ropts/`.
    Unknown router options are ignored, as the TypeScript does. Declined: `env`, `policy`, `network`, a non-empty
    `functionOptions` and a call as `authenticate`. What stops the other
    208, by the first construct each meets: script routes 26,

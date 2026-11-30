@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "dry",
+      "key": "@aws.S3.zzbucket",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.h",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    = @aws.S3 zzbucket (dry: assumed to exist, not managed)\n    + @aws.Lambda h\n\nPlan: 1 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

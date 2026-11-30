@@ -1,0 +1,27 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 59,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/namespace-value.ts",
+     "at": 168
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [
+  {
+   "at": 67,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {}
+}

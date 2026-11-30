@@ -1,0 +1,1 @@
+tests/fixtures/router/blob/namespace-value.ts:6: BlobStore "zzbucket" is passed around as a value; granting every operation on it (use grant(store, ...) to narrow)

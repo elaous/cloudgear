@@ -1,0 +1,97 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 139,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/imported-const.ts",
+     "at": 256
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 183,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/imported-const.ts",
+     "at": 274
+    }
+   ]
+  },
+  {
+   "name": "h",
+   "kind": "FunctionDeclaration",
+   "at": 241,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/imported-const.ts",
+     "at": 298
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 262,
+   "package": "@cloudgear/blob",
+   "name": "get",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 281,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 147,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 192,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 256,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "get",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 274,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "h": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "219": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

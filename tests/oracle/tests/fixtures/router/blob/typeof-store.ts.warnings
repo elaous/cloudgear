@@ -1,0 +1,1 @@
+tests/fixtures/router/blob/typeof-store.ts:7: BlobStore "zzbucket" is passed around as a value; granting every operation on it (use grant(store, ...) to narrow)

@@ -127,6 +127,13 @@ func (f *File) orderExports() {
 
 func (f *File) declare(s *Scope, b *Binding) {
 	f.sites[b.Node] = true
+	// A second declaration of a `var` or function in a scope merges: the checker reports every declaration.
+	if prev, ok := s.names[b.Name]; ok && prev.Node != b.Node && (b.Kind == "var" || b.Kind == "function") && prev.Kind == b.Kind {
+		b.Overloaded = true
+		if b.Kind == "var" {
+			b.Overloads = append(append(b.Overloads, prev.Overloads...), prev.Node)
+		}
+	}
 	s.names[b.Name] = b
 }
 

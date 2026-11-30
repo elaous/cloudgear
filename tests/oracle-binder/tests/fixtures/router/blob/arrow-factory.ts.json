@@ -1,0 +1,160 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 107,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/arrow-factory.ts",
+     "at": 188
+    }
+   ]
+  },
+  {
+   "name": "Repo",
+   "kind": "ClassDeclaration",
+   "at": 158,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/arrow-factory.ts",
+     "at": 243
+    }
+   ]
+  },
+  {
+   "name": "makeArrow",
+   "kind": "VariableDeclaration",
+   "at": 221,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/arrow-factory.ts",
+     "at": 330
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 257,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/arrow-factory.ts",
+     "at": 353
+    }
+   ]
+  },
+  {
+   "name": "h",
+   "kind": "FunctionDeclaration",
+   "at": 315,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/arrow-factory.ts",
+     "at": 377
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 194,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 342,
+   "file": "tests/fixtures/router/blob/arrow-factory.ts",
+   "name": "write",
+   "kind": "MethodDeclaration",
+   "owner": "Repo"
+  },
+  {
+   "at": 360,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 115,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 188,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 239,
+   "new": true,
+   "file": "tests/fixtures/router/blob/arrow-factory.ts",
+   "name": "Repo",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 266,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 330,
+   "new": false,
+   "file": "tests/fixtures/router/blob/arrow-factory.ts",
+   "name": "write",
+   "kind": "MethodDeclaration",
+   "owner": "Repo"
+  },
+  {
+   "at": 330,
+   "new": false,
+   "file": "tests/fixtures/router/blob/arrow-factory.ts",
+   "name": "makeArrow",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 353,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "makeArrow": {
+   "variables": {},
+   "dynamic": []
+  },
+  "h": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "167": {
+   "variables": {},
+   "dynamic": []
+  },
+  "233": {
+   "variables": {},
+   "dynamic": []
+  },
+  "293": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

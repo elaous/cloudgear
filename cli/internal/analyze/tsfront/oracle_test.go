@@ -163,8 +163,15 @@ func TestReferencesMatchTheTypeChecker(t *testing.T) {
 	for _, line := range report {
 		t.Log(line)
 	}
-	if different > 0 {
+	// A namespace destructured into a variable and a dynamic import hide the reference from a syntax-only resolver.
+	known := []string{"blob/lazy.ts: lazy missing [tests/fixtures/router/blob/dynamic-import.ts:173]", "blob/stores.ts: store missing [tests/fixtures/router/blob/namespace-value.ts:168]"}
+	if different != len(known) {
 		t.Fail()
+	}
+	for _, k := range known {
+		if !strings.Contains(strings.Join(report, "\n"), k) {
+			t.Fatalf("the known difference %q changed", k)
+		}
 	}
 }
 
@@ -215,14 +222,21 @@ func TestCallIdentitiesMatchTheTypeChecker(t *testing.T) {
 	for _, line := range report {
 		t.Log(line)
 	}
-	// The one call a syntax-only resolver cannot name: `(await loaders[key]!()).default()` needs the generic
-	// type `Record<string, () => Promise<{ default: ... }>>` evaluated.
-	const known = 1
-	if missing != known || extra != 0 {
-		t.Fatalf("expected exactly %d known miss and no extra, got %d missing and %d extra", known, missing, extra)
+	// What a syntax-only resolver cannot name: `(await loaders[key]!()).default()` needs a generic type, and the
+	// blob fixtures give a store method on a receiver reached through a generic identity function, an arrow
+	// factory, destructuring, a namespace copied into a variable, or a dynamic import. The analyzer declines the
+	// setups that depend on these.
+	known := []string{
+		"blob/arrow-factory.ts: missing 330 ", "blob/destructured.ts: missing 321 ", "blob/dynamic-import.ts: missing 171 ",
+		"blob/namespace-value.ts: missing 194 ", "blob/unknown-generic.ts: missing 334 ", "envvars/lazy-script.ts: missing 209 ",
 	}
-	if !strings.Contains(strings.Join(report, "\n"), "lazy-script.ts: missing 209") {
-		t.Fatal("the known miss changed")
+	if missing != len(known) || extra != 0 {
+		t.Fatalf("expected the %d known misses and no extra, got %d missing and %d extra", len(known), missing, extra)
+	}
+	for _, k := range known {
+		if !strings.Contains(strings.Join(report, "\n"), k) {
+			t.Fatalf("the known miss %q changed", k)
+		}
 	}
 }
 
@@ -355,7 +369,11 @@ func TestAccessIdentitiesMatchTheTypeChecker(t *testing.T) {
 	}
 	// Known misses: `(await loaders[key]!()).default` over a generic Record, and `context.auth?.subject` where
 	// `context` is a callback parameter typed by the signature of a library function.
-	known := []string{"core/guarded.ts: missing 545 ", "core/guarded.ts: missing 551 ", "envvars/lazy-script.ts: missing 256 "}
+	known := []string{
+		"core/guarded.ts: missing 545 ", "core/guarded.ts: missing 551 ", "envvars/lazy-script.ts: missing 256 ",
+		"blob/arrow-factory.ts: missing 342 ", "blob/destructured.ts: missing 324 ", "blob/dynamic-import.ts: missing 173 ",
+		"blob/dynamic-import.ts: missing 178 ", "blob/namespace-value.ts: missing 196 ", "blob/unknown-generic.ts: missing 349 ",
+	}
 	if missing != len(known) || extra != 0 {
 		t.Fatalf("expected the %d known misses and no extra, got %d missing and %d extra", len(known), missing, extra)
 	}

@@ -1,0 +1,48 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "zzbucket",
+    "physical_name": "zzbucket",
+    "dry": true,
+    "spec": {
+      "physical_name": "zzbucket",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "h",
+    "physical_name": "oracle-h",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-h",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_ZZBUCKET": "zzbucket"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "zzbucket",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.zzbucket"
+    ]
+  }
+]

@@ -1,0 +1,732 @@
+package analyze
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+)
+
+// Resource is a declared BlobStore.
+type Resource struct {
+	Name      string
+	Provider  string
+	Region    string
+	HasRegion bool
+	// Options keep their source order; the config sorts them.
+	Options []Option
+	Dry     bool
+	File    string
+	Line    int
+}
+
+type Option struct{ Key, Value string }
+
+// Store is a store variable with the path its options give.
+type Store struct {
+	Resource *Resource
+	Path     string
+}
+
+// Use is what a function does to a store: the accesses it needs, in the order the analyzer first saw them.
+type Use struct {
+	Resource string
+	Path     string
+	Accesses []string
+}
+
+var (
+	blobURI   = regexp.MustCompile(`^([a-z0-9]*)://([^/]+)$`)
+	s3Bucket  = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`)
+	directive = regexp.MustCompile(`^cloudgear:\s*(.+)$`)
+	awsRegion = regexp.MustCompile(`^[a-z]{2,5}(-[a-z]+)+-\d$`)
+	gcpRegion = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]+$`)
+	optionKey = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.]*$`)
+	// commentEnds strips the comment markers around a directive.
+	commentEnds = regexp.MustCompile(`^/[/*]\s*|\s*\*/$`)
+)
+
+var uriSchemes = map[string]string{"aws": "s3", "gcp": "gs", "azure": "az"}
+
+// blobOperations is BLOB_STORE_OPERATIONS: the accesses each method of a store needs.
+var blobOperations = map[string][]string{
+	"get": {"read"}, "getText": {"read"}, "getJson": {"read"}, "exists": {"read", "list"},
+	"put": {"write"}, "delete": {"delete"}, "list": {"list"},
+}
+
+// allAccess is every access, in the order the operations first list them.
+var allAccess = []string{"read", "list", "write", "delete"}
+
+func parseBlobURI(provider, uri string) (string, error) {
+	m := blobURI.FindStringSubmatch(uri)
+	scheme := "undefined"
+	if s, ok := uriSchemes[provider]; ok {
+		scheme = s
+	}
+	if m == nil {
+		return "", fmt.Errorf(`Invalid blob URI "%s", expected "://name" or "%s://name"`, uri, scheme)
+	}
+	if m[1] != "" && (scheme == "undefined" || m[1] != scheme) {
+		return "", fmt.Errorf(`Blob URI "%s" uses scheme "%s", provider "%s" expects "%s"`, uri, m[1], provider, scheme)
+	}
+	if provider == "aws" && !s3Bucket.MatchString(m[2]) {
+		return "", fmt.Errorf(`Invalid S3 bucket name "%s": use 3-63 lowercase letters, digits, dots and hyphens`, m[2])
+	}
+	return m[2], nil
+}
+
+func normalizeBlobPath(path string) (string, error) {
+	start := 0
+	for start < len(path) && path[start] == '/' {
+		start++
+	}
+	end := len(path)
+	for end > start && path[end-1] == '/' {
+		end--
+	}
+	trimmed := path[start:end]
+	if trimmed == "" {
+		return "", nil
+	}
+	for _, seg := range strings.Split(trimmed, "/") {
+		if seg == "" || seg == "." || seg == ".." {
+			return "", fmt.Errorf(`Invalid blob path "%s": empty, "." and ".." segments are not allowed`, path)
+		}
+	}
+	if strings.ContainsAny(trimmed, "*?$") {
+		return "", fmt.Errorf(`Invalid blob path "%s": "*", "?" and "$" are not allowed`, path)
+	}
+	return trimmed + "/", nil
+}
+
+// findOption returns the member of an object literal with a name, failing on spreads.
+func (a *Analyzer) findOption(options *tsfront.Node, name, at string, skipSpread bool) (*tsfront.Node, error) {
+	for _, prop := range options.NamedChildren() {
+		if prop.Type == "comment" {
+			continue
+		}
+		if prop.Type == "spread_element" {
+			if skipSpread {
+				continue
+			}
+			return nil, fmt.Errorf("%s: spread cannot be analyzed", at)
+		}
+		key, computed := propName(prop)
+		if computed {
+			return nil, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+		}
+		if key == name {
+			return prop, nil
+		}
+	}
+	return nil, nil
+}
+
+// readStringOption reads options.name as a config string; ok is false when it is absent.
+func (a *Analyzer) readStringOption(options *tsfront.Node, name, at string) (value string, ok bool, err error) {
+	if options == nil {
+		return "", false, nil
+	}
+	if options.Type != "object" {
+		return "", false, fmt.Errorf("%s must be an object literal", at)
+	}
+	prop, err := a.findOption(options, name, at, false)
+	if err != nil || prop == nil {
+		return "", false, err
+	}
+	var node *tsfront.Node
+	switch prop.Type {
+	case "pair":
+		node = prop.ChildByField("value")
+	case "shorthand_property_identifier":
+		node = prop
+	}
+	if node == nil {
+		return "", false, fmt.Errorf("%s: %s must be a string literal", at, name)
+	}
+	v, err := a.ConfigString(node, at+": "+name)
+	return v, err == nil, err
+}
+
+func (a *Analyzer) readRegion(options *tsfront.Node, at, provider string) (string, bool, error) {
+	region, ok, err := a.readStringOption(options, "region", at+" options")
+	if err != nil || !ok {
+		return "", false, err
+	}
+	if provider == "gcp" {
+		if !gcpRegion.MatchString(region) {
+			return "", false, fmt.Errorf(`%s: "%s" is not a GCP region such as "us-central1"`, at, region)
+		}
+	} else if !awsRegion.MatchString(region) {
+		return "", false, fmt.Errorf(`%s: "%s" is not an AWS region such as "eu-west-1"`, at, region)
+	}
+	return region, true, nil
+}
+
+func (a *Analyzer) readStorePath(options *tsfront.Node, at string) (string, error) {
+	if options == nil {
+		return "", nil
+	}
+	if options.Type != "object" {
+		return "", fmt.Errorf("%s: BlobStore options must be an object literal", at)
+	}
+	for _, prop := range options.NamedChildren() {
+		if prop.Type == "comment" {
+			continue
+		}
+		if prop.Type == "spread_element" {
+			return "", fmt.Errorf("%s: spread in BlobStore options cannot be analyzed", at)
+		}
+		key, computed := propName(prop)
+		if computed {
+			return "", fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+		}
+		if prop.Type == "shorthand_property_identifier" && key == "path" {
+			return "", fmt.Errorf("%s: BlobStore path must be a string literal", at)
+		}
+		if prop.Type == "pair" && key == "path" {
+			raw, err := a.ConfigString(prop.ChildByField("value"), at+": BlobStore path")
+			if err == nil {
+				var norm string
+				if norm, err = normalizeBlobPath(raw); err == nil {
+					return norm, nil
+				}
+			}
+			return "", fmt.Errorf("%s: %s", at, err.Error())
+		}
+	}
+	return "", nil
+}
+
+// readOptionsMap reads options.name as an object of string, number and boolean literals.
+func (a *Analyzer) readOptionsMap(options *tsfront.Node, name, at string) ([]Option, error) {
+	if options == nil || options.Type != "object" {
+		return nil, nil
+	}
+	prop, err := a.findOption(options, name, at, true)
+	if err != nil || prop == nil {
+		return nil, err
+	}
+	var m *tsfront.Node
+	if prop.Type == "pair" {
+		m = prop.ChildByField("value")
+	}
+	if m == nil || m.Type != "object" {
+		return nil, fmt.Errorf("%s: %s must be an object literal", at, name)
+	}
+	var out []Option
+	for _, entry := range m.NamedChildren() {
+		if entry.Type == "comment" {
+			continue
+		}
+		if entry.Type == "spread_element" {
+			return nil, fmt.Errorf("%s: spread in %s cannot be analyzed", at, name)
+		}
+		key, computed := propName(entry)
+		if computed {
+			return nil, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(entry.File.Path), entry.Line())
+		}
+		var value *tsfront.Node
+		if entry.Type == "pair" {
+			value = entry.ChildByField("value")
+		}
+		if key == "" || value == nil {
+			return nil, fmt.Errorf("%s: %s entries must be key: literal", at, name)
+		}
+		if !optionKey.MatchString(key) {
+			return nil, fmt.Errorf(`%s: %s key "%s" must start with a letter and use letters, digits, "_" and "."`, at, name, key)
+		}
+		var text string
+		if v, ok := value.StringValue(); ok {
+			text = v
+		} else if value.Type == "number" || value.Type == "true" || value.Type == "false" {
+			text = value.Text()
+		} else {
+			return nil, fmt.Errorf("%s: %s.%s must be a string, number or boolean literal, got: %s", at, name, key, value.Text())
+		}
+		replaced := false
+		for i := range out {
+			if out[i].Key == key {
+				out[i].Value, replaced = text, true
+			}
+		}
+		if !replaced {
+			out = append(out, Option{key, text})
+		}
+	}
+	return out, nil
+}
+
+// readDirectives reads `// cloudgear: dry` comments before or after a variable statement.
+func (a *Analyzer) readDirectives(decl *tsfront.Node, at string) (map[string]bool, error) {
+	stmt := decl
+	for stmt.Parent != nil && stmt.Parent.Type != "program" && stmt.Parent.Type != "statement_block" {
+		stmt = stmt.Parent
+	}
+	var comments []*tsfront.Node
+	if p := stmt.Parent; p != nil {
+		for i, c := range p.Children {
+			if c != stmt {
+				continue
+			}
+			j := i - 1
+			for ; j >= 0 && p.Children[j].Type == "comment"; j-- {
+				comments = append([]*tsfront.Node{p.Children[j]}, comments...)
+			}
+			// A comment on the line where the previous statement ends belongs to that statement.
+			if j >= 0 {
+				prevEnd := p.Children[j].Line() + strings.Count(p.Children[j].Text(), "\n")
+				for len(comments) > 0 && comments[0].Line() == prevEnd {
+					comments = comments[1:]
+				}
+			}
+			endLine := stmt.Line() + strings.Count(stmt.Text(), "\n")
+			for j := i + 1; j < len(p.Children) && p.Children[j].Type == "comment" && p.Children[j].Line() == endLine; j++ {
+				comments = append(comments, p.Children[j])
+			}
+		}
+	}
+	found := map[string]bool{}
+	for _, c := range comments {
+		text := commentEnds.ReplaceAllString(c.Text(), "")
+		m := directive.FindStringSubmatch(text)
+		if m == nil {
+			continue
+		}
+		for _, token := range regexp.MustCompile(`[\s,]+`).Split(m[1], -1) {
+			if token == "" {
+				continue
+			}
+			if token != "dry" {
+				return nil, fmt.Errorf(`%s: unknown cloudgear directive "%s"`, at, token)
+			}
+			found[token] = true
+		}
+	}
+	return found, nil
+}
+
+// readBlobStores finds every `new BlobStore(...)`, in project order.
+func (a *Analyzer) readBlobStores(model *Model, news []*tsfront.Node) error {
+	for _, expr := range news {
+		id := a.P.NewIdentity(expr)
+		if id == nil || id.Package != "@cloudgear/blob" || id.Name != "BlobStore" || id.Kind != "ClassDeclaration" {
+			continue
+		}
+		args := arguments(expr)
+		at := a.where(expr)
+		var providerArg, uriArg, optionsArg *tsfront.Node
+		if len(args) > 0 {
+			providerArg = args[0]
+		}
+		if len(args) > 1 {
+			uriArg = args[1]
+		}
+		if len(args) > 2 {
+			optionsArg = args[2]
+		}
+		provider, err := stringLiteral(providerArg, at+": BlobStore provider")
+		if err != nil {
+			return err
+		}
+		uri, err := a.ConfigString(uriArg, at+": BlobStore URI")
+		if err != nil {
+			return err
+		}
+		storePath, err := a.readStorePath(optionsArg, at)
+		if err != nil {
+			return err
+		}
+		region, hasRegion, err := a.readRegion(optionsArg, at+": BlobStore", "aws")
+		if err != nil {
+			return err
+		}
+		options, err := a.readOptionsMap(optionsArg, "options", at+": BlobStore")
+		if err != nil {
+			return err
+		}
+		decl := expr.Parent
+		if decl == nil || decl.Type != "variable_declarator" || decl.ChildByField("value") != expr {
+			return fmt.Errorf("%s: assign new BlobStore(...) to a variable so its usage can be traced", at)
+		}
+		directives, err := a.readDirectives(decl, at)
+		if err != nil {
+			return err
+		}
+		name, err := parseBlobURI(provider, uri)
+		if err != nil {
+			return err
+		}
+		resource := &Resource{Name: name, Provider: provider, Region: region, HasRegion: hasRegion, Options: options, Dry: directives["dry"], File: a.rel(expr.File.Path), Line: expr.Line()}
+		for _, existing := range model.Resources {
+			if existing.Name == name {
+				if existing.Dry != resource.Dry || existing.Provider != resource.Provider || existing.Region != resource.Region || existing.HasRegion != resource.HasRegion || !sameOptions(existing.Options, resource.Options) {
+					return fmt.Errorf(`%s: BlobStore "%s" is also declared at %s:%d with a different provider, region, options or directives`, at, name, existing.File, existing.Line)
+				}
+				resource = existing
+				break
+			}
+		}
+		if !contains(model.Resources, resource) {
+			model.Resources = append(model.Resources, resource)
+		}
+		a.stores[decl] = &Store{Resource: resource, Path: storePath}
+	}
+	return nil
+}
+
+func contains(list []*Resource, r *Resource) bool {
+	for _, x := range list {
+		if x == r {
+			return true
+		}
+	}
+	return false
+}
+
+func sameOptions(a, b []Option) bool {
+	key := func(o []Option) string {
+		c := append([]Option{}, o...)
+		sort.Slice(c, func(i, j int) bool { return c[i].Key < c[j].Key })
+		parts := make([]string, len(c))
+		for i, e := range c {
+			parts[i] = e.Key + "\x00" + e.Value
+		}
+		return strings.Join(parts, "\x01")
+	}
+	return key(a) == key(b)
+}
+
+type tally struct {
+	store     *Store
+	ops       []string
+	grants    []string
+	widenedAt *tsfront.Node
+}
+
+func addUnique(list []string, items ...string) []string {
+	for _, it := range items {
+		found := false
+		for _, x := range list {
+			if x == it {
+				found = true
+			}
+		}
+		if !found {
+			list = append(list, it)
+		}
+	}
+	return list
+}
+
+type tallies struct {
+	order []string
+	by    map[string]*tally
+}
+
+// collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
+func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsfront.Node]bool) error {
+	visited[root] = true
+	var firstErr error
+	trace := func(target *tsfront.Node) {
+		if !visited[target] && firstErr == nil {
+			if err := a.collectUsage(target, t, visited); err != nil {
+				firstErr = err
+			}
+		}
+	}
+	visit := func(n *tsfront.Node) {
+		decls, err := a.usageDeclarations(n)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			return
+		}
+		for _, decl := range decls {
+			if store := a.stores[decl]; store != nil {
+				key := store.Resource.Name + "\x00" + store.Path
+				tl := t.by[key]
+				if tl == nil {
+					tl = &tally{store: store}
+					t.by[key] = tl
+					t.order = append(t.order, key)
+				}
+				found, err := a.accessesAt(n)
+				if err != nil {
+					if firstErr == nil {
+						firstErr = err
+					}
+					return
+				}
+				tl.ops = addUnique(tl.ops, found.ops...)
+				tl.grants = addUnique(tl.grants, found.grants...)
+				if found.widened && tl.widenedAt == nil {
+					tl.widenedAt = n
+				}
+				continue
+			}
+			if !a.isLocal(decl) {
+				continue
+			}
+			if callee := declFunction(decl); callee != nil {
+				trace(callee)
+				continue
+			}
+			switch decl.Type {
+			case "class_declaration", "abstract_class_declaration":
+				if body := decl.ChildByField("body"); body != nil {
+					for _, m := range body.Children {
+						if m.Type == "method_definition" && memberNameOf(m) == "constructor" {
+							trace(m)
+						} else if m.Type == "public_field_definition" {
+							if v := m.ChildByField("value"); v != nil {
+								trace(v)
+							}
+						}
+					}
+				}
+			case "variable_declarator", "pair", "public_field_definition":
+				if v := decl.ChildByField("value"); v != nil {
+					trace(v)
+				}
+			}
+		}
+	}
+	root.Walk(func(n *tsfront.Node) bool {
+		visit(n)
+		return firstErr == nil
+	})
+	return firstErr
+}
+
+func memberNameOf(n *tsfront.Node) string {
+	if name := n.ChildByField("name"); name != nil {
+		return name.Text()
+	}
+	return ""
+}
+
+// declFunction is the function a declaration is or holds.
+func declFunction(decl *tsfront.Node) *tsfront.Node {
+	switch decl.Type {
+	case "method_definition":
+		// The checker traces methods, not accessors.
+		if decl.HasChildOfType("get") || decl.HasChildOfType("set") {
+			return nil
+		}
+		return decl
+	case "function_declaration", "generator_function_declaration":
+		return decl
+	case "variable_declarator", "pair":
+		if v := decl.ChildByField("value"); v != nil && (v.Type == "arrow_function" || v.Type == "function_expression") {
+			return v
+		}
+	}
+	return nil
+}
+
+func (a *Analyzer) isLocal(decl *tsfront.Node) bool {
+	for _, f := range a.files {
+		if f == decl.File {
+			return true
+		}
+	}
+	return false
+}
+
+// usageDeclarations are the declarations an identifier-like node names, as the type checker reports them. Where
+// the checker would resolve a name but this cannot, it is an error: skipping it would drop a permission.
+func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
+	switch n.Type {
+	case "identifier", "shorthand_property_identifier":
+		var b *tsfront.Binding
+		if n.Parent != nil && n.Parent.Type == "type_query" {
+			b = a.P.ReferenceInType(n)
+		} else {
+			b = a.P.Reference(n)
+		}
+		if b != nil && b.Kind == "import" && b.Import != nil && b.Import.Imported == "*" {
+			// A module namespace used as a value hides which of its members are used.
+			if p := n.Parent; p == nil || (p.Type != "member_expression" || p.ChildByField("object") != n) && p.Type != "nested_type_identifier" && p.Type != "nested_identifier" {
+				return nil, unsupported("a module namespace used as a value (%s)", a.where(n))
+			}
+		}
+		if b != nil && b.Overloaded {
+			return nil, unsupported("a declaration with several parts (%s)", a.where(n))
+		}
+		// A shorthand member `{ store }` names the value it copies, as the checker's declarations do.
+		return a.bindingDecls(b), nil
+	case "type_identifier":
+		if c := a.P.ClassOfType(n); c != nil {
+			return []*tsfront.Node{c}, nil
+		}
+	case "property_identifier":
+		parent := n.Parent
+		if parent == nil || parent.Type != "member_expression" || parent.ChildByField("property") != n {
+			return nil, nil
+		}
+		m := a.P.MemberNode(parent)
+		if m == nil {
+			// The receiver's type is unknown. If project code declares something by this name, the checker may
+			// know a declaration this cannot find, and any store it uses would be missed.
+			if a.declaredName(n.Text()) {
+				return nil, unsupported("%q on a receiver whose type cannot be read (%s)", n.Text(), a.where(n))
+			}
+			return nil, nil
+		}
+		switch {
+		case m.Type == "shorthand_property_identifier":
+			return a.bindingDecls(a.P.Reference(m)), nil
+		case m.Type == "method_signature" && m.Parent != nil && m.Parent.Type == "class_body":
+			return nil, unsupported("an overloaded method (%s)", a.where(n))
+		}
+		return []*tsfront.Node{m}, nil
+	}
+	return nil, nil
+}
+
+// declaredName says whether the project's reached files declare a function, a class, a store, or a member that
+// holds something other than a plain literal, under this name: the things a call through an unknown receiver
+// could reach.
+func (a *Analyzer) declaredName(name string) bool {
+	if a.declared == nil {
+		a.declared = map[string]bool{}
+		for _, f := range a.files {
+			f.Root.Walk(func(n *tsfront.Node) bool {
+				switch n.Type {
+				case "method_definition":
+					a.declared[memberNameOf(n)] = true
+				case "public_field_definition":
+					if v := n.ChildByField("value"); v != nil && !plainLiteral(v) {
+						a.declared[memberNameOf(n)] = true
+					}
+				case "pair":
+					if v := n.ChildByField("value"); v != nil && !plainLiteral(v) {
+						if k, computed := propName(n); !computed {
+							a.declared[k] = true
+						}
+					}
+				case "shorthand_property_identifier":
+					a.declared[n.Text()] = true
+				}
+				return true
+			})
+			for _, e := range f.ExportNames() {
+				if b := a.P.ExportOf(f, e); b != nil && (b.Kind == "function" || b.Kind == "class" || a.stores[b.Decl] != nil) {
+					a.declared[e] = true
+				}
+			}
+		}
+	}
+	return a.declared[name]
+}
+
+// plainLiteral is a value that cannot hold code or a store.
+func plainLiteral(n *tsfront.Node) bool {
+	switch n.Type {
+	case "string", "number", "true", "false", "null", "undefined":
+		return true
+	case "template_string":
+		return !n.HasChildOfType("template_substitution")
+	}
+	return false
+}
+
+func (a *Analyzer) bindingDecls(b *tsfront.Binding) []*tsfront.Node {
+	if b != nil && b.Decl != nil {
+		switch b.Kind {
+		case "function", "class", "const", "let", "var":
+			return []*tsfront.Node{b.Decl}
+		}
+	}
+	return nil
+}
+
+type accessFound struct {
+	ops, grants []string
+	widened     bool
+}
+
+var grantCall = struct{ pkg, name string }{"@cloudgear/blob", "grant"}
+
+func (a *Analyzer) accessesAt(start *tsfront.Node) (accessFound, error) {
+	var out accessFound
+	// A property access names the store when it goes through a namespace; judge the whole expression.
+	node := start
+	if o := start.Parent; o != nil && o.Type == "member_expression" && o.ChildByField("property") == start {
+		node = o
+	}
+	parent := node.Parent
+	if parent != nil && parent.Type == "member_expression" && parent.ChildByField("object") == node {
+		member := parent.ChildByField("property").Text()
+		if ops, ok := blobOperations[member]; ok {
+			out.ops = ops
+			return out, nil
+		}
+		if member == "client" {
+			out.widened = true
+		}
+		return out, nil
+	}
+	if parent != nil && parent.Type == "arguments" && parent.Parent != nil && parent.Parent.Type == "call_expression" {
+		call := parent.Parent
+		args := arguments(call)
+		if len(args) > 0 && args[0] == node && a.isGrantCall(call) {
+			grants, err := a.readGrant(call)
+			out.grants = grants
+			return out, err
+		}
+	}
+	out.widened = true
+	return out, nil
+}
+
+func (a *Analyzer) isGrantCall(call *tsfront.Node) bool {
+	fn := call.ChildByField("function")
+	if fn == nil || fn.Type != "identifier" {
+		return false
+	}
+	b := a.P.Reference(fn)
+	return b != nil && b.Kind == "function" && b.Name == grantCall.name && a.P.PackageOf(b.File.Path) == grantCall.pkg
+}
+
+func (a *Analyzer) readGrant(call *tsfront.Node) ([]string, error) {
+	args := arguments(call)
+	if len(args) < 2 {
+		return nil, fmt.Errorf("%s: grant(store, ...) needs at least one access", a.where(call))
+	}
+	var out []string
+	for _, arg := range args[1:] {
+		v, err := stringLiteral(arg, a.where(call)+": grant access")
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	for _, v := range out {
+		ok := false
+		for _, k := range allAccess {
+			if k == v {
+				ok = true
+			}
+		}
+		if !ok {
+			quoted := make([]string, len(allAccess))
+			for i, k := range allAccess {
+				quoted[i] = `"` + k + `"`
+			}
+			return nil, fmt.Errorf(`%s: unknown access "%s" in grant(); expected %s`, a.where(call), v, strings.Join(quoted, ", "))
+		}
+	}
+	return out, nil
+}
+
+func widenedHow(n *tsfront.Node) string {
+	if p := n.Parent; p != nil && p.Type == "member_expression" && p.ChildByField("object") == n && p.ChildByField("property").Text() == "client" {
+		return "uses its raw client()"
+	}
+	return "is passed around as a value"
+}

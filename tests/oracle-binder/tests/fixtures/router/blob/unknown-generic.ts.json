@@ -1,0 +1,160 @@
+{
+ "declarations": [
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 107,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/unknown-generic.ts",
+     "at": 188
+    }
+   ]
+  },
+  {
+   "name": "Repo",
+   "kind": "ClassDeclaration",
+   "at": 158,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/unknown-generic.ts",
+     "at": 341
+    }
+   ]
+  },
+  {
+   "name": "id",
+   "kind": "FunctionDeclaration",
+   "at": 224,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/unknown-generic.ts",
+     "at": 334
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 261,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/unknown-generic.ts",
+     "at": 360
+    }
+   ]
+  },
+  {
+   "name": "h",
+   "kind": "FunctionDeclaration",
+   "at": 319,
+   "references": [
+    {
+     "file": "tests/fixtures/router/blob/unknown-generic.ts",
+     "at": 384
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 194,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 349,
+   "file": "tests/fixtures/router/blob/unknown-generic.ts",
+   "name": "write",
+   "kind": "MethodDeclaration",
+   "owner": "Repo"
+  },
+  {
+   "at": 367,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 115,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 188,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 270,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 334,
+   "new": false,
+   "file": "tests/fixtures/router/blob/unknown-generic.ts",
+   "name": "write",
+   "kind": "MethodDeclaration",
+   "owner": "Repo"
+  },
+  {
+   "at": 334,
+   "new": false,
+   "file": "tests/fixtures/router/blob/unknown-generic.ts",
+   "name": "id",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 337,
+   "new": true,
+   "file": "tests/fixtures/router/blob/unknown-generic.ts",
+   "name": "Repo",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 360,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "id": {
+   "variables": {},
+   "dynamic": []
+  },
+  "h": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "167": {
+   "variables": {},
+   "dynamic": []
+  },
+  "215": {
+   "variables": {},
+   "dynamic": []
+  },
+  "297": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

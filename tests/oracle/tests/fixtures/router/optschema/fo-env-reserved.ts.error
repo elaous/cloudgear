@@ -1,0 +1,1 @@
+@aws.Lambda "items": option "env.AWS_REGION" is not a usable environment variable name

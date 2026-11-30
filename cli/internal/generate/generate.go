@@ -110,9 +110,6 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		if r.Provider != "aws" {
 			return nil, &analyze.Unsupported{What: fmt.Sprintf("a %s BlobStore", r.Provider)}
 		}
-		if len(r.Options) > 0 {
-			return nil, &analyze.Unsupported{What: "BlobStore options (the schema check is not ported)"}
-		}
 		envVar := blobEnvVar(r.Name)
 		if clash, ok := envVars[envVar]; ok {
 			return nil, fmt.Errorf(`BlobStores "%s" and "%s" map to the same env var %s; rename one`, clash, r.Name, envVar)
@@ -157,6 +154,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		if r.HasRegion {
 			fields = append(fields, str("region", r.Region))
 		}
+		fields = append(fields, optionFields(r.Options)...)
 		config = append(config, msg("resource", fields...))
 	}
 	var notices []string
@@ -239,6 +237,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			fields = append(fields, msg("env", str("key", blobEnvVar(r)), str("value_from", r)))
 		}
 		fields = append(fields, num("reserved_concurrency", opts.ReservedConcurrency))
+		fields = append(fields, optionFields(model.FunctionOptions)...)
 		config = append(config, msg("function", fields...))
 
 		use := uses[index]
@@ -263,6 +262,9 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	}
 	edge, err := edgeFields(model, opts.ConfigPath)
 	if err != nil {
+		return nil, err
+	}
+	if err := validateOptions(model); err != nil {
 		return nil, err
 	}
 	config = append(config, edge...)
@@ -309,12 +311,7 @@ var Header = []string{
 // edgeFields is the certificate, cdn and api part of the config.
 func edgeFields(model *analyze.Model, configPath string) ([]prototxt.Field, error) {
 	var fields []prototxt.Field
-	declined := func(options []analyze.Option) error {
-		if len(options) > 0 {
-			return &analyze.Unsupported{What: "Cert, CDN or API options (the schema check is not ported)"}
-		}
-		return nil
-	}
+	declined := func([]analyze.Option) error { return nil }
 	for _, c := range model.Certificates {
 		if err := declined(c.Options); err != nil {
 			return nil, err
@@ -330,6 +327,7 @@ func edgeFields(model *analyze.Model, configPath string) ([]prototxt.Field, erro
 		if c.Region != "" {
 			cert = append(cert, str("region", c.Region))
 		}
+		cert = append(cert, optionFields(c.Options)...)
 		fields = append(fields, msg("certificate", cert...))
 	}
 	for _, c := range model.CDNs {
@@ -341,6 +339,7 @@ func edgeFields(model *analyze.Model, configPath string) ([]prototxt.Field, erro
 			cdn = append(cdn, str("certificate", c.Certificate))
 		}
 		cdn = append(cdn, str("bucket", c.Bucket), str("path", c.Path))
+		cdn = append(cdn, optionFields(c.Options)...)
 		fields = append(fields, msg("cdn", cdn...))
 	}
 	if api := model.API; api != nil {
@@ -357,6 +356,7 @@ func edgeFields(model *analyze.Model, configPath string) ([]prototxt.Field, erro
 		if api.MethodRouting {
 			fs = append(fs, prototxt.Field{Name: "method_routing", Value: prototxt.Bool(true)})
 		}
+		fs = append(fs, optionFields(api.Options)...)
 		fields = append(fields, msg("api", fs...))
 	}
 	if previousHasAttached(configPath) {

@@ -1,0 +1,114 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": [
+    {
+     "file": "tests/fixtures/router/optschema/cdn-cert-algorithm-bad.ts",
+     "at": 477
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 237,
+   "references": [
+    {
+     "file": "tests/fixtures/router/optschema/cdn-cert-algorithm-bad.ts",
+     "at": 310
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 287,
+   "references": [
+    {
+     "file": "tests/fixtures/router/optschema/cdn-cert-algorithm-bad.ts",
+     "at": 500
+    }
+   ]
+  },
+  {
+   "name": "files",
+   "kind": "VariableDeclaration",
+   "at": 361,
+   "references": [
+    {
+     "file": "tests/fixtures/router/optschema/cdn-cert-algorithm-bad.ts",
+     "at": 516
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 456,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 243,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 294,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 369,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 430,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 430,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 485,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "183": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,71 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "optschema-cdn-web-acl-true",
+    "physical_name": "optschema-cdn-web-acl-true",
+    "dry": false,
+    "spec": {
+      "physical_name": "optschema-cdn-web-acl-true",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "assets.example.com",
+    "physical_name": "assets.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "assets.example.com",
+      "for_endpoint": true,
+      "region": "us-east-1",
+      "dns_provider": "aws",
+      "dns_zone": "example.com"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.CloudFront",
+    "name": "assets.example.com",
+    "physical_name": "assets.example.com",
+    "dry": false,
+    "spec": {
+      "domain": "assets.example.com",
+      "dns_provider": "aws",
+      "dns_zone": "example.com",
+      "bucket": "optschema-cdn-web-acl-true",
+      "bucket_region": "",
+      "path": "",
+      "options": {
+        "web_acl": "true"
+      }
+    },
+    "deps": [
+      "@aws.Certificate.assets.example.com",
+      "@aws.S3.optschema-cdn-web-acl-true"
+    ]
+  }
+]

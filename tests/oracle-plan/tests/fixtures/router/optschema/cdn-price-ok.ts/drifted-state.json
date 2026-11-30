@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.optschema-cdn-price-ok": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "optschema-cdn-price-ok",
+      "physical_name": "optschema-cdn-price-ok-old",
+      "spec": {
+        "physical_name": "optschema-cdn-price-ok",
+        "region": ""
+      },
+      "outputs": {
+        "id": "optschema-cdn-price-ok-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.items": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "items",
+      "physical_name": "oracle-items",
+      "spec": {
+        "physical_name": "oracle-items",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": []
+      },
+      "outputs": {
+        "id": "items-id"
+      },
+      "deps": []
+    },
+    "@aws.Certificate.assets.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "assets.example.com",
+      "physical_name": "assets.example.com",
+      "spec": {
+        "domain": "assets.example.com",
+        "for_endpoint": true,
+        "region": "us-east-1",
+        "dns_provider": "aws",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "assets.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

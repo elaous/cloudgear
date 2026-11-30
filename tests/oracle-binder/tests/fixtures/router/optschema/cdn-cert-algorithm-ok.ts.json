@@ -1,0 +1,114 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": [
+    {
+     "file": "tests/fixtures/router/optschema/cdn-cert-algorithm-ok.ts",
+     "at": 486
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 237,
+   "references": [
+    {
+     "file": "tests/fixtures/router/optschema/cdn-cert-algorithm-ok.ts",
+     "at": 310
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 287,
+   "references": [
+    {
+     "file": "tests/fixtures/router/optschema/cdn-cert-algorithm-ok.ts",
+     "at": 509
+    }
+   ]
+  },
+  {
+   "name": "files",
+   "kind": "VariableDeclaration",
+   "at": 371,
+   "references": [
+    {
+     "file": "tests/fixtures/router/optschema/cdn-cert-algorithm-ok.ts",
+     "at": 525
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 465,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 243,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 294,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 379,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 439,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 439,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 494,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "183": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

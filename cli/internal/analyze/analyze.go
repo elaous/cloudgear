@@ -47,10 +47,12 @@ type Model struct {
 	Functions     []*Function
 	Region        string
 	OptionalEnv   []string
-	Certificates  []*Certificate
-	CDNs          []*CDN
-	API           *API
-	Warnings      []string
+	// FunctionOptions are the router's functionOptions, which every function gets.
+	FunctionOptions []Option
+	Certificates    []*Certificate
+	CDNs            []*CDN
+	API             *API
+	Warnings        []string
 
 	hasAuthenticate bool
 	hasRateLimit    bool
@@ -899,9 +901,7 @@ func (a *Analyzer) readRouterOptions(model *Model, router, options *tsfront.Node
 	if err != nil {
 		return err
 	}
-	if len(functionOptions) > 0 {
-		return unsupported("functionOptions (the schema check is not ported)")
-	}
+	model.FunctionOptions = functionOptions
 	rate, err := a.namedProperty(options, "rateLimit")
 	if err != nil {
 		return err

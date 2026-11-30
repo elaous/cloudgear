@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.optschema-error-ok": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "optschema-error-ok",
+      "physical_name": "optschema-error-ok-old",
+      "spec": {
+        "physical_name": "optschema-error-ok",
+        "region": "",
+        "options": {
+          "error_document": "errors/404.html"
+        }
+      },
+      "outputs": {
+        "id": "optschema-error-ok-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

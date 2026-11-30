@@ -953,3 +953,6 @@ func (a *Analyzer) directCalls(model *Model, at, how, advice, domainOf string) e
 	}
 	return nil
 }
+
+// LocaleCompare orders ASCII text the way String.prototype.localeCompare does.
+func LocaleCompare(a, b string) int { return icuCompare(a, b) }

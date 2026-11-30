@@ -1,0 +1,1 @@
+@aws.S3 "optschema-error-slash": option "error_document" must be a key that does not start with "/"

@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.S3.optschema-error-ok",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.reads",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.S3 optschema-error-ok\n      @aws.Lambda reads\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

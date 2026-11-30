@@ -1,0 +1,1 @@
+@aws.CloudFront "assets.example.com": option "web_acl" must be true (keep the web ACL the distribution has) or a WAFv2 web ACL ARN in us-east-1 (arn:aws:wafv2:us-east-1:<account>:global/webacl/<name>/<id>); only the aws partition is supported

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.optschema-site-include": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "optschema-site-include",
+      "physical_name": "optschema-site-include-old",
+      "spec": {
+        "physical_name": "optschema-site-include",
+        "region": "",
+        "options": {
+          "site_include": "[]"
+        }
+      },
+      "outputs": {
+        "id": "optschema-site-include-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

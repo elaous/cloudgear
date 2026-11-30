@@ -1,0 +1,51 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "optschema-site-include",
+    "physical_name": "optschema-site-include",
+    "dry": false,
+    "spec": {
+      "physical_name": "optschema-site-include",
+      "region": "",
+      "options": {
+        "site_include": "[]"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "reads",
+    "physical_name": "oracle-reads",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-reads",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_OPTSCHEMA_SITE_INCLUDE": "optschema-site-include"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "optschema-site-include",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.optschema-site-include"
+    ]
+  }
+]

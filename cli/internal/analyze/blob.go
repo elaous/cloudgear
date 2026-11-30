@@ -37,6 +37,8 @@ type Use struct {
 	Accesses []string
 }
 
+var plainInteger = regexp.MustCompile(`^(0|[1-9][0-9]{0,14})$`)
+
 var (
 	blobURI   = regexp.MustCompile(`^([a-z0-9]*)://([^/]+)$`)
 	s3Bucket  = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`)
@@ -241,7 +243,14 @@ func (a *Analyzer) readOptionsMap(options *tsfront.Node, name, at string) ([]Opt
 		var text string
 		if v, ok := value.StringValue(); ok {
 			text = v
-		} else if value.Type == "number" || value.Type == "true" || value.Type == "false" {
+		} else if value.Type == "string" || (value.Type == "template_string" && !value.HasChildOfType("template_substitution")) {
+			return nil, unsupported("an option string with escapes the port cannot read")
+		} else if value.Type == "number" {
+			if !plainInteger.MatchString(value.Text()) {
+				return nil, unsupported("an option number that is not a plain integer")
+			}
+			text = value.Text()
+		} else if value.Type == "true" || value.Type == "false" {
 			text = value.Text()
 		} else {
 			return nil, fmt.Errorf("%s: %s.%s must be a string, number or boolean literal, got: %s", at, name, key, value.Text())

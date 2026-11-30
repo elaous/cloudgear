@@ -1,0 +1,1 @@
+@aws.Lambda "items": option "vpc" must be "default" or a VPC id such as "vpc-0123456789abcdef0"

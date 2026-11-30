@@ -1,0 +1,51 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "optschema-error-ok",
+    "physical_name": "optschema-error-ok",
+    "dry": false,
+    "spec": {
+      "physical_name": "optschema-error-ok",
+      "region": "",
+      "options": {
+        "error_document": "errors/404.html"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "reads",
+    "physical_name": "oracle-reads",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-reads",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_OPTSCHEMA_ERROR_OK": "optschema-error-ok"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "optschema-error-ok",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.optschema-error-ok"
+    ]
+  }
+]

@@ -847,6 +847,9 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		if model.Authenticated != "iam" {
 			return fmt.Errorf(`%s: a CDN reaches functions through CloudFront origin access control, which needs authenticated: "iam"`, routerAt)
 		}
+		if model.jwt != nil && model.jwt.Header == "authorization" {
+			return fmt.Errorf(`%s: with a CDN, jwtAuth needs a header other than "authorization" (for example { header: "x-auth-token" }); CloudFront origin access control signs requests to functions with that header`, routerAt)
+		}
 		if err := a.directCalls(model, routerAt, "a CDN", "drop the CDN", "the CDN's domain"); err != nil {
 			return err
 		}
@@ -940,8 +943,12 @@ func (a *Analyzer) rejectComputedKeys(options *tsfront.Node) error {
 
 // directCalls checks what changes when functions are called directly, with no router in front of them.
 func (a *Analyzer) directCalls(model *Model, at, how, advice, domainOf string) error {
-	if model.hasAuthenticate && model.firstRoute != "" {
-		return fmt.Errorf(`%s: with %s, functions are called directly and the router's authenticate hook does not run for "%s"; mark it { public: true }, use jwtAuth, or %s`, at, how, model.firstRoute, advice)
+	if model.hasAuthenticate && model.jwt == nil {
+		for _, key := range model.publicOrder {
+			if !model.publicOf[key] {
+				return fmt.Errorf(`%s: with %s, functions are called directly and the router's authenticate hook does not run for "%s"; mark it { public: true }, use jwtAuth, or %s`, at, how, key, advice)
+			}
+		}
 	}
 	if model.hasRateLimit {
 		model.Warnings = append(model.Warnings, fmt.Sprintf("%s: rateLimit does not apply to routes served on %s", at, domainOf))

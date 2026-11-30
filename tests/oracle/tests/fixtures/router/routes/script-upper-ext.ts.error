@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/script-upper-ext.ts:3: script "./handlers/upper.TS" must export a function as its default export

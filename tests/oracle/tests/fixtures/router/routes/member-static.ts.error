@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/member-static.ts:7: "Api.create" must reference a named function declared in your project

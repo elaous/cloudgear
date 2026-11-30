@@ -1,0 +1,48 @@
+{
+ "declarations": [
+  {
+   "name": "handlers",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-object-string-key.ts",
+     "at": 160
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 140,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 114,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 114,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "94": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

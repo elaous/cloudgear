@@ -1,0 +1,55 @@
+{
+ "declarations": [
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-class-overload.ts",
+     "at": 256
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 236,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 260,
+   "file": "tests/fixtures/router/routes/member-class-overload.ts",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 210,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 210,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "163": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

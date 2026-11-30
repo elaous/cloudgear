@@ -1,0 +1,90 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-two-objects.ts",
+     "at": 196
+    }
+   ]
+  },
+  {
+   "name": "b",
+   "kind": "VariableDeclaration",
+   "at": 113,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-two-objects.ts",
+     "at": 235
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 218,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 179,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 198,
+   "file": "tests/fixtures/router/routes/member-two-objects.ts",
+   "name": "get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 237,
+   "file": "tests/fixtures/router/routes/member-two-objects.ts",
+   "name": "get",
+   "kind": "PropertyAssignment"
+  }
+ ],
+ "calls": [
+  {
+   "at": 153,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 153,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 153,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "80": {
+   "variables": {},
+   "dynamic": []
+  },
+  "124": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

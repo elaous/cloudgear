@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/opt-options-differ.ts:10: the routes of "items" give it different options (tests/fixtures/router/routes/opt-options-differ.ts:10); set them identically or use functionOptions

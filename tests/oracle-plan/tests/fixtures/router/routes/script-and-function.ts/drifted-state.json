@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.handlers-plain": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "handlers-plain",
+      "physical_name": "oracle-handlers-plain",
+      "spec": {
+        "physical_name": "oracle-handlers-plain",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": []
+      },
+      "outputs": {
+        "id": "handlers-plain-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/opt-response-bad.ts:10: route response must be `response` or `VercelResponse`, imported from @cloudgear/functions

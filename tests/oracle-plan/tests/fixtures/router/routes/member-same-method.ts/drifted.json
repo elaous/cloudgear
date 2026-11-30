@@ -1,0 +1,37 @@
+{
+  "actions": [
+    {
+      "op": "update",
+      "key": "@aws.Lambda.a-run",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.B-run",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.run",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Lambda a-run (config)\n      @aws.Lambda B-run\n    + @aws.Lambda run\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 0 to replace, 1 to delete, 1 to forget."
+}

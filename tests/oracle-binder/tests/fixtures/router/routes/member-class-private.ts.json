@@ -1,0 +1,59 @@
+{
+ "declarations": [
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-class-private.ts",
+     "at": 200
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 183,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 204,
+   "file": "tests/fixtures/router/routes/member-class-private.ts",
+   "name": "visible",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 157,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 157,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "77": {
+   "variables": {},
+   "dynamic": []
+  },
+  "117": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,126 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-same-method.ts",
+     "at": 241
+    }
+   ]
+  },
+  {
+   "name": "B",
+   "kind": "ClassDeclaration",
+   "at": 113,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-same-method.ts",
+     "at": 280
+    }
+   ]
+  },
+  {
+   "name": "run",
+   "kind": "FunctionDeclaration",
+   "at": 177,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-same-method.ts",
+     "at": 319
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 302,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 263,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 224,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 243,
+   "file": "tests/fixtures/router/routes/member-same-method.ts",
+   "name": "run",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 282,
+   "file": "tests/fixtures/router/routes/member-same-method.ts",
+   "name": "run",
+   "kind": "MethodDeclaration",
+   "owner": "B"
+  }
+ ],
+ "calls": [
+  {
+   "at": 198,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 198,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 198,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 198,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "run": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "80": {
+   "variables": {},
+   "dynamic": []
+  },
+  "119": {
+   "variables": {},
+   "dynamic": []
+  },
+  "155": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

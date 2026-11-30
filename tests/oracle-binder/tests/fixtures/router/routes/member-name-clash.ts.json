@@ -1,0 +1,89 @@
+{
+ "declarations": [
+  {
+   "name": "handlers",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-name-clash.ts",
+     "at": 201
+    }
+   ]
+  },
+  {
+   "name": "handlersGet",
+   "kind": "FunctionDeclaration",
+   "at": 129,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-name-clash.ts",
+     "at": 247
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 230,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 184,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 210,
+   "file": "tests/fixtures/router/routes/member-name-clash.ts",
+   "name": "get",
+   "kind": "PropertyAssignment"
+  }
+ ],
+ "calls": [
+  {
+   "at": 158,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 158,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 158,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "handlersGet": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "87": {
+   "variables": {},
+   "dynamic": []
+  },
+  "107": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

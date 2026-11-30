@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/script-notfunction.ts:3: script "./handlers/notfunction.ts" must export a function as its default export

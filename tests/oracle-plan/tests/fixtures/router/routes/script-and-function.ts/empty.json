@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.Lambda.handlers-plain",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.plain",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.Lambda handlers-plain\n    + @aws.Lambda plain\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

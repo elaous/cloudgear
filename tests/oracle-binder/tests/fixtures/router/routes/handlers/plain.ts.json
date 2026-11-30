@@ -1,0 +1,24 @@
+{
+ "declarations": [
+  {
+   "name": "plain",
+   "kind": "FunctionDeclaration",
+   "at": 30,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {
+  "plain": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "0": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

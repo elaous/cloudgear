@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/script-wrapped-paren.ts:3: script "./handlers/wrapped-paren.ts" must export a function as its default export

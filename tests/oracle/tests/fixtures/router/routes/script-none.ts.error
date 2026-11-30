@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/script-none.ts:3: script "./handlers/none.ts" must export a function as its default export

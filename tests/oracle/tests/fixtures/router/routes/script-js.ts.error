@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/script-js.ts:3: script "./handlers/plain-js.js" must export a function as its default export

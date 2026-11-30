@@ -37,6 +37,13 @@ type BundleSpec struct {
 	TrustContext bool
 	// Secrets are the bindings filled into the environment when the function starts.
 	Secrets []analyze.SecretBinding
+	// Include, PassRequest and ResponseKind are the route settings that change what is packaged.
+	Include      []analyze.IncludeFile
+	PassRequest  bool
+	ResponseKind string
+	// JWT is set when the router verifies tokens; Anonymous says this function's routes are all public.
+	JWT       *analyze.JwtSettings
+	Anonymous bool
 }
 
 type Result struct {
@@ -172,7 +179,21 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	}
 	var dynamicWarnings []string
 	for index, fn := range model.Functions {
-		if err := checkSecrets(fn, model.FunctionOptions, &warnings); err != nil {
+		var includedBytes int64
+		for _, f := range fn.Include {
+			info, err := os.Stat(f.Abs)
+			if err != nil {
+				return nil, &analyze.Unsupported{What: "an included file that cannot be read"}
+			}
+			includedBytes += info.Size()
+		}
+		if includedBytes > maxIncludedBytes {
+			return nil, fmt.Errorf(`%s: the files included in "%s" are %d MB; a function package is limited to 250 MB unzipped`, fn.File, fn.Name, ceilMB(includedBytes))
+		}
+		if includedBytes > warnIncludedBytes {
+			warnings = append(warnings, fmt.Sprintf(`%s: the files included in "%s" are %d MB; a zipped package over 50 MB cannot be uploaded directly`, fn.File, fn.Name, ceilMB(includedBytes)))
+		}
+		if err := checkSecrets(fn, fn.Options, &warnings); err != nil {
 			return nil, err
 		}
 		source := []prototxt.Field{str("file", fromConfig(fn.File)), str("export", fn.ExportName)}
@@ -201,7 +222,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 				hydrated = append(hydrated, b)
 			}
 		}
-		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, BundleSpec{TrustContext: model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil, Secrets: hydrated})
+		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, BundleSpec{TrustContext: model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil, Secrets: hydrated, Include: fn.Include, PassRequest: fn.PassRequest, ResponseKind: fn.ResponseKind, JWT: model.JWT, Anonymous: fn.Anonymous})
 		if err != nil {
 			return nil, err
 		}
@@ -245,7 +266,16 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			fields = append(fields, msg("env", str("key", blobEnvVar(r)), str("value_from", r)))
 		}
 		fields = append(fields, num("reserved_concurrency", opts.ReservedConcurrency))
-		fields = append(fields, optionFields(model.FunctionOptions)...)
+		fields = append(fields, optionFields(fn.Options)...)
+		for _, f := range fn.Include {
+			fields = append(fields, str("include", f.Rel))
+		}
+		if fn.PassRequest {
+			fields = append(fields, prototxt.Field{Name: "pass_request", Value: prototxt.Bool(true)})
+		}
+		if fn.ResponseKind != "" {
+			fields = append(fields, str("response_arg", fn.ResponseKind))
+		}
 		for _, b := range fn.Secrets {
 			fields = append(fields, msg("secret", append(secretRefFields(b), str("env", b.Env))...))
 			if b.All {
@@ -506,3 +536,10 @@ func trackedEnvFiles(dir string) []string {
 	}
 	return files
 }
+
+const (
+	maxIncludedBytes  = 250 * 1024 * 1024
+	warnIncludedBytes = 40 * 1024 * 1024
+)
+
+func ceilMB(n int64) int64 { return (n + 999999) / 1000000 }

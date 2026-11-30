@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/member-static-via-instance.ts:5: "x.m" must reference a named function declared in your project

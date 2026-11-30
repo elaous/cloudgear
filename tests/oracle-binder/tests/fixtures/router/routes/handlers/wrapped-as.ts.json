@@ -1,0 +1,12 @@
+{
+ "declarations": [],
+ "accesses": [],
+ "calls": [],
+ "env": {},
+ "envAll": {
+  "16": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

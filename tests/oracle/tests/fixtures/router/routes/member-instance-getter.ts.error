@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/member-instance-getter.ts:7: "api.list" must reference a named function declared in your project

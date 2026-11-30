@@ -1,0 +1,117 @@
+{
+ "declarations": [
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 62,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-two-instances.ts",
+     "at": 123
+    },
+    {
+     "file": "tests/fixtures/router/routes/member-two-instances.ts",
+     "at": 153
+    }
+   ]
+  },
+  {
+   "name": "one",
+   "kind": "VariableDeclaration",
+   "at": 113,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-two-instances.ts",
+     "at": 205
+    }
+   ]
+  },
+  {
+   "name": "two",
+   "kind": "VariableDeclaration",
+   "at": 143,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-two-instances.ts",
+     "at": 234
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 215,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 186,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 209,
+   "file": "tests/fixtures/router/routes/member-two-instances.ts",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  },
+  {
+   "at": 238,
+   "file": "tests/fixtures/router/routes/member-two-instances.ts",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 119,
+   "new": true,
+   "file": "tests/fixtures/router/routes/member-two-instances.ts",
+   "name": "Api",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 149,
+   "new": true,
+   "file": "tests/fixtures/router/routes/member-two-instances.ts",
+   "name": "Api",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 160,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 160,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 160,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "70": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

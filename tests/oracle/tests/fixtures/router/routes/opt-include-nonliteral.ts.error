@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/opt-include-nonliteral.ts:11: route include must be a string literal, got: spec

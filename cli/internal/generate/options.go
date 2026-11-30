@@ -244,11 +244,11 @@ func validateOptions(model *analyze.Model) error {
 		}
 	}
 	for _, fn := range model.Functions {
-		if err := validateOne("@aws.Lambda", model.FunctionOptions, fmt.Sprintf(`@aws.Lambda "%s"`, fn.Name)); err != nil {
+		if err := validateOne("@aws.Lambda", fn.Options, fmt.Sprintf(`@aws.Lambda "%s"`, fn.Name)); err != nil {
 			return err
 		}
 		hasVPC, hasMore := false, false
-		for _, o := range model.FunctionOptions {
+		for _, o := range fn.Options {
 			switch o.Key {
 			case "vpc":
 				hasVPC = o.Value != ""

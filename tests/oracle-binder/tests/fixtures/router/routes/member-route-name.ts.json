@@ -1,0 +1,83 @@
+{
+ "declarations": [
+  {
+   "name": "handlers",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-route-name.ts",
+     "at": 179
+    },
+    {
+     "file": "tests/fixtures/router/routes/member-route-name.ts",
+     "at": 215
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 194,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 159,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 188,
+   "file": "tests/fixtures/router/routes/member-route-name.ts",
+   "name": "list",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 224,
+   "file": "tests/fixtures/router/routes/member-route-name.ts",
+   "name": "other",
+   "kind": "PropertyAssignment"
+  }
+ ],
+ "calls": [
+  {
+   "at": 133,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 133,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 133,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "88": {
+   "variables": {},
+   "dynamic": []
+  },
+  "113": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

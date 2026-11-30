@@ -1,0 +1,54 @@
+{
+ "declarations": [
+  {
+   "name": "handlers",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-input-type.ts",
+     "at": 180
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 158,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 189,
+   "file": "tests/fixtures/router/routes/member-input-type.ts",
+   "name": "get",
+   "kind": "PropertyAssignment"
+  }
+ ],
+ "calls": [
+  {
+   "at": 132,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 132,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "89": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

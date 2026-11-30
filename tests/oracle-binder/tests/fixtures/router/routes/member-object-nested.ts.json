@@ -1,0 +1,60 @@
+{
+ "declarations": [
+  {
+   "name": "api",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-object-nested.ts",
+     "at": 157
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 137,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 164,
+   "file": "tests/fixtures/router/routes/member-object-nested.ts",
+   "name": "list",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 161,
+   "file": "tests/fixtures/router/routes/member-object-nested.ts",
+   "name": "v1",
+   "kind": "PropertyAssignment"
+  }
+ ],
+ "calls": [
+  {
+   "at": 111,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 111,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "89": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

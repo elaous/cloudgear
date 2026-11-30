@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/jwt-none-cert.ts:10: authenticated is "none"; deployed functions can be invoked by anyone with their URL

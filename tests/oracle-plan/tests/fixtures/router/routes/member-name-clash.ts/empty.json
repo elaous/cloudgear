@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.Lambda.handlers-get",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.handlersGet",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.Lambda handlers-get\n    + @aws.Lambda handlersGet\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

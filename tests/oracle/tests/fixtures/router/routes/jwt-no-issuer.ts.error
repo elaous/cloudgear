@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/jwt-no-issuer.ts:10: jwtAuth needs an issuer

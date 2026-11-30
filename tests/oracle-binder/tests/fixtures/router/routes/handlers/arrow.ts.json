@@ -1,0 +1,19 @@
+{
+ "declarations": [],
+ "accesses": [
+  {
+   "at": 61,
+   "file": "tests/fixtures/router/routes/handlers/arrow.ts",
+   "name": "id",
+   "kind": "PropertySignature"
+  }
+ ],
+ "calls": [],
+ "env": {},
+ "envAll": {
+  "15": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

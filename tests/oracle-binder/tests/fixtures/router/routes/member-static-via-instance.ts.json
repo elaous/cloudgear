@@ -1,0 +1,66 @@
+{
+ "declarations": [
+  {
+   "name": "C",
+   "kind": "ClassDeclaration",
+   "at": 62,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-static-via-instance.ts",
+     "at": 115
+    }
+   ]
+  },
+  {
+   "name": "x",
+   "kind": "VariableDeclaration",
+   "at": 107,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-static-via-instance.ts",
+     "at": 163
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 146,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 111,
+   "new": true,
+   "file": "tests/fixtures/router/routes/member-static-via-instance.ts",
+   "name": "C",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 120,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 120,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "66": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

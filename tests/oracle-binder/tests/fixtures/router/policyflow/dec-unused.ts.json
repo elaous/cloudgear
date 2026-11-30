@@ -1,0 +1,119 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 169,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-unused.ts",
+     "at": 400
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 226,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-unused.ts",
+     "at": 326
+    }
+   ]
+  },
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 310,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-unused.ts",
+     "at": 469
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 361,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 405,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 449,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 473,
+   "file": "tests/fixtures/router/policyflow/dec-unused.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 176,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 234,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 319,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 400,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 423,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 423,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "318": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

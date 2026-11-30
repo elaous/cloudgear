@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/dec-not-store.ts:10: @policy needs a BlobStore variable declared in your project as its first argument

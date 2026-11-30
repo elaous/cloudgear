@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/opt-shorthand.ts:10: FunctionRouter: policies must be Policy variables declared in your project, got: policies

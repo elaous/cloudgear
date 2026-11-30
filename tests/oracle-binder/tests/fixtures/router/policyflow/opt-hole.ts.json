@@ -1,0 +1,101 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 169,
+   "references": []
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 226,
+   "references": []
+  },
+  {
+   "name": "a",
+   "kind": "VariableDeclaration",
+   "at": 303,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/opt-hole.ts",
+     "at": 543
+    },
+    {
+     "file": "tests/fixtures/router/policyflow/opt-hole.ts",
+     "at": 548
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 465,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/opt-hole.ts",
+     "at": 527
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 510,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 176,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 234,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 307,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 484,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 484,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "443": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,137 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 169,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-extra-two.ts",
+     "at": 326
+    },
+    {
+     "file": "tests/fixtures/router/policyflow/dec-extra-two.ts",
+     "at": 400
+    },
+    {
+     "file": "tests/fixtures/router/policyflow/dec-extra-two.ts",
+     "at": 420
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 226,
+   "references": []
+  },
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 310,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-extra-two.ts",
+     "at": 489
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 360,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 405,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 425,
+   "package": "@cloudgear/blob",
+   "name": "delete",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 469,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 493,
+   "file": "tests/fixtures/router/policyflow/dec-extra-two.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 176,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 234,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 319,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 400,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 420,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "delete",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 443,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 443,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "318": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

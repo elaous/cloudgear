@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/dec-widened.ts:10: BlobStore "policyflow-data" uses its raw client(), so the @policy of "Api-read" cannot guard it; call it directly or declare grant(store, ...)

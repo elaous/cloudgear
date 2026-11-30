@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/pol-condition-array.ts:8: Statement 0 of flow: Condition must be an object of operators

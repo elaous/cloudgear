@@ -1,0 +1,112 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 169,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-strings.ts",
+     "at": 326
+    },
+    {
+     "file": "tests/fixtures/router/policyflow/dec-strings.ts",
+     "at": 398
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 226,
+   "references": []
+  },
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 310,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-strings.ts",
+     "at": 467
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 403,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 447,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 471,
+   "file": "tests/fixtures/router/policyflow/dec-strings.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 176,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 234,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 319,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 398,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 421,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 421,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "318": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

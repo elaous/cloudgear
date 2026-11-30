@@ -1,0 +1,161 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 169,
+   "references": []
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 226,
+   "references": []
+  },
+  {
+   "name": "a",
+   "kind": "VariableDeclaration",
+   "at": 303,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/opt-router.ts",
+     "at": 713
+    },
+    {
+     "file": "tests/fixtures/router/policyflow/opt-router.ts",
+     "at": 758
+    }
+   ]
+  },
+  {
+   "name": "b",
+   "kind": "VariableDeclaration",
+   "at": 449,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/opt-router.ts",
+     "at": 716
+    },
+    {
+     "file": "tests/fixtures/router/policyflow/opt-router.ts",
+     "at": 755
+    },
+    {
+     "file": "tests/fixtures/router/policyflow/opt-router.ts",
+     "at": 796
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 614,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/opt-router.ts",
+     "at": 739
+    }
+   ]
+  },
+  {
+   "name": "g",
+   "kind": "FunctionDeclaration",
+   "at": 655,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/opt-router.ts",
+     "at": 781
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 764,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 722,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 176,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 234,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 307,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 453,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 674,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 674,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 674,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  },
+  "g": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "592": {
+   "variables": {},
+   "dynamic": []
+  },
+  "633": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

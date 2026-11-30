@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/pol-spread.ts:8: a policy document cannot use spreads, shorthands or methods

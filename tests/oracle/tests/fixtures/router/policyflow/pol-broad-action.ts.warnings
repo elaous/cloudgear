@@ -1,0 +1,3 @@
+tests/fixtures/router/policyflow/pol-broad-action.ts:8: policy "flow": statement 0 allows every action ("Action": "*")
+tests/fixtures/router/policyflow/pol-broad-action.ts:8: policy "flow": statement 0 applies to every resource ("Resource": "*")
+tests/fixtures/router/policyflow/pol-broad-action.ts:8: policy "flow": statement 0 names a wildcard bucket in "arn:aws:s3:::my-*/x"

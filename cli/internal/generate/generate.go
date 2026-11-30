@@ -282,6 +282,9 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 				fields[len(fields)-1] = secretWithAll(fields[len(fields)-1])
 			}
 		}
+		for _, p := range fn.Policies {
+			fields = append(fields, msg("policy", str("name", p.Name), str("document", p.Document)))
+		}
 		config = append(config, msg("function", fields...))
 
 		use := uses[index]

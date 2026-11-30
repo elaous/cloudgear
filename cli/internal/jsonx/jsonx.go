@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 
 	"github.com/elaous/cloudgear/cli/internal/prototxt"
 )
@@ -266,4 +267,38 @@ func MarshalCompact(v Value) string {
 		return "[" + strings.Join(parts, ",") + "]"
 	}
 	return Marshal(v)
+}
+
+// JSOrder lists integer-like keys first, ascending, as JavaScript enumerates an object's keys.
+func JSOrder(o Object) Object { return jsOrder(o) }
+
+// SortKeys sorts every object's keys by UTF-16 code unit, as a policy document's keys are before they are stored.
+func SortKeys(v Value) Value {
+	switch x := v.(type) {
+	case Array:
+		out := make(Array, len(x))
+		for i, item := range x {
+			out[i] = SortKeys(item)
+		}
+		return out
+	case Object:
+		sorted := append(Object{}, x...)
+		sort.SliceStable(sorted, func(i, j int) bool { return utf16Less(sorted[i].Key, sorted[j].Key) })
+		out := make(Object, len(sorted))
+		for i, m := range sorted {
+			out[i] = Member{Key: m.Key, Value: SortKeys(m.Value)}
+		}
+		return jsOrder(out)
+	}
+	return v
+}
+
+func utf16Less(a, b string) bool {
+	x, y := utf16.Encode([]rune(a)), utf16.Encode([]rune(b))
+	for i := 0; i < len(x) && i < len(y); i++ {
+		if x[i] != y[i] {
+			return x[i] < y[i]
+		}
+	}
+	return len(x) < len(y)
 }

@@ -126,7 +126,8 @@ func (n *Node) StringValue() (string, bool) {
 		return decodeUnits(units)
 	case "template_string":
 		if len(n.Children) == 3 && n.Children[1].Type == "string_fragment" {
-			return n.Children[1].Text(), true
+			// A template's cooked value reads CRLF and CR as LF.
+			return strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(n.Children[1].Text()), true
 		}
 		if len(n.Children) == 2 {
 			return "", true

@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/pol-json-named.ts:9: a policy document must be an object literal or a default import of a .json file (import document from "./policies/x.json")

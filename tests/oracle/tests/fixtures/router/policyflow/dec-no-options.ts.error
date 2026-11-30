@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/dec-no-options.ts:9: @policy needs { permissions: [...] } as an array literal

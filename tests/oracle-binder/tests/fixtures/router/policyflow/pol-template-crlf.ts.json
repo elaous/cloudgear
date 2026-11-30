@@ -1,0 +1,71 @@
+{
+ "declarations": [
+  {
+   "name": "p",
+   "kind": "VariableDeclaration",
+   "at": 106,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/pol-template-crlf.ts",
+     "at": 355
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 277,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/pol-template-crlf.ts",
+     "at": 340
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 323,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 110,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 297,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 297,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "255": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "policyflow-data",
+    "physical_name": "policyflow-data",
+    "dry": false,
+    "spec": {
+      "physical_name": "policyflow-data",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "policyflow-other",
+    "physical_name": "policyflow-other",
+    "dry": false,
+    "spec": {
+      "physical_name": "policyflow-other",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "f",
+    "physical_name": "oracle-f",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-f",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": [],
+      "policies": [
+        {
+          "name": "flow",
+          "document": "{\"Statement\":[{\"Action\":\"s3:*\",\"Condition\":{\"NumericEquals\":{\"g\":0.1,\"h\":1000,\"i\":-2.5,\"j\":1000,\"k\":1.5}},\"Effect\":\"Allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}"
+        }
+      ]
+    },
+    "deps": []
+  }
+]

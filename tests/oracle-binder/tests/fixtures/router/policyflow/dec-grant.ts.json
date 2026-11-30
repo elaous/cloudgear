@@ -1,0 +1,116 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 176,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-grant.ts",
+     "at": 333
+    },
+    {
+     "file": "tests/fixtures/router/policyflow/dec-grant.ts",
+     "at": 429
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 233,
+   "references": []
+  },
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 317,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-grant.ts",
+     "at": 494
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 367,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 384,
+   "package": "@cloudgear/blob",
+   "name": "Put",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 474,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 498,
+   "file": "tests/fixtures/router/policyflow/dec-grant.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 183,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 241,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 326,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 423,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "grant",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 448,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 448,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "325": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

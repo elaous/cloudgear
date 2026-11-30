@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.S3.policyflow-data",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.S3.policyflow-other",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.f",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.g",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.S3 policyflow-data\n    + @aws.S3 policyflow-other\n    + @aws.Lambda f\n    + @aws.Lambda g\n\nPlan: 4 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

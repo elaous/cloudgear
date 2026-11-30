@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.policyflow-data": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "policyflow-data",
+      "physical_name": "policyflow-data-old",
+      "spec": {
+        "physical_name": "policyflow-data",
+        "region": ""
+      },
+      "outputs": {
+        "id": "policyflow-data-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.policyflow-other": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "policyflow-other",
+      "physical_name": "policyflow-other",
+      "spec": {
+        "physical_name": "policyflow-other",
+        "region": ""
+      },
+      "outputs": {
+        "id": "policyflow-other-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.f": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "f",
+      "physical_name": "oracle-f",
+      "spec": {
+        "physical_name": "oracle-f",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": [],
+        "policies": [
+          {
+            "name": "a",
+            "document": "{\"Statement\":[{\"Action\":\"s3:*\",\"Effect\":\"Allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}"
+          },
+          {
+            "name": "b",
+            "document": "{\"Statement\":[{\"Action\":\"s3:Get*\",\"Effect\":\"Allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "f-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

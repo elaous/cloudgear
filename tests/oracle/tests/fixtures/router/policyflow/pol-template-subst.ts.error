@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/pol-template-subst.ts:8: a policy document can only hold literals, got: `s3:${"*"}`

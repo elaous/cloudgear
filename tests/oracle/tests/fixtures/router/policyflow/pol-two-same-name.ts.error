@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/pol-two-same-name.ts:9: a policy named "dup" is also declared at tests/fixtures/router/policyflow/pol-two-same-name.ts:8

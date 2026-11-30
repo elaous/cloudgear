@@ -1,0 +1,12 @@
+import { BlobStore, permissions, policy } from "@cloudgear/blob";
+import { FunctionRouter } from "@cloudgear/functions";
+import { Policy } from "@cloudgear/iam";
+
+const data = new BlobStore("aws", "://policyflow-data");
+const other = new BlobStore("aws", "://policyflow-other", { path: "sub" });
+
+export class Api {
+  @policy(data, { permissions: ["re\\u0061d"] })
+  static async read() { return 1; }
+}
+new FunctionRouter("aws").url("GET", "/read", Api.read);

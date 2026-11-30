@@ -1,0 +1,10 @@
+import { BlobStore, permissions, policy } from "@cloudgear/blob";
+import { FunctionRouter } from "@cloudgear/functions";
+import { Policy } from "@cloudgear/iam";
+
+const data = new BlobStore("aws", "://policyflow-data");
+const other = new BlobStore("aws", "://policyflow-other", { path: "sub" });
+
+const policies = new Policy("aws", { name: "a", document: { Version: "2012-10-17", Statement: [{ Effect: "Allow", Action: "s3:*", Resource: "*" }] } });
+export async function f() { return {}; }
+new FunctionRouter("aws", { policies }).url("GET", "/f", f);

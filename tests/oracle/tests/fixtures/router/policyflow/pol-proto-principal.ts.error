@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/pol-proto-principal.ts:7: Statement 0 of p has a Principal, which an identity policy cannot have

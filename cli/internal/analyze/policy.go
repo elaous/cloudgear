@@ -199,6 +199,34 @@ func policyNumber(text string) (string, bool) {
 	return text, true
 }
 
+var surrogateEscape = regexp.MustCompile(`(?i)\\u[dD][89a-fA-F]`)
+
+// plainFinite is a number JSON.stringify writes as itself: finite and not in exponent form.
+func plainFinite(formatted string) bool {
+	return !strings.ContainsAny(formatted, "eEI")
+}
+
+func finiteJSON(v jsonx.Value) bool {
+	switch x := v.(type) {
+	case jsonx.Number:
+		f := jsonx.FormatNumber(string(x))
+		return f != "Infinity" && f != "-Infinity"
+	case jsonx.Array:
+		for _, item := range x {
+			if !finiteJSON(item) {
+				return false
+			}
+		}
+	case jsonx.Object:
+		for _, m := range x {
+			if !finiteJSON(m.Value) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func (a *Analyzer) literalToJSON(n *tsfront.Node, at string) (jsonx.Value, error) {
 	switch n.Type {
 	case "object":
@@ -216,6 +244,9 @@ func (a *Analyzer) literalToJSON(n *tsfront.Node, at string) (jsonx.Value, error
 			}
 			if key == "" {
 				return nil, fmt.Errorf("%s: a policy document's keys must be plain names or strings", at)
+			}
+			if key == "__proto__" {
+				return nil, unsupported("a policy document key named __proto__")
 			}
 			if kn := prop.ChildByField("key"); kn != nil && kn.Type == "number" && !plainInteger.MatchString(kn.Text()) {
 				return nil, unsupported("a policy document key that is a number written in another form")
@@ -255,7 +286,7 @@ func (a *Analyzer) literalToJSON(n *tsfront.Node, at string) (jsonx.Value, error
 		return jsonx.String(v), nil
 	case "number":
 		text, ok := policyNumber(n.Text())
-		if !ok || strings.ContainsAny(jsonx.FormatNumber(text), "eE") {
+		if !ok || !plainFinite(jsonx.FormatNumber(text)) {
 			return nil, unsupported("a policy number that is not a plain decimal")
 		}
 		return jsonx.Number(jsonx.FormatNumber(text)), nil
@@ -263,7 +294,7 @@ func (a *Analyzer) literalToJSON(n *tsfront.Node, at string) (jsonx.Value, error
 		if op := n.ChildByField("operator"); op != nil && op.Type == "-" {
 			if arg := n.ChildByField("argument"); arg != nil && arg.Type == "number" {
 				text, ok := policyNumber(arg.Text())
-				if !ok || strings.ContainsAny(jsonx.FormatNumber(text), "eE") {
+				if !ok || !plainFinite(jsonx.FormatNumber("-"+text)) {
 					return nil, unsupported("a policy number that is not a plain decimal")
 				}
 				return jsonx.Number(jsonx.FormatNumber("-" + text)), nil
@@ -296,8 +327,11 @@ func (a *Analyzer) readPolicyDocument(n *tsfront.Node, at string) (jsonx.Value, 
 				if err != nil {
 					return nil, unsupported("a policy JSON file that cannot be read")
 				}
+				if surrogateEscape.Match(raw) {
+					return nil, unsupported("a policy JSON file with a surrogate escape")
+				}
 				v, err := jsonx.Parse(strings.TrimPrefix(string(raw), "\xef\xbb\xbf"))
-				if err != nil {
+				if err != nil || !finiteJSON(v) {
 					return nil, unsupported("a policy JSON file the port cannot parse like JavaScript")
 				}
 				return v, nil
@@ -558,6 +592,9 @@ func (a *Analyzer) readPermission(element *tsfront.Node, at string) (string, err
 	if element != nil && element.Type == "member_expression" {
 		root := element.ChildByField("object")
 		name := element.ChildByField("property").Text()
+		if objectPrototypeMembers[name] {
+			return "", unsupported("a permission named like an Object.prototype member")
+		}
 		if access, ok := permissionAccess[name]; ok && root != nil && root.Type == "identifier" {
 			if id := a.P.BindingIdentity(a.P.Reference(root)); id != nil && id.Package == "@cloudgear/blob" {
 				return access, nil
@@ -662,4 +699,10 @@ func (a *Analyzer) readStorePolicies(fnNode *tsfront.Node, fnName string) ([]sto
 		}
 	}
 	return result, nil
+}
+
+var objectPrototypeMembers = map[string]bool{
+	"constructor": true, "hasOwnProperty": true, "isPrototypeOf": true, "propertyIsEnumerable": true, "toLocaleString": true,
+	"toString": true, "valueOf": true, "__proto__": true, "__defineGetter__": true, "__defineSetter__": true,
+	"__lookupGetter__": true, "__lookupSetter__": true,
 }

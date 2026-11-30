@@ -1,0 +1,102 @@
+{
+ "declarations": [
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 61,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/overload.ts",
+     "at": 245
+    }
+   ]
+  },
+  {
+   "name": "over",
+   "kind": "FunctionDeclaration",
+   "at": 113,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/overload.ts",
+     "at": 166
+    },
+    {
+     "file": "tests/fixtures/router/port/overload.ts",
+     "at": 208
+    },
+    {
+     "file": "tests/fixtures/router/port/overload.ts",
+     "at": 274
+    }
+   ]
+  },
+  {
+   "name": "over",
+   "kind": "FunctionDeclaration",
+   "at": 166,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/overload.ts",
+     "at": 208
+    },
+    {
+     "file": "tests/fixtures/router/port/overload.ts",
+     "at": 274
+    }
+   ]
+  },
+  {
+   "name": "over",
+   "kind": "FunctionDeclaration",
+   "at": 208,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/overload.ts",
+     "at": 166
+    },
+    {
+     "file": "tests/fixtures/router/port/overload.ts",
+     "at": 274
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 252,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 70,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 245,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "over": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "192": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

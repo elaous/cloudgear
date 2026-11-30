@@ -1,0 +1,64 @@
+{
+ "declarations": [
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 90,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/missing-package/entry.ts",
+     "at": 169
+    }
+   ]
+  },
+  {
+   "name": "h",
+   "kind": "FunctionDeclaration",
+   "at": 148,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/missing-package/entry.ts",
+     "at": 193
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 176,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 99,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 169,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "h": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "126": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

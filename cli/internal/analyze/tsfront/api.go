@@ -1,0 +1,164 @@
+package tsfront
+
+import "sort"
+
+// Line is the 1-based line a node starts on.
+func (n *Node) Line() int { return lineOf(n) }
+
+// NewIdentity is what a `new` expression constructs, when it is a library class or a project class.
+func (p *Project) NewIdentity(n *Node) *Identity {
+	if n.Type != "new_expression" {
+		return nil
+	}
+	callee := n.ChildByField("constructor")
+	if callee == nil || (callee.Type != "identifier" && callee.Type != "member_expression") {
+		return nil
+	}
+	return p.calleeIdentity(callee)
+}
+
+// ReferencesOf lists the expressions in the files that stand for a binding, in file order and then source order:
+// identifiers, and `ns.name` accesses through a namespace import.
+func (p *Project) ReferencesOf(b *Binding, files []*File) []*Node {
+	var out []*Node
+	for _, f := range files {
+		var found []*Node
+		for id := range f.refs {
+			if got := p.Reference(id); got == b {
+				found = append(found, id)
+			}
+		}
+		f.Root.Walk(func(n *Node) bool {
+			switch n.Type {
+			case "member_expression":
+				if got := p.Member(n); got != nil && p.Ultimate(got) == b {
+					found = append(found, n)
+				}
+			case "import_clause":
+				// The name a default import gives the binding is a reference to it.
+				for _, c := range n.Children {
+					if c.Type == "identifier" {
+						if local := f.scope.names[c.Text()]; local != nil && local.Node == c && p.Ultimate(local) == b {
+							found = append(found, c)
+						}
+					}
+				}
+			}
+			return true
+		})
+		sort.Slice(found, func(i, j int) bool { return found[i].Start < found[j].Start })
+		out = append(out, found...)
+	}
+	return out
+}
+
+// ExportName is the first name a binding's file exports it under.
+func (p *Project) ExportName(b *Binding) string {
+	for _, name := range b.File.exportOrder {
+		if got := p.ExportOf(b.File, name); got == b {
+			return name
+		}
+	}
+	return ""
+}
+
+// BindingOf resolves what an expression names: an identifier, or `ns.member` of a namespace import.
+func (p *Project) BindingOf(e *Node) *Binding {
+	e = e.Unwrap()
+	switch e.Type {
+	case "identifier":
+		return p.Reference(e)
+	case "member_expression":
+		if b := p.Member(e); b != nil {
+			return p.Ultimate(b)
+		}
+	}
+	return nil
+}
+
+// TypeProperties lists the property and method names of the type a `: T` annotation names, and whether the
+// annotation is a kind this can read. `any` and `unknown` report ok with a nil set.
+func (p *Project) TypeProperties(param *Node) (names map[string]bool, any bool, ok bool) {
+	// An optional parameter, or an unannotated one with a default, has a type the checker infers.
+	if param.Type == "optional_parameter" {
+		return nil, false, false
+	}
+	ann := param.ChildByField("type")
+	if ann == nil {
+		if param.ChildByField("value") != nil {
+			return nil, false, false
+		}
+		return nil, true, true
+	}
+	var t *Node
+	for _, c := range ann.NamedChildren() {
+		t = c
+		break
+	}
+	if t == nil {
+		return nil, false, false
+	}
+	if t.Type == "predefined_type" && (t.Text() == "any" || t.Text() == "unknown") {
+		return nil, true, true
+	}
+	if t.Type == "union_type" {
+		return nil, false, false
+	}
+	s := p.typeNode(t)
+	if s == nil || s.promised != nil || s.elem != nil {
+		return nil, false, false
+	}
+	names = map[string]bool{}
+	if !p.collectProperties(s, names, 0) {
+		return nil, false, false
+	}
+	return names, false, true
+}
+
+func (p *Project) collectProperties(s *shape, names map[string]bool, depth int) bool {
+	if depth > 16 {
+		return false
+	}
+	body := s.lit
+	if s.decl != nil {
+		body = s.decl.Decl.ChildByField("body")
+		if s.decl.Kind == "type" {
+			body = aliasLiteral(s.decl)
+			if body == nil {
+				return false
+			}
+		}
+	}
+	if body == nil {
+		return false
+	}
+	for _, m := range body.Children {
+		switch m.Type {
+		case "property_signature", "method_signature":
+			names[memberName(m)] = true
+		case "public_field_definition", "method_definition":
+			// The instance type has neither static members nor the constructor.
+			if !m.HasChildOfType("static") && memberName(m) != "constructor" {
+				names[memberName(m)] = true
+			}
+		case "index_signature", "call_signature", "construct_signature":
+			return false
+		}
+	}
+	if s.decl != nil {
+		for _, base := range p.bases(s.decl) {
+			if !p.collectProperties(&shape{decl: base}, names, depth+1) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// ScopeBinding is the binding a declaration's own name introduces.
+func (f *File) ScopeBinding(name *Node) *Binding {
+	if b := f.scopeAt(name).lookup(name.Text()); b != nil && b.Node == name {
+		return b
+	}
+	return nil
+}

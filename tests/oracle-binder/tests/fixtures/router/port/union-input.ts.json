@@ -1,0 +1,64 @@
+{
+ "declarations": [
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 92,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/union-input.ts",
+     "at": 187
+    }
+   ]
+  },
+  {
+   "name": "h",
+   "kind": "FunctionDeclaration",
+   "at": 150,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/union-input.ts",
+     "at": 216
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 194,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 101,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 187,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "h": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "128": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

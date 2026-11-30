@@ -1,0 +1,70 @@
+{
+ "declarations": [
+  {
+   "name": "In",
+   "kind": "ClassDeclaration",
+   "at": 61,
+   "references": []
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 91,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/class-input.ts",
+     "at": 174
+    }
+   ]
+  },
+  {
+   "name": "h",
+   "kind": "FunctionDeclaration",
+   "at": 149,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/class-input.ts",
+     "at": 203
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 181,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 100,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 174,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "h": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "127": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

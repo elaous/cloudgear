@@ -113,20 +113,22 @@ func (c *corpus) rel(path string) string {
 func TestReferencesMatchTheTypeChecker(t *testing.T) {
 	c := loadCorpus(t)
 	refs := c.project.References(c.files)
-	total, different, missing, extra := 0, 0, 0, 0
+	total, different, missing, extra, skipped := 0, 0, 0, 0, 0
 	var report []string
 	for _, f := range c.files {
 		rel := c.rel(f.Path)
-		byAt := map[uint32]*Binding{}
-		for _, b := range TopLevel(f) {
-			byAt[b.Node.Start] = b
-		}
+		byAt := TopLevelAt(f)
 		for _, d := range c.truth[rel].Declarations {
 			total++
 			b := byAt[d.At]
 			if b == nil {
 				different++
 				report = append(report, fmt.Sprintf("%s: declaration %s not found", rel, d.Name))
+				continue
+			}
+			if b.Overloaded {
+				// The checker reports a different set of references for each overload signature.
+				skipped++
 				continue
 			}
 			found := refs[b]
@@ -157,7 +159,7 @@ func TestReferencesMatchTheTypeChecker(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("declarations %d, differing %d, missing references %d, extra %d", total, different, missing, extra)
+	t.Logf("declarations %d (%d overload names not compared), differing %d, missing references %d, extra %d", total, skipped, different, missing, extra)
 	for _, line := range report {
 		t.Log(line)
 	}

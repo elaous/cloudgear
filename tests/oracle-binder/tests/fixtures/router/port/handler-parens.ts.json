@@ -1,0 +1,64 @@
+{
+ "declarations": [
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 61,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/handler-parens.ts",
+     "at": 140
+    }
+   ]
+  },
+  {
+   "name": "h",
+   "kind": "FunctionDeclaration",
+   "at": 119,
+   "references": [
+    {
+     "file": "tests/fixtures/router/port/handler-parens.ts",
+     "at": 165
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 147,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 70,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 140,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "env": {
+  "h": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "97": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

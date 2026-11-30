@@ -1,0 +1,97 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 169,
+   "references": []
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 226,
+   "references": []
+  },
+  {
+   "name": "p",
+   "kind": "VariableDeclaration",
+   "at": 303,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/pol-escapes.ts",
+     "at": 563
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 486,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/pol-escapes.ts",
+     "at": 548
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 531,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 176,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 234,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 307,
+   "new": true,
+   "package": "@cloudgear/iam",
+   "name": "Policy",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 505,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 505,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "464": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

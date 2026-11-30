@@ -1,0 +1,2 @@
+tests/fixtures/router/policyflow/opt-router.ts:8: policy "a": statement 0 applies to every resource ("Resource": "*")
+tests/fixtures/router/policyflow/opt-router.ts:9: policy "b": statement 0 applies to every resource ("Resource": "*")

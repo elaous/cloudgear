@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/dec-empty.ts:9: @policy for "Api-read" lists no permissions

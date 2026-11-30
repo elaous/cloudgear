@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/pol-not-literal.ts:9: a policy document can only hold literals, got: someAction()

@@ -1,0 +1,136 @@
+{
+ "declarations": [
+  {
+   "name": "data",
+   "kind": "VariableDeclaration",
+   "at": 169,
+   "references": []
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 226,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-instance-unexported.ts",
+     "at": 319
+    },
+    {
+     "file": "tests/fixtures/router/policyflow/dec-instance-unexported.ts",
+     "at": 386
+    }
+   ]
+  },
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 303,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-instance-unexported.ts",
+     "at": 426
+    }
+   ]
+  },
+  {
+   "name": "api",
+   "kind": "VariableDeclaration",
+   "at": 416,
+   "references": [
+    {
+     "file": "tests/fixtures/router/policyflow/dec-instance-unexported.ts",
+     "at": 479
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 354,
+   "package": "@cloudgear/blob",
+   "name": "Get",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 392,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 459,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 483,
+   "file": "tests/fixtures/router/policyflow/dec-instance-unexported.ts",
+   "name": "read",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 176,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 234,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 312,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "policy",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 386,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "getText",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 422,
+   "new": true,
+   "file": "tests/fixtures/router/policyflow/dec-instance-unexported.ts",
+   "name": "Api",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 433,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 433,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "311": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

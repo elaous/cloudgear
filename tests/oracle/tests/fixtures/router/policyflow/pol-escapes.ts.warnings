@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/pol-escapes.ts:8: policy "flow": statement 0 applies to every resource ("Resource": "*")

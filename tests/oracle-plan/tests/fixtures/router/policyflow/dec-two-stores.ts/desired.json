@@ -1,0 +1,71 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "policyflow-data",
+    "physical_name": "policyflow-data",
+    "dry": false,
+    "spec": {
+      "physical_name": "policyflow-data",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "policyflow-other",
+    "physical_name": "policyflow-other",
+    "dry": false,
+    "spec": {
+      "physical_name": "policyflow-other",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "Api-read",
+    "physical_name": "oracle-Api-read",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-Api-read",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_POLICYFLOW_DATA": "policyflow-data",
+        "CLOUDGEAR_BLOB_POLICYFLOW_OTHER": "policyflow-other"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "policyflow-data",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        },
+        {
+          "type": "@aws.S3",
+          "physical_name": "policyflow-other",
+          "path": "sub/",
+          "actions": [
+            "s3:DeleteObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.policyflow-data",
+      "@aws.S3.policyflow-other"
+    ]
+  }
+]

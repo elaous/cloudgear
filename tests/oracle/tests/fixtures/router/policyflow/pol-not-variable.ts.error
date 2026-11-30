@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/pol-not-variable.ts:8: assign new Policy(...) to a variable so it can be attached

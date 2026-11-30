@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/pol-name-invalid.ts:8: Invalid policy name "bad name": 1 to 128 letters, digits and + = , . @ _ -

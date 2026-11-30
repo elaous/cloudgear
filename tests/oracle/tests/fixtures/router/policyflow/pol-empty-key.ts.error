@@ -1,0 +1,1 @@
+tests/fixtures/router/policyflow/pol-empty-key.ts:8: a policy document's keys must be plain names or strings

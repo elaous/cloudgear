@@ -38,6 +38,7 @@ type Function struct {
 	Routes     []Route
 	Uses       []Use
 	Secrets    []SecretBinding
+	Policies   []Policy
 	// Include are the files added to the package; PassRequest hands the function the raw request; ResponseKind is
 	// "helper" or "writer" when the function answers through a response object.
 	Include []IncludeFile
@@ -66,6 +67,7 @@ type Model struct {
 	Warnings        []string
 
 	routerSecrets   []SecretBinding
+	routerPolicies  []Policy
 	hasAuthenticate bool
 	hasRateLimit    bool
 	// publicOrder lists "METHOD path" in registration order; publicOf says whether each is public.
@@ -89,6 +91,7 @@ type Analyzer struct {
 	stores  map[*tsfront.Node]*Store
 	// secretStores are the SecretStore variables, by declarator.
 	secretStores map[*tsfront.Node]*secretStore
+	policies     map[*tsfront.Node]*Policy
 	declared     map[string]bool
 }
 
@@ -252,7 +255,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		}
 		var decorated *tsfront.Node
 		f.Root.Walk(func(n *tsfront.Node) bool {
-			if n.Type == "decorator" && decorated == nil {
+			if n.Type == "decorator" && decorated == nil && !(a.isPolicyDecorator(n) && decoratedMethod(n) != nil) {
 				decorated = n
 			}
 			return true
@@ -293,11 +296,15 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 			routers = append(routers, n)
 		case id.Package == "@cloudgear/blob" && id.Name == "BlobStore" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/secrets" && id.Name == "SecretStore" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/iam" && id.Name == "Policy" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/dns" && id.Name == "DNS" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/cdn" && (id.Name == "Cert" || id.Name == "CDN") && id.Kind == "ClassDeclaration":
 		default:
 			return nil, unsupported("new %s from %s", id.Name, id.Package)
 		}
+	}
+	if err := a.readPolicyDecls(model, news); err != nil {
+		return nil, err
 	}
 	if len(routers) == 0 {
 		return nil, fmt.Errorf("No new FunctionRouter(...) found in %s or its imports", a.rel(entry))
@@ -344,6 +351,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	for _, fn := range model.Functions {
 		fn.Secrets = uniqueSecrets(append(append([]SecretBinding{}, model.routerSecrets...), fn.Secrets...))
 		fn.Options = mergeOptions(model.FunctionOptions, fn.Options)
+		fn.Policies = uniquePolicies(append(append([]Policy{}, model.routerPolicies...), fn.Policies...))
 	}
 	a.warnModuleLevelUse(model)
 	if err := a.analyzeEdge(model, news, router, optionsArg); err != nil {
@@ -735,6 +743,11 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 			return err
 		}
 		fn.Secrets = uniqueSecrets(append(fn.Secrets, secrets...))
+		policies, err := a.readPolicyOption(optArg, at+": route")
+		if err != nil {
+			return err
+		}
+		fn.Policies = uniquePolicies(append(fn.Policies, policies...))
 		routeOptions, err := a.readOptionsMap(optArg, "options", at+": route")
 		if err != nil {
 			return err
@@ -857,7 +870,7 @@ func (a *Analyzer) readRouteOptions(options *tsfront.Node, at, callerFile string
 				return out, err
 			}
 			out.include = files
-		case "schedule", "on", "policies":
+		case "schedule", "on":
 			return out, unsupported("route option %q", key)
 		}
 	}
@@ -1039,7 +1052,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 	if existing, ok := byDecl[key]; ok {
 		if receiver != nil && member != nil {
 			if again, err := a.exportTargetOf(member, receiver); err == nil && again != nil && again.exportName != existing.ExportName {
-				return nil, fmt.Errorf(`%s: "%s" is routed through two different instances (%s, %s); a method belongs to one instance`, a.where(member), label, existing.ExportName, again.exportName)
+				return nil, fmt.Errorf(`%s: "%s" is routed through two different instances (%s, %s); a method belongs to one instance`, a.whereDecl(member), label, existing.ExportName, again.exportName)
 			}
 		}
 		return existing, nil
@@ -1065,7 +1078,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 		if problem != "" {
 			suffix = ": " + problem
 		}
-		return nil, fmt.Errorf("%s: \"%s\" must be exported so it can be bundled on its own (a named function, a method of an exported object, a static method of an exported class, or a method of an exported instance of a class)%s", a.where(decl), label, suffix)
+		return nil, fmt.Errorf("%s: \"%s\" must be exported so it can be bundled on its own (a named function, a method of an exported object, a static method of an exported class, or a method of an exported instance of a class)%s", a.whereDecl(decl), label, suffix)
 	}
 	declared := ""
 	if b != nil {
@@ -1111,14 +1124,45 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 		return nil, err
 	}
 	fn.Secrets = uniqueSecrets(t.secrets)
+	policies, err := a.readStorePolicies(fnNode, fn.Name)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range policies {
+		tl := t.by[p.key]
+		var extra []string
+		if tl != nil {
+			for _, access := range addUnique(append([]string{}, tl.ops...), tl.grants...) {
+				if !contains2(p.accesses, access) {
+					extra = append(extra, access)
+				}
+			}
+		}
+		if tl != nil && tl.widenedAt != nil && len(tl.grants) == 0 {
+			return nil, fmt.Errorf(`%s: BlobStore "%s" %s, so the @policy of "%s" cannot guard it; call it directly or declare grant(store, ...)`, a.where(tl.widenedAt), tl.store.Resource.Name, widenedHow(tl.widenedAt), fn.Name)
+		}
+		if tl != nil && len(extra) > 0 {
+			names := make([]string, len(extra))
+			for i, access := range extra {
+				names[i] = permissionName(access)
+			}
+			return nil, fmt.Errorf(`%s: "%s" needs %s on "%s", which its @policy does not allow`, a.whereDecl(fnNode), fn.Name, strings.Join(names, ", "), tl.store.Resource.Name)
+		}
+	}
 	for _, key := range t.order {
 		tl := t.by[key]
+		if hasPolicyKey(policies, key) {
+			continue
+		}
 		accesses := addUnique(append([]string{}, tl.ops...), tl.grants...)
 		if tl.widenedAt != nil && len(tl.grants) == 0 {
 			accesses = append([]string{}, allAccess...)
 			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: BlobStore "%s" %s; granting every operation on it (use grant(store, ...) to narrow)`, a.where(tl.widenedAt), tl.store.Resource.Name, widenedHow(tl.widenedAt)))
 		}
 		fn.Uses = append(fn.Uses, Use{Resource: tl.store.Resource.Name, Path: tl.store.Path, Accesses: accesses})
+	}
+	for _, p := range policies {
+		fn.Uses = append(fn.Uses, Use{Resource: p.resource, Path: p.path, Accesses: p.accesses})
 	}
 	byDecl[key] = fn
 	model.Functions = append(model.Functions, fn)
@@ -1318,7 +1362,12 @@ func (a *Analyzer) readRouterOptions(model *Model, router, options *tsfront.Node
 		return err
 	}
 	model.routerSecrets = secrets
-	for _, name := range []string{"policy", "network"} {
+	policies, err := a.readPolicyOption(options, at+": FunctionRouter")
+	if err != nil {
+		return err
+	}
+	model.routerPolicies = policies
+	for _, name := range []string{"network"} {
 		prop, err := a.namedProperty(options, name)
 		if err != nil {
 			return err

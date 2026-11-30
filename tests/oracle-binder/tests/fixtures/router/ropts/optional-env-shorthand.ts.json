@@ -1,0 +1,104 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 160,
+   "references": []
+  },
+  {
+   "name": "reads",
+   "kind": "FunctionDeclaration",
+   "at": 207,
+   "references": [
+    {
+     "file": "tests/fixtures/router/ropts/optional-env-shorthand.ts",
+     "at": 386
+    }
+   ]
+  },
+  {
+   "name": "optionalEnv",
+   "kind": "VariableDeclaration",
+   "at": 293,
+   "references": [
+    {
+     "file": "tests/fixtures/router/ropts/optional-env-shorthand.ts",
+     "at": 350
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 365,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 322,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 322,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "reads": {
+   "variables": {
+    "OPT_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/optional-env-shorthand.ts"
+     ]
+    },
+    "OTHER_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/optional-env-shorthand.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "138": {
+   "variables": {},
+   "dynamic": []
+  },
+  "185": {
+   "variables": {
+    "OPT_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/optional-env-shorthand.ts"
+     ]
+    },
+    "OTHER_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/optional-env-shorthand.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,1 @@
+tests/fixtures/router/ropts/cdn-auth-none.ts:14: a CDN reaches functions through CloudFront origin access control, which needs authenticated: "iam"

@@ -1,0 +1,1 @@
+tests/fixtures/router/ropts/optional-env-not-array.ts:12: FunctionRouter: optionalEnv must be an array of string literals

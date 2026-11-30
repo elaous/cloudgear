@@ -772,8 +772,15 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		if model.Provider != "aws" {
 			return fmt.Errorf(`%s: serving the router on a Cert's domain uses API Gateway, which needs provider "aws", but the router uses "%s"`, routerAt, model.Provider)
 		}
-		if cert.Region != "" {
-			return fmt.Errorf("%s: the router's Cert must be in the function region (the deploy region), but it says %s", routerAt, cert.Region)
+		if cert.Region != "" && cert.Region != model.Region {
+			where := model.Region
+			if where == "" {
+				where = "the deploy region"
+			}
+			return fmt.Errorf("%s: the router's Cert must be in the function region (%s), but it says %s", routerAt, where, cert.Region)
+		}
+		if err := a.directCalls(model, routerAt, "a cert on the router", "drop the cert", "the cert's domain"); err != nil {
+			return err
 		}
 		cert.Usage = "api"
 		api = &API{Provider: "aws", Domain: cert.Domain}
@@ -844,6 +851,9 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		}
 		if model.Authenticated != "iam" {
 			return fmt.Errorf(`%s: a CDN reaches functions through CloudFront origin access control, which needs authenticated: "iam"`, routerAt)
+		}
+		if err := a.directCalls(model, routerAt, "a CDN", "drop the CDN", "the CDN's domain"); err != nil {
+			return err
 		}
 		var routes []edgeRoute
 		for _, fn := range model.Functions {
@@ -929,6 +939,17 @@ func (a *Analyzer) rejectComputedKeys(options *tsfront.Node) error {
 		if _, computed := propName(prop); computed {
 			return fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
 		}
+	}
+	return nil
+}
+
+// directCalls checks what changes when functions are called directly, with no router in front of them.
+func (a *Analyzer) directCalls(model *Model, at, how, advice, domainOf string) error {
+	if model.hasAuthenticate && model.firstRoute != "" {
+		return fmt.Errorf(`%s: with %s, functions are called directly and the router's authenticate hook does not run for "%s"; mark it { public: true }, use jwtAuth, or %s`, at, how, model.firstRoute, advice)
+	}
+	if model.hasRateLimit {
+		model.Warnings = append(model.Warnings, fmt.Sprintf("%s: rateLimit does not apply to routes served on %s", at, domainOf))
 	}
 	return nil
 }

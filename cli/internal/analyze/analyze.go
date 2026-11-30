@@ -45,10 +45,17 @@ type Model struct {
 	Authenticated string
 	Resources     []*Resource
 	Functions     []*Function
+	Region        string
+	OptionalEnv   []string
 	Certificates  []*Certificate
 	CDNs          []*CDN
 	API           *API
 	Warnings      []string
+
+	hasAuthenticate bool
+	hasRateLimit    bool
+	// firstRoute is "METHOD path" of the first route registered.
+	firstRoute string
 }
 
 type Analyzer struct {
@@ -263,8 +270,8 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		return nil, err
 	}
 	model.Provider, model.Authenticated = provider, authenticated
-	if authenticated == "none" {
-		model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: authenticated is "none"; deployed functions can be invoked by anyone with their URL`, a.where(router)))
+	if err := a.readRouterOptions(model, router, optionsArg, provider, authenticated); err != nil {
+		return nil, err
 	}
 
 	calls, err := a.collectAddCalls(router)
@@ -281,6 +288,11 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	if err := a.analyzeEdge(model, news, router, optionsArg); err != nil {
 		return nil, err
 	}
+	optional, err := a.readOptionalEnv(optionsArg, a.where(router)+": FunctionRouter")
+	if err != nil {
+		return nil, err
+	}
+	model.OptionalEnv = optional
 	return model, nil
 }
 
@@ -345,22 +357,19 @@ func (a *Analyzer) readAuthenticated(options *tsfront.Node, at string) (string, 
 		if computed {
 			return "", fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
 		}
-		if name == "cert" {
-			continue
-		}
 		if name != "authenticated" {
-			return "", unsupported("FunctionRouter option %q", name)
+			continue
 		}
 		var value *tsfront.Node
 		if prop.Type == "pair" {
 			value = prop.ChildByField("value")
 		}
-		if value == nil {
-			return "", unsupported("shorthand authenticated")
-		}
-		v, err := stringLiteral(value, at+": authenticated")
-		if err != nil {
-			return "", err
+		v := ""
+		if value != nil {
+			var err error
+			if v, err = stringLiteral(value, at+": authenticated"); err != nil {
+				return "", err
+			}
 		}
 		if v != "iam" && v != "none" {
 			return "", fmt.Errorf(`%s: authenticated must be the literal "iam" or "none"`, at)
@@ -492,6 +501,9 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 		routePath, err := stringLiteral(pathArg, at+": route path")
 		if err != nil {
 			return err
+		}
+		if model.firstRoute == "" {
+			model.firstRoute = method + " " + routePath
 		}
 		if fnArg == nil {
 			return fmt.Errorf("%s: missing function argument", at)
@@ -816,4 +828,118 @@ func (a *Analyzer) isCdnRouterOption(n *tsfront.Node) bool {
 	}
 	created := object.Parent.Parent
 	return created != nil && created.Type == "new_expression" && isClassNew(a.P, created, "@cloudgear/cdn", "CDN")
+}
+
+// namedProperty finds a member of an object literal by name, skipping spreads; a computed key is an error.
+func (a *Analyzer) namedProperty(options *tsfront.Node, name string) (*tsfront.Node, error) {
+	if options == nil || options.Type != "object" {
+		return nil, nil
+	}
+	for _, prop := range options.NamedChildren() {
+		if prop.Type == "comment" || prop.Type == "spread_element" {
+			continue
+		}
+		key, computed := propName(prop)
+		if computed {
+			return nil, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+		}
+		if key == name {
+			return prop, nil
+		}
+	}
+	return nil, nil
+}
+
+// readRouterOptions reads the router options after `authenticated`, in the order the TypeScript reads them.
+func (a *Analyzer) readRouterOptions(model *Model, router, options *tsfront.Node, provider, authenticated string) error {
+	at := a.where(router)
+	region, hasRegion, err := a.readRegion(options, at+": FunctionRouter", provider)
+	if err != nil {
+		return err
+	}
+	if hasRegion {
+		model.Region = region
+	}
+	project, hasProject, err := a.readStringOption(options, "project", at+": FunctionRouter options")
+	if err != nil {
+		return err
+	}
+	_ = project
+	if hasProject && provider != "gcp" {
+		return fmt.Errorf(`%s: the project option is for GCP routers; it is not used with provider "%s"`, at, provider)
+	}
+	if authenticated == "none" {
+		model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: authenticated is "none"; deployed functions can be invoked by anyone with their URL`, at))
+	}
+	auth, err := a.namedProperty(options, "authenticate")
+	if err != nil {
+		return err
+	}
+	if auth != nil {
+		if auth.Type == "pair" {
+			if v := auth.ChildByField("value"); v != nil && v.Type == "call_expression" {
+				return unsupported("a call as the router's authenticate (jwtAuth is not ported)")
+			}
+		}
+		model.hasAuthenticate = true
+		if authenticated == "none" {
+			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: authenticate is set but authenticated is "none"; deployed functions will not receive the caller's identity`, at))
+		}
+	}
+	for _, name := range []string{"env", "policy", "network"} {
+		prop, err := a.namedProperty(options, name)
+		if err != nil {
+			return err
+		}
+		if prop != nil {
+			return unsupported("the router option %q", name)
+		}
+	}
+	functionOptions, err := a.readOptionsMap(options, "functionOptions", at+": FunctionRouter")
+	if err != nil {
+		return err
+	}
+	if len(functionOptions) > 0 {
+		return unsupported("functionOptions (the schema check is not ported)")
+	}
+	rate, err := a.namedProperty(options, "rateLimit")
+	if err != nil {
+		return err
+	}
+	model.hasRateLimit = rate != nil
+	return nil
+}
+
+var optionalEnvName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+func (a *Analyzer) readOptionalEnv(options *tsfront.Node, at string) ([]string, error) {
+	prop, err := a.namedProperty(options, "optionalEnv")
+	if err != nil || prop == nil {
+		return nil, err
+	}
+	var value *tsfront.Node
+	if prop.Type == "pair" {
+		value = prop.ChildByField("value")
+	}
+	for value != nil && (value.Type == "as_expression" || value.Type == "satisfies_expression" || value.Type == "parenthesized_expression") {
+		value = value.Unwrap1()
+	}
+	if value == nil || value.Type != "array" {
+		return nil, fmt.Errorf("%s: optionalEnv must be an array of string literals", at)
+	}
+	var names []string
+	for _, item := range value.NamedChildren() {
+		if item.Type == "comment" {
+			continue
+		}
+		name, err := stringLiteral(item, at+": optionalEnv")
+		if err != nil {
+			return nil, err
+		}
+		if !optionalEnvName.MatchString(name) {
+			return nil, fmt.Errorf(`%s: optionalEnv "%s" is not an environment variable name`, at, name)
+		}
+		names = append(names, name)
+	}
+	return names, nil
 }

@@ -1,0 +1,1 @@
+tests/fixtures/router/ropts/project-aws.ts:12: the project option is for GCP routers; it is not used with provider "aws"

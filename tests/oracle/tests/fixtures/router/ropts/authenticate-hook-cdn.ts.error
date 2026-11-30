@@ -1,0 +1,1 @@
+tests/fixtures/router/ropts/authenticate-hook-cdn.ts:14: with a CDN, functions are called directly and the router's authenticate hook does not run for "PUT /items"; mark it { public: true }, use jwtAuth, or drop the CDN

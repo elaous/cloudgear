@@ -1,0 +1,129 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 160,
+   "references": [
+    {
+     "file": "tests/fixtures/router/ropts/cert-region-api.ts",
+     "at": 472
+    }
+   ]
+  },
+  {
+   "name": "reads",
+   "kind": "FunctionDeclaration",
+   "at": 207,
+   "references": []
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 293,
+   "references": [
+    {
+     "file": "tests/fixtures/router/ropts/cert-region-api.ts",
+     "at": 363
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 340,
+   "references": [
+    {
+     "file": "tests/fixtures/router/ropts/cert-region-api.ts",
+     "at": 422
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 451,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 299,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 347,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 394,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 394,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "reads": {
+   "variables": {
+    "OPT_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/cert-region-api.ts"
+     ]
+    },
+    "OTHER_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/cert-region-api.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "138": {
+   "variables": {},
+   "dynamic": []
+  },
+  "185": {
+   "variables": {
+    "OPT_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/cert-region-api.ts"
+     ]
+    },
+    "OTHER_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/cert-region-api.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

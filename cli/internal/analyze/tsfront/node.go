@@ -224,3 +224,12 @@ func convert(n ts.Node, parent *Node, field string, f *File) *Node {
 	}
 	return out
 }
+
+// Unwrap1 strips one layer of parentheses, assertion or satisfies; nil when there is none.
+func (n *Node) Unwrap1() *Node {
+	switch n.Type {
+	case "parenthesized_expression", "non_null_expression", "as_expression", "satisfies_expression", "type_assertion":
+		return n.wrapped()
+	}
+	return nil
+}

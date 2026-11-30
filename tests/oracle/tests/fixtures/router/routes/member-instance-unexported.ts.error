@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/member-instance-unexported.ts:4: "api.list" must be exported so it can be bundled on its own (a named function, a method of an exported object, a static method of an exported class, or a method of an exported instance of a class): no exported instance of Api; add `export const x = new Api(...)`

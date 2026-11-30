@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.a-run",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.B-run",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.run",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.Lambda a-run\n      @aws.Lambda B-run\n      @aws.Lambda run\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

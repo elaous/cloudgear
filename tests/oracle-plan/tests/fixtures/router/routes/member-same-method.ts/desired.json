@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "a-run",
+    "physical_name": "oracle-a-run",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-a-run",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "B-run",
+    "physical_name": "oracle-B-run",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-B-run",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "run",
+    "physical_name": "oracle-run",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-run",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

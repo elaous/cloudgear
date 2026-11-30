@@ -1,0 +1,78 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 104,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/opt-include-nonliteral.ts",
+     "at": 278
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "FunctionDeclaration",
+   "at": 175,
+   "references": []
+  },
+  {
+   "name": "spec",
+   "kind": "VariableDeclaration",
+   "at": 207,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/opt-include-nonliteral.ts",
+     "at": 296
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 252,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 226,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 226,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "other": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "82": {
+   "variables": {},
+   "dynamic": []
+  },
+  "153": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

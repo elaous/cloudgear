@@ -1,0 +1,29 @@
+{
+ "declarations": [
+  {
+   "name": "handler",
+   "kind": "VariableDeclaration",
+   "at": 6,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/handlers/identifier.ts",
+     "at": 59
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {
+  "handler": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "16": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

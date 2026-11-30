@@ -1,0 +1,84 @@
+{
+ "declarations": [
+  {
+   "name": "Api",
+   "kind": "ClassDeclaration",
+   "at": 62,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-instance-alias.ts",
+     "at": 123
+    }
+   ]
+  },
+  {
+   "name": "one",
+   "kind": "VariableDeclaration",
+   "at": 113,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-instance-alias.ts",
+     "at": 144
+    }
+   ]
+  },
+  {
+   "name": "alias",
+   "kind": "VariableDeclaration",
+   "at": 136,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-instance-alias.ts",
+     "at": 194
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 175,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 200,
+   "file": "tests/fixtures/router/routes/member-instance-alias.ts",
+   "name": "list",
+   "kind": "MethodDeclaration",
+   "owner": "Api"
+  }
+ ],
+ "calls": [
+  {
+   "at": 119,
+   "new": true,
+   "file": "tests/fixtures/router/routes/member-instance-alias.ts",
+   "name": "Api",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 149,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 149,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "70": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

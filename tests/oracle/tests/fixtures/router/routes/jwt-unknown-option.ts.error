@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/jwt-unknown-option.ts:10: jwtAuth: unknown option "nope"

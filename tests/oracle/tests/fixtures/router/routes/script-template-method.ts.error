@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/script-template-method.ts:3: script "./handlers/plain.ts" not found; "./x" is relative to this file, any other path to the project root

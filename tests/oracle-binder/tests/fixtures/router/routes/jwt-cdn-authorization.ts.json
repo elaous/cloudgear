@@ -1,0 +1,128 @@
+{
+ "declarations": [
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 153,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-cdn-authorization.ts",
+     "at": 223
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 200,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-cdn-authorization.ts",
+     "at": 468
+    }
+   ]
+  },
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 251,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-cdn-authorization.ts",
+     "at": 445
+    }
+   ]
+  },
+  {
+   "name": "open",
+   "kind": "FunctionDeclaration",
+   "at": 296,
+   "references": []
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 325,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-cdn-authorization.ts",
+     "at": 476
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 424,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 159,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 207,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 334,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 334,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 376,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "jwtAuth",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 453,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "open": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "229": {
+   "variables": {},
+   "dynamic": []
+  },
+  "274": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

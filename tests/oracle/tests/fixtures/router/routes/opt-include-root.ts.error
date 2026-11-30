@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/opt-include-root.ts:10: include "." must name a file or directory below the project root

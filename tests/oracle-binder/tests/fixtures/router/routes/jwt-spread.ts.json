@@ -1,0 +1,121 @@
+{
+ "declarations": [
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 153,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-spread.ts",
+     "at": 223
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 200,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-spread.ts",
+     "at": 382
+    }
+   ]
+  },
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 251,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-spread.ts",
+     "at": 480
+    }
+   ]
+  },
+  {
+   "name": "open",
+   "kind": "FunctionDeclaration",
+   "at": 296,
+   "references": []
+  },
+  {
+   "name": "more",
+   "kind": "VariableDeclaration",
+   "at": 325,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-spread.ts",
+     "at": 448
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 459,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 159,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 207,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 354,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 354,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 402,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "jwtAuth",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "open": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "229": {
+   "variables": {},
+   "dynamic": []
+  },
+  "274": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

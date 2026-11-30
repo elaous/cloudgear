@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/member-two-instances-same.ts:4: "two.list" is routed through two different instances (one, two); a method belongs to one instance

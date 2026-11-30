@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/jwt-shorthand.ts:11: with a cert on the router, functions are called directly and the router's authenticate hook does not run for "GET /items"; mark it { public: true }, use jwtAuth, or drop the cert

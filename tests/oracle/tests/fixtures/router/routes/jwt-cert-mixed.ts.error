@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/jwt-cert-mixed.ts: "items" serves both public and protected routes; with a cert or a CDN on the router a function verifies tokens as a whole, so give each its own function

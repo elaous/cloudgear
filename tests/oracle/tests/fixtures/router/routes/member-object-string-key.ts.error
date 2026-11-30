@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/member-object-string-key.ts:4: "handlers["list-all"]" must reference a named function declared in your project

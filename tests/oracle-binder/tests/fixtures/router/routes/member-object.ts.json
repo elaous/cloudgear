@@ -1,0 +1,112 @@
+{
+ "declarations": [
+  {
+   "name": "handlers",
+   "kind": "VariableDeclaration",
+   "at": 69,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-object.ts",
+     "at": 253
+    },
+    {
+     "file": "tests/fixtures/router/routes/member-object.ts",
+     "at": 291
+    },
+    {
+     "file": "tests/fixtures/router/routes/member-object.ts",
+     "at": 329
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 308,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 268,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 233,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 262,
+   "file": "tests/fixtures/router/routes/member-object.ts",
+   "name": "list",
+   "kind": "PropertyAssignment"
+  },
+  {
+   "at": 300,
+   "file": "tests/fixtures/router/routes/member-object.ts",
+   "name": "create",
+   "kind": "MethodDeclaration"
+  },
+  {
+   "at": 338,
+   "file": "tests/fixtures/router/routes/member-object.ts",
+   "name": "plain",
+   "kind": "PropertyAssignment"
+  }
+ ],
+ "calls": [
+  {
+   "at": 207,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 207,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 207,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 207,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {
+  "90": {
+   "variables": {},
+   "dynamic": []
+  },
+  "110": {
+   "variables": {},
+   "dynamic": []
+  },
+  "176": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/member-object-shorthand.ts:5: "handlers.list" must reference a named function declared in your project

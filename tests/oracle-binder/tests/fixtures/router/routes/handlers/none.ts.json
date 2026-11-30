@@ -1,0 +1,24 @@
+{
+ "declarations": [
+  {
+   "name": "notDefault",
+   "kind": "VariableDeclaration",
+   "at": 13,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {
+  "notDefault": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "26": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

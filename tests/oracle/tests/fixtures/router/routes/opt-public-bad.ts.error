@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/opt-public-bad.ts:10: route public must be the literal true or false

@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/jwt-cdn-authorization.ts:10: with a CDN, jwtAuth needs a header other than "authorization" (for example { header: "x-auth-token" }); CloudFront origin access control signs requests to functions with that header

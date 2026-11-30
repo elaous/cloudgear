@@ -1,0 +1,42 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "handlers-list",
+    "physical_name": "oracle-handlers-list",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-handlers-list",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "handlers-other",
+    "physical_name": "oracle-handlers-other",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-handlers-other",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

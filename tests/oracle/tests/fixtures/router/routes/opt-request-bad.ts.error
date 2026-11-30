@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/opt-request-bad.ts:10: route request must be the literal true or false

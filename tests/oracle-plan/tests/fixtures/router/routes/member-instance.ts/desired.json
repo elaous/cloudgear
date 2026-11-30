@@ -1,0 +1,42 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "api-list",
+    "physical_name": "oracle-api-list",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-api-list",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "api-create",
+    "physical_name": "oracle-api-create",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-api-create",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

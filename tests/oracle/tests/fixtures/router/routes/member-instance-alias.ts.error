@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/member-instance-alias.ts:4: "alias.list" must be exported so it can be bundled on its own (a named function, a method of an exported object, a static method of an exported class, or a method of an exported instance of a class): the receiver must be an exported instance variable itself (one of one), not an alias or property

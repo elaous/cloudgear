@@ -1,0 +1,70 @@
+{
+ "declarations": [
+  {
+   "name": "list",
+   "kind": "VariableDeclaration",
+   "at": 62,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-object-shorthand.ts",
+     "at": 113
+    }
+   ]
+  },
+  {
+   "name": "handlers",
+   "kind": "VariableDeclaration",
+   "at": 100,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/member-object-shorthand.ts",
+     "at": 167
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 147,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 176,
+   "file": "tests/fixtures/router/routes/member-object-shorthand.ts",
+   "name": "list",
+   "kind": "ShorthandPropertyAssignment"
+  }
+ ],
+ "calls": [
+  {
+   "at": 121,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 121,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "list": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "69": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

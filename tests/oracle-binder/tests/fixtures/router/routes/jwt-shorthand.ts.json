@@ -1,0 +1,121 @@
+{
+ "declarations": [
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 153,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-shorthand.ts",
+     "at": 223
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 200,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-shorthand.ts",
+     "at": 414
+    }
+   ]
+  },
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 251,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-shorthand.ts",
+     "at": 457
+    }
+   ]
+  },
+  {
+   "name": "open",
+   "kind": "FunctionDeclaration",
+   "at": 296,
+   "references": []
+  },
+  {
+   "name": "authenticate",
+   "kind": "VariableDeclaration",
+   "at": 325,
+   "references": [
+    {
+     "file": "tests/fixtures/router/routes/jwt-shorthand.ts",
+     "at": 420
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 436,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 159,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 207,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 340,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "jwtAuth",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 386,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 386,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "open": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "229": {
+   "variables": {},
+   "dynamic": []
+  },
+  "274": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

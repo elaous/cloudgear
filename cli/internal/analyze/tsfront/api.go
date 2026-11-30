@@ -204,3 +204,14 @@ func (p *Project) ReferenceInType(id *Node) *Binding { return p.ReferenceAny(id)
 
 // ExportNames are the names a file exports.
 func (f *File) ExportNames() []string { return append([]string{}, f.exportOrder...) }
+
+// BindingIdentity is what a resolved binding is: a library declaration or a project one.
+func (p *Project) BindingIdentity(b *Binding) *Identity { return p.identityOf(b, "") }
+
+// RefIdentity is what an identifier or `ns.name` expression refers to.
+func (p *Project) RefIdentity(n *Node) *Identity {
+	if n == nil || (n.Type != "identifier" && n.Type != "member_expression") {
+		return nil
+	}
+	return p.calleeIdentity(n)
+}

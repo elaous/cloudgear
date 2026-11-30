@@ -1,0 +1,22 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "Api-list",
+    "physical_name": "oracle-Api-list",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-Api-list",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

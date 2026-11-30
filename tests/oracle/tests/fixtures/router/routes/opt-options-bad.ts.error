@@ -1,0 +1,1 @@
+@aws.Lambda "items": unknown option "bogus" for @aws.Lambda (supported: tracing, ephemeral_storage_mb, vpc, subnets, security_groups, env.<NAME>)

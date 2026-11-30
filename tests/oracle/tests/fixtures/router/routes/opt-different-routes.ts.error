@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/opt-different-routes.ts:10: the routes of "items" give it different include, request or response settings (tests/fixtures/router/routes/opt-different-routes.ts:10); set them identically

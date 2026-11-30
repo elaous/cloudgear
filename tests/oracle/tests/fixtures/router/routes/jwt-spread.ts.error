@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/jwt-spread.ts:11: jwtAuth: spread in options cannot be analyzed

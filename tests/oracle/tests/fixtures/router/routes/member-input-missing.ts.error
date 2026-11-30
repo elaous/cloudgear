@@ -1,0 +1,1 @@
+tests/fixtures/router/routes/member-input-missing.ts:6: path param(s) "id" missing from input type { name: string; }

@@ -1,0 +1,2 @@
+tests/fixtures/router/routes/jwt-none.ts:10: authenticated is "none"; deployed functions can be invoked by anyone with their URL
+tests/fixtures/router/routes/jwt-none.ts:10: authenticated is "none" and no cert or CDN fronts the router, so jwtAuth never runs; routes that are not { public: true } are publicly callable without a token

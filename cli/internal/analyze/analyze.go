@@ -5,6 +5,7 @@ package analyze
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -37,6 +38,15 @@ type Function struct {
 	Routes     []Route
 	Uses       []Use
 	Secrets    []SecretBinding
+	// Include are the files added to the package; PassRequest hands the function the raw request; ResponseKind is
+	// "helper" or "writer" when the function answers through a response object.
+	Include []IncludeFile
+	// Options are the function's own options: the router's functionOptions overridden by the routes' options.
+	Options []Option
+	// Anonymous marks a function whose routes are all public, when the router verifies tokens.
+	Anonymous    bool
+	PassRequest  bool
+	ResponseKind string
 	// Node is the function whose code the environment scan starts from.
 	Node *tsfront.Node
 }
@@ -58,8 +68,13 @@ type Model struct {
 	routerSecrets   []SecretBinding
 	hasAuthenticate bool
 	hasRateLimit    bool
-	// firstRoute is "METHOD path" of the first route registered.
-	firstRoute string
+	// publicOrder lists "METHOD path" in registration order; publicOf says whether each is public.
+	publicOrder []string
+	publicOf    map[string]bool
+	// jwt is jwtAuth(...) on the router; JWT is it when a cert or CDN lets it run.
+	jwt       *JwtSettings
+	verifying bool
+	JWT       *JwtSettings
 }
 
 type Analyzer struct {
@@ -122,6 +137,35 @@ func (a *Analyzer) closure(entry string) error {
 	}
 	if err := visit(entry); err != nil {
 		return err
+	}
+	scanned := map[string]bool{}
+	for added := true; added; {
+		added = false
+		for _, f := range append([]*tsfront.File{}, a.program...) {
+			if scanned[f.Path] {
+				continue
+			}
+			scanned[f.Path] = true
+			var scripts []string
+			f.Root.Walk(func(n *tsfront.Node) bool {
+				if n.Type == "call_expression" {
+					if script := a.scriptOf(n); script != "" && !seen[script] {
+						if _, err := os.Stat(script); err == nil {
+							scripts = append(scripts, script)
+						}
+					}
+				}
+				return true
+			})
+			for _, script := range scripts {
+				if !seen[script] {
+					if err := visit(script); err != nil {
+						return err
+					}
+					added = true
+				}
+			}
+		}
 	}
 	a.files = append([]*tsfront.File{}, a.program...)
 	sort.SliceStable(a.files, func(i, j int) bool { return projectBefore(a.files[i].Path, a.files[j].Path) })
@@ -296,10 +340,30 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	}
 	for _, fn := range model.Functions {
 		fn.Secrets = uniqueSecrets(append(append([]SecretBinding{}, model.routerSecrets...), fn.Secrets...))
+		fn.Options = mergeOptions(model.FunctionOptions, fn.Options)
 	}
 	a.warnModuleLevelUse(model)
 	if err := a.analyzeEdge(model, news, router, optionsArg); err != nil {
 		return nil, err
+	}
+	model.verifying = model.jwt != nil && model.API != nil
+	if model.Authenticated == "none" && model.jwt != nil && !model.verifying {
+		model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: authenticated is "none" and no cert or CDN fronts the router, so jwtAuth never runs; routes that are not { public: true } are publicly callable without a token`, a.where(router)))
+	}
+	if model.verifying {
+		for _, fn := range model.Functions {
+			any, all := false, true
+			for _, r := range fn.Routes {
+				public := model.publicOf[r.Method+" "+r.Path]
+				any = any || public
+				all = all && public
+			}
+			if any && !all {
+				return nil, fmt.Errorf(`%s: "%s" serves both public and protected routes; with a cert or a CDN on the router a function verifies tokens as a whole, so give each its own function`, fn.File, fn.Name)
+			}
+			fn.Anonymous = all
+		}
+		model.JWT = model.jwt
 	}
 	optional, err := a.readOptionalEnv(optionsArg, a.where(router)+": FunctionRouter")
 	if err != nil {
@@ -486,6 +550,12 @@ var identName = regexp.MustCompile(`^[A-Za-z_$][\w$]*$`)
 
 func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 	byDecl := map[*tsfront.Node]*Function{}
+	extrasOf := map[*Function]struct{ key, at string }{}
+	optionsOf := map[*Function]struct {
+		options []Option
+		at      string
+	}{}
+	model.publicOf = map[string]bool{}
 	routeNames := map[string]string{}
 	for _, call := range calls {
 		args := arguments(call)
@@ -515,44 +585,94 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 		if err != nil {
 			return err
 		}
-		if model.firstRoute == "" {
-			model.firstRoute = method + " " + routePath
-		}
 		if fnArg == nil {
 			return fmt.Errorf("%s: missing function argument", at)
 		}
-		if _, isScript := fnArg.StringValue(); isScript {
-			return unsupported("a script route")
-		}
-		// The type checker has no symbol for a parenthesized, asserted or non-null handler.
+		scriptText, isScript := literalScript(fnArg)
+		var scriptFile string
 		var b *tsfront.Binding
-		if fnArg.Type == "identifier" || fnArg.Type == "member_expression" {
-			b = a.P.BindingOf(fnArg)
-		}
-		if b != nil && b.Kind != "function" && b.Kind != "const" && b.Kind != "let" && b.Kind != "var" && b.Kind != "default" {
-			b = nil
-		}
-		var fnNode *tsfront.Node
-		if b != nil {
-			fnNode = functionNode(b)
-		}
-		if b == nil || fnNode == nil {
-			if b == nil && fnArg.Type == "member_expression" {
-				return unsupported("a route handler that is a member")
+		var fnNode, memberDecl *tsfront.Node
+		if isScript {
+			if scriptText == nil {
+				return unsupported("a script path with escapes")
 			}
-			return fmt.Errorf(`%s: "%s" must reference a named function declared in your project`, at, fnArg.Text())
+			scriptFile = a.scriptOf(call)
+			var file *tsfront.File
+			if scriptFile != "" {
+				for _, f := range a.program {
+					if f.Path == scriptFile {
+						file = f
+					}
+				}
+			}
+			if file == nil {
+				return fmt.Errorf(`%s: script "%s" not found; "./x" is relative to this file, any other path to the project root`, at, *scriptText)
+			}
+			b = a.P.ExportOf(file, "default")
+			if b != nil {
+				fnNode = functionNode(b)
+				if fnNode == nil && b.Kind == "default" && b.Init != nil && (b.Init.Type == "arrow_function" || b.Init.Type == "function_expression") {
+					fnNode = b.Init
+				}
+			}
+			if b == nil || fnNode == nil || b.Decl == nil || !a.isLocal(b.Decl) {
+				return fmt.Errorf(`%s: script "%s" must export a function as its default export`, at, *scriptText)
+			}
+			if b.Overloaded {
+				return unsupported("an overloaded handler")
+			}
 		}
-		if b.Overloaded {
-			return unsupported("an overloaded handler")
+		if !isScript {
+			// The type checker has no symbol for a parenthesized, asserted or non-null handler.
+			if fnArg.Type == "identifier" || fnArg.Type == "member_expression" {
+				b = a.P.BindingOf(fnArg)
+			}
+			if b != nil && b.Kind != "function" && b.Kind != "const" && b.Kind != "let" && b.Kind != "var" && b.Kind != "default" {
+				b = nil
+			}
+			if b != nil {
+				fnNode = functionNode(b)
+			}
+			if b == nil && fnArg.Type == "member_expression" {
+				memberDecl = a.P.MemberNode(fnArg)
+				if memberDecl == nil {
+					return unsupported("a route handler that is a member of a receiver the port cannot read")
+				}
+				if memberDecl.Type == "method_signature" && memberDecl.Parent != nil && memberDecl.Parent.Type == "class_body" {
+					return unsupported("an overloaded method handler")
+				}
+				fnNode = memberFunction(memberDecl)
+				if fnNode == nil || !a.P.IsAppFile(memberDecl.File.Path) {
+					return fmt.Errorf(`%s: "%s" must reference a named function declared in your project`, at, fnArg.Text())
+				}
+				if overloadedMember(memberDecl) {
+					return unsupported("an overloaded method handler")
+				}
+			} else {
+				if b == nil || fnNode == nil {
+					return fmt.Errorf(`%s: "%s" must reference a named function declared in your project`, at, fnArg.Text())
+				}
+				if b.Overloaded {
+					return unsupported("an overloaded handler")
+				}
+				if !a.P.IsAppFile(b.File.Path) {
+					return fmt.Errorf(`%s: "%s" must reference a named function declared in your project`, at, fnArg.Text())
+				}
+			}
 		}
-		if !a.P.IsAppFile(b.File.Path) {
-			return fmt.Errorf(`%s: "%s" must reference a named function declared in your project`, at, fnArg.Text())
-		}
-		settings, err := a.readRouteOptions(optArg, at)
+		settings, err := a.readRouteOptions(optArg, at, call.File.Path)
 		if err != nil {
 			return err
 		}
-		fn, err := a.functionFor(model, byDecl, b, fnNode, fnArg.Text())
+		scriptName := ""
+		if isScript {
+			scriptName = a.scriptNameOf(scriptFile, call.File.Path)
+		}
+		var receiver *tsfront.Node
+		if memberDecl != nil || (fnArg.Type == "member_expression" && !isScript) {
+			receiver = fnArg.ChildByField("object")
+		}
+		fn, err := a.functionFor(model, byDecl, b, memberDecl, fnNode, fnArg.Text(), scriptName, !settings.request, receiver)
 		if err != nil {
 			return err
 		}
@@ -561,12 +681,32 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 				return fmt.Errorf(`%s: route "%s %s" is registered twice`, at, method, routePath)
 			}
 		}
-		if err := a.checkPathParams(routePath, fnNode); err != nil {
-			return err
+		rels := make([]string, len(settings.include))
+		for i, f := range settings.include {
+			rels[i] = f.Rel
 		}
+		extras := fmt.Sprintf("%q|%v|%q", rels, settings.request, settings.response)
+		if earlier, ok := extrasOf[fn]; ok && earlier.key != extras {
+			return fmt.Errorf("%s: the routes of \"%s\" give it different include, request or response settings (%s); set them identically", at, fn.Name, earlier.at)
+		} else if !ok {
+			extrasOf[fn] = struct{ key, at string }{extras, at}
+		}
+		fn.Include, fn.PassRequest, fn.ResponseKind = settings.include, settings.request, settings.response
+		if !settings.request {
+			if err := a.checkPathParams(routePath, fnNode); err != nil {
+				return err
+			}
+		}
+		key := method + " " + routePath
+		if _, seen := model.publicOf[key]; !seen {
+			model.publicOrder = append(model.publicOrder, key)
+		}
+		model.publicOf[key] = settings.public
 		routeName := settings.name
 		if routeName == "" {
-			routeName = fn.DeclaredName
+			if !isScript {
+				routeName = fn.DeclaredName
+			}
 			if routeName == "" {
 				routeName = method + " " + routePath
 			}
@@ -581,6 +721,19 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 			return err
 		}
 		fn.Secrets = uniqueSecrets(append(fn.Secrets, secrets...))
+		routeOptions, err := a.readOptionsMap(optArg, "options", at+": route")
+		if err != nil {
+			return err
+		}
+		if earlier, ok := optionsOf[fn]; ok && !sameOptions(earlier.options, routeOptions) {
+			return fmt.Errorf(`%s: the routes of "%s" give it different options (%s); set them identically or use functionOptions`, at, fn.Name, earlier.at)
+		} else if !ok {
+			optionsOf[fn] = struct {
+				options []Option
+				at      string
+			}{routeOptions, at}
+		}
+		fn.Options = routeOptions
 	}
 	byName := map[string]*Function{}
 	for _, fn := range model.Functions {
@@ -592,9 +745,50 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 	return nil
 }
 
-type routeSettings struct{ name string }
+// IncludeFile is a file added to a function's package.
+type IncludeFile struct{ Rel, Abs string }
 
-func (a *Analyzer) readRouteOptions(options *tsfront.Node, at string) (routeSettings, error) {
+type routeSettings struct {
+	name    string
+	public  bool
+	request bool
+	// response is "helper", "writer" or "".
+	response string
+	include  []IncludeFile
+}
+
+func (a *Analyzer) literalBool(prop *tsfront.Node, what, at string) (bool, error) {
+	text := ""
+	if prop.Type == "pair" {
+		if v := prop.ChildByField("value"); v != nil {
+			text = v.Text()
+		}
+	}
+	if text != "true" && text != "false" {
+		return false, fmt.Errorf("%s: route %s must be the literal true or false", at, what)
+	}
+	return text == "true", nil
+}
+
+func (a *Analyzer) responseKindOf(prop *tsfront.Node) string {
+	b := a.valueBinding(prop)
+	if b == nil {
+		return ""
+	}
+	id := a.P.BindingIdentity(b)
+	if id == nil || id.Package != "@cloudgear/functions" {
+		return ""
+	}
+	switch {
+	case id.Kind == "FunctionDeclaration" && id.Name == "response":
+		return "helper"
+	case id.Kind == "ClassDeclaration" && id.Name == "VercelResponse":
+		return "writer"
+	}
+	return ""
+}
+
+func (a *Analyzer) readRouteOptions(options *tsfront.Node, at, callerFile string) (routeSettings, error) {
 	var out routeSettings
 	if options == nil {
 		return out, nil
@@ -615,23 +809,158 @@ func (a *Analyzer) readRouteOptions(options *tsfront.Node, at string) (routeSett
 		}
 		switch key {
 		case "name":
-		case "public", "request", "response", "include", "schedule", "on", "policies", "options":
+			if prop.Type != "pair" {
+				return out, fmt.Errorf("%s: route name must be a string literal", at)
+			}
+			name, err := stringLiteral(prop.ChildByField("value"), at+": route name")
+			if err != nil {
+				return out, err
+			}
+			if name == "" {
+				return out, fmt.Errorf("%s: route name must not be empty", at)
+			}
+			out.name = name
+		case "public":
+			v, err := a.literalBool(prop, "public", at)
+			if err != nil {
+				return out, err
+			}
+			out.public = v
+		case "request":
+			v, err := a.literalBool(prop, "request", at)
+			if err != nil {
+				return out, err
+			}
+			out.request = v
+		case "response":
+			out.response = a.responseKindOf(prop)
+			if out.response == "" {
+				return out, fmt.Errorf("%s: route response must be `response` or `VercelResponse`, imported from @cloudgear/functions", at)
+			}
+		case "include":
+			files, err := a.readInclude(prop, at, callerFile)
+			if err != nil {
+				return out, err
+			}
+			out.include = files
+		case "schedule", "on", "policies":
 			return out, unsupported("route option %q", key)
-		default:
-			// Other keys are ignored here; `env` is read once the route is registered.
-			continue
 		}
-		if prop.Type != "pair" {
-			return out, fmt.Errorf("%s: route name must be a string literal", at)
+	}
+	return out, nil
+}
+
+// readInclude reads a route's `include`: a path or an array of paths, expanded to the files they name.
+func (a *Analyzer) readInclude(prop *tsfront.Node, at, callerFile string) ([]IncludeFile, error) {
+	var value *tsfront.Node
+	if prop.Type == "pair" {
+		value = prop.ChildByField("value")
+	}
+	var items []*tsfront.Node
+	switch {
+	case value == nil:
+	case value.Type == "array":
+		var err error
+		if items, err = a.arrayItems(value, at); err != nil {
+			return nil, err
 		}
-		name, err := stringLiteral(prop.ChildByField("value"), at+": route name")
+	default:
+		items = []*tsfront.Node{value}
+	}
+	if len(items) == 0 {
+		return nil, fmt.Errorf("%s: route include must be a string literal or an array of them", at)
+	}
+	byRel := map[string]IncludeFile{}
+	for _, item := range items {
+		if item == nil {
+			return nil, fmt.Errorf("%s: route include must be a string literal, got: ", at)
+		}
+		spec, err := secretString(item, at+": route include")
 		if err != nil {
-			return out, err
+			return nil, err
 		}
-		if name == "" {
-			return out, fmt.Errorf("%s: route name must not be empty", at)
+		files, err := a.expandInclude(spec, callerFile, at)
+		if err != nil {
+			return nil, err
 		}
-		out.name = name
+		for _, f := range files {
+			byRel[f.Rel] = f
+		}
+	}
+	var out []IncludeFile
+	for _, f := range byRel {
+		out = append(out, f)
+	}
+	sort.Slice(out, func(i, j int) bool { return utf16Less(out[i].Rel, out[j].Rel) })
+	return out, nil
+}
+
+func outsideRoot(rel string) bool {
+	return rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel)
+}
+
+func (a *Analyzer) expandInclude(spec, callerFile, at string) ([]IncludeFile, error) {
+	root := projectRootOf(callerFile)
+	abs := resolveRoutePath(spec, callerFile)
+	rel, err := filepath.Rel(root, abs)
+	if err != nil {
+		rel = abs
+	}
+	if rel == "." {
+		return nil, fmt.Errorf(`%s: include "%s" must name a file or directory below the project root`, at, spec)
+	}
+	if outsideRoot(rel) {
+		return nil, fmt.Errorf(`%s: include "%s" is outside the project`, at, spec)
+	}
+	if rel == ".cloudgear" || strings.HasPrefix(rel, ".cloudgear"+string(filepath.Separator)) {
+		return nil, fmt.Errorf(`%s: include "%s" is generated output`, at, spec)
+	}
+	if _, err := os.Stat(abs); err != nil {
+		return nil, fmt.Errorf(`%s: include "%s" not found (paths start at %s)`, at, spec, a.rel(root))
+	}
+	realRoot, err1 := filepath.EvalSymlinks(root)
+	realAbs, err2 := filepath.EvalSymlinks(abs)
+	if err1 != nil || err2 != nil {
+		return nil, unsupported("an include whose real path cannot be read")
+	}
+	if r, err := filepath.Rel(realRoot, realAbs); err != nil || outsideRoot(r) {
+		return nil, fmt.Errorf(`%s: include "%s" resolves outside the project`, at, spec)
+	}
+	var files []string
+	var walk func(entry string) error
+	walk = func(entry string) error {
+		info, err := os.Lstat(entry)
+		if err != nil {
+			return unsupported("an include that cannot be read")
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf(`%s: include "%s" contains a symbolic link (%s); include the real files`, at, spec, a.rel(entry))
+		}
+		if !info.IsDir() {
+			files = append(files, entry)
+			return nil
+		}
+		names, err := os.ReadDir(entry)
+		if err != nil {
+			return unsupported("an include directory that cannot be read")
+		}
+		for _, n := range names {
+			if err := walk(filepath.Join(entry, n.Name())); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := walk(abs); err != nil {
+		return nil, err
+	}
+	var out []IncludeFile
+	for _, f := range files {
+		r, _ := filepath.Rel(root, f)
+		out = append(out, IncludeFile{Rel: filepath.ToSlash(r), Abs: f})
+		if filepath.ToSlash(r) == "index.mjs" {
+			return nil, fmt.Errorf(`%s: include "%s" would replace the function's index.mjs`, at, spec)
+		}
 	}
 	return out, nil
 }
@@ -685,20 +1014,73 @@ func declaredNameOf(b *tsfront.Binding) string {
 	return b.Name
 }
 
-func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function, b *tsfront.Binding, fnNode *tsfront.Node, label string) (*Function, error) {
-	if existing, ok := byDecl[b.Decl]; ok {
+func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function, b *tsfront.Binding, member, fnNode *tsfront.Node, label, scriptName string, hasInput bool, receiver *tsfront.Node) (*Function, error) {
+	key := member
+	file := (*tsfront.File)(nil)
+	if b != nil {
+		key, file = b.Decl, b.File
+	} else {
+		file = member.File
+	}
+	if existing, ok := byDecl[key]; ok {
+		if receiver != nil && member != nil {
+			if again, err := a.exportTargetOf(member, receiver); err == nil && again != nil && again.exportName != existing.ExportName {
+				return nil, fmt.Errorf(`%s: "%s" is routed through two different instances (%s, %s); a method belongs to one instance`, a.where(member), label, existing.ExportName, again.exportName)
+			}
+		}
 		return existing, nil
 	}
-	exportName := a.P.ExportName(b)
-	if exportName == "" {
-		return nil, fmt.Errorf("%s: \"%s\" must be exported so it can be bundled on its own (a named function, a method of an exported object, a static method of an exported class, or a method of an exported instance of a class)", a.where(b.Decl), label)
+	var target *exportTarget
+	if b != nil {
+		if name := a.P.ExportName(b); name != "" {
+			target = &exportTarget{exportName: name}
+		}
+	} else {
+		var err error
+		if target, err = a.exportTargetOf(member, receiver); err != nil {
+			return nil, err
+		}
 	}
-	fn := &Function{DeclaredName: declaredNameOf(b), ExportName: exportName, File: a.rel(b.File.Path), Node: fnNode}
-	fn.Name = exportName
-	if exportName == "default" {
-		fn.Name = strings.TrimSuffix(filepath.Base(b.File.Path), filepath.Ext(b.File.Path))
+	if target == nil {
+		decl := key
+		problem := ""
+		if member != nil {
+			problem = a.instanceProblem(member, receiver)
+		}
+		suffix := ""
+		if problem != "" {
+			suffix = ": " + problem
+		}
+		return nil, fmt.Errorf("%s: \"%s\" must be exported so it can be bundled on its own (a named function, a method of an exported object, a static method of an exported class, or a method of an exported instance of a class)%s", a.where(decl), label, suffix)
 	}
-	if params := fnNode.ChildByField("parameters"); params != nil {
+	declared := ""
+	if b != nil {
+		declared = declaredNameOf(b)
+	} else {
+		name, computed := propName(member)
+		if computed {
+			return nil, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(member.File.Path), member.Line())
+		}
+		declared = name
+	}
+	fileOf := file
+	exportName := target.exportName
+	fn := &Function{DeclaredName: declared, ExportName: exportName, File: a.rel(fileOf.Path), Member: target.member, Node: fnNode}
+	if target.file != "" {
+		fn.File = target.file
+	}
+	switch {
+	case target.member != "":
+		fn.Name = exportName + "-" + target.member
+	case exportName == "default":
+		fn.Name = strings.TrimSuffix(filepath.Base(fileOf.Path), filepath.Ext(fileOf.Path))
+		if scriptName != "" {
+			fn.Name = scriptName
+		}
+	default:
+		fn.Name = exportName
+	}
+	if params := fnNode.ChildByField("parameters"); params != nil && hasInput {
 		if first := firstParameter(params); first != nil {
 			if t := first.ChildByField("type"); t != nil {
 				for _, c := range t.NamedChildren() {
@@ -724,7 +1106,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 		}
 		fn.Uses = append(fn.Uses, Use{Resource: tl.store.Resource.Name, Path: tl.store.Path, Accesses: accesses})
 	}
-	byDecl[b.Decl] = fn
+	byDecl[key] = fn
 	model.Functions = append(model.Functions, fn)
 	return fn, nil
 }
@@ -901,12 +1283,19 @@ func (a *Analyzer) readRouterOptions(model *Model, router, options *tsfront.Node
 	}
 	if auth != nil {
 		if auth.Type == "pair" {
-			if v := auth.ChildByField("value"); v != nil && v.Type == "call_expression" {
-				return unsupported("a call as the router's authenticate (jwtAuth is not ported)")
+			if v := auth.ChildByField("value"); isCall(v) {
+				id := a.P.RefIdentity(v.ChildByField("function"))
+				if id != nil && id.Package == "@cloudgear/functions" && id.Kind == "FunctionDeclaration" && id.Name == "jwtAuth" {
+					settings, err := a.readJwtSettings(v, at)
+					if err != nil {
+						return err
+					}
+					model.jwt = settings
+				}
 			}
 		}
 		model.hasAuthenticate = true
-		if authenticated == "none" {
+		if authenticated == "none" && model.jwt == nil {
 			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: authenticate is set but authenticated is "none"; deployed functions will not receive the caller's identity`, at))
 		}
 	}
@@ -978,4 +1367,192 @@ func (a *Analyzer) readOptionalEnv(options *tsfront.Node, at string) ([]string, 
 		names = append(names, name)
 	}
 	return names, nil
+}
+
+// literalScript is a route handler written as a string: the script path. A string it cannot decode is nil.
+func literalScript(n *tsfront.Node) (*string, bool) {
+	if n.Type != "string" && !(n.Type == "template_string" && !n.HasChildOfType("template_substitution")) {
+		return nil, false
+	}
+	v, ok := n.StringValue()
+	if !ok {
+		return nil, true
+	}
+	return &v, true
+}
+
+// projectRootOf is the directory of the nearest package.json above a file, or the file's own directory.
+func projectRootOf(file string) string {
+	for dir := filepath.Dir(file); ; dir = filepath.Dir(dir) {
+		if _, err := os.Stat(filepath.Join(dir, "package.json")); err == nil {
+			return dir
+		}
+		if filepath.Dir(dir) == dir {
+			return filepath.Dir(file)
+		}
+	}
+}
+
+func resolveRoutePath(spec, callerFile string) string {
+	if strings.HasPrefix(spec, "./") || strings.HasPrefix(spec, "../") {
+		return filepath.Join(filepath.Dir(callerFile), spec)
+	}
+	return filepath.Join(projectRootOf(callerFile), strings.TrimLeft(spec, "/"))
+}
+
+// scriptOf is the file a `.url("METHOD", path, "script")` call names, or "".
+func (a *Analyzer) scriptOf(call *tsfront.Node) string {
+	callee := call.ChildByField("function")
+	if callee == nil || callee.Type != "member_expression" || callee.ChildByField("property").Text() != "url" {
+		return ""
+	}
+	args := arguments(call)
+	if len(args) < 3 || args[0].Type != "string" {
+		return ""
+	}
+	method, ok := args[0].StringValue()
+	if !ok || !routeMethods[strings.ToUpper(method)] {
+		return ""
+	}
+	script, isScript := literalScript(args[2])
+	if !isScript || script == nil {
+		return ""
+	}
+	return resolveRoutePath(*script, call.File.Path)
+}
+
+var scriptNameStrip = regexp.MustCompile(`\.[^./\\]+$`)
+var scriptNameRuns = regexp.MustCompile(`[^A-Za-z0-9_]+`)
+
+// scriptNameOf names a script function after its path from the project root: "api/v/[slug].ts" is "api-v-slug".
+func (a *Analyzer) scriptNameOf(scriptFile, callerFile string) string {
+	rel, err := filepath.Rel(projectRootOf(callerFile), scriptFile)
+	if err != nil {
+		rel = scriptFile
+	}
+	name := strings.Trim(scriptNameRuns.ReplaceAllString(scriptNameStrip.ReplaceAllString(rel, ""), "-"), "-")
+	if name == "" {
+		return "script"
+	}
+	return name
+}
+
+// mergeOptions is `{ ...base, ...over }`: a key keeps the place it first had.
+func mergeOptions(base, over []Option) []Option {
+	out := append([]Option{}, base...)
+	for _, o := range over {
+		replaced := false
+		for i := range out {
+			if out[i].Key == o.Key {
+				out[i].Value, replaced = o.Value, true
+			}
+		}
+		if !replaced {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
+// JwtSettings are the options of jwtAuth(...).
+type JwtSettings struct {
+	Issuer string
+	// Header is lower case.
+	Header         string
+	JwksURI        string
+	HasJwksURI     bool
+	Audience       []string
+	AudienceIsList bool
+	HasAudience    bool
+	ClockTolerance string
+}
+
+func (a *Analyzer) readJwtSettings(call *tsfront.Node, at string) (*JwtSettings, error) {
+	what := at + ": jwtAuth"
+	args := arguments(call)
+	if len(args) == 0 || args[0].Type != "object" {
+		return nil, fmt.Errorf("%s options must be an object literal so cloudgear can read them", what)
+	}
+	settings := &JwtSettings{Header: "authorization"}
+	for _, p := range args[0].NamedChildren() {
+		if p.Type == "comment" {
+			continue
+		}
+		if p.Type == "spread_element" {
+			return nil, fmt.Errorf("%s: spread in options cannot be analyzed", what)
+		}
+		key, computed := propName(p)
+		if computed {
+			return nil, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(p.File.Path), p.Line())
+		}
+		var value *tsfront.Node
+		if p.Type == "pair" {
+			value = p.ChildByField("value")
+		}
+		switch key {
+		case "issuer":
+			v, err := secretString(value, what+" issuer")
+			if err != nil {
+				return nil, err
+			}
+			settings.Issuer = v
+		case "jwksUri":
+			v, err := secretString(value, what+" jwksUri")
+			if err != nil {
+				return nil, err
+			}
+			settings.JwksURI, settings.HasJwksURI = v, true
+		case "header":
+			v, err := secretString(value, what+" header")
+			if err != nil {
+				return nil, err
+			}
+			if !asciiOnly(v) {
+				return nil, unsupported("a non-ASCII jwtAuth header")
+			}
+			settings.Header = strings.ToLower(v)
+		case "audience":
+			settings.HasAudience = true
+			if value != nil && value.Type == "array" {
+				items, err := a.arrayItems(value, what)
+				if err != nil {
+					return nil, err
+				}
+				settings.AudienceIsList = true
+				settings.Audience = nil
+				for _, item := range items {
+					if item == nil {
+						return nil, fmt.Errorf("%s audience must be a string literal, got: ", what)
+					}
+					v, err := secretString(item, what+" audience")
+					if err != nil {
+						return nil, err
+					}
+					settings.Audience = append(settings.Audience, v)
+				}
+			} else {
+				v, err := secretString(value, what+" audience")
+				if err != nil {
+					return nil, err
+				}
+				settings.Audience = []string{v}
+			}
+		case "clockToleranceSeconds":
+			if value == nil || value.Type != "number" {
+				return nil, fmt.Errorf("%s clockToleranceSeconds must be a number literal", what)
+			}
+			if !plainInteger.MatchString(value.Text()) {
+				return nil, unsupported("a clockToleranceSeconds that is not a plain integer")
+			}
+			settings.ClockTolerance = value.Text()
+		default:
+			if key != "" {
+				return nil, fmt.Errorf(`%s: unknown option "%s"`, what, key)
+			}
+		}
+	}
+	if settings.Issuer == "" {
+		return nil, fmt.Errorf("%s needs an issuer", what)
+	}
+	return settings, nil
 }

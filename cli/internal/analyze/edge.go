@@ -481,7 +481,13 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 	}
 	var siteCdns, routerCdns []*tsfront.Node
 	for _, e := range cdnExprs {
-		if args := arguments(e); len(args) > 2 && hasProperty(args[2], "router") {
+		args := arguments(e)
+		if len(args) > 2 {
+			if err := a.rejectComputedKeys(args[2]); err != nil {
+				return err
+			}
+		}
+		if len(args) > 2 && hasProperty(args[2], "router") {
 			routerCdns = append(routerCdns, e)
 		} else {
 			siteCdns = append(siteCdns, e)
@@ -523,8 +529,19 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		if err != nil {
 			return Dns{}, err
 		}
-		if hasProperty(arg(args, 2), "token") {
-			return Dns{}, unsupported("a DNS token (secrets are not ported)")
+		if o := arg(args, 2); o != nil && o.Type == "object" {
+			for _, prop := range o.NamedChildren() {
+				if prop.Type == "comment" || prop.Type == "spread_element" {
+					continue
+				}
+				name, computed := propName(prop)
+				if computed {
+					return Dns{}, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+				}
+				if name == "token" {
+					return Dns{}, unsupported("a DNS token (secrets are not ported)")
+				}
+			}
 		}
 		domain, err := a.ConfigString(arg(args, 1), at+": DNS domain")
 		if err == nil {
@@ -897,5 +914,21 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		}
 	}
 	model.Certificates, model.CDNs, model.API = certOrder, cdns, api
+	return nil
+}
+
+// rejectComputedKeys fails on the first computed key of an object literal, as propName does in the TypeScript.
+func (a *Analyzer) rejectComputedKeys(options *tsfront.Node) error {
+	if options == nil || options.Type != "object" {
+		return nil
+	}
+	for _, prop := range options.NamedChildren() {
+		if prop.Type == "comment" || prop.Type == "spread_element" {
+			continue
+		}
+		if _, computed := propName(prop); computed {
+			return fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+		}
+	}
 	return nil
 }

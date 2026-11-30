@@ -52,6 +52,8 @@ tests/fixtures/router/dns/cert-duplicate.ts
 tests/fixtures/router/dns/cert-non-aws-router.ts
 tests/fixtures/router/dns/cert-pair.ts
 tests/fixtures/router/dns/co-uk.ts
+tests/fixtures/router/dns/computed-cdn-key.ts
+tests/fixtures/router/dns/computed-dns-key.ts
 tests/fixtures/router/dns/dns-imported.ts
 tests/fixtures/router/dns/dns-inline.ts
 tests/fixtures/router/dns/dns-lib.ts

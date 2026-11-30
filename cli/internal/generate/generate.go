@@ -28,7 +28,7 @@ type Options struct {
 	Env                 map[string]string
 	// Bundle builds one function and returns the bundle file and its SHA-256. It is required: the Go port does not
 	// bundle itself.
-	Bundle func(name, outDir string) (file, sha256 string, err error)
+	Bundle func(name, outDir string, trustContext bool) (file, sha256 string, err error)
 }
 
 type Result struct {
@@ -180,7 +180,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		for _, r := range fn.Routes {
 			fields = append(fields, msg("route", str("method", r.Method), str("path", r.Path), str("name", r.Name)))
 		}
-		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir)
+		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil)
 		if err != nil {
 			return nil, err
 		}

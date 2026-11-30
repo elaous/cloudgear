@@ -1,0 +1,117 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 128,
+   "references": []
+  },
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 160,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/tagged-template.ts",
+     "at": 204
+    },
+    {
+     "file": "tests/fixtures/router/secretflow/tagged-template.ts",
+     "at": 259
+    }
+   ]
+  },
+  {
+   "name": "app",
+   "kind": "VariableDeclaration",
+   "at": 198,
+   "references": []
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 246,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/tagged-template.ts",
+     "at": 325
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 210,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 265,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 308,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 168,
+   "new": true,
+   "package": "@cloudgear/secrets",
+   "name": "SecretStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 204,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 282,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 282,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "106": {
+   "variables": {},
+   "dynamic": []
+  },
+  "224": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

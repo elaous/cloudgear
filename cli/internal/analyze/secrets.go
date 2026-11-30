@@ -139,9 +139,28 @@ func literalText(n *tsfront.Node) (text string, isLiteral bool, err error) {
 	return v, true, nil
 }
 
+// isCall is a call with an argument list; a tagged template is a call_expression in the syntax tree only.
+func isCall(n *tsfront.Node) bool {
+	if n == nil || n.Type != "call_expression" {
+		return false
+	}
+	args := n.ChildByField("arguments")
+	return args != nil && args.Type == "arguments"
+}
+
+// secretString is stringLiteral for text the port may not be able to decode exactly: that is declined, not an error.
+func secretString(n *tsfront.Node, what string) (string, error) {
+	if n != nil && (n.Type == "string" || (n.Type == "template_string" && !n.HasChildOfType("template_substitution"))) {
+		if _, ok := n.StringValue(); !ok {
+			return "", unsupported("a secret path or name with escapes the port cannot read")
+		}
+	}
+	return stringLiteral(n, what)
+}
+
 func (a *Analyzer) pathOf(n *tsfront.Node) (*secretPath, error) {
 	e := a.initOf(n, 0)
-	if e == nil || e.Type != "call_expression" {
+	if !isCall(e) {
 		return nil, nil
 	}
 	callee := e.ChildByField("function")
@@ -165,7 +184,7 @@ func (a *Analyzer) pathOf(n *tsfront.Node) (*secretPath, error) {
 	if len(args) > 0 {
 		first = args[0]
 	}
-	text, err := stringLiteral(first, a.where(e)+": SecretStore path")
+	text, err := secretString(first, a.where(e)+": SecretStore path")
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +202,7 @@ type pathCall struct {
 
 func (a *Analyzer) callOnPath(n *tsfront.Node) (*pathCall, error) {
 	e := a.initOf(n, 0)
-	if e == nil || e.Type != "call_expression" {
+	if !isCall(e) {
 		return nil, nil
 	}
 	path, err := a.pathOf(e.ChildByField("function"))
@@ -234,7 +253,7 @@ func (a *Analyzer) noteSecretCall(call *tsfront.Node, uses *[]SecretBinding) err
 
 // noteSecretRef records a variable whose initializer is a secret reference.
 func (a *Analyzer) noteSecretRef(decl *tsfront.Node, uses *[]SecretBinding) error {
-	if decl.Type != "variable_declarator" {
+	if decl.Type != "variable_declarator" || !plainDeclarator(decl) {
 		return nil
 	}
 	ref, err := a.refOf(decl.ChildByField("value"))
@@ -258,7 +277,7 @@ func (a *Analyzer) namesOf(arg *tsfront.Node, at string) ([][2]string, error) {
 			if item == nil {
 				return nil, fmt.Errorf("%s: secret name must be a string literal, got: ", at)
 			}
-			name, err := stringLiteral(item, at+": secret name")
+			name, err := secretString(item, at+": secret name")
 			if err != nil {
 				return nil, err
 			}
@@ -285,7 +304,10 @@ func (a *Analyzer) namesOf(arg *tsfront.Node, at string) ([][2]string, error) {
 			if key == "" {
 				return nil, fmt.Errorf(`%s: secret map entries must be NAME: "secret-name"`, at)
 			}
-			name, err := stringLiteral(value, fmt.Sprintf("%s: secret %s", at, key))
+			if kn := prop.ChildByField("key"); prop.Type == "pair" && kn != nil && kn.Type == "number" && !plainInteger.MatchString(kn.Text()) {
+				return nil, unsupported("a secret map key that is a number written in another form")
+			}
+			name, err := secretString(value, fmt.Sprintf("%s: secret %s", at, key))
 			if err != nil {
 				return nil, err
 			}
@@ -448,4 +470,10 @@ func (a *Analyzer) readSecretToken(options *tsfront.Node, at string) (*SecretBin
 		return ref, nil
 	}
 	return nil, nil
+}
+
+// plainDeclarator is a variable declared with a plain name; a destructured name's declaration is a binding element.
+func plainDeclarator(decl *tsfront.Node) bool {
+	name := decl.ChildByField("name")
+	return name != nil && name.Type == "identifier"
 }

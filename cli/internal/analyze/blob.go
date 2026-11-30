@@ -516,6 +516,9 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					}
 				}
 			case "variable_declarator", "pair", "public_field_definition":
+				if decl.Type == "variable_declarator" && !plainDeclarator(decl) {
+					break
+				}
 				if v := decl.ChildByField("value"); v != nil {
 					trace(v)
 				}

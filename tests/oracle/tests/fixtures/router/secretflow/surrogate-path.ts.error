@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/surrogate-path.ts:9: Invalid secret path "/a�": expected "/segment/segment" using letters, digits, "_", "." and "-"

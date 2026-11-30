@@ -197,6 +197,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		var hydrated []analyze.SecretBinding
 		for _, b := range fn.Secrets {
 			if b.Env != "" || b.All {
+				b.KMSKey = "" // the bundle's bindings carry no key
 				hydrated = append(hydrated, b)
 			}
 		}

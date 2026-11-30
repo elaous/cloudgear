@@ -261,6 +261,8 @@ tests/fixtures/router/scripts/handlers/echo.ts
 tests/fixtures/router/scripts/handlers/hello.ts
 tests/fixtures/router/scripts/handlers/named.ts
 tests/fixtures/router/scripts/handlers/save.ts
+tests/fixtures/router/secretflow/destructured-object.ts
+tests/fixtures/router/secretflow/destructured-ref.ts
 tests/fixtures/router/secretflow/dns-token-kms.ts
 tests/fixtures/router/secretflow/dns-token-literal.ts
 tests/fixtures/router/secretflow/dns-token-names.ts
@@ -285,6 +287,7 @@ tests/fixtures/router/secretflow/env-router.ts
 tests/fixtures/router/secretflow/env-same-target.ts
 tests/fixtures/router/secretflow/env-single.ts
 tests/fixtures/router/secretflow/env-spread-map.ts
+tests/fixtures/router/secretflow/numeric-key-plain.ts
 tests/fixtures/router/secretflow/option-secretish.ts
 tests/fixtures/router/secretflow/path-deep.ts
 tests/fixtures/router/secretflow/path-dots.ts
@@ -295,6 +298,9 @@ tests/fixtures/router/secretflow/store-bad-region.ts
 tests/fixtures/router/secretflow/store-bad-service.ts
 tests/fixtures/router/secretflow/store-service.ts
 tests/fixtures/router/secretflow/store-unassigned.ts
+tests/fixtures/router/secretflow/tagged-template.ts
+tests/fixtures/router/secretflow/template-name.ts
+tests/fixtures/router/secretflow/template-path.ts
 tests/fixtures/router/secretflow/tracked/main.ts
 tests/fixtures/router/secretflow/two-functions.ts
 tests/fixtures/router/secretflow/use-helper.ts

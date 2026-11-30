@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/path-invalid.ts:13: Invalid secret path "app": expected "/segment/segment" using letters, digits, "_", "." and "-"

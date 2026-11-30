@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/env-path-only.ts:12: FunctionRouter: env needs the names to read, store.path("/app")(["NAME"]), or a path ending in /* for everything under it

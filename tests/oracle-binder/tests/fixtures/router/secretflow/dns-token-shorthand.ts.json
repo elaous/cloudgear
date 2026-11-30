@@ -1,0 +1,151 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/dns-token-shorthand.ts",
+     "at": 487
+    }
+   ]
+  },
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 237,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/dns-token-shorthand.ts",
+     "at": 281
+    }
+   ]
+  },
+  {
+   "name": "app",
+   "kind": "VariableDeclaration",
+   "at": 275,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/dns-token-shorthand.ts",
+     "at": 315
+    }
+   ]
+  },
+  {
+   "name": "token",
+   "kind": "VariableDeclaration",
+   "at": 307,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/dns-token-shorthand.ts",
+     "at": 385
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 341,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/dns-token-shorthand.ts",
+     "at": 424
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 401,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/dns-token-shorthand.ts",
+     "at": 458
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 287,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 466,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 245,
+   "new": true,
+   "package": "@cloudgear/secrets",
+   "name": "SecretStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 281,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 315,
+   "new": false,
+   "file": "tests/fixtures/router/secretflow/dns-token-shorthand.ts",
+   "name": "app",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 347,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 408,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 430,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 430,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "183": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

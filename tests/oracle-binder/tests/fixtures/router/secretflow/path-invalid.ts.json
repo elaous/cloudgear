@@ -1,0 +1,169 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": []
+  },
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 237,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/path-invalid.ts",
+     "at": 281
+    },
+    {
+     "file": "tests/fixtures/router/secretflow/path-invalid.ts",
+     "at": 364
+    }
+   ]
+  },
+  {
+   "name": "app",
+   "kind": "VariableDeclaration",
+   "at": 275,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/path-invalid.ts",
+     "at": 338
+    }
+   ]
+  },
+  {
+   "name": "bad",
+   "kind": "FunctionDeclaration",
+   "at": 323,
+   "references": []
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 356,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/path-invalid.ts",
+     "at": 421
+    }
+   ]
+  },
+  {
+   "name": "bad2",
+   "kind": "FunctionDeclaration",
+   "at": 405,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/path-invalid.ts",
+     "at": 482
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 287,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 370,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 461,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 245,
+   "new": true,
+   "package": "@cloudgear/secrets",
+   "name": "SecretStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 281,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 338,
+   "new": false,
+   "file": "tests/fixtures/router/secretflow/path-invalid.ts",
+   "name": "app",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 364,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 421,
+   "new": false,
+   "file": "tests/fixtures/router/secretflow/path-invalid.ts",
+   "name": "other",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 435,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 435,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "bad": {
+   "variables": {},
+   "dynamic": []
+  },
+  "bad2": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "183": {
+   "variables": {},
+   "dynamic": []
+  },
+  "301": {
+   "variables": {},
+   "dynamic": []
+  },
+  "383": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

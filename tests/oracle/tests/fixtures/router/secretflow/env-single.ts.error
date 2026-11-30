@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/env-single.ts:12: FunctionRouter: a single secret is read in code with env("NAME").get(); an env binding takes a list or a map

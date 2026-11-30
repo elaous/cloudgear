@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/env-not-array-or-map.ts:12: FunctionRouter: expected an array of names or a map of environment variable to secret name, got: 5

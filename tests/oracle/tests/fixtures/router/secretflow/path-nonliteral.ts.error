@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/path-nonliteral.ts:12: SecretStore path must be a string literal, got: someName()

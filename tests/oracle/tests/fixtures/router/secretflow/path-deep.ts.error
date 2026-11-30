@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/path-deep.ts:12: Invalid secret path "/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o": expected "/segment/segment" using letters, digits, "_", "." and "-"

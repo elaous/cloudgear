@@ -1,0 +1,451 @@
+package analyze
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+)
+
+// SecretBinding is a secret a function reads, or with Env empty and All false, one it only needs access to.
+// A DNS token uses the same shape with only the reference fields.
+type SecretBinding struct {
+	Provider, Service, Region, KMSKey, Path string
+	// Name is empty for a wildcard binding.
+	Name string
+	Env  string
+	All  bool
+}
+
+type secretStore struct{ service, region, kmsKey string }
+
+type secretPath struct {
+	store  *secretStore
+	prefix string
+	all    bool
+}
+
+var secretSegment = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
+
+func parseSecretPath(text string) (prefix string, all bool, err error) {
+	all = strings.HasSuffix(text, "/*")
+	base := text
+	if all {
+		base = text[:len(text)-2]
+	}
+	prefix = strings.TrimRight(base, "/")
+	var segments []string
+	if parts := strings.Split(prefix, "/"); len(parts) > 1 {
+		segments = parts[1:]
+	}
+	bad := !strings.HasPrefix(prefix, "/") || len(segments) == 0 || len(segments) > 14
+	for _, s := range segments {
+		if !secretSegment.MatchString(s) || strings.Trim(s, ".") == "" {
+			bad = true
+		}
+	}
+	if bad {
+		return "", false, fmt.Errorf(`Invalid secret path "%s": expected "/segment/segment" using letters, digits, "_", "." and "-"`, text)
+	}
+	return prefix, all, nil
+}
+
+// readSecretStores reads every `new SecretStore(...)`, which must be assigned to a variable.
+func (a *Analyzer) readSecretStores(news []*tsfront.Node) error {
+	a.secretStores = map[*tsfront.Node]*secretStore{}
+	for _, expr := range news {
+		if !isClassNew(a.P, expr, "@cloudgear/secrets", "SecretStore") {
+			continue
+		}
+		at := a.where(expr)
+		decl := expr.Parent
+		if decl == nil || decl.Type != "variable_declarator" || decl.ChildByField("value") != expr {
+			return fmt.Errorf("%s: assign new SecretStore(...) to a variable so its paths can be traced", at)
+		}
+		args := arguments(expr)
+		var providerArg, optionsArg *tsfront.Node
+		if len(args) > 0 {
+			providerArg = args[0]
+		}
+		if len(args) > 1 {
+			optionsArg = args[1]
+		}
+		provider, err := stringLiteral(providerArg, at+": SecretStore provider")
+		if err != nil {
+			return err
+		}
+		if provider != "aws" {
+			return fmt.Errorf(`%s: SecretStore provider must be "aws"`, at)
+		}
+		service, ok, err := a.readStringOption(optionsArg, "service", at+": SecretStore options")
+		if err != nil {
+			return err
+		}
+		if !ok {
+			service = "ssm"
+		}
+		if service != "ssm" && service != "secretsmanager" {
+			return fmt.Errorf(`%s: SecretStore service must be "ssm" or "secretsmanager"`, at)
+		}
+		region, _, err := a.readRegion(optionsArg, at+": SecretStore", "aws")
+		if err != nil {
+			return err
+		}
+		kms, _, err := a.readStringOption(optionsArg, "kmsKey", at+": SecretStore options")
+		if err != nil {
+			return err
+		}
+		a.secretStores[decl] = &secretStore{service: service, region: region, kmsKey: kms}
+	}
+	return nil
+}
+
+var variableKinds = map[string]bool{"const": true, "let": true, "var": true}
+
+// initOf follows parentheses, `as`, `!` and constant variables to the expression a value comes from.
+func (a *Analyzer) initOf(n *tsfront.Node, depth int) *tsfront.Node {
+	if n == nil {
+		return nil
+	}
+	switch n.Type {
+	case "parenthesized_expression", "as_expression", "non_null_expression":
+		if inner := n.Unwrap1(); inner != nil {
+			return a.initOf(inner, depth)
+		}
+		return n
+	case "identifier":
+		if depth < 8 {
+			if b := a.P.Reference(n); b != nil && variableKinds[b.Kind] && b.Init != nil {
+				return a.initOf(b.Init, depth+1)
+			}
+		}
+	}
+	return n
+}
+
+// literalText is a string or substitution-free template argument, as the TypeScript's isStringLiteral sees it.
+func literalText(n *tsfront.Node) (text string, isLiteral bool, err error) {
+	if n == nil {
+		return "", false, nil
+	}
+	if n.Type != "string" && !(n.Type == "template_string" && !n.HasChildOfType("template_substitution")) {
+		return "", false, nil
+	}
+	v, ok := n.StringValue()
+	if !ok {
+		return "", true, unsupported("a secret name with escapes the port cannot read")
+	}
+	return v, true, nil
+}
+
+func (a *Analyzer) pathOf(n *tsfront.Node) (*secretPath, error) {
+	e := a.initOf(n, 0)
+	if e == nil || e.Type != "call_expression" {
+		return nil, nil
+	}
+	callee := e.ChildByField("function")
+	if callee == nil || callee.Type != "member_expression" || callee.ChildByField("property").Text() != "path" {
+		return nil, nil
+	}
+	owner := callee.ChildByField("object")
+	if owner == nil || owner.Type != "identifier" {
+		return nil, nil
+	}
+	b := a.P.Reference(owner)
+	if b == nil || b.Decl == nil {
+		return nil, nil
+	}
+	store := a.secretStores[b.Decl]
+	if store == nil {
+		return nil, nil
+	}
+	args := arguments(e)
+	var first *tsfront.Node
+	if len(args) > 0 {
+		first = args[0]
+	}
+	text, err := stringLiteral(first, a.where(e)+": SecretStore path")
+	if err != nil {
+		return nil, err
+	}
+	prefix, all, err := parseSecretPath(text)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %s", a.where(e), err.Error())
+	}
+	return &secretPath{store: store, prefix: prefix, all: all}, nil
+}
+
+type pathCall struct {
+	path *secretPath
+	arg  *tsfront.Node
+}
+
+func (a *Analyzer) callOnPath(n *tsfront.Node) (*pathCall, error) {
+	e := a.initOf(n, 0)
+	if e == nil || e.Type != "call_expression" {
+		return nil, nil
+	}
+	path, err := a.pathOf(e.ChildByField("function"))
+	if err != nil || path == nil {
+		return nil, err
+	}
+	var arg *tsfront.Node
+	if args := arguments(e); len(args) > 0 {
+		arg = args[0]
+	}
+	return &pathCall{path: path, arg: arg}, nil
+}
+
+func (p *secretPath) fields() SecretBinding {
+	return SecretBinding{Provider: "aws", Service: p.store.service, Region: p.store.region, KMSKey: p.store.kmsKey, Path: p.prefix}
+}
+
+// refOf is `store.path("/p")("NAME")`: one secret by name.
+func (a *Analyzer) refOf(n *tsfront.Node) (*SecretBinding, error) {
+	found, err := a.callOnPath(n)
+	if err != nil || found == nil {
+		return nil, err
+	}
+	name, isLiteral, err := literalText(a.initOf(found.arg, 0))
+	if err != nil || !isLiteral {
+		return nil, err
+	}
+	ref := found.path.fields()
+	ref.Name = name
+	return &ref, nil
+}
+
+// noteSecretCall records `store.path("/p")("NAME")` read in code: access without filling env.
+func (a *Analyzer) noteSecretCall(call *tsfront.Node, uses *[]SecretBinding) error {
+	found, err := a.callOnPath(call)
+	if err != nil || found == nil {
+		return err
+	}
+	name, isLiteral, err := literalText(a.initOf(found.arg, 0))
+	if err != nil || !isLiteral {
+		return err
+	}
+	use := found.path.fields()
+	use.Name = name
+	*uses = append(*uses, use)
+	return nil
+}
+
+// noteSecretRef records a variable whose initializer is a secret reference.
+func (a *Analyzer) noteSecretRef(decl *tsfront.Node, uses *[]SecretBinding) error {
+	if decl.Type != "variable_declarator" {
+		return nil
+	}
+	ref, err := a.refOf(decl.ChildByField("value"))
+	if err != nil || ref == nil {
+		return err
+	}
+	*uses = append(*uses, *ref)
+	return nil
+}
+
+func (a *Analyzer) namesOf(arg *tsfront.Node, at string) ([][2]string, error) {
+	e := a.initOf(arg, 0)
+	switch {
+	case e != nil && e.Type == "array":
+		items, err := a.arrayItems(e, at+": secret name")
+		if err != nil {
+			return nil, err
+		}
+		out := make([][2]string, len(items))
+		for i, item := range items {
+			if item == nil {
+				return nil, fmt.Errorf("%s: secret name must be a string literal, got: ", at)
+			}
+			name, err := stringLiteral(item, at+": secret name")
+			if err != nil {
+				return nil, err
+			}
+			out[i] = [2]string{name, name}
+		}
+		return out, nil
+	case e != nil && e.Type == "object":
+		var out [][2]string
+		for _, prop := range e.NamedChildren() {
+			if prop.Type == "comment" {
+				continue
+			}
+			if prop.Type == "spread_element" {
+				return nil, fmt.Errorf("%s: spread in a secret map cannot be analyzed", at)
+			}
+			key, computed := propName(prop)
+			if computed {
+				return nil, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+			}
+			var value *tsfront.Node
+			if prop.Type == "pair" {
+				value = prop.ChildByField("value")
+			}
+			if key == "" {
+				return nil, fmt.Errorf(`%s: secret map entries must be NAME: "secret-name"`, at)
+			}
+			name, err := stringLiteral(value, fmt.Sprintf("%s: secret %s", at, key))
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, [2]string{key, name})
+		}
+		return out, nil
+	}
+	got := "nothing"
+	if arg != nil {
+		got = arg.Text()
+	}
+	return nil, fmt.Errorf("%s: expected an array of names or a map of environment variable to secret name, got: %s", at, got)
+}
+
+// arrayItems lists the elements of an array literal; a hole is a nil entry, which the callers reject as a non-literal.
+func (a *Analyzer) arrayItems(array *tsfront.Node, what string) ([]*tsfront.Node, error) {
+	var items []*tsfront.Node
+	expectElement := true
+	for _, c := range array.Children {
+		switch c.Type {
+		case "[", "]", "comment":
+			continue
+		case ",":
+			if expectElement {
+				items = append(items, nil)
+			}
+			expectElement = true
+			continue
+		}
+		expectElement = false
+		items = append(items, c)
+	}
+	return items, nil
+}
+
+func (a *Analyzer) bindingsOf(n *tsfront.Node, at string) ([]SecretBinding, error) {
+	e := a.initOf(n, 0)
+	if e == nil {
+		return nil, nil
+	}
+	if e.Type == "array" {
+		items, err := a.arrayItems(e, at)
+		if err != nil {
+			return nil, err
+		}
+		var out []SecretBinding
+		for _, item := range items {
+			if item == nil {
+				return nil, fmt.Errorf(`%s: env must be built from a SecretStore path, for example ss.path("/app")(["NAME"]); got: `, at)
+			}
+			part, err := a.bindingsOf(item, at)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, part...)
+		}
+		return out, nil
+	}
+	whole, err := a.pathOf(e)
+	if err != nil {
+		return nil, err
+	}
+	if whole != nil {
+		if !whole.all {
+			return nil, fmt.Errorf(`%s: env needs the names to read, %s(["NAME"]), or a path ending in /* for everything under it`, at, e.Text())
+		}
+		b := whole.fields()
+		b.All = true
+		return []SecretBinding{b}, nil
+	}
+	call, err := a.callOnPath(e)
+	if err != nil {
+		return nil, err
+	}
+	if call == nil {
+		return nil, fmt.Errorf(`%s: env must be built from a SecretStore path, for example ss.path("/app")(["NAME"]); got: %s`, at, n.Text())
+	}
+	if _, isLiteral, err := literalText(a.initOf(call.arg, 0)); err != nil {
+		return nil, err
+	} else if isLiteral {
+		return nil, fmt.Errorf(`%s: a single secret is read in code with env("NAME").get(); an env binding takes a list or a map`, at)
+	}
+	names, err := a.namesOf(call.arg, at)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]SecretBinding, len(names))
+	for i, pair := range names {
+		b := call.path.fields()
+		b.Env, b.Name = pair[0], pair[1]
+		out[i] = b
+	}
+	return out, nil
+}
+
+// readEnvOption reads the router's `env` option.
+func (a *Analyzer) readEnvOption(options *tsfront.Node, at string) ([]SecretBinding, error) {
+	prop, err := a.namedProperty(options, "env")
+	if err != nil || prop == nil {
+		return nil, err
+	}
+	var value *tsfront.Node
+	switch prop.Type {
+	case "pair":
+		value = prop.ChildByField("value")
+	case "shorthand_property_identifier":
+		if b := a.P.Reference(prop); b != nil && variableKinds[b.Kind] {
+			value = b.Init
+		}
+	}
+	if value == nil {
+		return nil, nil
+	}
+	return a.bindingsOf(value, at)
+}
+
+// uniqueSecrets keeps the first position of each binding and the last one's fields.
+func uniqueSecrets(items []SecretBinding) []SecretBinding {
+	var out []SecretBinding
+	index := map[string]int{}
+	for _, item := range items {
+		key := fmt.Sprintf("%q", []any{item.Service, item.Region, item.Path, item.Name, item.Env, item.All})
+		if i, ok := index[key]; ok {
+			out[i] = item
+			continue
+		}
+		index[key] = len(out)
+		out = append(out, item)
+	}
+	return out
+}
+
+// readSecretToken reads a DNS `token` option, which must be a secret reference.
+func (a *Analyzer) readSecretToken(options *tsfront.Node, at string) (*SecretBinding, error) {
+	if options == nil || options.Type != "object" {
+		return nil, nil
+	}
+	for _, prop := range options.NamedChildren() {
+		if prop.Type == "comment" || prop.Type == "spread_element" {
+			continue
+		}
+		name, computed := propName(prop)
+		if computed {
+			return nil, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+		}
+		if name != "token" {
+			continue
+		}
+		var value *tsfront.Node
+		if prop.Type == "pair" {
+			value = prop.ChildByField("value")
+		}
+		ref, err := a.refOf(value)
+		if err != nil {
+			return nil, err
+		}
+		if ref == nil {
+			return nil, fmt.Errorf(`%s: the DNS token must be a secret, for example token: ss.path("/app")("GANDI_TOKEN"); a literal would be committed with the code`, at)
+		}
+		return ref, nil
+	}
+	return nil, nil
+}

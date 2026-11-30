@@ -455,9 +455,9 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    recorded setups and compares the config, the warnings and the error text with the TypeScript output. The
    matching setups are listed in `testdata/passing.txt`: a listed setup must keep matching, a newly matching
    one fails the test until it is listed, and a setup whose output differs fails it too (the port declines with
-   `*Unsupported` instead). 274 of 485 match, none differ, 211 stop at a construct not ported yet. Read that
-   number with its parts: 98 of the recorded configs are reproduced byte for byte, and 176 of the error
-   cases match, of which 32 are only "no router found" on helper files; the other 144 are errors on the path the
+   `*Unsupported` instead). 324 of 527 match, none differ, 203 stop at a construct not ported yet. Read that
+   number with its parts: 124 of the recorded configs are reproduced byte for byte, and 200 of the error
+   cases match, of which 32 are only "no router found" on helper files; the other 168 are errors on the path the
    port covers. Slice 1: the router with `authenticated`, `.url()` routes to exported functions (named, arrow,
    aliased, default or re-exported), route `name`, the input type, the path-parameter check against an input
    type it can read, function naming and physical names, the environment scan's dynamic-access warning, and the
@@ -483,12 +483,12 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    tokens (secrets), `options` on a Cert, CDN or API (schema check), non-ASCII domains, and a config on disk with
    attached origins. Slice 4: the router options `region`, `project`, `optionalEnv`, `authenticate` (a hook, not `jwtAuth`), `rateLimit` and an empty `functionOptions`, with
    the direct-call checks they cause under a cert or CDN, pinned by 30 fixtures under `tests/fixtures/router/ropts/`.
-   Unknown router options are ignored, as the TypeScript does. Declined: `env`, `policy`, `network` and a call as
+   Unknown router options are ignored, as the TypeScript does. Declined: `policy`, `network` and a call as
    `authenticate`. Slice 5: the option schema check (`validateOptions`) for the aws types the port produces (S3, Lambda, CloudFront, Certificate), so `options` on a
    BlobStore, Cert, CDN or API, `priceClass`, `webAcl` and `functionOptions` are read, checked and written (sorted as
    `localeCompare` sorts), pinned by 59 fixtures under `tests/fixtures/router/optschema/`. The rules that parse JSON (`cors`, `site_include`,
-   `site_exclude`, `site_cache_control`) are declined until the site slice. What stops the other
-   211, by the first construct each meets: script routes 26,
+   `site_exclude`, `site_cache_control`) are declined until the site slice. Slice 6: secrets: `new SecretStore(...)`, paths and names read in code (`app("NAME")`, references kept in variables or helpers), the router and route `env` option (arrays, maps, wildcard paths), DNS tokens, the checks and warnings that go with them (`checkSecrets`, the tracked env file warning), and the bundle's secret bindings passed to `Options.Bundle`. It also adds the missing plain-option warning for secret-looking `env.*` options. 42 fixtures under `tests/fixtures/router/secretflow/`. Route options other than `env` and `name` that the TypeScript ignores are now ignored here too. What stops the other
+   203, by the first construct each meets: script routes 26,
    decorators 23, `BlobStoreWebSite` 14, `Network` 13, `SecretStore` 12, handlers that are members 11, `Cache` 10,
    `Policy` 9, `EventBus` 9, `Database` 7, `Stream`, `Registry` and `Instance` 6 each, route `schedule` 5, and
    router options (`region`, `project`, `functionOptions`, `authenticate`, `optionalEnv`) about 14. The Go port does

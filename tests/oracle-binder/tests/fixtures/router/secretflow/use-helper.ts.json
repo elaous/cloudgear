@@ -1,0 +1,144 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": []
+  },
+  {
+   "name": "store",
+   "kind": "VariableDeclaration",
+   "at": 237,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/use-helper.ts",
+     "at": 281
+    }
+   ]
+  },
+  {
+   "name": "app",
+   "kind": "VariableDeclaration",
+   "at": 275,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/use-helper.ts",
+     "at": 334
+    }
+   ]
+  },
+  {
+   "name": "helper",
+   "kind": "FunctionDeclaration",
+   "at": 316,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/use-helper.ts",
+     "at": 391
+    }
+   ]
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 378,
+   "references": [
+    {
+     "file": "tests/fixtures/router/secretflow/use-helper.ts",
+     "at": 450
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 287,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 429,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 245,
+   "new": true,
+   "package": "@cloudgear/secrets",
+   "name": "SecretStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 281,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 334,
+   "new": false,
+   "file": "tests/fixtures/router/secretflow/use-helper.ts",
+   "name": "app",
+   "kind": "VariableDeclaration"
+  },
+  {
+   "at": 391,
+   "new": false,
+   "file": "tests/fixtures/router/secretflow/use-helper.ts",
+   "name": "helper",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 403,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 403,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "helper": {
+   "variables": {},
+   "dynamic": []
+  },
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "183": {
+   "variables": {},
+   "dynamic": []
+  },
+  "301": {
+   "variables": {},
+   "dynamic": []
+  },
+  "356": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

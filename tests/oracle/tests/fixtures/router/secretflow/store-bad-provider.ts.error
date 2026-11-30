@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/store-bad-provider.ts:10: SecretStore provider must be "aws"

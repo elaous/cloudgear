@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/path-dots.ts:12: Invalid secret path "/a/../b": expected "/segment/segment" using letters, digits, "_", "." and "-"

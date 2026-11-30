@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/env-not-store.ts:10: FunctionRouter: env must be built from a SecretStore path, for example ss.path("/app")(["NAME"]); got: "nope"

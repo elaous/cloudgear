@@ -1,0 +1,1 @@
+.env.example is tracked by git; keep env files out of the repository (add them to .gitignore) and load them with `cloudgear secrets set`

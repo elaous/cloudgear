@@ -1,0 +1,1 @@
+tests/fixtures/router/secretflow/env-router-list.ts: "items" reads every secret under /all; list the names to grant only those

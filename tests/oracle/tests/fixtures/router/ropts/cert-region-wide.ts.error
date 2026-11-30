@@ -1,0 +1,1 @@
+tests/fixtures/router/ropts/cert-region-wide.ts:14: the router's Cert must be in the function region (the deploy region), but it says eu-west-1

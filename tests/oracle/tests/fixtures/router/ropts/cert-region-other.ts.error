@@ -1,0 +1,1 @@
+tests/fixtures/router/ropts/cert-region-other.ts:14: the router's Cert must be in the function region (us-east-2), but it says eu-west-1

@@ -1,0 +1,1 @@
+tests/fixtures/router/ropts/optional-env-bad-name.ts:12: FunctionRouter: optionalEnv "not-a-name" is not an environment variable name

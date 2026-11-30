@@ -1,0 +1,93 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 160,
+   "references": [
+    {
+     "file": "tests/fixtures/router/ropts/region-ok.ts",
+     "at": 359
+    }
+   ]
+  },
+  {
+   "name": "reads",
+   "kind": "FunctionDeclaration",
+   "at": 207,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 338,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 287,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 287,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "reads": {
+   "variables": {
+    "OPT_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/region-ok.ts"
+     ]
+    },
+    "OTHER_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/region-ok.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "138": {
+   "variables": {},
+   "dynamic": []
+  },
+  "185": {
+   "variables": {
+    "OPT_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/region-ok.ts"
+     ]
+    },
+    "OTHER_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/region-ok.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

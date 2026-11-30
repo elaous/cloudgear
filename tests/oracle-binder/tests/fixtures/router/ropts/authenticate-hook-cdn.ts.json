@@ -1,0 +1,151 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 160,
+   "references": [
+    {
+     "file": "tests/fixtures/router/ropts/authenticate-hook-cdn.ts",
+     "at": 467
+    }
+   ]
+  },
+  {
+   "name": "reads",
+   "kind": "FunctionDeclaration",
+   "at": 207,
+   "references": []
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 293,
+   "references": [
+    {
+     "file": "tests/fixtures/router/ropts/authenticate-hook-cdn.ts",
+     "at": 363
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 340,
+   "references": [
+    {
+     "file": "tests/fixtures/router/ropts/authenticate-hook-cdn.ts",
+     "at": 490
+    }
+   ]
+  },
+  {
+   "name": "router",
+   "kind": "VariableDeclaration",
+   "at": 375,
+   "references": [
+    {
+     "file": "tests/fixtures/router/ropts/authenticate-hook-cdn.ts",
+     "at": 498
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 446,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 299,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 347,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 384,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 384,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 475,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "reads": {
+   "variables": {
+    "OPT_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/authenticate-hook-cdn.ts"
+     ]
+    },
+    "OTHER_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/authenticate-hook-cdn.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "138": {
+   "variables": {},
+   "dynamic": []
+  },
+  "185": {
+   "variables": {
+    "OPT_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/authenticate-hook-cdn.ts"
+     ]
+    },
+    "OTHER_VALUE": {
+     "required": true,
+     "files": [
+      "tests/fixtures/router/ropts/authenticate-hook-cdn.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  },
+  "426": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

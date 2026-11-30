@@ -160,7 +160,22 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		config = append(config, msg("resource", fields...))
 	}
 	var notices []string
-	for _, fn := range model.Functions {
+	uses := make([]tsfront.EnvUse, len(model.Functions))
+	for i, fn := range model.Functions {
+		uses[i] = p.ScanEnvUse(fn.Node)
+	}
+	for _, name := range model.OptionalEnv {
+		read := objectPrototypeNames[name]
+		for _, u := range uses {
+			if _, ok := u.Variables[name]; ok {
+				read = true
+			}
+		}
+		if !read {
+			warnings = append(warnings, fmt.Sprintf(`optionalEnv "%s" is not read by any function; check the spelling`, name))
+		}
+	}
+	for index, fn := range model.Functions {
 		source := []prototxt.Field{str("file", fromConfig(fn.File)), str("export", fn.ExportName)}
 		if fn.Member != "" {
 			source = append(source, str("member", fn.Member))
@@ -226,7 +241,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		fields = append(fields, num("reserved_concurrency", opts.ReservedConcurrency))
 		config = append(config, msg("function", fields...))
 
-		use := p.ScanEnvUse(fn.Node)
+		use := uses[index]
 		for name := range use.Variables {
 			if !dotenvName.MatchString(name) {
 				return nil, &analyze.Unsupported{What: fmt.Sprintf("the environment variable %q, which local.env cannot hold", name)}
@@ -243,6 +258,9 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		config = append(config, str("invoker", inv))
 	}
 	config = append(config, str("authenticated", model.Authenticated))
+	if model.Region != "" {
+		config = append(config, str("region", model.Region))
+	}
 	edge, err := edgeFields(model, opts.ConfigPath)
 	if err != nil {
 		return nil, err
@@ -363,4 +381,11 @@ func previousHasAttached(configPath string) bool {
 		}
 	}
 	return old.API != nil && len(old.API.Attached) > 0
+}
+
+// objectPrototypeNames are what the TypeScript's `name in variables` finds on any plain object.
+var objectPrototypeNames = map[string]bool{
+	"constructor": true, "hasOwnProperty": true, "isPrototypeOf": true, "propertyIsEnumerable": true, "toLocaleString": true,
+	"toString": true, "valueOf": true, "__proto__": true, "__defineGetter__": true, "__defineSetter__": true,
+	"__lookupGetter__": true, "__lookupSetter__": true,
 }

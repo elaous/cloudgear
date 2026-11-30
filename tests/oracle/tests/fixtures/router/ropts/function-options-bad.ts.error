@@ -1,0 +1,1 @@
+tests/fixtures/router/ropts/function-options-bad.ts:12: FunctionRouter: functionOptions.memory must be a string, number or boolean literal, got: []

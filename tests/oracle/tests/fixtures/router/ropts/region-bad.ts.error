@@ -1,0 +1,1 @@
+tests/fixtures/router/ropts/region-bad.ts:12: FunctionRouter: "mars" is not an AWS region such as "eu-west-1"

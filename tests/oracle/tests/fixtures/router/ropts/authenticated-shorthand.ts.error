@@ -1,0 +1,1 @@
+tests/fixtures/router/ropts/authenticated-shorthand.ts:13: authenticated must be the literal "iam" or "none"

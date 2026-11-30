@@ -1,0 +1,228 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 205,
+   "references": []
+  },
+  {
+   "name": "other",
+   "kind": "FunctionDeclaration",
+   "at": 252,
+   "references": []
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 284,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-bucket-path.ts",
+     "at": 357
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 334,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-bucket-path.ts",
+     "at": 733
+    }
+   ]
+  },
+  {
+   "name": "bucket",
+   "kind": "VariableDeclaration",
+   "at": 369,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-bucket-path.ts",
+     "at": 741
+    }
+   ]
+  },
+  {
+   "name": "wide",
+   "kind": "VariableDeclaration",
+   "at": 446,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-bucket-path.ts",
+     "at": 537
+    },
+    {
+     "file": "tests/fixtures/router/dns/cdn-bucket-path.ts",
+     "at": 607
+    }
+   ]
+  },
+  {
+   "name": "reader",
+   "kind": "FunctionDeclaration",
+   "at": 517,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-bucket-path.ts",
+     "at": 684
+    }
+   ]
+  },
+  {
+   "name": "writer",
+   "kind": "FunctionDeclaration",
+   "at": 587,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-bucket-path.ts",
+     "at": 709
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 542,
+   "package": "@cloudgear/blob",
+   "name": "get",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 612,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 692,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 667,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 290,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 341,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 378,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 453,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 537,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "get",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 607,
+   "new": false,
+   "package": "@cloudgear/blob",
+   "name": "put",
+   "kind": "MethodDeclaration",
+   "owner": "BlobStore"
+  },
+  {
+   "at": 641,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 641,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 641,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 718,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "other": {
+   "variables": {},
+   "dynamic": []
+  },
+  "reader": {
+   "variables": {},
+   "dynamic": []
+  },
+  "writer": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "183": {
+   "variables": {},
+   "dynamic": []
+  },
+  "230": {
+   "variables": {},
+   "dynamic": []
+  },
+  "495": {
+   "variables": {},
+   "dynamic": []
+  },
+  "565": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

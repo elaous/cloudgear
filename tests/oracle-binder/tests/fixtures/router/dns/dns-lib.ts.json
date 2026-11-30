@@ -1,0 +1,63 @@
+{
+ "declarations": [
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 136,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/dns-lib.ts",
+     "at": 216
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 193,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/dns-imported.ts",
+     "at": 254
+    }
+   ]
+  },
+  {
+   "name": "bucket",
+   "kind": "VariableDeclaration",
+   "at": 235,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/dns-imported.ts",
+     "at": 262
+    }
+   ]
+  }
+ ],
+ "accesses": [],
+ "calls": [
+  {
+   "at": 142,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 200,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 244,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {}
+}

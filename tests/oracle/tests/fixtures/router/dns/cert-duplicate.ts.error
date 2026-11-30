@@ -1,0 +1,1 @@
+tests/fixtures/router/dns/cert-duplicate.ts:15: a certificate for "api.example.com" is already declared

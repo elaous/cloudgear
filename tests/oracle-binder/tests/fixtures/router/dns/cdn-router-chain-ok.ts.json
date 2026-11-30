@@ -1,0 +1,107 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 160,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-router-chain-ok.ts",
+     "at": 327
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 192,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-router-chain-ok.ts",
+     "at": 262
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 239,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-router-chain-ok.ts",
+     "at": 350
+    }
+   ]
+  },
+  {
+   "name": "api",
+   "kind": "VariableDeclaration",
+   "at": 274,
+   "references": [
+    {
+     "file": "tests/fixtures/router/dns/cdn-router-chain-ok.ts",
+     "at": 366
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 306,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 198,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 246,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 280,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 280,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 335,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "138": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

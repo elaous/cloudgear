@@ -45,6 +45,9 @@ type Model struct {
 	Authenticated string
 	Resources     []*Resource
 	Functions     []*Function
+	Certificates  []*Certificate
+	CDNs          []*CDN
+	API           *API
 	Warnings      []string
 }
 
@@ -226,6 +229,8 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		case id.Package == "@cloudgear/functions" && id.Name == "FunctionRouter" && id.Kind == "ClassDeclaration":
 			routers = append(routers, n)
 		case id.Package == "@cloudgear/blob" && id.Name == "BlobStore" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/dns" && id.Name == "DNS" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/cdn" && (id.Name == "Cert" || id.Name == "CDN") && id.Kind == "ClassDeclaration":
 		default:
 			return nil, unsupported("new %s from %s", id.Name, id.Package)
 		}
@@ -273,6 +278,9 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		return nil, err
 	}
 	a.warnModuleLevelUse(model)
+	if err := a.analyzeEdge(model, news, router, optionsArg); err != nil {
+		return nil, err
+	}
 	return model, nil
 }
 
@@ -336,6 +344,9 @@ func (a *Analyzer) readAuthenticated(options *tsfront.Node, at string) (string, 
 		name, computed := propName(prop)
 		if computed {
 			return "", fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+		}
+		if name == "cert" {
+			continue
 		}
 		if name != "authenticated" {
 			return "", unsupported("FunctionRouter option %q", name)
@@ -407,6 +418,9 @@ func (a *Analyzer) collectAddCalls(router *tsfront.Node) ([]*tsfront.Node, error
 		case parent != nil && parent.Type == "export_statement" && (parent.HasChildOfType("default") || parent.HasChildOfType("=")):
 			return fmt.Errorf("%s: export the router with a name (export const router = ...) so its routes can be traced", a.where(top))
 		case parent != nil && parent.Type == "member_expression" && parent.ChildByField("object") == top && routerMembers[parent.ChildByField("property").Text()]:
+			return nil
+		}
+		if a.isCdnRouterOption(parent) || a.isCdnRouterOption(top) {
 			return nil
 		}
 		if parent != nil && (parent.Type == "pair" || parent.Type == "shorthand_property_identifier") {
@@ -786,4 +800,20 @@ func (a *Analyzer) declBefore(x, y *tsfront.Node) bool {
 		return projectBefore(x.File.Path, y.File.Path)
 	}
 	return x.Start < y.Start
+}
+
+// isCdnRouterOption is `router` in the options of a `new CDN(...)`.
+func (a *Analyzer) isCdnRouterOption(n *tsfront.Node) bool {
+	if n == nil || (n.Type != "pair" && n.Type != "shorthand_property_identifier") {
+		return false
+	}
+	if name, _ := propName(n); name != "router" {
+		return false
+	}
+	object := n.Parent
+	if object == nil || object.Type != "object" || object.Parent == nil || object.Parent.Type != "arguments" {
+		return false
+	}
+	created := object.Parent.Parent
+	return created != nil && created.Type == "new_expression" && isClassNew(a.P, created, "@cloudgear/cdn", "CDN")
 }

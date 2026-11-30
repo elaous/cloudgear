@@ -1,0 +1,1 @@
+tests/fixtures/router/dns/zone-mismatch.ts:13: Domain "api.other.com" is not inside zone "example.com"

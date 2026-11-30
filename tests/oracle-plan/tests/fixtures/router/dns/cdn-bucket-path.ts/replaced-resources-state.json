@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.assets-bucket": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "assets-bucket",
+      "physical_name": "assets-bucket-old",
+      "spec": {
+        "physical_name": "assets-bucket",
+        "region": ""
+      },
+      "outputs": {
+        "id": "assets-bucket-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.reader": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "reader",
+      "physical_name": "oracle-reader",
+      "spec": {
+        "physical_name": "oracle-reader",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_ASSETS_BUCKET": "assets-bucket"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "assets-bucket",
+            "path": "",
+            "actions": [
+              "s3:GetObject",
+              "s3:ListBucket"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "reader-id"
+      },
+      "deps": [
+        "@aws.S3.assets-bucket"
+      ]
+    },
+    "@aws.Lambda.writer": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "writer",
+      "physical_name": "oracle-writer",
+      "spec": {
+        "physical_name": "oracle-writer",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "CLOUDGEAR_BLOB_ASSETS_BUCKET": "assets-bucket"
+        },
+        "permissions": [
+          {
+            "type": "@aws.S3",
+            "physical_name": "assets-bucket",
+            "path": "",
+            "actions": [
+              "s3:PutObject"
+            ]
+          }
+        ]
+      },
+      "outputs": {
+        "id": "writer-id"
+      },
+      "deps": [
+        "@aws.S3.assets-bucket"
+      ]
+    },
+    "@aws.Certificate.assets.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "assets.example.com",
+      "physical_name": "assets.example.com-old",
+      "spec": {
+        "domain": "assets.example.com",
+        "for_endpoint": true,
+        "region": "us-east-1",
+        "dns_provider": "aws",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "assets.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.CloudFront.assets.example.com": {
+      "kind": "resource",
+      "type": "@aws.CloudFront",
+      "name": "assets.example.com",
+      "physical_name": "assets.example.com-old",
+      "spec": {
+        "domain": "assets.example.com",
+        "dns_provider": "aws",
+        "dns_zone": "example.com",
+        "bucket": "assets-bucket",
+        "bucket_region": "",
+        "path": "public/"
+      },
+      "outputs": {
+        "id": "assets.example.com-id"
+      },
+      "deps": [
+        "@aws.Certificate.assets.example.com",
+        "@aws.S3.assets-bucket"
+      ]
+    }
+  }
+}

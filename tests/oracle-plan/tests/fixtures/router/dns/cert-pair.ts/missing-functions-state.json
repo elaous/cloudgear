@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Certificate.api.example.com": {
+      "kind": "resource",
+      "type": "@aws.Certificate",
+      "name": "api.example.com",
+      "physical_name": "api.example.com",
+      "spec": {
+        "domain": "api.example.com",
+        "for_endpoint": true,
+        "region": "",
+        "dns_provider": "aws",
+        "dns_zone": "example.com"
+      },
+      "outputs": {
+        "id": "api.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.ApiGateway.api.example.com": {
+      "kind": "resource",
+      "type": "@aws.ApiGateway",
+      "name": "api.example.com",
+      "physical_name": "api.example.com",
+      "spec": {
+        "domain": "api.example.com",
+        "region": "",
+        "dns_provider": "aws",
+        "dns_zone": "example.com",
+        "routes": [
+          {
+            "key": "GET /items",
+            "function": "oracle-items"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "api.example.com-id"
+      },
+      "deps": [
+        "@aws.Certificate.api.example.com",
+        "@aws.Lambda.items"
+      ]
+    }
+  }
+}

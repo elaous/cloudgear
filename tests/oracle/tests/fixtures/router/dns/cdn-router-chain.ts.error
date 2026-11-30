@@ -1,0 +1,1 @@
+tests/fixtures/router/dns/cdn-router-chain.ts:17: the CDN's router must be the app's FunctionRouter, passed as a variable

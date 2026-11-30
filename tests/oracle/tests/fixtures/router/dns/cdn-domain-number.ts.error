@@ -1,0 +1,1 @@
+tests/fixtures/router/dns/cdn-domain-number.ts:17: CDN options: domain must be a string literal or an environment variable, got: 5

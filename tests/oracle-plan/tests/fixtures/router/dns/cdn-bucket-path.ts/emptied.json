@@ -1,0 +1,35 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.reader",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.writer",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.CloudFront.assets.example.com",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.assets-bucket",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Certificate.assets.example.com",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.Lambda reader\n    - @aws.Lambda writer\n    - @aws.CloudFront assets.example.com\n    - @aws.S3 assets-bucket\n    - @aws.Certificate assets.example.com\n\nPlan: 0 to create, 0 to update, 0 to replace, 5 to delete, 0 to forget."
+}

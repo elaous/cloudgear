@@ -60,7 +60,7 @@ func run(t *testing.T, root string, p *tsfront.Project, rel string) (outcome, st
 		Project:    &project,
 		Env:        environments[rel],
 		// The goldens mask the bundle hash; the Go port does not bundle.
-		Bundle: func(name, outDir string) (string, string, error) {
+		Bundle: func(name, outDir string, trustContext bool) (string, string, error) {
 			return filepath.Join(outDir, name, "index.mjs"), "<hash>", nil
 		},
 	})
@@ -177,6 +177,11 @@ func TestGenerateMatchesTheTypeScriptOutput(t *testing.T) {
 	}
 	t.Logf("%d setups: %d match (%d configs, %d error cases of which %d are only \"no router found\"), %d use constructs not ported yet, %d differ",
 		len(all), counts[matches], configs, errorGoldens, trivial, counts[unsupported], counts[differs])
+	if os.Getenv("SHOW_DECLINED") != "" {
+		for _, line := range notYet {
+			t.Log(line)
+		}
+	}
 	// Producing a different result is a bug; declining with *Unsupported is how the port says it is not done.
 	for rel, detail := range failures {
 		t.Errorf("DIFFERS %s: %s", rel, detail)

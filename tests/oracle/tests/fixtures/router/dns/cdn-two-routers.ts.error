@@ -1,0 +1,1 @@
+Only one CDN per app can serve the router, found: tests/fixtures/router/dns/cdn-two-routers.ts:18, tests/fixtures/router/dns/cdn-two-routers.ts:19

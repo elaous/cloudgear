@@ -1,0 +1,6 @@
+tests/fixtures/router/dns/cdn-same-path-two-functions.ts:16: CloudFront routes by path only, but these paths reach different functions:
+  /items/* is served by "items" and "other" (GET, POST)
+Choose one:
+  - serve the router through API Gateway: pass { cert } to the router instead of a CDN (about $1 per million requests, no extra charge for method routing);
+  - give each of those paths one function that handles every method;
+  - set methodRouting: "function" on the CDN: a CloudFront Function picks the function by method and path on every request (about $0.10 per million invocations after 2 million free a month, plus a little latency; check current CloudFront pricing).

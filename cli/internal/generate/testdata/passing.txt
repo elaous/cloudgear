@@ -178,6 +178,7 @@ tests/fixtures/router/optschema/fo-env-long.ts
 tests/fixtures/router/optschema/fo-env-ok.ts
 tests/fixtures/router/optschema/fo-env-reserved.ts
 tests/fixtures/router/optschema/fo-env-sorted.ts
+tests/fixtures/router/optschema/fo-number-env-plain.ts
 tests/fixtures/router/optschema/fo-sg-bad.ts
 tests/fixtures/router/optschema/fo-storage-float.ts
 tests/fixtures/router/optschema/fo-storage-huge.ts

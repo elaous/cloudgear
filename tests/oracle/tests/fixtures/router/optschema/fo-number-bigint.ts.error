@@ -1,0 +1,1 @@
+tests/fixtures/router/optschema/fo-number-bigint.ts:8: FunctionRouter: functionOptions.ephemeral_storage_mb must be a string, number or boolean literal, got: 1024n

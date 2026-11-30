@@ -455,8 +455,8 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    recorded setups and compares the config, the warnings and the error text with the TypeScript output. The
    matching setups are listed in `testdata/passing.txt`: a listed setup must keep matching, a newly matching
    one fails the test until it is listed, and a setup whose output differs fails it too (the port declines with
-   `*Unsupported` instead). 273 of 476 match, none differ, 203 stop at a construct not ported yet. Read that
-   number with its parts: 97 of the recorded configs are reproduced byte for byte, and 176 of the error
+   `*Unsupported` instead). 274 of 485 match, none differ, 211 stop at a construct not ported yet. Read that
+   number with its parts: 98 of the recorded configs are reproduced byte for byte, and 176 of the error
    cases match, of which 32 are only "no router found" on helper files; the other 144 are errors on the path the
    port covers. Slice 1: the router with `authenticated`, `.url()` routes to exported functions (named, arrow,
    aliased, default or re-exported), route `name`, the input type, the path-parameter check against an input
@@ -486,9 +486,9 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    Unknown router options are ignored, as the TypeScript does. Declined: `env`, `policy`, `network` and a call as
    `authenticate`. Slice 5: the option schema check (`validateOptions`) for the aws types the port produces (S3, Lambda, CloudFront, Certificate), so `options` on a
    BlobStore, Cert, CDN or API, `priceClass`, `webAcl` and `functionOptions` are read, checked and written (sorted as
-   `localeCompare` sorts), pinned by 50 fixtures under `tests/fixtures/router/optschema/`. The rules that parse JSON (`cors`, `site_include`,
+   `localeCompare` sorts), pinned by 59 fixtures under `tests/fixtures/router/optschema/`. The rules that parse JSON (`cors`, `site_include`,
    `site_exclude`, `site_cache_control`) are declined until the site slice. What stops the other
-   203, by the first construct each meets: script routes 26,
+   211, by the first construct each meets: script routes 26,
    decorators 23, `BlobStoreWebSite` 14, `Network` 13, `SecretStore` 12, handlers that are members 11, `Cache` 10,
    `Policy` 9, `EventBus` 9, `Database` 7, `Stream`, `Registry` and `Instance` 6 each, route `schedule` 5, and
    router options (`region`, `project`, `functionOptions`, `authenticate`, `optionalEnv`) about 14. The Go port does

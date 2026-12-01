@@ -762,7 +762,7 @@ var (
 
 // cacheID is cacheIdFor in src/names.ts.
 func cacheID(project, name string) string {
-	id := cacheIDRuns.ReplaceAllString(strings.ToLower(project+"-"+name), "-")
+	id := cacheIDRuns.ReplaceAllString(strings.ToLower(strings.ReplaceAll(project+"-"+name, "\u0130", "i\u0307")), "-")
 	id = strings.Trim(id, "-")
 	if !startsLetter.MatchString(id) {
 		id = "c-" + id

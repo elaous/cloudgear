@@ -254,6 +254,9 @@ func stringLiteral(n *tsfront.Node, what string) (string, error) {
 	if v, ok := n.StringValue(); ok {
 		return v, nil
 	}
+	if undecodable(n) {
+		return "", unsupported("a string the port cannot decode exactly")
+	}
 	got := "nothing"
 	if n != nil {
 		got = n.Text()
@@ -1760,4 +1763,10 @@ func wrappedDefaultExport(f *tsfront.File) bool {
 // plainMethod is a method that is neither an accessor nor a constructor.
 func plainMethod(m *tsfront.Node) bool {
 	return m != nil && !m.HasChildOfType("get") && !m.HasChildOfType("set") && memberNameOf(m) != "constructor"
+}
+
+// undecodable is a string or template literal whose value the port cannot compute (a lone surrogate, an escape the
+// compiler cooks differently): the TypeScript reads such a value, so the port declines instead of reporting an error.
+func undecodable(n *tsfront.Node) bool {
+	return n != nil && (n.Type == "string" || (n.Type == "template_string" && !n.HasChildOfType("template_substitution")))
 }

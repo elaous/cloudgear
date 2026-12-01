@@ -26,6 +26,9 @@ func (a *Analyzer) ConfigString(n *tsfront.Node, what string) (string, error) {
 			return "", fmt.Errorf("%s: environment variable %s is unset or empty; export it, pass --env-file, or give a default with ??", what, r.unset)
 		}
 	}
+	if undecodable(n) {
+		return "", unsupported("a string the port cannot decode exactly")
+	}
 	got := "nothing"
 	if n != nil {
 		got = n.Text()

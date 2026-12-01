@@ -318,6 +318,9 @@ func (a *Analyzer) findEventMethods(model *Model) ([]eventMethod, error) {
 
 // noteBusCall records `bus.publish(...)` in a function's code.
 func (a *Analyzer) noteBusCall(model *Model, call *tsfront.Node, t *tallies) {
+	if !isCall(call) {
+		return
+	}
 	callee := call.ChildByField("function")
 	if callee == nil || callee.Type != "member_expression" || callee.ChildByField("property").Text() != "publish" {
 		return

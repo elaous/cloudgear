@@ -157,6 +157,7 @@ tests/fixtures/router/eventflow/publish-env-clash.ts
 tests/fixtures/router/eventflow/publish-helper.ts
 tests/fixtures/router/eventflow/publish-location.ts
 tests/fixtures/router/eventflow/publish-physical-clash.ts
+tests/fixtures/router/eventflow/publish-tagged.ts
 tests/fixtures/router/eventflow/publish-two.ts
 tests/fixtures/router/eventflow/publish-value.ts
 tests/fixtures/router/eventflow/trigger-array.ts

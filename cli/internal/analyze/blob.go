@@ -17,6 +17,8 @@ type Resource struct {
 	HasRegion bool
 	// Options keep their source order; the config sorts them.
 	Options []Option
+	// SiteDir is the absolute directory a web site uploads from; empty for a plain store.
+	SiteDir string
 	Dry     bool
 	File    string
 	Line    int
@@ -321,9 +323,10 @@ func (a *Analyzer) readDirectives(decl *tsfront.Node, at string) (map[string]boo
 func (a *Analyzer) readBlobStores(model *Model, news []*tsfront.Node) error {
 	for _, expr := range news {
 		id := a.P.NewIdentity(expr)
-		if id == nil || id.Package != "@cloudgear/blob" || id.Name != "BlobStore" || id.Kind != "ClassDeclaration" {
+		if id == nil || id.Package != "@cloudgear/blob" || (id.Name != "BlobStore" && id.Name != "BlobStoreWebSite") || id.Kind != "ClassDeclaration" {
 			continue
 		}
+		isSite := id.Name == "BlobStoreWebSite"
 		args := arguments(expr)
 		at := a.where(expr)
 		var providerArg, uriArg, optionsArg *tsfront.Node
@@ -356,6 +359,22 @@ func (a *Analyzer) readBlobStores(model *Model, news []*tsfront.Node) error {
 		if err != nil {
 			return err
 		}
+		var siteDir string
+		if isSite {
+			siteOptions, dir, hasDir, err := a.readWebSiteOptions(optionsArg, provider, at, expr.File.Path)
+			if err != nil {
+				return err
+			}
+			for _, o := range siteOptions {
+				if _, ok := lookup(options, o.Key); ok {
+					return fmt.Errorf("%s: options.%s is set by the web site settings; remove it from options", at, o.Key)
+				}
+			}
+			options = append(append([]Option{}, options...), siteOptions...)
+			if hasDir {
+				siteDir = dir
+			}
+		}
 		decl := expr.Parent
 		if decl == nil || decl.Type != "variable_declarator" || decl.ChildByField("value") != expr {
 			return fmt.Errorf("%s: assign new BlobStore(...) to a variable so its usage can be traced", at)
@@ -368,10 +387,10 @@ func (a *Analyzer) readBlobStores(model *Model, news []*tsfront.Node) error {
 		if err != nil {
 			return err
 		}
-		resource := &Resource{Name: name, Provider: provider, Region: region, HasRegion: hasRegion, Options: options, Dry: directives["dry"], File: a.rel(expr.File.Path), Line: expr.Line()}
+		resource := &Resource{Name: name, Provider: provider, Region: region, HasRegion: hasRegion, Options: options, Dry: directives["dry"], File: a.rel(expr.File.Path), Line: expr.Line(), SiteDir: siteDir}
 		for _, existing := range model.Resources {
 			if existing.Name == name {
-				if existing.Dry != resource.Dry || existing.Provider != resource.Provider || existing.Region != resource.Region || existing.HasRegion != resource.HasRegion || !sameOptions(existing.Options, resource.Options) {
+				if existing.Dry != resource.Dry || existing.Provider != resource.Provider || existing.Region != resource.Region || existing.HasRegion != resource.HasRegion || existing.SiteDir != resource.SiteDir || !sameOptions(existing.Options, resource.Options) {
 					return fmt.Errorf(`%s: BlobStore "%s" is also declared at %s:%d with a different provider, region, options or directives`, at, name, existing.File, existing.Line)
 				}
 				resource = existing

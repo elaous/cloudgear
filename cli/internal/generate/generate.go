@@ -230,7 +230,11 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		if r.HasRegion {
 			fields = append(fields, str("region", r.Region))
 		}
-		fields = append(fields, optionFields(r.Options)...)
+		resourceOptions := r.Options
+		if r.SiteDir != "" {
+			resourceOptions = append(append([]analyze.Option{}, r.Options...), analyze.Option{Key: "site_dir", Value: fromConfig(r.SiteDir)})
+		}
+		fields = append(fields, optionFields(resourceOptions)...)
 		config = append(config, msg("resource", fields...))
 	}
 	for _, bus := range model.Buses {

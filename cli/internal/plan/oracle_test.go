@@ -236,3 +236,17 @@ func firstDifference(got, want string) string {
 	}
 	return "equal"
 }
+
+func TestGlobMatchesLikeTheTypeScript(t *testing.T) {
+	for _, c := range []struct {
+		glob, text string
+		want       bool
+	}{
+		{"/a?b", "/axb", false}, {"/a?b", "/a.b", true}, {"/a*", "/a/b/c", true}, {"/a*", "/a\nb", false},
+		{"/api/*", "/api/x", true}, {"/a.b", "/axb", false}, {"/a+b", "/a+b", true}, {"*", "", true}, {"/x*y", "/xy", true},
+	} {
+		if got := globMatches(c.glob, c.text); got != c.want {
+			t.Errorf("globMatches(%q, %q) = %v, want %v", c.glob, c.text, got, c.want)
+		}
+	}
+}

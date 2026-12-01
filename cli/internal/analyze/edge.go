@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -154,6 +155,15 @@ func utf16Less(a, b string) bool {
 
 func sortUTF16(list []string) {
 	sort.SliceStable(list, func(i, j int) bool { return utf16Less(list[i], list[j]) })
+}
+
+// mapRoutes turns the routes package's collation decline into the analyzer's.
+func mapRoutes(err error) error {
+	var declined *routes.Unsupported
+	if errors.As(err, &declined) {
+		return unsupported("a route path the collation order is not ported for (%q)", declined.Path)
+	}
+	return err
 }
 
 // behaviorCount is how many CloudFront behaviors the routes need.
@@ -718,7 +728,7 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		}
 		conflicts, err := routes.Conflicts(routeList)
 		if err != nil {
-			return err
+			return mapRoutes(err)
 		}
 		if len(conflicts) > 0 && !(hasMethodRouting && methodRouting == "function") {
 			lines := make([]string, len(conflicts))
@@ -742,7 +752,7 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		behaviors := 0
 		if !routedByFunction {
 			if behaviors, err = behaviorCount(routeList); err != nil {
-				return err
+				return mapRoutes(err)
 			}
 		}
 		functions := map[string]bool{}

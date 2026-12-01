@@ -139,12 +139,16 @@ func secretBinding(b config.SecretBinding) jsonx.Object {
 	return o
 }
 
-func truncateUTF16(s string, n int) string {
+// slicePhysical is physical_name.slice(0, 55); a cut through a surrogate pair is not reproduced.
+func slicePhysical(s string) (string, error) {
 	units := utf16.Encode([]rune(s))
-	if len(units) <= n {
-		return s
+	if len(units) <= 55 {
+		return s, nil
 	}
-	return string(utf16.Decode(units[:n]))
+	if units[54] >= 0xd800 && units[54] < 0xdc00 {
+		return "", &Unsupported{"a physical name cut through a surrogate pair"}
+	}
+	return string(utf16.Decode(units[:55])), nil
 }
 
 func idOf(text string) string {
@@ -165,19 +169,17 @@ var (
 	patternPart = regexp.MustCompile(`[.+?^${}()|\[\]\\]`)
 )
 
-// globMatches is the TypeScript's: `*` matches anything, `?` one character, the rest literally.
+// globMatches is the TypeScript's: `*` matches anything but a line break, and `?` only a dot, as it comes out of the
+// escaping there.
+// lineBreakFree is what JavaScript's `.*` matches: anything but a line terminator.
+const lineBreakFree = `[^\n\r\x{2028}\x{2029}]*`
+
 func globMatches(glob, text string) bool {
 	parts := strings.Split(glob, "*")
 	for i, part := range parts {
-		part = patternPart.ReplaceAllStringFunc(part, func(c string) string {
-			if c == "?" {
-				return `\?`
-			}
-			return `\` + c
-		})
-		parts[i] = strings.ReplaceAll(part, `\?`, ".")
+		parts[i] = strings.ReplaceAll(patternPart.ReplaceAllString(part, `\$0`), "?", ".")
 	}
-	re, err := regexp.Compile("(?s)^" + strings.Join(parts, ".*") + "$")
+	re, err := regexp.Compile(`^` + strings.Join(parts, lineBreakFree) + `$`)
 	return err == nil && re.MatchString(text)
 }
 
@@ -427,8 +429,12 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 				members = append(members, m("query", kvObject(s.query)))
 			}
 			members = append(members, m("expression", str(expression)), m("function", str(fn.PhysicalName)), m("function_key", str(state.Key(fn.Type, fn.Name))))
+			prefix, err := slicePhysical(fn.PhysicalName)
+			if err != nil {
+				return nil, err
+			}
 			entries = append(entries, DesiredEntry{
-				Kind: "resource", Type: cap, Name: fn.Name + "@" + id, PhysicalName: truncateUTF16(fn.PhysicalName, 55) + "-" + id,
+				Kind: "resource", Type: cap, Name: fn.Name + "@" + id, PhysicalName: prefix + "-" + id,
 				Spec: obj(members...), Source: fn, Deps: []string{state.Key(fn.Type, fn.Name)}, Refresh: true,
 			})
 		}
@@ -454,8 +460,12 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 			if err != nil {
 				return nil, err
 			}
+			prefix, err := slicePhysical(fn.PhysicalName)
+			if err != nil {
+				return nil, err
+			}
 			entries = append(entries, DesiredEntry{
-				Kind: "resource", Type: cap.Rule, Name: fn.Name + "@" + id, PhysicalName: truncateUTF16(fn.PhysicalName, 55) + "-" + id,
+				Kind: "resource", Type: cap.Rule, Name: fn.Name + "@" + id, PhysicalName: prefix + "-" + id,
 				Spec:   obj(m("bus", str(busPhysical)), m("event_type", str(event.Type)), m("source", str(event.Source)), m("function", str(fn.PhysicalName)), m("function_key", str(state.Key(fn.Type, fn.Name)))),
 				Source: fn, Deps: []string{state.Key(fn.Type, fn.Name), state.Key(bus.Type, bus.Name)}, Refresh: true,
 			})

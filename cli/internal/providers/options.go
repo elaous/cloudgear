@@ -310,6 +310,16 @@ func (d *Declined) Error() string { return "not supported yet: " + d.What }
 // ValidateOne is validateOptions in src/providers.ts: the options of one resource of the given type.
 func ValidateOne(typ string, options []KV, label string) error {
 	schema := Schemas()[typ]
+	// The TypeScript walks an object's entries: integer-like keys first.
+	ordered := jsonx.Object{}
+	for _, o := range options {
+		ordered = append(ordered, jsonx.Member{Key: o.Key, Value: jsonx.String(o.Value)})
+	}
+	ordered = jsonx.JSOrder(ordered)
+	options = make([]KV, len(ordered))
+	for i, mem := range ordered {
+		options[i] = KV{mem.Key, string(mem.Value.(jsonx.String))}
+	}
 	for _, o := range options {
 		var r rule
 		prefix := ""

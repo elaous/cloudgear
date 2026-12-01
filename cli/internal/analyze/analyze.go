@@ -43,6 +43,8 @@ type Function struct {
 	Events     []EventTrigger
 	// Publishes are the buses the function publishes to, sorted.
 	Publishes []string
+	// Caches are the caches the function uses, sorted.
+	Caches []string
 	// Include are the files added to the package; PassRequest hands the function the raw request; ResponseKind is
 	// "helper" or "writer" when the function answers through a response object.
 	Include []IncludeFile
@@ -67,6 +69,8 @@ type Model struct {
 	FunctionOptions []Option
 	// Buses are the buses used by a trigger or a publish, in the order they were first used.
 	Buses        []*Bus
+	Caches       []*Cache
+	Instances    []*Instance
 	Databases    []*Database
 	Registries   []*Registry
 	Streams      []*Stream
@@ -75,6 +79,7 @@ type Model struct {
 	API          *API
 	Warnings     []string
 
+	routerNetwork   []Option
 	routerSecrets   []SecretBinding
 	routerPolicies  []Policy
 	hasAuthenticate bool
@@ -102,6 +107,7 @@ type Analyzer struct {
 	secretStores map[*tsfront.Node]*secretStore
 	policies     map[*tsfront.Node]*Policy
 	buses        map[*tsfront.Node]*Bus
+	caches       map[*tsfront.Node]*Cache
 	model        *Model
 	declared     map[string]bool
 }
@@ -310,6 +316,9 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		case id.Package == "@cloudgear/secrets" && id.Name == "SecretStore" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/iam" && id.Name == "Policy" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/events" && id.Name == "EventBus" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/network" && id.Name == "Network" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/cache" && id.Name == "Cache" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/instance" && id.Name == "Instance" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/database" && id.Name == "Database" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/registry" && id.Name == "Registry" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/stream" && id.Name == "Stream" && id.Kind == "ClassDeclaration":
@@ -323,6 +332,9 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		return nil, err
 	}
 	if err := a.readResourceDecls(model, news); err != nil {
+		return nil, err
+	}
+	if err := a.readCacheAndInstanceDecls(model, news); err != nil {
 		return nil, err
 	}
 	if err := a.readPolicyDecls(model, news); err != nil {
@@ -380,7 +392,32 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	}
 	for _, fn := range model.Functions {
 		fn.Secrets = uniqueSecrets(append(append([]SecretBinding{}, model.routerSecrets...), fn.Secrets...))
+		for _, n := range model.routerNetwork {
+			if _, ok := lookup(fn.Options, n.Key); ok {
+				return nil, fmt.Errorf(`%s: the route options of "%s" set %s, which the router already sets; change it on the router instead`, a.where(router), fn.Name, n.Key)
+			}
+		}
 		fn.Options = mergeOptions(model.FunctionOptions, fn.Options)
+		for _, cacheName := range fn.Caches {
+			var cache *Cache
+			for _, c := range model.Caches {
+				if c.Name == cacheName {
+					cache = c
+				}
+			}
+			differs := false
+			for _, key := range networkKeys {
+				mine, hasMine := lookup(fn.Options, key)
+				theirs, hasTheirs := lookup(cache.Network, key)
+				if (hasMine || hasTheirs) && (hasMine != hasTheirs || mine != theirs) {
+					differs = true
+				}
+			}
+			if _, hasVPC := lookup(fn.Options, "vpc"); hasVPC && differs {
+				return nil, fmt.Errorf(`%s:%d: "%s" uses cache "%s", which is in a different network than the one it runs in; give the router and the cache the same network`, cache.File, cache.Line, fn.Name, cache.Name)
+			}
+			fn.Options = mergeOptions(fn.Options, cache.Network)
+		}
 		fn.Policies = uniquePolicies(append(append([]Policy{}, model.routerPolicies...), fn.Policies...))
 	}
 	a.warnModuleLevelUse(model)
@@ -1193,6 +1230,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 	}
 	fn.Secrets = uniqueSecrets(t.secrets)
 	fn.Publishes = sortedPublishes(t.publishes)
+	fn.Caches = sortedPublishes(t.caches)
 	model.Warnings = append(model.Warnings, t.warnings...)
 	policies, err := a.readStorePolicies(fnNode, fn.Name)
 	if err != nil {
@@ -1437,16 +1475,16 @@ func (a *Analyzer) readRouterOptions(model *Model, router, options *tsfront.Node
 		return err
 	}
 	model.routerPolicies = policies
-	for _, name := range []string{"network"} {
-		prop, err := a.namedProperty(options, name)
-		if err != nil {
-			return err
-		}
-		if prop != nil {
-			return unsupported("the router option %q", name)
-		}
+	network, err := a.readNetworkOption(options, at)
+	if err != nil {
+		return err
 	}
+	model.routerNetwork = network
 	functionOptions, err := a.readOptionsMap(options, "functionOptions", at+": FunctionRouter")
+	if err != nil {
+		return err
+	}
+	functionOptions, err = mergeNetwork(functionOptions, network, at)
 	if err != nil {
 		return err
 	}

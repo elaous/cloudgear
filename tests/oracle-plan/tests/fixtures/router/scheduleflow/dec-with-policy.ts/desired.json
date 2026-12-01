@@ -1,0 +1,86 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "scheduleflow-data",
+    "physical_name": "scheduleflow-data",
+    "dry": false,
+    "spec": {
+      "physical_name": "scheduleflow-data",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "Jobs-nightly",
+    "physical_name": "oracle-Jobs-nightly",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-Jobs-nightly",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "scheduled_only": true,
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_SCHEDULEFLOW_DATA": "scheduleflow-data"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "scheduleflow-data",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.scheduleflow-data"
+    ]
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "Jobs-nightly@d9839177",
+    "physical_name": "oracle-Jobs-nightly-d9839177",
+    "dry": false,
+    "spec": {
+      "cron": "0 3 * * *",
+      "expression": "cron(0 3 * * ? *)",
+      "function": "oracle-Jobs-nightly",
+      "function_key": "@aws.Lambda.Jobs-nightly"
+    },
+    "deps": [
+      "@aws.Lambda.Jobs-nightly"
+    ],
+    "refresh": true
+  }
+]

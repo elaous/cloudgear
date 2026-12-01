@@ -1,0 +1,56 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "Jobs-nightly",
+    "physical_name": "oracle-Jobs-nightly",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-Jobs-nightly",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "Jobs-nightly@49d30c68",
+    "physical_name": "oracle-Jobs-nightly-49d30c68",
+    "dry": false,
+    "spec": {
+      "cron": "0 4 * * *",
+      "expression": "cron(0 4 * * ? *)",
+      "function": "oracle-Jobs-nightly",
+      "function_key": "@aws.Lambda.Jobs-nightly"
+    },
+    "deps": [
+      "@aws.Lambda.Jobs-nightly"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "Jobs-nightly@d9839177",
+    "physical_name": "oracle-Jobs-nightly-d9839177",
+    "dry": false,
+    "spec": {
+      "cron": "0 3 * * *",
+      "expression": "cron(0 3 * * ? *)",
+      "function": "oracle-Jobs-nightly",
+      "function_key": "@aws.Lambda.Jobs-nightly"
+    },
+    "deps": [
+      "@aws.Lambda.Jobs-nightly"
+    ],
+    "refresh": true
+  }
+]

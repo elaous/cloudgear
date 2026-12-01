@@ -1,0 +1,80 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "items@d24e4ddf",
+    "physical_name": "oracle-items-d24e4ddf",
+    "dry": false,
+    "spec": {
+      "cron": "2 * * * *",
+      "expression": "cron(2 * * * ? *)",
+      "function": "oracle-items",
+      "function_key": "@aws.Lambda.items"
+    },
+    "deps": [
+      "@aws.Lambda.items"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "items@07f11607",
+    "physical_name": "oracle-items-07f11607",
+    "dry": false,
+    "spec": {
+      "cron": "1 * * * *",
+      "query": {
+        "a": "2",
+        "z": "1"
+      },
+      "expression": "cron(1 * * * ? *)",
+      "function": "oracle-items",
+      "function_key": "@aws.Lambda.items"
+    },
+    "deps": [
+      "@aws.Lambda.items"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "items@ad7ef36d",
+    "physical_name": "oracle-items-ad7ef36d",
+    "dry": false,
+    "spec": {
+      "cron": "3 * * * *",
+      "query": {
+        "m": "1"
+      },
+      "expression": "cron(3 * * * ? *)",
+      "function": "oracle-items",
+      "function_key": "@aws.Lambda.items"
+    },
+    "deps": [
+      "@aws.Lambda.items"
+    ],
+    "refresh": true
+  }
+]

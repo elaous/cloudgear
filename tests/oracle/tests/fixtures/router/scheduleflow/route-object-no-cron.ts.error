@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-object-no-cron.ts:7: route: a schedule must be cron`...` from @cloudgear/functions, got: nothing

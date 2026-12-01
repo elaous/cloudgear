@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-bad-token.ts:7: route: Invalid cron day-of-week "1-"

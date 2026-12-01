@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-not-tag.ts:7: route: a schedule must be cron`...` from @cloudgear/functions, got: "0 12 * * *"

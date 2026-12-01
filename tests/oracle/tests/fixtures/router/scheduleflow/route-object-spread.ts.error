@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-object-spread.ts:7: route: spread in a schedule cannot be analyzed

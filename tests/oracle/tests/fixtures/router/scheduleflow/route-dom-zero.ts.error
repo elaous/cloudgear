@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-dom-zero.ts:7: route: Invalid cron day-of-month "0": 0 is outside 1-31

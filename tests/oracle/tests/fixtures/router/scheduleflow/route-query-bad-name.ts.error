@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-query-bad-name.ts:7: route: query a b=1 may only use letters, digits and _ . : / -

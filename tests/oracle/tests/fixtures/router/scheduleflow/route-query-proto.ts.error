@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-query-proto.ts:7: route: query __proto__=1 may only use letters, digits and _ . : / -

@@ -1,0 +1,60 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "jobs-nightly",
+    "physical_name": "oracle-jobs-nightly",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-jobs-nightly",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "scheduled_only": true,
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "jobs-nightly@c7026522",
+    "physical_name": "oracle-jobs-nightly-c7026522",
+    "dry": false,
+    "spec": {
+      "cron": "0 3 * * *",
+      "expression": "cron(0 3 * * ? *)",
+      "function": "oracle-jobs-nightly",
+      "function_key": "@aws.Lambda.jobs-nightly"
+    },
+    "deps": [
+      "@aws.Lambda.jobs-nightly"
+    ],
+    "refresh": true
+  }
+]

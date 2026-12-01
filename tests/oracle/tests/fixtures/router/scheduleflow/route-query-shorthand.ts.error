@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-query-shorthand.ts:8: route: a schedule's query entries must be name: "value"

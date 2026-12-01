@@ -1,0 +1,53 @@
+{
+ "declarations": [
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 78,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/fn-max-text.ts",
+     "at": 191
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 174,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 100,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 100,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "56": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

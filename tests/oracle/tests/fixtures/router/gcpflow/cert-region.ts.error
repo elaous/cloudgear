@@ -1,0 +1,1 @@
+tests/fixtures/router/gcpflow/cert-region.ts:8: a gcp Cert is global; remove its region

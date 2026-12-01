@@ -1,0 +1,53 @@
+{
+ "declarations": [
+  {
+   "name": "İstanbul",
+   "kind": "FunctionDeclaration",
+   "at": 78,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/fn-unicode.ts",
+     "at": 179
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 162,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 108,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 108,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "İstanbul": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "56": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

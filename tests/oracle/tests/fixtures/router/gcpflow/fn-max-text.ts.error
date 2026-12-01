@@ -1,0 +1,1 @@
+@gcp.CloudFunction "f": option "max_instances" must be an integer from 1 to 1000

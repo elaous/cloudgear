@@ -1,0 +1,120 @@
+{
+ "declarations": [
+  {
+   "name": "bucket",
+   "kind": "VariableDeclaration",
+   "at": 189,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/cdn-ok.ts",
+     "at": 430
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 310,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/cdn-ok.ts",
+     "at": 382
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 359,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/cdn-ok.ts",
+     "at": 422
+    }
+   ]
+  },
+  {
+   "name": "cdn",
+   "kind": "VariableDeclaration",
+   "at": 401,
+   "references": []
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 464,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/cdn-ok.ts",
+     "at": 529
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 512,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 198,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 316,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 366,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 407,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 486,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 486,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "442": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "kind": "function",
+    "type": "@gcp.CloudFunction",
+    "name": "f",
+    "physical_name": "oracle-f",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-f",
+      "runtime": "nodejs22",
+      "memory_mb": 256,
+      "timeout_s": 60,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "options": {
+        "env.MODE": "fast",
+        "max_instances": "5",
+        "project": "my-proj-123"
+      },
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

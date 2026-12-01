@@ -1,0 +1,1 @@
+tests/fixtures/router/gcpflow/cdn-cert-aws.ts:9: the CDN uses provider "gcp" but its Cert uses "aws"

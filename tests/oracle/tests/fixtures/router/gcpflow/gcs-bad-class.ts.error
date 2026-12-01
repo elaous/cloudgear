@@ -1,0 +1,1 @@
+@gcp.GCS "gcpflow-site": option "storage_class" must be one of STANDARD, NEARLINE, COLDLINE, ARCHIVE

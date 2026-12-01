@@ -1,0 +1,25 @@
+[
+  {
+    "kind": "function",
+    "type": "@gcp.CloudFunction",
+    "name": "aVeryLongFunctionNameThatKeepsGoingAndGoingUntilItPassesTheSixtyThreeCharacterLimitOfCloudFunctionIds",
+    "physical_name": "oracle-averylongfunctionnamethatkeepsgoingandgoingunti-841ec1dd",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-averylongfunctionnamethatkeepsgoingandgoingunti-841ec1dd",
+      "runtime": "nodejs22",
+      "memory_mb": 256,
+      "timeout_s": 60,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "options": {
+        "project": "my-proj-123"
+      },
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

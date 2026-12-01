@@ -1,0 +1,1 @@
+tests/fixtures/router/gcpflow/fn-bad-region.ts:7: FunctionRouter: "europe-west-9" is not a GCP region such as "us-central1"

@@ -106,19 +106,11 @@ func (a *Analyzer) readNumberOption(options *tsfront.Node, name, at string) (tex
 	if n.Type != "number" {
 		return "", 0, false, fmt.Errorf("%s: %s must be a number literal, got: %s", at, name, n.Text())
 	}
-	clean, plain := policyNumber(n.Text())
+	f, plain := jsonx.LiteralValue(n.Text())
 	if !plain {
 		return "", 0, false, unsupported("a number written in another form")
 	}
-	f, perr := strconv.ParseFloat(clean, 64)
-	if perr != nil {
-		return "", 0, false, unsupported("a number out of range")
-	}
-	printed := jsonx.FormatNumber(clean)
-	if strings.Contains(printed, "e") && !strings.Contains(printed, ".") {
-		return "", 0, false, unsupported("a number printed in exponent form")
-	}
-	return printed, f, true, nil
+	return jsonx.FormatFloat(f), f, true, nil
 }
 
 func (a *Analyzer) readBooleanOption(options *tsfront.Node, name, at string) (value, ok bool, err error) {
@@ -147,12 +139,6 @@ func (a *Analyzer) checkOptionKeys(options *tsfront.Node, kind, at string, suppo
 		key, computed := propName(prop)
 		if computed {
 			return fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
-		}
-		if kn := prop.ChildByField("key"); prop.Type == "pair" && kn != nil && kn.Type == "number" && !plainInteger.MatchString(kn.Text()) {
-			return unsupported("a numeric key written in another form")
-		}
-		if kn := prop.ChildByField("name"); prop.Type == "method_definition" && kn != nil && kn.Type == "number" && !plainInteger.MatchString(kn.Text()) {
-			return unsupported("a numeric key written in another form")
 		}
 		hasKey := prop.Type == "pair" || prop.Type == "shorthand_property_identifier" || (prop.Type == "method_definition" && !prop.HasChildOfType("get") && !prop.HasChildOfType("set"))
 		if !hasKey {

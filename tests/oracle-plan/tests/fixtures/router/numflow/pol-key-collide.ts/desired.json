@@ -1,0 +1,28 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "f",
+    "physical_name": "oracle-f",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-f",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": [],
+      "policies": [
+        {
+          "name": "flow",
+          "document": "{\"Statement\":[{\"Action\":\"s3:*\",\"Condition\":{\"NumericEquals\":{\"16\":2}},\"Effect\":\"Allow\",\"Resource\":\"*\"}],\"Version\":\"2012-10-17\"}"
+        }
+      ]
+    },
+    "deps": []
+  }
+]

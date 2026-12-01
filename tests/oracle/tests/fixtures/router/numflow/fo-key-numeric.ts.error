@@ -1,0 +1,1 @@
+tests/fixtures/router/numflow/fo-key-numeric.ts:4: FunctionRouter: functionOptions key "1" must start with a letter and use letters, digits, "_" and "."

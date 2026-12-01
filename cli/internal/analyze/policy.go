@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -182,29 +183,7 @@ func broadStatements(document jsonx.Object) []string {
 	return found
 }
 
-var plainDecimal = regexp.MustCompile(`^(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$`)
-var separatedDecimal = regexp.MustCompile(`^[0-9]+(_[0-9]+)*(\.[0-9]+(_[0-9]+)*)?$`)
-
-// policyNumber is a numeric literal as a JSON number: plain decimals, with digit separators.
-func policyNumber(text string) (string, bool) {
-	if strings.Contains(text, "_") {
-		if !separatedDecimal.MatchString(text) {
-			return "", false
-		}
-		text = strings.ReplaceAll(text, "_", "")
-	}
-	if !plainDecimal.MatchString(text) {
-		return "", false
-	}
-	return text, true
-}
-
 var surrogateEscape = regexp.MustCompile(`(?i)\\u[dD][89a-fA-F]`)
-
-// plainFinite is a number JSON.stringify writes as itself: finite and not in exponent form.
-func plainFinite(formatted string) bool {
-	return !strings.ContainsAny(formatted, "eEI")
-}
 
 func finiteJSON(v jsonx.Value) bool {
 	switch x := v.(type) {
@@ -248,9 +227,6 @@ func (a *Analyzer) literalToJSON(n *tsfront.Node, at string) (jsonx.Value, error
 			if key == "__proto__" {
 				return nil, unsupported("a policy document key named __proto__")
 			}
-			if kn := prop.ChildByField("key"); kn != nil && kn.Type == "number" && !plainInteger.MatchString(kn.Text()) {
-				return nil, unsupported("a policy document key that is a number written in another form")
-			}
 			value, err := a.literalToJSON(prop.ChildByField("value"), at)
 			if err != nil {
 				return nil, err
@@ -285,19 +261,19 @@ func (a *Analyzer) literalToJSON(n *tsfront.Node, at string) (jsonx.Value, error
 		}
 		return jsonx.String(v), nil
 	case "number":
-		text, ok := policyNumber(n.Text())
-		if !ok || !plainFinite(jsonx.FormatNumber(text)) {
-			return nil, unsupported("a policy number that is not a plain decimal")
+		f, ok := jsonx.LiteralValue(n.Text())
+		if !ok || math.IsInf(f, 0) {
+			return nil, unsupported("a policy number the port cannot print exactly")
 		}
-		return jsonx.Number(jsonx.FormatNumber(text)), nil
+		return jsonx.Number(jsonx.FormatFloat(f)), nil
 	case "unary_expression":
 		if op := n.ChildByField("operator"); op != nil && op.Type == "-" {
 			if arg := n.ChildByField("argument"); arg != nil && arg.Type == "number" {
-				text, ok := policyNumber(arg.Text())
-				if !ok || !plainFinite(jsonx.FormatNumber("-"+text)) {
-					return nil, unsupported("a policy number that is not a plain decimal")
+				f, ok := jsonx.LiteralValue(arg.Text())
+				if !ok || math.IsInf(f, 0) {
+					return nil, unsupported("a policy number the port cannot print exactly")
 				}
-				return jsonx.Number(jsonx.FormatNumber("-" + text)), nil
+				return jsonx.Number(jsonx.FormatFloat(-f)), nil
 			}
 		}
 	case "true":

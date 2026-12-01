@@ -1,0 +1,1 @@
+tests/fixtures/router/numflow/pol-legacy-octal.ts:5: policy "flow": statement 0 applies to every resource ("Resource": "*")

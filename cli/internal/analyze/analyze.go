@@ -13,6 +13,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+	"github.com/elaous/cloudgear/cli/internal/jsonx"
 )
 
 // Unsupported marks a construct the Go analyzer has not been ported for yet.
@@ -487,10 +488,11 @@ func propName(prop *tsfront.Node) (name string, computed bool) {
 		case "property_identifier":
 			return key.Text(), false
 		case "number":
-			if strings.HasSuffix(key.Text(), "n") {
+			printed, ok := jsonx.NumberLiteral(key.Text())
+			if !ok {
 				return "", true
 			}
-			return key.Text(), false
+			return printed, false
 		case "string":
 			v, _ := key.StringValue()
 			return v, false
@@ -511,10 +513,11 @@ func propName(prop *tsfront.Node) (name string, computed bool) {
 				v, _ := name.StringValue()
 				return v, false
 			case "number":
-				if strings.HasSuffix(name.Text(), "n") {
+				printed, ok := jsonx.NumberLiteral(name.Text())
+				if !ok {
 					return "", true
 				}
-				return name.Text(), false
+				return printed, false
 			}
 		}
 		return "", true
@@ -1731,10 +1734,11 @@ func (a *Analyzer) readJwtSettings(call *tsfront.Node, at string) (*JwtSettings,
 			if value == nil || value.Type != "number" {
 				return nil, fmt.Errorf("%s clockToleranceSeconds must be a number literal", what)
 			}
-			if !plainInteger.MatchString(value.Text()) {
-				return nil, unsupported("a clockToleranceSeconds that is not a plain integer")
+			printed, ok := jsonx.NumberLiteral(value.Text())
+			if !ok {
+				return nil, unsupported("a clockToleranceSeconds the port cannot print exactly")
 			}
-			settings.ClockTolerance = value.Text()
+			settings.ClockTolerance = printed
 		default:
 			if p.Type == "pair" || p.Type == "shorthand_property_identifier" || (p.Type == "method_definition" && !p.HasChildOfType("get") && !p.HasChildOfType("set")) {
 				return nil, fmt.Errorf(`%s: unknown option "%s"`, what, key)

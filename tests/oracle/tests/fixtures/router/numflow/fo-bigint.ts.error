@@ -1,0 +1,1 @@
+tests/fixtures/router/numflow/fo-bigint.ts:4: FunctionRouter: functionOptions.env.A must be a string, number or boolean literal, got: 10n

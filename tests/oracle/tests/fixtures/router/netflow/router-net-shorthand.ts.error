@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/router-net-shorthand.ts:15: network must be a Network declared in your project (const vpc = new Network("aws", { vpc: "vpc-..." }))

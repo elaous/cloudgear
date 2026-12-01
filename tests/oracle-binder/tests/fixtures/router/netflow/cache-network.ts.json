@@ -1,0 +1,124 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 214,
+   "references": []
+  },
+  {
+   "name": "other",
+   "kind": "FunctionDeclaration",
+   "at": 261,
+   "references": []
+  },
+  {
+   "name": "net",
+   "kind": "VariableDeclaration",
+   "at": 293,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/cache-network.ts",
+     "at": 439
+    }
+   ]
+  },
+  {
+   "name": "cache",
+   "kind": "VariableDeclaration",
+   "at": 398,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/cache-network.ts",
+     "at": 484
+    }
+   ]
+  },
+  {
+   "name": "use",
+   "kind": "FunctionDeclaration",
+   "at": 469,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/cache-network.ts",
+     "at": 543
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 490,
+   "package": "@cloudgear/cache",
+   "name": "host",
+   "kind": "GetAccessor",
+   "owner": "Cache"
+  },
+  {
+   "at": 524,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 299,
+   "new": true,
+   "package": "@cloudgear/network",
+   "name": "Network",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 406,
+   "new": true,
+   "package": "@cloudgear/cache",
+   "name": "Cache",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 498,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 498,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "other": {
+   "variables": {},
+   "dynamic": []
+  },
+  "use": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "192": {
+   "variables": {},
+   "dynamic": []
+  },
+  "239": {
+   "variables": {},
+   "dynamic": []
+  },
+  "447": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

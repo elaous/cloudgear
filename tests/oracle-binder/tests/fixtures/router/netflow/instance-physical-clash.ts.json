@@ -1,0 +1,81 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 214,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/instance-physical-clash.ts",
+     "at": 390
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "FunctionDeclaration",
+   "at": 261,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 369,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 287,
+   "new": true,
+   "package": "@cloudgear/instance",
+   "name": "Instance",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 315,
+   "new": true,
+   "package": "@cloudgear/instance",
+   "name": "Instance",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 343,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 343,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "other": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "192": {
+   "variables": {},
+   "dynamic": []
+  },
+  "239": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

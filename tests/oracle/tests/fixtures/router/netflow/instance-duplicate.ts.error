@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/instance-duplicate.ts:14: Instance "b" is also declared at tests/fixtures/router/netflow/instance-duplicate.ts:13; declare each instance once

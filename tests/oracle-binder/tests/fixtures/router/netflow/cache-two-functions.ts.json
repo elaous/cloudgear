@@ -1,0 +1,171 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 214,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/cache-two-functions.ts",
+     "at": 509
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "FunctionDeclaration",
+   "at": 261,
+   "references": []
+  },
+  {
+   "name": "cache",
+   "kind": "VariableDeclaration",
+   "at": 293,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/cache-two-functions.ts",
+     "at": 359
+    },
+    {
+     "file": "tests/fixtures/router/netflow/cache-two-functions.ts",
+     "at": 408
+    }
+   ]
+  },
+  {
+   "name": "a",
+   "kind": "FunctionDeclaration",
+   "at": 346,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/cache-two-functions.ts",
+     "at": 465
+    }
+   ]
+  },
+  {
+   "name": "b",
+   "kind": "FunctionDeclaration",
+   "at": 395,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/cache-two-functions.ts",
+     "at": 485
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 365,
+   "package": "@cloudgear/cache",
+   "name": "host",
+   "kind": "GetAccessor",
+   "owner": "Cache"
+  },
+  {
+   "at": 414,
+   "package": "@cloudgear/cache",
+   "name": "port",
+   "kind": "GetAccessor",
+   "owner": "Cache"
+  },
+  {
+   "at": 488,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 468,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 448,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 301,
+   "new": true,
+   "package": "@cloudgear/cache",
+   "name": "Cache",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 422,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 422,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 422,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 422,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "other": {
+   "variables": {},
+   "dynamic": []
+  },
+  "a": {
+   "variables": {},
+   "dynamic": []
+  },
+  "b": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "192": {
+   "variables": {},
+   "dynamic": []
+  },
+  "239": {
+   "variables": {},
+   "dynamic": []
+  },
+  "324": {
+   "variables": {},
+   "dynamic": []
+  },
+  "373": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

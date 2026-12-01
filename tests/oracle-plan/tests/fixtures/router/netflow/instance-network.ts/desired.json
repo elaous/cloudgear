@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EC2",
+    "name": "instance.b",
+    "physical_name": "oracle-b",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-b",
+      "region": "",
+      "options": {
+        "security_groups": "sg-0123456789abcdef0",
+        "vpc": "vpc-0123456789abcdef0"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

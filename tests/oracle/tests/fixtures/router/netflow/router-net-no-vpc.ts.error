@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/router-net-no-vpc.ts:13: Network: subnets and securityGroups need a vpc; omit all three to use the default VPC

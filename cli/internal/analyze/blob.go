@@ -436,6 +436,7 @@ type tallies struct {
 	secrets []SecretBinding
 	// publishes are the buses published to, in first-use order; warnings are what tracing the code noticed.
 	publishes []string
+	caches    []string
 	warnings  []string
 }
 
@@ -478,6 +479,9 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				return
 			}
 			a.noteBusValue(n, decl, t)
+			if c := a.caches[decl]; c != nil {
+				t.caches = addUnique(t.caches, c.Name)
+			}
 			if store := a.stores[decl]; store != nil {
 				key := store.Resource.Name + "\x00" + store.Path
 				tl := t.by[key]

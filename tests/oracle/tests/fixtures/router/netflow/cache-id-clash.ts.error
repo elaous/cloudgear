@@ -1,0 +1,1 @@
+Caches "x-y" and "X_y" map to the same env var CLOUDGEAR_CACHE_X_Y; rename one

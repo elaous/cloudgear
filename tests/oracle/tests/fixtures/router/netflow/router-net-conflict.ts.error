@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/router-net-conflict.ts:14: give the network option or functionOptions.vpc, not both

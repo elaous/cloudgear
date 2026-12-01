@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/instance-image-bad.ts:13: Invalid image "img-1"; expected an AMI id such as "ami-0123456789abcdef0"

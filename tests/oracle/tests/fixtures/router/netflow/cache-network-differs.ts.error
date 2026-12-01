@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/cache-network-differs.ts:15: "use" uses cache "c", which is in a different network than the one it runs in; give the router and the cache the same network

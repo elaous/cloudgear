@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/instance-name-invalid.ts:13: Invalid instance name "-x"; use 1-128 letters, digits, spaces, ".", "_" or "-"

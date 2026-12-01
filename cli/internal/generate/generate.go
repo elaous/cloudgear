@@ -131,6 +131,28 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		}
 		envVars[envVar] = r.Name
 	}
+	cacheEnvs := map[string]string{}
+	cacheIDs := map[string]string{}
+	for _, c := range model.Caches {
+		env := cacheEnvVar(c.Name)
+		if clash, ok := cacheEnvs[env]; ok {
+			return nil, fmt.Errorf(`Caches "%s" and "%s" map to the same env var %s; rename one`, clash, c.Name, env)
+		}
+		cacheEnvs[env] = c.Name
+		id := cacheID(project, c.Name)
+		if same, ok := cacheIDs[id]; ok {
+			return nil, fmt.Errorf(`Caches "%s" and "%s" both deploy as "%s"; rename one`, same, c.Name, id)
+		}
+		cacheIDs[id] = c.Name
+	}
+	instanceNames := map[string]string{}
+	for _, in := range model.Instances {
+		physical := fitName(project+"-"+sanitizeName(in.Name), 128)
+		if clash, ok := instanceNames[physical]; ok {
+			return nil, fmt.Errorf(`Instances "%s" and "%s" both deploy as "%s"; rename one`, clash, in.Name, physical)
+		}
+		instanceNames[physical] = in.Name
+	}
 	physicalNames := map[string]string{}
 	for _, fn := range model.Functions {
 		physical := fitName(project+"-"+sanitizeName(fn.Name), 64)
@@ -239,6 +261,37 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			opts = append(opts, analyze.Option{Key: "allow_destroy", Value: "true"})
 		}
 		config = append(config, resourceMsg("registry."+r.Name, "@aws.ECR", r.Name, r.File, r.Line, fromConfig, opts))
+	}
+	for _, c := range model.Caches {
+		var opts []analyze.Option
+		if c.Engine != "" {
+			opts = append(opts, analyze.Option{Key: "engine", Value: c.Engine})
+		}
+		if c.Size != "" {
+			opts = append(opts, analyze.Option{Key: "size", Value: c.Size})
+		}
+		opts = append(opts, c.Network...)
+		if c.AllowDestroy {
+			opts = append(opts, analyze.Option{Key: "allow_destroy", Value: "true"})
+		}
+		config = append(config, resourceMsg("cache."+c.Name, "@aws.ElastiCache", cacheID(project, c.Name), c.File, c.Line, fromConfig, opts))
+	}
+	for _, in := range model.Instances {
+		var opts []analyze.Option
+		add := func(key, value string, ok bool) {
+			if ok {
+				opts = append(opts, analyze.Option{Key: key, Value: value})
+			}
+		}
+		add("size", in.Size, in.Size != "")
+		add("image", in.Image, in.Image != "")
+		add("disk_gb", in.DiskGB, in.DiskGB != "")
+		add("key_name", in.KeyName, in.HasKeyName)
+		add("profile", in.Profile, in.HasProfile)
+		add("user_data", in.UserData, in.HasUserData)
+		opts = append(opts, in.Network...)
+		add("allow_destroy", "true", in.AllowDestroy)
+		config = append(config, resourceMsg("instance."+in.Name, "@aws.EC2", fitName(project+"-"+sanitizeName(in.Name), 128), in.File, in.Line, fromConfig, opts))
 	}
 	for _, st := range model.Streams {
 		var opts []analyze.Option
@@ -367,6 +420,9 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		}
 		for _, bus := range fn.Publishes {
 			fields = append(fields, msg("env", str("key", eventBusEnvVar(bus)), str("value_from", "bus."+bus)))
+		}
+		for _, cache := range fn.Caches {
+			fields = append(fields, msg("env", str("key", cacheEnvVar(cache)), str("value_from", "cache."+cache), str("output", "endpoint")))
 		}
 		fields = append(fields, num("reserved_concurrency", opts.ReservedConcurrency))
 		fields = append(fields, optionFields(fn.Options)...)
@@ -692,4 +748,25 @@ func resourceMsg(name, typ, physical, file string, line int, fromConfig func(str
 		str("source", fmt.Sprintf("%s:%d", fromConfig(file), line)),
 	}
 	return msg("resource", append(fields, optionFields(options)...)...)
+}
+
+func cacheEnvVar(name string) string {
+	return "CLOUDGEAR_CACHE_" + eventBusNonAlnum.ReplaceAllString(strings.ToUpper(name), "_")
+}
+
+var (
+	cacheIDRuns  = regexp.MustCompile(`[^a-z0-9]+`)
+	cacheIDDash  = regexp.MustCompile(`-{2,}`)
+	startsLetter = regexp.MustCompile(`^[a-z]`)
+)
+
+// cacheID is cacheIdFor in src/names.ts.
+func cacheID(project, name string) string {
+	id := cacheIDRuns.ReplaceAllString(strings.ToLower(strings.ReplaceAll(project+"-"+name, "\u0130", "i\u0307")), "-")
+	id = strings.Trim(id, "-")
+	if !startsLetter.MatchString(id) {
+		id = "c-" + id
+	}
+	id = cacheIDDash.ReplaceAllString(fitName(id, 40), "-")
+	return strings.TrimRight(id, "-")
 }

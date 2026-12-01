@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/instance-disk-bad.ts:13: diskGb must be a whole number from 1 to 16384; got 0

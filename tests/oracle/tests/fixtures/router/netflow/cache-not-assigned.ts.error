@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/cache-not-assigned.ts:13: assign new Cache(...) to a variable so the functions that use it can be traced

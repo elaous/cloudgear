@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.ElastiCache.cache.c": {
+      "kind": "resource",
+      "type": "@aws.ElastiCache",
+      "name": "cache.c",
+      "physical_name": "oracle-c-old",
+      "spec": {
+        "physical_name": "oracle-c",
+        "region": "",
+        "options": {
+          "vpc": "default"
+        }
+      },
+      "outputs": {
+        "id": "cache.c-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.use": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "use",
+      "physical_name": "oracle-use",
+      "spec": {
+        "physical_name": "oracle-use",
+        "runtime": "nodejs22.x",
+        "memory_mb": 1,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "options": {
+          "vpc": "default"
+        },
+        "auth": "iam",
+        "invokers": [],
+        "env": {
+          "OLD": "x"
+        },
+        "permissions": []
+      },
+      "outputs": {
+        "id": "use-id"
+      },
+      "deps": [
+        "@aws.ElastiCache.cache.c"
+      ]
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.ElastiCache.cache.c",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.a",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.b",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.ElastiCache cache.c\n    + @aws.Lambda a\n    + @aws.Lambda b\n    + @aws.Lambda items\n\nPlan: 4 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

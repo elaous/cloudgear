@@ -125,13 +125,25 @@ func (n *Node) StringValue() (string, bool) {
 		}
 		return decodeUnits(units)
 	case "template_string":
-		if len(n.Children) == 3 && n.Children[1].Type == "string_fragment" {
-			// A template's cooked value reads CRLF and CR as LF.
-			return strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(n.Children[1].Text()), true
+		// The cooked value of a template reads CRLF and CR as LF and decodes escapes.
+		var units []uint16
+		for _, c := range n.Children {
+			switch c.Type {
+			case "`":
+			case "string_fragment":
+				text := strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(c.Text())
+				units = append(units, utf16.Encode([]rune(text))...)
+			case "escape_sequence":
+				u, ok := unescape(c.Text())
+				if !ok {
+					return "", false
+				}
+				units = append(units, u...)
+			default:
+				return "", false
+			}
 		}
-		if len(n.Children) == 2 {
-			return "", true
-		}
+		return decodeUnits(units)
 	}
 	return "", false
 }

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.EC2.instance.bastion": {
+      "kind": "resource",
+      "type": "@aws.EC2",
+      "name": "instance.bastion",
+      "physical_name": "oracle-bastion-old",
+      "spec": {
+        "physical_name": "oracle-bastion",
+        "region": "",
+        "options": {
+          "allow_destroy": "true",
+          "disk_gb": "40",
+          "image": "ami-0123456789abcdef0",
+          "key_name": "ops",
+          "profile": "ops-profile",
+          "size": "small",
+          "user_data": "#!/bin/sh\necho hi",
+          "vpc": "default"
+        }
+      },
+      "outputs": {
+        "id": "instance.bastion-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

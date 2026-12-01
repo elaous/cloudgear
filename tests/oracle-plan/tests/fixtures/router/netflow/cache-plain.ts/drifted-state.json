@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.ElastiCache.cache.c": {
+      "kind": "resource",
+      "type": "@aws.ElastiCache",
+      "name": "cache.c",
+      "physical_name": "oracle-c-old",
+      "spec": {
+        "physical_name": "oracle-c",
+        "region": "",
+        "options": {
+          "vpc": "default"
+        }
+      },
+      "outputs": {
+        "id": "cache.c-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

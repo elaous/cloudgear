@@ -165,6 +165,9 @@ func (a *Analyzer) checkOptionKeys(options *tsfront.Node, kind, at string, suppo
 			}
 		}
 		if !known {
+			if kind == "" {
+				return fmt.Errorf(`%s: unknown option "%s" (supported: %s)`, at, key, strings.Join(supported, ", "))
+			}
 			return fmt.Errorf(`%s: unknown %s option "%s" (supported: %s)`, at, kind, key, strings.Join(supported, ", "))
 		}
 	}

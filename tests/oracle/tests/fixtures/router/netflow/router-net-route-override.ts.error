@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/router-net-route-override.ts:14: the route options of "items" set vpc, which the router already sets; change it on the router instead

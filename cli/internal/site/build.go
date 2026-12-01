@@ -4,13 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
 	"runtime"
 )
 
-// Build runs a site build command through the shell in dir, streaming its output to out.
-func Build(command, dir string, out io.Writer) error {
+// Build runs a site build command through the shell in dir with env, streaming its output to out.
+func Build(command, dir string, env []string, out io.Writer) error {
 	fmt.Fprintf(out, "cloudgear: building site: %s\n", command)
 	var cmd *exec.Cmd
 	if runtime.GOOS == "windows" {
@@ -18,7 +17,7 @@ func Build(command, dir string, out io.Writer) error {
 	} else {
 		cmd = exec.Command("sh", "-c", command)
 	}
-	cmd.Dir, cmd.Stdout, cmd.Stderr, cmd.Env = dir, out, out, os.Environ()
+	cmd.Dir, cmd.Stdout, cmd.Stderr, cmd.Env = dir, out, out, env
 	err := cmd.Run()
 	var exit *exec.ExitError
 	switch {

@@ -11,7 +11,7 @@ import (
 func TestBuildRunsInDirAndStreamsOutput(t *testing.T) {
 	dir := t.TempDir()
 	var out bytes.Buffer
-	if err := Build("echo hello && touch built", dir, &out); err != nil {
+	if err := Build("echo hello && touch built && test \"$MARK\" = x", dir, []string{"MARK=x"}, &out); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "built")); err != nil {
@@ -23,7 +23,7 @@ func TestBuildRunsInDirAndStreamsOutput(t *testing.T) {
 }
 
 func TestBuildFailureNamesExitStatus(t *testing.T) {
-	err := Build("exit 3", t.TempDir(), &bytes.Buffer{})
+	err := Build("exit 3", t.TempDir(), nil, &bytes.Buffer{})
 	if err == nil || err.Error() != "site build failed (exit 3): exit 3" {
 		t.Fatalf("got %v", err)
 	}

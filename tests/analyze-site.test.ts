@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, onTestFinished, setDefaultTimeout, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -35,10 +35,13 @@ describe("BlobStoreWebSite in setup.ts", () => {
   test("buildCommand runs before the files are listed and becomes site_build_command", () => {
     const mark = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cg-build-")), "mark");
     process.env.BUILD_MARK = mark;
+    onTestFinished(() => {
+      delete process.env.BUILD_MARK;
+    });
     const ran: string[] = [];
     const run = (command: string, cwd: string) => {
       ran.push(cwd);
-      runSiteBuild(command, cwd);
+      runSiteBuild(command, cwd, { ...process.env, BUILD_MARK: mark });
     };
     const [resource] = analyzeApp(site("build.ts"), env, run).resources;
     expect(fs.existsSync(mark)).toBe(true);

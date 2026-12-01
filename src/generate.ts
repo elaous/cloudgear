@@ -37,7 +37,7 @@ const INVOKER = /^(\d{12}|arn:aws[a-z-]*:iam::\d{12}:(root|(user|role)\/.+))$/;
 const functionPhysicalName = (provider: string, project: string, name: string): string => (provider === "gcp" ? gcpFunctionIdFor(project, name) : fitName(`${project}-${sanitizeName(name)}`, 64));
 
 export async function generate(options: GenerateOptions): Promise<{ config: CloudgearConfig; warnings: string[]; env: EnvReport; localEnv?: LocalEnvUpdate }> {
-  const model = await timed("generate", `analyze ${options.entry}`, async () => analyzeApp(options.entry, options.setupEnv, options.skipBuild ? undefined : runSiteBuild));
+  const model = await timed("generate", `analyze ${options.entry}`, async () => analyzeApp(options.entry, options.setupEnv, options.skipBuild ? undefined : (command, cwd) => runSiteBuild(command, cwd, options.setupEnv)));
   debug("generate", "analyzed", () => ({
     provider: model.provider,
     region: model.region,

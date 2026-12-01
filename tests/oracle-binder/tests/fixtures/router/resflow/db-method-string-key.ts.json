@@ -1,0 +1,64 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 218,
+   "references": [
+    {
+     "file": "tests/fixtures/router/resflow/db-method-string-key.ts",
+     "at": 334
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 313,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 244,
+   "new": true,
+   "package": "@cloudgear/database",
+   "name": "Database",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 287,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 287,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "196": {
+   "variables": {},
+   "dynamic": []
+  },
+  "272": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

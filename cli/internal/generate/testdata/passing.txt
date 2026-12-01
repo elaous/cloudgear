@@ -409,6 +409,7 @@ tests/fixtures/router/registry/zero-days.ts
 tests/fixtures/router/resflow/all-three.ts
 tests/fixtures/router/resflow/db-allow-string.ts
 tests/fixtures/router/resflow/db-duplicate.ts
+tests/fixtures/router/resflow/db-method-string-key.ts
 tests/fixtures/router/resflow/db-name-const.ts
 tests/fixtures/router/resflow/db-name-invalid.ts
 tests/fixtures/router/resflow/db-name-long.ts
@@ -422,6 +423,7 @@ tests/fixtures/router/resflow/db-provider.ts
 tests/fixtures/router/resflow/db-region-invalid.ts
 tests/fixtures/router/resflow/db-spread.ts
 tests/fixtures/router/resflow/db-two.ts
+tests/fixtures/router/resflow/db-type-assertion.ts
 tests/fixtures/router/resflow/db-unknown-option.ts
 tests/fixtures/router/resflow/not-assigned-ok.ts
 tests/fixtures/router/resflow/reg-bool-bad.ts

@@ -1,0 +1,19 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.Kinesis.stream.s",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "  -/+ @aws.Kinesis stream.s (physical_name)\n      @aws.Lambda items\n\nPlan: 0 to create, 0 to update, 1 to replace, 0 to delete, 0 to forget."
+}

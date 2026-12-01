@@ -1,0 +1,60 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 218,
+   "references": [
+    {
+     "file": "tests/fixtures/router/resflow/db-plain.ts",
+     "at": 321
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 300,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 244,
+   "new": true,
+   "package": "@cloudgear/database",
+   "name": "Database",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 274,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 274,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "196": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

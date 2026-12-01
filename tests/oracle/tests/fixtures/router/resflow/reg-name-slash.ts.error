@@ -1,0 +1,1 @@
+tests/fixtures/router/resflow/reg-name-slash.ts:10: Invalid repository name "a//b"; use 2-256 lowercase letters, digits, ".", "_", "-" and "/" between words

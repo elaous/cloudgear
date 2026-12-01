@@ -1,0 +1,1 @@
+tests/fixtures/router/resflow/stream-duplicate.ts:11: Stream "s" is also declared at tests/fixtures/router/resflow/stream-duplicate.ts:10; declare each stream once

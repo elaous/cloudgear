@@ -1,0 +1,1 @@
+tests/fixtures/router/resflow/stream-mode-bad.ts:10: Unsupported stream mode "fast" (supported: provisioned, on-demand)

@@ -1,0 +1,1 @@
+tests/fixtures/router/resflow/reg-duplicate.ts:11: Registry "app" is also declared at tests/fixtures/router/resflow/reg-duplicate.ts:10; declare each repository once

@@ -1,0 +1,1 @@
+tests/fixtures/router/resflow/db-name-invalid.ts:10: Invalid database name "-bad"; use 1-64 letters, digits, spaces, ".", "_" or "-"

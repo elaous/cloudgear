@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.ECR.registry.reg",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Kinesis.stream.s",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@neon.Database.db.d",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Lambda items (imported: removed from state only)\n    ~ @aws.ECR registry.reg (imported: removed from state only)\n    ~ @aws.Kinesis stream.s (imported: removed from state only)\n    ~ @neon.Database db.d (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 4 to forget."
+}

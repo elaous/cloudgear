@@ -1,0 +1,60 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 218,
+   "references": [
+    {
+     "file": "tests/fixtures/router/resflow/stream-ok.ts",
+     "at": 396
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 375,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 244,
+   "new": true,
+   "package": "@cloudgear/stream",
+   "name": "Stream",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 349,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 349,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "196": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

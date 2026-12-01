@@ -1,0 +1,1 @@
+tests/fixtures/router/resflow/db-method-string-key.ts:10: unknown Database option "foo" (supported: region, postgres, allowDestroy)

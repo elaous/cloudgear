@@ -67,6 +67,9 @@ type Model struct {
 	FunctionOptions []Option
 	// Buses are the buses used by a trigger or a publish, in the order they were first used.
 	Buses        []*Bus
+	Databases    []*Database
+	Registries   []*Registry
+	Streams      []*Stream
 	Certificates []*Certificate
 	CDNs         []*CDN
 	API          *API
@@ -307,6 +310,9 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		case id.Package == "@cloudgear/secrets" && id.Name == "SecretStore" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/iam" && id.Name == "Policy" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/events" && id.Name == "EventBus" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/database" && id.Name == "Database" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/registry" && id.Name == "Registry" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/stream" && id.Name == "Stream" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/dns" && id.Name == "DNS" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/cdn" && (id.Name == "Cert" || id.Name == "CDN") && id.Kind == "ClassDeclaration":
 		default:
@@ -314,6 +320,9 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		}
 	}
 	if err := a.readBusDecls(news); err != nil {
+		return nil, err
+	}
+	if err := a.readResourceDecls(model, news); err != nil {
 		return nil, err
 	}
 	if err := a.readPolicyDecls(model, news); err != nil {
@@ -444,8 +453,19 @@ func propName(prop *tsfront.Node) (name string, computed bool) {
 		if prop.HasChildOfType("get") || prop.HasChildOfType("set") {
 			return "", false
 		}
-		if name := prop.ChildByField("name"); name != nil && name.Type == "property_identifier" {
-			return name.Text(), false
+		if name := prop.ChildByField("name"); name != nil {
+			switch name.Type {
+			case "property_identifier":
+				return name.Text(), false
+			case "string":
+				v, _ := name.StringValue()
+				return v, false
+			case "number":
+				if strings.HasSuffix(name.Text(), "n") {
+					return "", true
+				}
+				return name.Text(), false
+			}
 		}
 		return "", true
 	}

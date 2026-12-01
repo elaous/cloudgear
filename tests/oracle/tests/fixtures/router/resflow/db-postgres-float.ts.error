@@ -1,0 +1,1 @@
+tests/fixtures/router/resflow/db-postgres-float.ts:10: Unsupported Postgres version 15.5 (supported: 14, 15, 16, 17)

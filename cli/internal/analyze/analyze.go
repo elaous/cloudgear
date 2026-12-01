@@ -513,10 +513,11 @@ func propName(prop *tsfront.Node) (name string, computed bool) {
 				v, _ := name.StringValue()
 				return v, false
 			case "number":
-				if strings.HasSuffix(name.Text(), "n") {
+				printed, ok := jsonx.NumberLiteral(name.Text())
+				if !ok {
 					return "", true
 				}
-				return name.Text(), false
+				return printed, false
 			}
 		}
 		return "", true

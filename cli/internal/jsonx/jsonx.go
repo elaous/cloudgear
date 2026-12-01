@@ -221,7 +221,7 @@ func FormatNumber(text string) string {
 var decimalLiteral = regexp.MustCompile(`^([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$`)
 
 // NumberLiteral is String(Number(literal)) for a JavaScript numeric literal: decimals (with a leading or trailing
-// point, an exponent or digit separators) and 0x, 0o and 0b integers. BigInt and legacy octal literals are not ok.
+// point, an exponent or digit separators) and 0x, 0o and 0b integers. BigInt literals are not ok; legacy octal such as 017 is octal and 08 is decimal.
 func NumberLiteral(literal string) (string, bool) {
 	text := strings.ReplaceAll(literal, "_", "")
 	if text == "" {
@@ -249,8 +249,10 @@ func NumberLiteral(literal string) (string, bool) {
 	if !decimalLiteral.MatchString(text) {
 		return "", false
 	}
-	if len(text) > 1 && text[0] == '0' && text[1] >= '0' && text[1] <= '9' {
-		return "", false
+	if len(text) > 1 && text[0] == '0' && text[1] >= '0' && text[1] <= '9' && strings.Trim(text, "01234567") == "" {
+		n, _ := new(big.Int).SetString(text, 8)
+		f, _ := new(big.Float).SetInt(n).Float64()
+		return FormatFloat(f), true
 	}
 	f, err := strconv.ParseFloat(text, 64)
 	if err != nil && !math.IsInf(f, 0) {

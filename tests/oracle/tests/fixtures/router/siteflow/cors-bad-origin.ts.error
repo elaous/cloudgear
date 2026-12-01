@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/cors-bad-origin.ts:8: cors[0]: origin "example.com" must be "*" or look like "https://example.com", with at most one "*"

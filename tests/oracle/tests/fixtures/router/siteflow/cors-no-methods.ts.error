@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/cors-no-methods.ts:8: cors[0]: methods must not be empty

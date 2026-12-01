@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/options-clash.ts:8: options.index_document is set by the web site settings; remove it from options

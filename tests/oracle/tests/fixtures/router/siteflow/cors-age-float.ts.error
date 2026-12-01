@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/cors-age-float.ts:8: cors[0]: maxAgeSeconds must be an integer from 0 to 31536000

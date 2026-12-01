@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/files-cache-newline.ts:8: files.cacheControl[0].value must be a one-line header value

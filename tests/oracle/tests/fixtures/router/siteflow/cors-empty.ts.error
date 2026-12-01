@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/cors-empty.ts:8: cors takes 1 to 100 rules, got 0

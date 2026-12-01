@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/cors-dup-method.ts:8: cors[0]: methods lists a method twice

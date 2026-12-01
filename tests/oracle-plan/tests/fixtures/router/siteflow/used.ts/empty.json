@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.S3.siteflow-bucket",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.reads",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.S3 siteflow-bucket\n    + @aws.Lambda items\n    + @aws.Lambda reads\n\nPlan: 3 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

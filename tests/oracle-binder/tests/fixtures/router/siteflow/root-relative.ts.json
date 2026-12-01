@@ -1,0 +1,66 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 130,
+   "references": [
+    {
+     "file": "tests/fixtures/router/siteflow/root-relative.ts",
+     "at": 295
+    }
+   ]
+  },
+  {
+   "name": "site",
+   "kind": "VariableDeclaration",
+   "at": 162,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 274,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 169,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStoreWebSite",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 248,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 248,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "108": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/unknown-key.ts:8: unknown BlobStoreWebSite option "cdn"; use path, region, options, driver, indexDocument, errorDocument, files, cors

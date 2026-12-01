@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/error-slash.ts:8: errorDocument must be a key that does not start with "/", such as "404.html"

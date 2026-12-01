@@ -1,0 +1,72 @@
+{
+ "declarations": [
+  {
+   "name": "mycron",
+   "kind": "FunctionDeclaration",
+   "at": 81,
+   "references": [
+    {
+     "file": "tests/fixtures/router/scheduleflow/route-wrong-tag.ts",
+     "at": 254
+    }
+   ]
+  },
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 162,
+   "references": [
+    {
+     "file": "tests/fixtures/router/scheduleflow/route-wrong-tag.ts",
+     "at": 235
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 214,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 188,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 188,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "mycron": {
+   "variables": {},
+   "dynamic": []
+  },
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "72": {
+   "variables": {},
+   "dynamic": []
+  },
+  "140": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

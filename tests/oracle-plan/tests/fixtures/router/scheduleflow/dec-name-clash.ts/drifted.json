@@ -1,0 +1,37 @@
+{
+  "actions": [
+    {
+      "op": "update",
+      "key": "@aws.Lambda.Jobs-nightly",
+      "kind": "function",
+      "changes": [
+        "config"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.JobsNightly",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Schedule.Jobs-nightly@d9839177",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.S3.stray-one",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.S3.stray-two",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Lambda Jobs-nightly (config)\n      @aws.Lambda JobsNightly\n    + @aws.Schedule Jobs-nightly@d9839177\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 0 to replace, 1 to delete, 1 to forget."
+}

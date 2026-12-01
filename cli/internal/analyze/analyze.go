@@ -39,6 +39,7 @@ type Function struct {
 	Uses       []Use
 	Secrets    []SecretBinding
 	Policies   []Policy
+	Schedules  []Schedule
 	// Include are the files added to the package; PassRequest hands the function the raw request; ResponseKind is
 	// "helper" or "writer" when the function answers through a response object.
 	Include []IncludeFile
@@ -255,7 +256,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		}
 		var decorated *tsfront.Node
 		f.Root.Walk(func(n *tsfront.Node) bool {
-			if n.Type == "decorator" && decorated == nil && !(a.isPolicyDecorator(n) && decoratedMethod(n) != nil) {
+			if n.Type == "decorator" && decorated == nil && !((a.isPolicyDecorator(n) || a.isScheduleDecorator(n)) && plainMethod(decoratedMethod(n))) {
 				decorated = n
 			}
 			return true
@@ -342,10 +343,14 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(calls) == 0 {
+	scheduled, err := a.findScheduledMethods()
+	if err != nil {
+		return nil, err
+	}
+	if len(calls) == 0 && len(scheduled) == 0 {
 		return nil, fmt.Errorf("%s: FunctionRouter has no .url(...) routes", a.where(router))
 	}
-	if err := a.readRoutes(model, calls); err != nil {
+	if err := a.readRoutes(model, calls, scheduled); err != nil {
 		return nil, err
 	}
 	for _, fn := range model.Functions {
@@ -404,7 +409,12 @@ func propName(prop *tsfront.Node) (name string, computed bool) {
 	case "pair":
 		key := prop.ChildByField("key")
 		switch key.Type {
-		case "property_identifier", "number":
+		case "property_identifier":
+			return key.Text(), false
+		case "number":
+			if strings.HasSuffix(key.Text(), "n") {
+				return "", true
+			}
 			return key.Text(), false
 		case "string":
 			v, _ := key.StringValue()
@@ -559,7 +569,7 @@ func walkChain(start *tsfront.Node, calls *[]*tsfront.Node) *tsfront.Node {
 
 var identName = regexp.MustCompile(`^[A-Za-z_$][\w$]*$`)
 
-func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
+func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []scheduledMethod) error {
 	byDecl := map[*tsfront.Node]*Function{}
 	extrasOf := map[*Function]struct{ key, at string }{}
 	optionsOf := map[*Function]struct {
@@ -738,6 +748,11 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 		}
 		routeNames[routeName] = method + " " + routePath
 		fn.Routes = append(fn.Routes, Route{method, routePath, routeName})
+		schedules, err := a.readScheduleOption(optArg, at+": route")
+		if err != nil {
+			return err
+		}
+		addSchedules(fn, schedules)
 		secrets, err := a.readEnvOption(optArg, at+": route")
 		if err != nil {
 			return err
@@ -761,6 +776,13 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node) error {
 			}{routeOptions, at}
 		}
 		fn.Options = routeOptions
+	}
+	for _, method := range scheduled {
+		fn, err := a.functionFor(model, byDecl, nil, method.node, method.node, method.label, "", true, nil)
+		if err != nil {
+			return err
+		}
+		addSchedules(fn, method.schedules)
 	}
 	byName := map[string]*Function{}
 	for _, fn := range model.Functions {
@@ -870,7 +892,7 @@ func (a *Analyzer) readRouteOptions(options *tsfront.Node, at, callerFile string
 				return out, err
 			}
 			out.include = files
-		case "schedule", "on":
+		case "on":
 			return out, unsupported("route option %q", key)
 		}
 	}
@@ -1647,4 +1669,9 @@ func wrappedDefaultExport(f *tsfront.File) bool {
 		}
 	}
 	return false
+}
+
+// plainMethod is a method that is neither an accessor nor a constructor.
+func plainMethod(m *tsfront.Node) bool {
+	return m != nil && !m.HasChildOfType("get") && !m.HasChildOfType("set") && memberNameOf(m) != "constructor"
 }

@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-range-reversed.ts:7: route: Invalid cron day-of-week range "5-1"

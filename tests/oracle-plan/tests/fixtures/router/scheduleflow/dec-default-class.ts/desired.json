@@ -1,0 +1,60 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "default-run",
+    "physical_name": "oracle-default-run",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-default-run",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "scheduled_only": true,
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "default-run@ae300cee",
+    "physical_name": "oracle-default-run-ae300cee",
+    "dry": false,
+    "spec": {
+      "cron": "0 12 * * *",
+      "expression": "cron(0 12 * * ? *)",
+      "function": "oracle-default-run",
+      "function_key": "@aws.Lambda.default-run"
+    },
+    "deps": [
+      "@aws.Lambda.default-run"
+    ],
+    "refresh": true
+  }
+]

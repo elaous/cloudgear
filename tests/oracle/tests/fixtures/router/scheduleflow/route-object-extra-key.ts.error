@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-object-extra-key.ts:7: route: a schedule takes cron and query, not "when"

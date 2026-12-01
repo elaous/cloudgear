@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-query-not-object.ts:7: route: a schedule's query must be an object literal of strings

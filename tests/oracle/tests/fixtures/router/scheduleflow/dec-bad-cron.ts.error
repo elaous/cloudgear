@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/dec-bad-cron.ts:8: @schedule: Invalid cron "0 3 *": expected 5 fields (minute hour day-of-month month day-of-week), got 3; seconds are not supported

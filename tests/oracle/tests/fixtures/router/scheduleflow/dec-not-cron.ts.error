@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/dec-not-cron.ts:8: @schedule: a schedule must be cron`...` from @cloudgear/functions, got: "0 3 * * *"

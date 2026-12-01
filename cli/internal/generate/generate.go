@@ -267,6 +267,24 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		}
 		fields = append(fields, num("reserved_concurrency", opts.ReservedConcurrency))
 		fields = append(fields, optionFields(fn.Options)...)
+		var plain, queried []analyze.Schedule
+		for _, sc := range fn.Schedules {
+			if len(sc.Query) > 0 {
+				queried = append(queried, sc)
+			} else {
+				plain = append(plain, sc)
+			}
+		}
+		for _, sc := range plain {
+			fields = append(fields, str("schedule", sc.Cron))
+		}
+		for _, sc := range queried {
+			query := []prototxt.Field{str("cron", sc.Cron)}
+			for _, o := range sc.Query {
+				query = append(query, msg("query", str("key", o.Key), str("value", o.Value)))
+			}
+			fields = append(fields, msg("query_schedule", query...))
+		}
 		for _, f := range fn.Include {
 			fields = append(fields, str("include", f.Rel))
 		}

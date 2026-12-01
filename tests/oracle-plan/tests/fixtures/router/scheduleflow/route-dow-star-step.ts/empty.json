@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Schedule.items@0972c1d8",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.Lambda items\n    + @aws.Schedule items@0972c1d8\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

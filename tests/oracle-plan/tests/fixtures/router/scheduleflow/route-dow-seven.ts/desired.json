@@ -1,0 +1,39 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "items@c6b4e198",
+    "physical_name": "oracle-items-c6b4e198",
+    "dry": false,
+    "spec": {
+      "cron": "0 0 * * 7",
+      "expression": "cron(0 0 ? * 1 *)",
+      "function": "oracle-items",
+      "function_key": "@aws.Lambda.items"
+    },
+    "deps": [
+      "@aws.Lambda.items"
+    ],
+    "refresh": true
+  }
+]

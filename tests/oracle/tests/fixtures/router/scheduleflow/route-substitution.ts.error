@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-substitution.ts:7: route: cron`...` cannot contain ${} substitutions

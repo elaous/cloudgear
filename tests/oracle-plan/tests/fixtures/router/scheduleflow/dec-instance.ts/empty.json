@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.jobs-nightly",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Schedule.jobs-nightly@c7026522",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.Lambda items\n    + @aws.Lambda jobs-nightly\n    + @aws.Schedule jobs-nightly@c7026522\n\nPlan: 3 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

@@ -1,0 +1,88 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 94,
+   "references": [
+    {
+     "file": "tests/fixtures/router/scheduleflow/dec-instance.ts",
+     "at": 276
+    }
+   ]
+  },
+  {
+   "name": "Jobs",
+   "kind": "ClassDeclaration",
+   "at": 126,
+   "references": [
+    {
+     "file": "tests/fixtures/router/scheduleflow/dec-instance.ts",
+     "at": 221
+    }
+   ]
+  },
+  {
+   "name": "jobs",
+   "kind": "VariableDeclaration",
+   "at": 210,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 255,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 136,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "schedule",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 217,
+   "new": true,
+   "file": "tests/fixtures/router/scheduleflow/dec-instance.ts",
+   "name": "Jobs",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 229,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 229,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "72": {
+   "variables": {},
+   "dynamic": []
+  },
+  "135": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

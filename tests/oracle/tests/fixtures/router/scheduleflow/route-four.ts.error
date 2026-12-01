@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-four.ts:7: route: Invalid cron "0 9 * *": expected 5 fields (minute hour day-of-month month day-of-week), got 4; seconds are not supported

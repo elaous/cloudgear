@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.items@61e86193",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.Lambda items\n      @aws.Schedule items@61e86193\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

@@ -254,9 +254,9 @@ size is about 2,300 lines of Go for all of it (the estimate for the binder with 
   the TypeScript directive keeps working.
 - **Project name.** `generate` takes `--project`, else the `package.json` name, else the directory name, and
   sanitizes it; the name prefixes every physical name, so it is a state-compatibility item. A Go or Python
-  project has no `package.json`: the rule (the last element of the `go.mod` module path, the `pyproject.toml`
-  name, the directory) MUST be decided before step 2 ends and MUST reproduce the names of any project that
-  already has state.
+  project has no `package.json`: the rule is the `pyproject.toml` name for Python (decided), the last element of
+  the `go.mod` module path for Go (the proposal, not yet confirmed), else the directory; it MUST reproduce the
+  names of any project that already has state.
 
 **Tree-sitter's cost.** The `cgofree` modules (runtime v0.1.0 on tree-sitter 0.27.0; grammars TypeScript 0.23.2,
 Python 0.25.0, Go 0.25.0, tagged October 2026, MIT licensed, Go 1.26) are the C runtime compiled to WebAssembly
@@ -455,8 +455,8 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    recorded setups and compares the config, the warnings and the error text with the TypeScript output. The
    matching setups are listed in `testdata/passing.txt`: a listed setup must keep matching, a newly matching
    one fails the test until it is listed, and a setup whose output differs fails it too (the port declines with
-   `*Unsupported` instead). 570 of 728 match, none differ, 158 stop at a construct not ported yet. Read that
-   number with its parts: 218 of the recorded configs are reproduced byte for byte, and 352 of the error
+   `*Unsupported` instead). 648 of 798 match, none differ, 150 stop at a construct not ported yet. Read that
+   number with its parts: 250 of the recorded configs are reproduced byte for byte, and 398 of the error
    cases match, of which 32 are only "no router found" on helper files; the other 306 are errors on the path the
    port covers. Slice 1: the router with `authenticated`, `.url()` routes to exported functions (named, arrow,
    aliased, default or re-exported), route `name`, the input type, the path-parameter check against an input
@@ -487,8 +487,8 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    `authenticate`. Slice 5: the option schema check (`validateOptions`) for the aws types the port produces (S3, Lambda, CloudFront, Certificate), so `options` on a
    BlobStore, Cert, CDN or API, `priceClass`, `webAcl` and `functionOptions` are read, checked and written (sorted as
    `localeCompare` sorts), pinned by 59 fixtures under `tests/fixtures/router/optschema/`. The rules that parse JSON (`cors`, `site_include`,
-   `site_exclude`, `site_cache_control`) are declined until the site slice. Slice 6: secrets: `new SecretStore(...)`, paths and names read in code (`app("NAME")`, references kept in variables or helpers), the router and route `env` option (arrays, maps, wildcard paths), DNS tokens, the checks and warnings that go with them (`checkSecrets`, the tracked env file warning), and the bundle's secret bindings passed to `Options.Bundle`. It also adds the missing plain-option warning for secret-looking `env.*` options. 51 fixtures under `tests/fixtures/router/secretflow/`. Route options other than `env` and `name` that the TypeScript ignores are now ignored here too. Slice 7: routes: script routes (`.url("GET", "/x", "./handler.ts")`, discovered across the project the way the TypeScript adds them, named after their path), member handlers (object members, static methods, methods of an exported instance, with the instance rules and messages), the route options `public`, `request`, `response`, `include` (expanded on disk) and `options`, and `jwtAuth` on the router (verification, anonymous functions, the CDN header rule). Unknown route options are ignored. 109 fixtures under `tests/fixtures/router/routes/`. `schedule`, `on` and `policies` come with decorators. Slice 8: policies: `new Policy(...)` (name and document validation, literal-only documents or a default `.json` import, key sorting, the broad-statement warnings), the router and route `policies` option, and the `@policy` decorator on class methods with its checks against what the method uses (the other decorators stay declined). 77 fixtures under `tests/fixtures/router/policyflow/`. What stops the other
-   158, by the first construct each meets: script routes 26,
+   `site_exclude`, `site_cache_control`) are declined until the site slice. Slice 6: secrets: `new SecretStore(...)`, paths and names read in code (`app("NAME")`, references kept in variables or helpers), the router and route `env` option (arrays, maps, wildcard paths), DNS tokens, the checks and warnings that go with them (`checkSecrets`, the tracked env file warning), and the bundle's secret bindings passed to `Options.Bundle`. It also adds the missing plain-option warning for secret-looking `env.*` options. 51 fixtures under `tests/fixtures/router/secretflow/`. Route options other than `env` and `name` that the TypeScript ignores are now ignored here too. Slice 7: routes: script routes (`.url("GET", "/x", "./handler.ts")`, discovered across the project the way the TypeScript adds them, named after their path), member handlers (object members, static methods, methods of an exported instance, with the instance rules and messages), the route options `public`, `request`, `response`, `include` (expanded on disk) and `options`, and `jwtAuth` on the router (verification, anonymous functions, the CDN header rule). Unknown route options are ignored. 109 fixtures under `tests/fixtures/router/routes/`. `schedule`, `on` and `policies` come with decorators. Slice 8: policies: `new Policy(...)` (name and document validation, literal-only documents or a default `.json` import, key sorting, the broad-statement warnings), the router and route `policies` option, and the `@policy` decorator on class methods with its checks against what the method uses (the other decorators stay declined). 77 fixtures under `tests/fixtures/router/policyflow/`. Slice 9: schedules: cron validation (`normalizeCron` and EventBridge's two restrictions, with their messages), `schedule` on routes and the `@schedule` decorator on class methods (including methods that no route names, so a router may have only scheduled functions), query schedules, and the `schedule` and `query_schedule` config fields. 69 fixtures under `tests/fixtures/router/scheduleflow/`. What stops the other
+   150, by the first construct each meets: script routes 26,
    decorators 23, `BlobStoreWebSite` 14, `Network` 13, `SecretStore` 12, handlers that are members 11, `Cache` 10,
    `Policy` 9, `EventBus` 9, `Database` 7, `Stream`, `Registry` and `Instance` 6 each, route `schedule` 5, and
    router options (`region`, `project`, `functionOptions`, `authenticate`, `optionalEnv`) about 14. The Go port does
@@ -549,15 +549,24 @@ TypeScript as well as Python and Go. The rest MUST be decided before the step th
    config field), the shape of a route that names a built artifact (path, runtime, handler, architecture), how
    one declaration serves local mode, whether handler source is located so `generate` can report environment
    variables as `local.env` does for TypeScript, and whether a router that uses `jwtAuth` may hold
-   non-TypeScript functions before a verifying runtime exists. Step 0 lists the options; the decision is the
-   owner's.
-2. **Names and registries:** the npm scope (private today), the Go module path and layout under this repository
-   (and that the proxy needs it public), the PyPI name, and the registry accounts and credentials, which only
-   the owner can create.
-3. **How TypeScript projects bundle:** a Bun subprocess of `cloudgear generate` (proposed), a compiled helper,
-   or the user's own build step; and whether the loss of `checkPathParams` is acceptable.
-4. **The Go version and the module path.** Decided: the owner accepted Go 1.26 and the provisional module path
+   non-TypeScript functions before a verifying runtime exists. Decided: declare them with each language's own
+   idiom, Go functional options and Python positional and keyword arguments (`*args`, `**kwargs`), not a schema
+   language. The exact fields follow from step 5's design and MUST be reviewed with it.
+2. **Names and registries.** Decided: the Go libraries live under `github.com/elaous/cloudgear/pkg/<package>`
+   and the Python distribution is named `cloudgear` (set in its `pyproject.toml`) with submodules `cloudgear.*`.
+   Still open: the npm scope (private today), that the Go proxy needs the repository public, and the registry
+   accounts and credentials, which only the owner can create.
+3. **How TypeScript projects bundle.** Decided: a Bun subprocess of `cloudgear generate`, and the loss of
+   `checkPathParams` in the Go port is acceptable.
+4. **The Go version and the module path.** Decided: the owner accepted Go 1.26 and the module path
    `github.com/elaous/cloudgear/cli`; `cgofree` requires Go 1.26, so the CLI is built with it; the polymorph module is on `go 1.24`. The project-name rule for Go and Python projects.
-5. **A third-party parser at 0.1.0.** Decided: the owner accepted `cgofree/tree-sitter`; it is still to be
-   vendored or given a tested upgrade path, as the analyzer section requires; MIT permits vendoring the
-   translated grammars into this repository.
+5. **A third-party parser at 0.1.0.** Decided: the owner accepted `cgofree/tree-sitter`; the dependency is
+   handled the Go way: pinned in `go.mod`, with `go mod vendor` if vendoring is needed (MIT permits it); no
+   bespoke upgrade tooling.
+6. **The TypeScript CLI is deprecated** once the Go CLI replaces it; it stays as the specification and oracle
+   until then.
+7. **Release.** Decided: the module path `github.com/elaous/cloudgear/cli` is final; binaries are built and
+   released with GoReleaser. Publishing to any registry still waits for the owner's accounts.
+8. **Verification against real clouds.** The owner is arranging test accounts; credentials MUST reach the
+   session through the environment's secrets settings and never through chat, and the environment's network
+   policy MUST allow the provider endpoints. Until then drivers are verified against fakes only.

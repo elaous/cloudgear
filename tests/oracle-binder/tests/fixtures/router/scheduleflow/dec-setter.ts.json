@@ -1,0 +1,84 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 94,
+   "references": [
+    {
+     "file": "tests/fixtures/router/scheduleflow/dec-setter.ts",
+     "at": 259
+    }
+   ]
+  },
+  {
+   "name": "J",
+   "kind": "ClassDeclaration",
+   "at": 126,
+   "references": [
+    {
+     "file": "tests/fixtures/router/scheduleflow/dec-setter.ts",
+     "at": 207
+    }
+   ]
+  },
+  {
+   "name": "j",
+   "kind": "VariableDeclaration",
+   "at": 199,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 238,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 133,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "schedule",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 203,
+   "new": true,
+   "file": "tests/fixtures/router/scheduleflow/dec-setter.ts",
+   "name": "J",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 212,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 212,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "72": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

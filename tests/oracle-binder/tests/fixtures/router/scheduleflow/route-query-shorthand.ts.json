@@ -1,0 +1,64 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "VariableDeclaration",
+   "at": 78,
+   "references": [
+    {
+     "file": "tests/fixtures/router/scheduleflow/route-query-shorthand.ts",
+     "at": 236
+    }
+   ]
+  },
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 109,
+   "references": [
+    {
+     "file": "tests/fixtures/router/scheduleflow/route-query-shorthand.ts",
+     "at": 182
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 161,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 135,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 135,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "87": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

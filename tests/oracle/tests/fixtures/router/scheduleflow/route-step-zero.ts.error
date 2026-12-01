@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-step-zero.ts:7: route: Invalid cron minute step in "*/0": expected 1-59

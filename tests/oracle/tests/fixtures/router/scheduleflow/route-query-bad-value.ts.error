@@ -1,0 +1,1 @@
+tests/fixtures/router/scheduleflow/route-query-bad-value.ts:7: route: query a=x y may only use letters, digits and _ . : / -

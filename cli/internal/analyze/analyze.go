@@ -1741,6 +1741,7 @@ func (a *Analyzer) readJwtSettings(call *tsfront.Node, at string) (*JwtSettings,
 				if err != nil {
 					return nil, err
 				}
+				settings.AudienceIsList = false
 				settings.Audience = []string{v}
 			}
 		case "clockToleranceSeconds":

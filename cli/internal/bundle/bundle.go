@@ -116,6 +116,9 @@ func (r Request) json() []byte {
 
 // Run bundles one function.
 func Run(req Request, opts Options) (Result, error) {
+	if out, err := filepath.Abs(req.OutDir); err == nil {
+		req.OutDir = out
+	}
 	if opts.Bundler != "" {
 		return runCommand(req, opts)
 	}
@@ -142,7 +145,7 @@ func runBun(req Request, opts Options) (Result, error) {
 		}
 	}
 	cmd := exec.Command(bun, "run", filepath.Join(dir, "run.ts"))
-	cmd.Dir = filepath.Dir(req.SourceFile)
+	cmd.Dir = dir
 	cmd.Stdin = bytes.NewReader(req.json())
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr

@@ -124,3 +124,23 @@ func TestIncludedFilesStayInsideTheFilesDirectory(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestRelativeOutDirIsResolvedBeforeRunningElsewhere(t *testing.T) {
+	req := request(t)
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel, err := filepath.Rel(cwd, req.OutDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.OutDir = rel
+	res, err := Run(req, Options{Bundler: `cp "$CLOUDGEAR_ENTRY" "$CLOUDGEAR_OUTFILE"`, Root: repoRoot(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !filepath.IsAbs(res.File) {
+		t.Fatalf("result path %q is not absolute", res.File)
+	}
+}

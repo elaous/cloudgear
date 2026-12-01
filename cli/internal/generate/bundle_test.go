@@ -17,6 +17,7 @@ var bundleSetups = []string{
 	"tests/fixtures/router/routes/opt-response-writer.ts",
 	"tests/fixtures/router/routes/opt-include-array.ts",
 	"tests/fixtures/router/scheduleflow/dec-routed.ts",
+	"tests/fixtures/router/envvars/wildcard.ts",
 }
 
 func bundleHashes(config prototxt.Message) []string {

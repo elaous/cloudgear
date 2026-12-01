@@ -1,0 +1,15 @@
+cdn {
+  provider: "gcp"
+  domain: "www.example.org"
+  bucket: "my-site"
+  path: ""
+  attached {
+    id: "legacy"
+    origin: "{\"Id\":\"legacy\",\"DomainName\":\"old.example.com\"}"
+    behavior {
+      path_pattern: "/old/*"
+      behavior: "{\"PathPattern\":\"/old/*\",\"TargetOriginId\":\"legacy\"}"
+      position: 1
+    }
+  }
+}

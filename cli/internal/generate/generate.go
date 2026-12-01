@@ -59,6 +59,21 @@ type Result struct {
 	Warnings []string
 	// Notices are what the Go analyzer adds to the TypeScript one: places it could not follow.
 	Notices []string
+	// Env says where each variable the functions read comes from.
+	Env EnvReport
+
+	raw       []string
+	trackedAt int
+}
+
+// WarningsWith is Warnings with the local env file's skipped-names warning in the place the TypeScript puts it: after
+// everything but the tracked env file warnings.
+func (r *Result) WarningsWith(skipped string) []string {
+	if skipped == "" {
+		return r.Warnings
+	}
+	list := append(append(append([]string{}, r.raw[:r.trackedAt]...), skipped), r.raw[r.trackedAt:]...)
+	return dedupe(list)
 }
 
 var invokerPattern = regexp.MustCompile(`^(\d{12}|arn:aws[a-z-]*:iam::\d{12}:(root|(user|role)/.+))$`)
@@ -360,6 +375,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		uses[i] = p.ScanEnvUse(fn.Node)
 	}
 	var dynamicWarnings []string
+	var report EnvReport
 	for index, fn := range model.Functions {
 		if model.Provider != "aws" {
 			if len(fn.Include) > 0 || fn.PassRequest || fn.ResponseKind != "" {
@@ -459,13 +475,17 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		for _, bus := range fn.Publishes {
 			fields = append(fields, msg("permission", str("resource", "bus."+bus), str("path", ""), str("action", "events:PutEvents")))
 		}
+		var envKeys []string
 		for _, r := range usedResources {
+			envKeys = append(envKeys, blobEnvVar(r))
 			fields = append(fields, msg("env", str("key", blobEnvVar(r)), str("value_from", r)))
 		}
 		for _, bus := range fn.Publishes {
+			envKeys = append(envKeys, eventBusEnvVar(bus))
 			fields = append(fields, msg("env", str("key", eventBusEnvVar(bus)), str("value_from", "bus."+bus)))
 		}
 		for _, cache := range fn.Caches {
+			envKeys = append(envKeys, cacheEnvVar(cache))
 			fields = append(fields, msg("env", str("key", cacheEnvVar(cache)), str("value_from", "cache."+cache), str("output", "endpoint")))
 		}
 		fields = append(fields, num("reserved_concurrency", opts.ReservedConcurrency))
@@ -516,6 +536,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		config = append(config, msg("function", fields...))
 
 		use := uses[index]
+		report.Functions = append(report.Functions, functionEnv(fn, use, envKeys, model.OptionalEnv, prof.reservedEnv))
 		for name := range use.Variables {
 			if !dotenvName.MatchString(name) {
 				return nil, &analyze.Unsupported{What: fmt.Sprintf("the environment variable %q, which local.env cannot hold", name)}
@@ -528,6 +549,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			notices = append(notices, fmt.Sprintf(`%s: "%s": could not follow %s, so an environment variable may be missed`, fn.File, fn.Name, u))
 		}
 	}
+	mark := len(warnings)
 	for _, name := range model.OptionalEnv {
 		read := objectPrototypeNames[name]
 		for _, u := range uses {
@@ -547,6 +569,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	for _, c := range model.Certificates {
 		hasSecrets = hasSecrets || c.DNS.Token != nil
 	}
+	trackedAt := len(warnings)
 	if hasSecrets {
 		for _, file := range trackedEnvFiles(filepath.Dir(entry)) {
 			warnings = append(warnings, fmt.Sprintf("%s is tracked by git; keep env files out of the repository (add them to .gitignore) and load them with `cloudgear secrets set`", file))
@@ -559,15 +582,18 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	if model.Region != "" {
 		config = append(config, str("region", model.Region))
 	}
-	edge, err := edgeFields(model, opts.ConfigPath)
+	var dropped []string
+	edge, err := edgeFields(model, opts.ConfigPath, &dropped)
 	if err != nil {
 		return nil, err
 	}
+	warnings = append(warnings[:mark], append(dropped, warnings[mark:]...)...)
+	trackedAt += len(dropped)
 	if err := validateOptions(model); err != nil {
 		return nil, err
 	}
 	config = append(config, edge...)
-	return &Result{Config: config, Warnings: dedupe(warnings), Notices: dedupe(notices)}, nil
+	return &Result{Config: config, Warnings: dedupe(warnings), Notices: dedupe(notices), Env: report, raw: warnings, trackedAt: trackedAt}, nil
 }
 
 var nonAlnum = regexp.MustCompile(`[^A-Z0-9]`)
@@ -600,8 +626,19 @@ var Header = []string{
 }
 
 // edgeFields is the certificate, cdn and api part of the config.
-func edgeFields(model *analyze.Model, configPath string) ([]prototxt.Field, error) {
+func edgeFields(model *analyze.Model, configPath string, warnings *[]string) ([]prototxt.Field, error) {
 	var fields []prototxt.Field
+	previous := previousAttached(configPath)
+	carried := map[string]bool{}
+	carry := func(domain string) []prototxt.Field {
+		for _, p := range previous {
+			if p.domain == domain {
+				carried[domain] = true
+				return p.fields
+			}
+		}
+		return nil
+	}
 	declined := func([]analyze.Option) error { return nil }
 	for _, c := range model.Certificates {
 		if err := declined(c.Options); err != nil {
@@ -631,6 +668,7 @@ func edgeFields(model *analyze.Model, configPath string) ([]prototxt.Field, erro
 		}
 		cdn = append(cdn, str("bucket", c.Bucket), str("path", c.Path))
 		cdn = append(cdn, optionFields(c.Options)...)
+		cdn = append(cdn, carry(c.Domain)...)
 		fields = append(fields, msg("cdn", cdn...))
 	}
 	if api := model.API; api != nil {
@@ -648,30 +686,70 @@ func edgeFields(model *analyze.Model, configPath string) ([]prototxt.Field, erro
 			fs = append(fs, prototxt.Field{Name: "method_routing", Value: prototxt.Bool(true)})
 		}
 		fs = append(fs, optionFields(api.Options)...)
+		if api.Via == "cloudfront" {
+			fs = append(fs, carry(api.Domain)...)
+		}
 		fields = append(fields, msg("api", fs...))
 	}
-	if previousHasAttached(configPath) {
-		return nil, &analyze.Unsupported{What: "attached origins kept from a previous config"}
+	for _, p := range previous {
+		if !carried[p.domain] {
+			*warnings = append(*warnings, fmt.Sprintf("the attached origins of %s were dropped: it is no longer a CDN here", p.domain))
+		}
 	}
 	return fields, nil
 }
 
-// previousHasAttached reports whether the config already on disk carries attached origins.
-func previousHasAttached(configPath string) bool {
+type carriedOrigins struct {
+	domain string
+	fields []prototxt.Field
+}
+
+// previousAttached reads the attached origins of the config already on disk: the setup cannot express them, so they
+// are carried over. A config that does not decode carries nothing.
+func previousAttached(configPath string) []carriedOrigins {
 	raw, err := os.ReadFile(configPath)
 	if err != nil {
-		return false
+		return nil
 	}
-	old, err := config.Decode(string(raw))
+	if _, err := config.Decode(string(raw)); err != nil {
+		return nil
+	}
+	parsed, err := prototxt.Parse(string(raw))
 	if err != nil {
-		return false
+		return nil
 	}
-	for _, c := range old.CDN {
-		if len(c.Attached) > 0 {
-			return true
+	var out []carriedOrigins
+	for _, f := range parsed {
+		owner, ok := f.Value.(prototxt.Message)
+		if !ok || (f.Name != "cdn" && f.Name != "api") {
+			continue
+		}
+		var domain string
+		var attached []prototxt.Field
+		for _, g := range owner {
+			switch {
+			case g.Name == "domain":
+				if v, ok := g.Value.(prototxt.String); ok {
+					domain = string(v)
+				}
+			case g.Name == "attached":
+				attached = append(attached, g)
+			}
+		}
+		if len(attached) == 0 {
+			continue
+		}
+		replaced := false
+		for i := range out {
+			if out[i].domain == domain {
+				out[i].fields, replaced = attached, true
+			}
+		}
+		if !replaced {
+			out = append(out, carriedOrigins{domain, attached})
 		}
 	}
-	return old.API != nil && len(old.API.Attached) > 0
+	return out
 }
 
 // objectPrototypeNames are what the TypeScript's `name in variables` finds on any plain object.

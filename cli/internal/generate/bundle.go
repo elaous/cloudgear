@@ -61,9 +61,7 @@ func secretBindings(bindings []analyze.SecretBinding) *bundle.Secrets {
 			member = append(member, jsonx.Member{Key: "region", Value: jsonx.String(b.Region)})
 		}
 		member = append(member, jsonx.Member{Key: "path", Value: jsonx.String(b.Path)}, jsonx.Member{Key: "name", Value: jsonx.String(b.Name)})
-		if b.Env != "" {
-			member = append(member, jsonx.Member{Key: "env", Value: jsonx.String(b.Env)})
-		}
+		member = append(member, jsonx.Member{Key: "env", Value: jsonx.String(b.Env)})
 		if b.All {
 			member = append(member, jsonx.Member{Key: "all", Value: jsonx.Bool(true)})
 		}

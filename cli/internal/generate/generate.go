@@ -224,6 +224,51 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			str("source", fmt.Sprintf("%s:%d", fromConfig(bus.File), bus.Line)),
 		))
 	}
+	for _, r := range model.Registries {
+		var opts []analyze.Option
+		if r.ScanOnPush != "" {
+			opts = append(opts, analyze.Option{Key: "scan_on_push", Value: r.ScanOnPush})
+		}
+		if r.ImmutableTags != "" {
+			opts = append(opts, analyze.Option{Key: "immutable_tags", Value: r.ImmutableTags})
+		}
+		if r.KeepUntaggedDays != "" {
+			opts = append(opts, analyze.Option{Key: "keep_untagged_days", Value: r.KeepUntaggedDays})
+		}
+		if r.AllowDestroy {
+			opts = append(opts, analyze.Option{Key: "allow_destroy", Value: "true"})
+		}
+		config = append(config, resourceMsg("registry."+r.Name, "@aws.ECR", r.Name, r.File, r.Line, fromConfig, opts))
+	}
+	for _, st := range model.Streams {
+		var opts []analyze.Option
+		if st.Mode != "" {
+			opts = append(opts, analyze.Option{Key: "mode", Value: st.Mode})
+		}
+		if st.Shards != "" {
+			opts = append(opts, analyze.Option{Key: "shards", Value: st.Shards})
+		}
+		if st.RetentionHours != "" {
+			opts = append(opts, analyze.Option{Key: "retention_hours", Value: st.RetentionHours})
+		}
+		if st.AllowDestroy {
+			opts = append(opts, analyze.Option{Key: "allow_destroy", Value: "true"})
+		}
+		config = append(config, resourceMsg("stream."+st.Name, "@aws.Kinesis", st.Name, st.File, st.Line, fromConfig, opts))
+	}
+	for _, d := range model.Databases {
+		var opts []analyze.Option
+		if d.HasRegion {
+			opts = append(opts, analyze.Option{Key: "region", Value: d.Region})
+		}
+		if d.Postgres != "" {
+			opts = append(opts, analyze.Option{Key: "pg_version", Value: d.Postgres})
+		}
+		if d.AllowDestroy {
+			opts = append(opts, analyze.Option{Key: "allow_destroy", Value: "true"})
+		}
+		config = append(config, resourceMsg("db."+d.Name, "@neon.Database", d.Name, d.File, d.Line, fromConfig, opts))
+	}
 	var notices []string
 	uses := make([]tsfront.EnvUse, len(model.Functions))
 	for i, fn := range model.Functions {
@@ -635,4 +680,16 @@ var eventBusNonAlnum = regexp.MustCompile(`[^A-Z0-9]`)
 // eventBusEnvVar is the variable that tells a function where a bus is.
 func eventBusEnvVar(name string) string {
 	return "CLOUDGEAR_EVENTBUS_" + eventBusNonAlnum.ReplaceAllString(strings.ToUpper(name), "_")
+}
+
+// resourceMsg is a resource block for a declared resource that is not a BlobStore.
+func resourceMsg(name, typ, physical, file string, line int, fromConfig func(string) string, options []analyze.Option) prototxt.Field {
+	fields := []prototxt.Field{
+		str("name", name),
+		str("type", typ),
+		str("physical_name", physical),
+		{Name: "dry", Value: prototxt.Bool(false)},
+		str("source", fmt.Sprintf("%s:%d", fromConfig(file), line)),
+	}
+	return msg("resource", append(fields, optionFields(options)...)...)
 }

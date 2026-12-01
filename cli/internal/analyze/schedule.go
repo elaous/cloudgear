@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+	"github.com/elaous/cloudgear/cli/internal/collate"
 	"github.com/elaous/cloudgear/cli/internal/cron"
 )
 
@@ -159,7 +160,7 @@ func (a *Analyzer) readSchedule(n *tsfront.Node, at string) (Schedule, error) {
 				}
 				pairs = append(pairs, Option{name, text})
 			}
-			sort.SliceStable(pairs, func(i, j int) bool { return icuCompare(pairs[i].Key, pairs[j].Key) < 0 })
+			sort.SliceStable(pairs, func(i, j int) bool { return collate.Compare(pairs[i].Key, pairs[j].Key) < 0 })
 			query = pairs
 		default:
 			return Schedule{}, fmt.Errorf(`%s: a schedule takes cron and query, not "%s"`, at, key)

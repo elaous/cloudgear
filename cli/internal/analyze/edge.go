@@ -8,6 +8,8 @@ import (
 	"unicode/utf16"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+	"github.com/elaous/cloudgear/cli/internal/collate"
+	"github.com/elaous/cloudgear/cli/internal/routes"
 )
 
 // Dns is the domain and zone a certificate is validated through.
@@ -140,21 +142,6 @@ func newDNS(domain, zone string) (Dns, error) {
 	return Dns{Domain: d, Zone: z}, nil
 }
 
-type edgeRoute struct{ method, path, function string }
-
-type routeGroup struct {
-	shape, pattern     string
-	methods, functions []string
-}
-
-func routeShape(path string) string {
-	shape := paramPattern.ReplaceAllString(path, "{}")
-	if len(shape) > 1 {
-		return strings.TrimSuffix(shape, "/")
-	}
-	return shape
-}
-
 func utf16Less(a, b string) bool {
 	x, y := utf16.Encode([]rune(a)), utf16.Encode([]rune(b))
 	for i := 0; i < len(x) && i < len(y); i++ {
@@ -169,157 +156,10 @@ func sortUTF16(list []string) {
 	sort.SliceStable(list, func(i, j int) bool { return utf16Less(list[i], list[j]) })
 }
 
-// icuOrder is the root collation's order of ASCII punctuation, which sorts before digits and letters.
-const icuOrder = "_-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$0123456789abcdefghijklmnopqrstuvwxyz"
-
-func icuWeights(s string) ([]int, bool) {
-	var out []int
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c >= 'A' && c <= 'Z' {
-			c += 'a' - 'A'
-		}
-		w := strings.IndexByte(icuOrder, c)
-		if w < 0 {
-			return nil, false
-		}
-		out = append(out, w)
-	}
-	return out, true
-}
-
-// icuCompare approximates String.prototype.localeCompare for ASCII text: letters ignoring case first, then lower
-// case before upper case.
-func icuCompare(a, b string) int {
-	x, _ := icuWeights(a)
-	y, _ := icuWeights(b)
-	for i := 0; i < len(x) && i < len(y); i++ {
-		if x[i] != y[i] {
-			if x[i] < y[i] {
-				return -1
-			}
-			return 1
-		}
-	}
-	if len(x) != len(y) {
-		if len(x) < len(y) {
-			return -1
-		}
-		return 1
-	}
-	for i := 0; i < len(a); i++ {
-		if a[i] != b[i] {
-			if a[i] > b[i] {
-				return -1
-			}
-			return 1
-		}
-	}
-	return 0
-}
-
-func groupRoutes(routes []edgeRoute) ([]*routeGroup, error) {
-	var order []*routeGroup
-	byShape := map[string]*routeGroup{}
-	for _, r := range routes {
-		shape := routeShape(r.path)
-		if _, ok := icuWeights(shape); !ok {
-			return nil, unsupported("a route path the collation order is not ported for (%q)", r.path)
-		}
-		g := byShape[shape]
-		if g == nil {
-			g = &routeGroup{shape: shape, pattern: strings.ReplaceAll(shape, "{}", "*")}
-			byShape[shape] = g
-			order = append(order, g)
-		}
-		g.methods = addUnique(g.methods, r.method)
-		g.functions = addUnique(g.functions, r.function)
-	}
-	for _, g := range order {
-		sortUTF16(g.methods)
-		sortUTF16(g.functions)
-	}
-	sort.SliceStable(order, func(i, j int) bool { return icuCompare(order[i].shape, order[j].shape) < 0 })
-	return order, nil
-}
-
-func acceptsMethod(methods []string, method string) bool {
-	for _, m := range methods {
-		if m == "*" || m == method {
-			return true
-		}
-	}
-	return false
-}
-
-func coversShape(general, specific string) bool {
-	g, s := strings.Split(general, "/"), strings.Split(specific, "/")
-	if len(g) != len(s) || general == specific {
-		return false
-	}
-	for i := range g {
-		if g[i] != "{}" && g[i] != s[i] {
-			return false
-		}
-	}
-	return true
-}
-
-// conflictingGroups lists the paths CloudFront cannot route: shared by functions, or with methods one hides.
-func conflictingGroups(routes []edgeRoute) ([]*routeGroup, error) {
-	groups, err := groupRoutes(routes)
-	if err != nil {
-		return nil, err
-	}
-	var conflicts []*routeGroup
-	for _, g := range groups {
-		if len(g.functions) > 1 {
-			conflicts = append(conflicts, g)
-		}
-	}
-	for _, general := range groups {
-		for _, specific := range groups {
-			if !coversShape(general.shape, specific.shape) {
-				continue
-			}
-			same := len(general.functions) == 1 && len(specific.functions) == 1 && general.functions[0] == specific.functions[0]
-			if same {
-				continue
-			}
-			hidden := true
-			for _, m := range general.methods {
-				if !acceptsMethod(specific.methods, m) {
-					hidden = false
-				}
-			}
-			if hidden {
-				continue
-			}
-			merged := &routeGroup{shape: general.shape, pattern: general.pattern + " and " + specific.pattern}
-			merged.methods = addUnique(append([]string{}, general.methods...), specific.methods...)
-			merged.functions = addUnique(append([]string{}, general.functions...), specific.functions...)
-			sortUTF16(merged.methods)
-			sortUTF16(merged.functions)
-			conflicts = append(conflicts, merged)
-		}
-	}
-	return conflicts, nil
-}
-
 // behaviorCount is how many CloudFront behaviors the routes need.
-func behaviorCount(routes []edgeRoute) (int, error) {
-	groups, err := groupRoutes(routes)
-	if err != nil {
-		return 0, err
-	}
-	n := 0
-	for _, g := range groups {
-		n++
-		if !(strings.HasSuffix(g.shape, "{}") || g.shape == "/") {
-			n++
-		}
-	}
-	return n, nil
+func behaviorCount(list []routes.Route) (int, error) {
+	behaviors, err := routes.Behaviors(list)
+	return len(behaviors), err
 }
 
 func isClassNew(p *tsfront.Project, n *tsfront.Node, pkg, name string) bool {
@@ -870,24 +710,24 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		if err := a.directCalls(model, routerAt, "a CDN", "drop the CDN", "the CDN's domain"); err != nil {
 			return err
 		}
-		var routes []edgeRoute
+		var routeList []routes.Route
 		for _, fn := range model.Functions {
 			for _, r := range fn.Routes {
-				routes = append(routes, edgeRoute{r.Method, r.Path, fn.Name})
+				routeList = append(routeList, routes.Route{Method: r.Method, Path: r.Path, Function: fn.Name})
 			}
 		}
-		conflicts, err := conflictingGroups(routes)
+		conflicts, err := routes.Conflicts(routeList)
 		if err != nil {
 			return err
 		}
 		if len(conflicts) > 0 && !(hasMethodRouting && methodRouting == "function") {
 			lines := make([]string, len(conflicts))
 			for i, g := range conflicts {
-				names := make([]string, len(g.functions))
-				for j, f := range g.functions {
+				names := make([]string, len(g.Functions))
+				for j, f := range g.Functions {
 					names[j] = `"` + f + `"`
 				}
-				lines[i] = fmt.Sprintf("  %s is served by %s (%s)", g.pattern, strings.Join(names, " and "), strings.Join(g.methods, ", "))
+				lines[i] = fmt.Sprintf("  %s is served by %s (%s)", g.Pattern, strings.Join(names, " and "), strings.Join(g.Methods, ", "))
 			}
 			message := append([]string{fmt.Sprintf("%s: CloudFront routes by path only, but these paths reach different functions:", at)}, lines...)
 			message = append(message,
@@ -901,23 +741,23 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		routedByFunction := hasMethodRouting && methodRouting == "function"
 		behaviors := 0
 		if !routedByFunction {
-			if behaviors, err = behaviorCount(routes); err != nil {
+			if behaviors, err = behaviorCount(routeList); err != nil {
 				return err
 			}
 		}
 		functions := map[string]bool{}
-		for _, r := range routes {
-			functions[r.function] = true
+		for _, r := range routeList {
+			functions[r.Function] = true
 		}
 		if behaviors > 25 || len(functions) > 25 {
 			model.Warnings = append(model.Warnings, fmt.Sprintf("%s: %d behaviors and %d origins; a CloudFront distribution allows 25 of each by default, so request a quota increase", at, behaviors, len(functions)))
 		}
 		bodied := map[string]bool{}
-		for _, r := range routes {
-			if r.method == "*" {
+		for _, r := range routeList {
+			if r.Method == "*" {
 				bodied["POST"], bodied["PUT"] = true, true
-			} else if r.method == "POST" || r.method == "PUT" {
-				bodied[r.method] = true
+			} else if r.Method == "POST" || r.Method == "PUT" {
+				bodied[r.Method] = true
 			}
 		}
 		if len(bodied) > 0 {
@@ -974,4 +814,4 @@ func (a *Analyzer) directCalls(model *Model, at, how, advice, domainOf string) e
 }
 
 // LocaleCompare orders ASCII text the way String.prototype.localeCompare does.
-func LocaleCompare(a, b string) int { return icuCompare(a, b) }
+func LocaleCompare(a, b string) int { return collate.Compare(a, b) }

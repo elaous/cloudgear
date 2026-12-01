@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+	"github.com/elaous/cloudgear/cli/internal/jsonx"
 )
 
 // Resource is a declared BlobStore.
@@ -248,10 +249,11 @@ func (a *Analyzer) readOptionsMap(options *tsfront.Node, name, at string) ([]Opt
 		} else if value.Type == "string" || (value.Type == "template_string" && !value.HasChildOfType("template_substitution")) {
 			return nil, unsupported("an option string with escapes the port cannot read")
 		} else if value.Type == "number" {
-			if !plainInteger.MatchString(value.Text()) {
-				return nil, unsupported("an option number that is not a plain integer")
+			printed, ok := jsonx.NumberLiteral(value.Text())
+			if !ok {
+				return nil, unsupported("an option number the port cannot print exactly")
 			}
-			text = value.Text()
+			text = printed
 		} else if value.Type == "true" || value.Type == "false" {
 			text = value.Text()
 		} else {

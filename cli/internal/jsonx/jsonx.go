@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"math/big"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -213,6 +215,74 @@ func FormatNumber(text string) string {
 	if err != nil && !math.IsInf(f, 0) {
 		return text
 	}
+	return FormatFloat(f)
+}
+
+var decimalLiteral = regexp.MustCompile(`^([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$`)
+
+// NumberLiteral is String(Number(literal)) for a JavaScript numeric literal: decimals (with a leading or trailing
+// point, an exponent or digit separators) and 0x, 0o and 0b integers. BigInt and legacy octal literals are not ok.
+func NumberLiteral(literal string) (string, bool) {
+	text := strings.ReplaceAll(literal, "_", "")
+	if text == "" {
+		return "", false
+	}
+	if len(text) > 2 && text[0] == '0' {
+		base := 0
+		switch text[1] {
+		case 'x', 'X':
+			base = 16
+		case 'o', 'O':
+			base = 8
+		case 'b', 'B':
+			base = 2
+		}
+		if base != 0 {
+			n, ok := new(big.Int).SetString(text[2:], base)
+			if !ok {
+				return "", false
+			}
+			f, _ := new(big.Float).SetInt(n).Float64()
+			return FormatFloat(f), true
+		}
+	}
+	if !decimalLiteral.MatchString(text) {
+		return "", false
+	}
+	if len(text) > 1 && text[0] == '0' && text[1] >= '0' && text[1] <= '9' {
+		return "", false
+	}
+	f, err := strconv.ParseFloat(text, 64)
+	if err != nil && !math.IsInf(f, 0) {
+		return "", false
+	}
+	return FormatFloat(f), true
+}
+
+// LiteralValue is ts-morph's NumericLiteral.getLiteralValue: parseFloat of the normalized text when it has a point,
+// else parseInt of it (so 3e21, written "3e+21", is 3).
+func LiteralValue(literal string) (float64, bool) {
+	printed, ok := NumberLiteral(literal)
+	if !ok {
+		return 0, false
+	}
+	if strings.Contains(printed, ".") {
+		f, err := strconv.ParseFloat(printed, 64)
+		return f, err == nil
+	}
+	end := 0
+	for end < len(printed) && printed[end] >= '0' && printed[end] <= '9' {
+		end++
+	}
+	if end == 0 {
+		return 0, false
+	}
+	f, err := strconv.ParseFloat(printed[:end], 64)
+	return f, err == nil
+}
+
+// FormatFloat is String(f) in JavaScript.
+func FormatFloat(f float64) string {
 	switch {
 	case math.IsInf(f, 1):
 		return "Infinity"

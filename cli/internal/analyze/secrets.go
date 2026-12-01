@@ -304,9 +304,6 @@ func (a *Analyzer) namesOf(arg *tsfront.Node, at string) ([][2]string, error) {
 			if key == "" {
 				return nil, fmt.Errorf(`%s: secret map entries must be NAME: "secret-name"`, at)
 			}
-			if kn := prop.ChildByField("key"); prop.Type == "pair" && kn != nil && kn.Type == "number" && !plainInteger.MatchString(kn.Text()) {
-				return nil, unsupported("a secret map key that is a number written in another form")
-			}
 			name, err := secretString(value, fmt.Sprintf("%s: secret %s", at, key))
 			if err != nil {
 				return nil, err

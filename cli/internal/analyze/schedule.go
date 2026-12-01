@@ -271,9 +271,6 @@ func (a *Analyzer) readSchedule(n *tsfront.Node, at string) (Schedule, error) {
 		var value *tsfront.Node
 		if prop.Type == "pair" {
 			value = prop.ChildByField("value")
-			if kn := prop.ChildByField("key"); kn != nil && kn.Type == "number" && !plainInteger.MatchString(kn.Text()) {
-				return Schedule{}, unsupported("a numeric key written in another form")
-			}
 		}
 		hasKey := prop.Type == "pair" || prop.Type == "shorthand_property_identifier" || (prop.Type == "method_definition" && !prop.HasChildOfType("get") && !prop.HasChildOfType("set"))
 		if !hasKey {

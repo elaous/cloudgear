@@ -1,0 +1,1 @@
+tests/fixtures/router/resflow/db-options-variable.ts:11: Database options must be an object literal

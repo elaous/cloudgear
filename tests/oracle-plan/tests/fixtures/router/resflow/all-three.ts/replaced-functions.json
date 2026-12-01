@@ -1,0 +1,31 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.ECR.registry.reg",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Kinesis.stream.s",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@neon.Database.db.d",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "      @aws.ECR registry.reg\n      @aws.Kinesis stream.s\n      @neon.Database db.d\n  -/+ @aws.Lambda items (physical_name)\n\nPlan: 0 to create, 0 to update, 1 to replace, 0 to delete, 0 to forget."
+}

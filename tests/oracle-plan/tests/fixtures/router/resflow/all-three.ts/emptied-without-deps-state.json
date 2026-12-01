@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.ECR.registry.reg": {
+      "kind": "resource",
+      "type": "@aws.ECR",
+      "name": "registry.reg",
+      "physical_name": "reg",
+      "spec": {
+        "physical_name": "reg",
+        "region": ""
+      },
+      "outputs": {
+        "id": "registry.reg-id"
+      }
+    },
+    "@aws.Kinesis.stream.s": {
+      "kind": "resource",
+      "type": "@aws.Kinesis",
+      "name": "stream.s",
+      "physical_name": "s",
+      "spec": {
+        "physical_name": "s",
+        "region": ""
+      },
+      "outputs": {
+        "id": "stream.s-id"
+      }
+    },
+    "@neon.Database.db.d": {
+      "kind": "resource",
+      "type": "@neon.Database",
+      "name": "db.d",
+      "physical_name": "d",
+      "spec": {
+        "physical_name": "d",
+        "region": ""
+      },
+      "outputs": {
+        "id": "db.d-id"
+      }
+    },
+    "@aws.Lambda.items": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "items",
+      "physical_name": "oracle-items",
+      "spec": {
+        "physical_name": "oracle-items",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": []
+      },
+      "outputs": {
+        "id": "items-id"
+      }
+    }
+  }
+}

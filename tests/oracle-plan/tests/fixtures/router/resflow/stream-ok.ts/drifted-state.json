@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Kinesis.stream.events": {
+      "kind": "resource",
+      "type": "@aws.Kinesis",
+      "name": "stream.events",
+      "physical_name": "events-old",
+      "spec": {
+        "physical_name": "events",
+        "region": "",
+        "options": {
+          "allow_destroy": "true",
+          "mode": "provisioned",
+          "retention_hours": "48",
+          "shards": "2"
+        }
+      },
+      "outputs": {
+        "id": "stream.events-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

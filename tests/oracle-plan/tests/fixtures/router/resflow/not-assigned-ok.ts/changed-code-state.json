@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Kinesis.stream.s": {
+      "kind": "resource",
+      "type": "@aws.Kinesis",
+      "name": "stream.s",
+      "physical_name": "s",
+      "spec": {
+        "physical_name": "s",
+        "region": ""
+      },
+      "outputs": {
+        "id": "stream.s-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.items": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "items",
+      "physical_name": "oracle-items",
+      "spec": {
+        "physical_name": "oracle-items",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "other",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "architecture": "arm64"
+      },
+      "outputs": {
+        "id": "items-id"
+      },
+      "deps": []
+    }
+  }
+}

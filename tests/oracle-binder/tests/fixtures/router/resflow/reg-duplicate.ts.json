@@ -1,0 +1,67 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 218,
+   "references": [
+    {
+     "file": "tests/fixtures/router/resflow/reg-duplicate.ts",
+     "at": 347
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 326,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 244,
+   "new": true,
+   "package": "@cloudgear/registry",
+   "name": "Registry",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 272,
+   "new": true,
+   "package": "@cloudgear/registry",
+   "name": "Registry",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 300,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 300,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "196": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

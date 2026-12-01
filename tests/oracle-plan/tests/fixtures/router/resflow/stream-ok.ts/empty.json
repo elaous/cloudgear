@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@aws.Kinesis.stream.events",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @aws.Kinesis stream.events\n    + @aws.Lambda items\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

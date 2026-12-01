@@ -1,0 +1,67 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 218,
+   "references": [
+    {
+     "file": "tests/fixtures/router/resflow/stream-duplicate.ts",
+     "at": 339
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 318,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 244,
+   "new": true,
+   "package": "@cloudgear/stream",
+   "name": "Stream",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 268,
+   "new": true,
+   "package": "@cloudgear/stream",
+   "name": "Stream",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 292,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 292,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "196": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

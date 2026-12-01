@@ -1,0 +1,1 @@
+tests/fixtures/router/resflow/reg-bool-bad.ts:10: Registry options: scanOnPush must be true or false, got: 1

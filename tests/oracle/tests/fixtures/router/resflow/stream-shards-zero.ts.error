@@ -1,0 +1,1 @@
+tests/fixtures/router/resflow/stream-shards-zero.ts:10: shards must be a whole number from 1 to 10000; got 0

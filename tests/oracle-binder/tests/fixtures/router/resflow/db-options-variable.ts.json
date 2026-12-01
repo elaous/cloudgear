@@ -1,0 +1,71 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 218,
+   "references": [
+    {
+     "file": "tests/fixtures/router/resflow/db-options-variable.ts",
+     "at": 352
+    }
+   ]
+  },
+  {
+   "name": "o",
+   "kind": "VariableDeclaration",
+   "at": 250,
+   "references": [
+    {
+     "file": "tests/fixtures/router/resflow/db-options-variable.ts",
+     "at": 301
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 331,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 272,
+   "new": true,
+   "package": "@cloudgear/database",
+   "name": "Database",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 305,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 305,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "196": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

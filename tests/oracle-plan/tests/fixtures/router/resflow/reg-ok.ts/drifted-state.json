@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.ECR.registry.team/app": {
+      "kind": "resource",
+      "type": "@aws.ECR",
+      "name": "registry.team/app",
+      "physical_name": "team/app-old",
+      "spec": {
+        "physical_name": "team/app",
+        "region": "",
+        "options": {
+          "allow_destroy": "true",
+          "immutable_tags": "false",
+          "keep_untagged_days": "14",
+          "scan_on_push": "true"
+        }
+      },
+      "outputs": {
+        "id": "registry.team/app-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

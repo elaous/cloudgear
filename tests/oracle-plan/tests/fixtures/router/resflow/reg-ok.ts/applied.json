@@ -1,0 +1,17 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.ECR.registry.team/app",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.ECR registry.team/app\n      @aws.Lambda items\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

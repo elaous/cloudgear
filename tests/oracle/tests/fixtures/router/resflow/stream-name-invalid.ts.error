@@ -1,0 +1,1 @@
+tests/fixtures/router/resflow/stream-name-invalid.ts:10: Invalid stream name "bad name"; use 1-128 letters, digits, ".", "_" or "-"

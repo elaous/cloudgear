@@ -1,0 +1,40 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.ECR",
+    "name": "registry.team/app",
+    "physical_name": "team/app",
+    "dry": false,
+    "spec": {
+      "physical_name": "team/app",
+      "region": "",
+      "options": {
+        "allow_destroy": "true",
+        "immutable_tags": "false",
+        "keep_untagged_days": "14",
+        "scan_on_push": "true"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

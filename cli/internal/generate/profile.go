@@ -3,6 +3,8 @@ package generate
 import (
 	"regexp"
 	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/providers"
 )
 
 // profile is the part of providerProfile in src/providers.ts that generate reads.
@@ -18,18 +20,13 @@ type profile struct {
 	cdnType      string
 }
 
-var (
-	awsReserved = regexp.MustCompile(`^(AWS_|CLOUDGEAR_|LAMBDA_|NODE_OPTIONS$|_)`)
-	gcpReserved = regexp.MustCompile(`^(CLOUDGEAR_|FUNCTION_|K_|GOOGLE_|GCP_|NODE_OPTIONS$|_)`)
-)
-
 var profiles = map[string]*profile{
 	"aws": {
 		functionType: "@aws.Lambda",
 		runtime:      "nodejs22.x",
 		memoryMB:     256,
 		timeoutS:     10,
-		reservedEnv:  awsReserved,
+		reservedEnv:  providers.AWSReserved,
 		blobType:     "@aws.S3",
 		blobActions: map[string][]string{
 			"read":   {"s3:GetObject", "s3:ListBucket"},
@@ -45,7 +42,7 @@ var profiles = map[string]*profile{
 		runtime:      "nodejs22",
 		memoryMB:     256,
 		timeoutS:     60,
-		reservedEnv:  gcpReserved,
+		reservedEnv:  providers.GCPReserved,
 		blobType:     "@gcp.GCS",
 		blobActions: map[string][]string{
 			"read":   {"storage.objects.get"},

@@ -1,12 +1,15 @@
 package analyze
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
 	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+	"github.com/elaous/cloudgear/cli/internal/collate"
+	"github.com/elaous/cloudgear/cli/internal/cron"
 )
 
 // Schedule is a cron expression a function runs on, with the query it is called with when it has one.
@@ -16,182 +19,24 @@ type Schedule struct {
 	Query []Option
 }
 
-type cronField struct {
-	name     string
-	min, max int
-	names    []string
-}
-
-var cronFields = []cronField{
-	{"minute", 0, 59, nil},
-	{"hour", 0, 23, nil},
-	{"day-of-month", 1, 31, nil},
-	{"month", 1, 12, []string{"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}},
-	{"day-of-week", 0, 7, []string{"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"}},
-}
-
-var cronDays = []string{"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"}
-
-var (
-	cronPart  = regexp.MustCompile(`^(\*|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?)(?:/([0-9]+))?$`)
-	cronDigit = regexp.MustCompile(`^[0-9]+$`)
-	february  = regexp.MustCompile(`(?i)^(2|FEB)$`)
-)
-
-// jsInt is Number(digits) with anything beyond 15 digits treated as too large for every field.
-func jsInt(digits string) (int, bool) {
-	trimmed := strings.TrimLeft(digits, "0")
-	if len(trimmed) > 15 {
-		return 1 << 40, true
-	}
-	n := 0
-	for _, c := range trimmed {
-		n = n*10 + int(c-'0')
-	}
-	return n, true
-}
-
-func cronFieldValue(token string, spec cronField, field string) (int, error) {
-	named := -1
-	upper := strings.ToUpper(token)
-	for i, n := range spec.names {
-		if n == upper {
-			named = i
-			break
-		}
-	}
-	value := -1
-	valid := false
-	switch {
-	case named >= 0:
-		value, valid = named, true
-		if spec.name == "month" {
-			value++
-		}
-	case cronDigit.MatchString(token):
-		value, valid = jsInt(token)
-	}
-	if !valid || value < spec.min || value > spec.max {
-		return 0, fmt.Errorf(`Invalid cron %s "%s": %s is outside %d-%d`, spec.name, field, token, spec.min, spec.max)
-	}
-	return value, nil
-}
-
-func parseCronField(field string, spec cronField) error {
-	for _, part := range strings.Split(field, ",") {
-		m := cronPart.FindStringSubmatch(part)
-		if m == nil {
-			return fmt.Errorf(`Invalid cron %s "%s"`, spec.name, field)
-		}
-		if m[2] != "" {
-			if step, _ := jsInt(m[2]); step < 1 || step > spec.max {
-				return fmt.Errorf(`Invalid cron %s step in "%s": expected 1-%d`, spec.name, field, spec.max)
-			}
-		}
-		if m[1] == "*" {
-			continue
-		}
-		bounds := strings.Split(m[1], "-")
-		low, err := cronFieldValue(bounds[0], spec, field)
-		if err != nil {
-			return err
-		}
-		if len(bounds) > 1 {
-			high, err := cronFieldValue(bounds[1], spec, field)
-			if err != nil {
-				return err
-			}
-			if low > high {
-				return fmt.Errorf(`Invalid cron %s range "%s"`, spec.name, field)
-			}
-		}
-	}
-	return nil
-}
-
-// normalizeCron is normalizeCron in packages/functions/cron.ts: the five fields, checked and joined by single spaces.
+// normalizeCron is normalizeCron in packages/functions/cron.ts.
 func normalizeCron(expression string) (string, error) {
-	if !asciiOnly(expression) {
-		return "", unsupported("a cron expression with non-ASCII characters")
-	}
-	trimmed := trimASCII(expression)
-	fields := strings.Fields(trimmed)
-	if trimmed == "" {
-		fields = []string{""}
-	}
-	if len(fields) != 5 {
-		return "", fmt.Errorf(`Invalid cron "%s": expected 5 fields (minute hour day-of-month month day-of-week), got %d; seconds are not supported`, trimmed, len(fields))
-	}
-	for i, field := range fields {
-		if err := parseCronField(field, cronFields[i]); err != nil {
-			return "", err
-		}
-	}
-	dayOfMonth, month := fields[2], fields[3]
-	if february.MatchString(month) && cronDigit.MatchString(dayOfMonth) {
-		if n, _ := jsInt(dayOfMonth); n > 29 {
-			return "", fmt.Errorf(`Invalid cron "%s": February never has day %s`, trimmed, dayOfMonth)
-		}
-	}
-	return strings.Join(fields, " "), nil
+	out, err := cron.Normalize(expression)
+	return out, mapCron(err)
 }
 
-// checkEventBridgeCron raises what toEventBridgeCron would: a day-of-week that matches no day, or both day fields restricted.
+// checkEventBridgeCron raises what toEventBridgeCron would.
 func checkEventBridgeCron(expression string) error {
-	normalized, err := normalizeCron(expression)
-	if err != nil {
-		return err
+	_, err := cron.ToEventBridge(expression)
+	return mapCron(err)
+}
+
+func mapCron(err error) error {
+	var declined *cron.Declined
+	if errors.As(err, &declined) {
+		return &Unsupported{What: declined.What}
 	}
-	fields := strings.Split(normalized, " ")
-	dayOfMonth, dayOfWeek := fields[2], fields[4]
-	days := map[int]bool{}
-	restricted := false
-	if dayOfWeek != "*" && dayOfWeek != "?" {
-		restricted = true
-		for _, part := range strings.Split(dayOfWeek, ",") {
-			rangeText, step, hasStep := strings.Cut(part, "/")
-			tokens := strings.Split(rangeText, "-")
-			values := make([]int, len(tokens))
-			for i, token := range tokens {
-				values[i] = -1
-				for d, name := range cronDays {
-					if name == strings.ToUpper(token) {
-						values[i] = d
-					}
-				}
-				if values[i] < 0 {
-					values[i], _ = jsInt(token)
-				}
-			}
-			first := values[0]
-			from, to := first, first
-			if len(values) > 1 {
-				to = values[1]
-			}
-			stepN := 1
-			if hasStep && step != "" {
-				stepN, _ = jsInt(step)
-			}
-			switch {
-			case rangeText == "*":
-				from, to = 0, 6
-			case hasStep && step != "" && len(values) == 1:
-				to = 7
-			}
-			for day := from; day <= to; day += stepN {
-				days[day%7] = true
-			}
-		}
-		if len(days) == 0 {
-			return fmt.Errorf(`Invalid cron "%s": day-of-week "%s" matches no day`, expression, dayOfWeek)
-		}
-	}
-	weekRestricted := restricted && len(days) < 7
-	monthRestricted := dayOfMonth != "*" && dayOfMonth != "?"
-	if monthRestricted && weekRestricted {
-		return fmt.Errorf(`Invalid cron "%s": EventBridge cannot restrict both day-of-month and day-of-week`, expression)
-	}
-	return nil
+	return err
 }
 
 func (a *Analyzer) isCronTag(n *tsfront.Node) bool {
@@ -315,7 +160,7 @@ func (a *Analyzer) readSchedule(n *tsfront.Node, at string) (Schedule, error) {
 				}
 				pairs = append(pairs, Option{name, text})
 			}
-			sort.SliceStable(pairs, func(i, j int) bool { return icuCompare(pairs[i].Key, pairs[j].Key) < 0 })
+			sort.SliceStable(pairs, func(i, j int) bool { return collate.Compare(pairs[i].Key, pairs[j].Key) < 0 })
 			query = pairs
 		default:
 			return Schedule{}, fmt.Errorf(`%s: a schedule takes cron and query, not "%s"`, at, key)

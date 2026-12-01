@@ -36,6 +36,11 @@ type Options struct {
 
 // BundleSpec is what the bundle of a function depends on besides its code.
 type BundleSpec struct {
+	// SourceFile, ExportName, Member and Routes say which function to bundle.
+	SourceFile   string
+	ExportName   string
+	Member       string
+	Routes       []analyze.Route
 	Provider     string
 	TrustContext bool
 	// Secrets are the bindings filled into the environment when the function starts.
@@ -407,7 +412,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 				hydrated = append(hydrated, b)
 			}
 		}
-		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, BundleSpec{Provider: model.Provider, TrustContext: model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil, Secrets: hydrated, Include: fn.Include, PassRequest: fn.PassRequest, ResponseKind: fn.ResponseKind, JWT: model.JWT, Anonymous: fn.Anonymous})
+		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, BundleSpec{SourceFile: absolute(root, fn.File), ExportName: fn.ExportName, Member: fn.Member, Routes: fn.Routes, Provider: model.Provider, TrustContext: model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil, Secrets: hydrated, Include: fn.Include, PassRequest: fn.PassRequest, ResponseKind: fn.ResponseKind, JWT: model.JWT, Anonymous: fn.Anonymous})
 		if err != nil {
 			return nil, err
 		}

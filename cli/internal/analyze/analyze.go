@@ -1658,6 +1658,17 @@ type JwtSettings struct {
 	AudienceIsList bool
 	HasAudience    bool
 	ClockTolerance string
+	// Order lists jwksUri, audience and clockToleranceSeconds by first assignment, as the TypeScript object keeps them.
+	Order []string
+}
+
+func (s *JwtSettings) noteKey(key string) {
+	for _, k := range s.Order {
+		if k == key {
+			return
+		}
+	}
+	s.Order = append(s.Order, key)
 }
 
 func (a *Analyzer) readJwtSettings(call *tsfront.Node, at string) (*JwtSettings, error) {
@@ -1695,6 +1706,7 @@ func (a *Analyzer) readJwtSettings(call *tsfront.Node, at string) (*JwtSettings,
 				return nil, err
 			}
 			settings.JwksURI, settings.HasJwksURI = v, true
+			settings.noteKey("jwksUri")
 		case "header":
 			v, err := secretString(value, what+" header")
 			if err != nil {
@@ -1706,6 +1718,7 @@ func (a *Analyzer) readJwtSettings(call *tsfront.Node, at string) (*JwtSettings,
 			settings.Header = strings.ToLower(v)
 		case "audience":
 			settings.HasAudience = true
+			settings.noteKey("audience")
 			if value != nil && value.Type == "array" {
 				items, err := a.arrayItems(value, what)
 				if err != nil {
@@ -1728,6 +1741,7 @@ func (a *Analyzer) readJwtSettings(call *tsfront.Node, at string) (*JwtSettings,
 				if err != nil {
 					return nil, err
 				}
+				settings.AudienceIsList = false
 				settings.Audience = []string{v}
 			}
 		case "clockToleranceSeconds":
@@ -1739,6 +1753,7 @@ func (a *Analyzer) readJwtSettings(call *tsfront.Node, at string) (*JwtSettings,
 				return nil, unsupported("a clockToleranceSeconds the port cannot print exactly")
 			}
 			settings.ClockTolerance = printed
+			settings.noteKey("clockToleranceSeconds")
 		default:
 			if p.Type == "pair" || p.Type == "shorthand_property_identifier" || (p.Type == "method_definition" && !p.HasChildOfType("get") && !p.HasChildOfType("set")) {
 				return nil, fmt.Errorf(`%s: unknown option "%s"`, what, key)

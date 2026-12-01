@@ -6,6 +6,7 @@ import { debug, timed } from "@cloudgear/debug";
 import { EventBus } from "@cloudgear/events";
 import { analyzeApp, type AnalyzedFunction, type SecretBindingModel, type SecretRefModel } from "./analyze/app";
 import { bundleFunction } from "./build/bundle";
+import { runSiteBuild } from "./sitebuild";
 import { decodeConfig, encodeConfig, type AttachedOriginSpec, type CloudgearConfig, type FunctionSpec, type SecretBindingSpec, type SecretRefSpec } from "./config/schema";
 import type { EnvReport, EnvSource } from "./envreport";
 import { updateLocalEnv, type LocalEnvUpdate } from "./localenv";
@@ -25,6 +26,8 @@ export interface GenerateOptions {
   setupEnv?: Record<string, string | undefined>;
   // Dotenv file that gets a line for each variable the functions read.
   localEnvPath?: string;
+  // Leaves site `buildCommand`s unrun.
+  skipBuild?: boolean;
 }
 
 const MAX_INCLUDED_BYTES = 250 * 1024 * 1024;
@@ -34,7 +37,7 @@ const INVOKER = /^(\d{12}|arn:aws[a-z-]*:iam::\d{12}:(root|(user|role)\/.+))$/;
 const functionPhysicalName = (provider: string, project: string, name: string): string => (provider === "gcp" ? gcpFunctionIdFor(project, name) : fitName(`${project}-${sanitizeName(name)}`, 64));
 
 export async function generate(options: GenerateOptions): Promise<{ config: CloudgearConfig; warnings: string[]; env: EnvReport; localEnv?: LocalEnvUpdate }> {
-  const model = await timed("generate", `analyze ${options.entry}`, async () => analyzeApp(options.entry, options.setupEnv));
+  const model = await timed("generate", `analyze ${options.entry}`, async () => analyzeApp(options.entry, options.setupEnv, options.skipBuild ? undefined : runSiteBuild));
   debug("generate", "analyzed", () => ({
     provider: model.provider,
     region: model.region,

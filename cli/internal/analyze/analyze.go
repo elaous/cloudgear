@@ -99,6 +99,8 @@ type Analyzer struct {
 	Root string
 	// Env is the environment setup code can read; unused until a construct needs it.
 	Env map[string]string
+	// Build runs a site's build command in the project root; nil leaves it unrun.
+	Build func(command, dir string) error
 
 	files   []*tsfront.File
 	program []*tsfront.File

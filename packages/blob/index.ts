@@ -72,6 +72,8 @@ export interface SiteFiles {
   prune?: boolean;
   // The first matching rule wins.
   cacheControl?: CacheControlRule[];
+  // Literal only; `generate` runs it through the shell from the project root before listing the files.
+  buildCommand?: string;
 }
 
 export interface BlobStoreWebSiteOptions extends BlobStoreOptions {
@@ -135,6 +137,12 @@ function assertGlobs(patterns: readonly string[], what: string, at: string): voi
   }
 }
 
+export function assertBuildCommand(command: unknown, where: string): void {
+  if (typeof command !== "string" || command.trim() === "" || command.length > 4096 || /[\r\n\0]/.test(command)) {
+    throw new Error(`${where}.buildCommand must be a one-line command of at most 4096 characters`);
+  }
+}
+
 export function assertSiteFiles(files: SiteFiles, at: string): void {
   const where = `${at}: files`;
   if (typeof files.dir !== "string" || files.dir.trim() === "") throw new Error(`${where}.dir must be a non-empty string`);
@@ -146,6 +154,7 @@ export function assertSiteFiles(files: SiteFiles, at: string): void {
     assertStrings(files.exclude, "files.exclude", at);
     assertGlobs(files.exclude, "files.exclude", at);
   }
+  if (files.buildCommand !== undefined) assertBuildCommand(files.buildCommand, where);
   if (files.prune !== undefined && typeof files.prune !== "boolean") throw new Error(`${where}.prune must be true or false`);
   files.cacheControl?.forEach((rule, i) => {
     if (typeof rule.match !== "string" || rule.match === "") throw new Error(`${where}.cacheControl[${i}].match must be a non-empty glob`);

@@ -252,14 +252,20 @@ const permissionName = (access: BlobAccess) => `permissions.${Object.entries(PER
 const ALL_ACCESS = [...new Set(Object.values(BLOB_OPERATIONS).flat())] as BlobAccess[];
 
 let setupEnv: SetupEnv = process.env;
+let siteBuild: SiteBuild | undefined;
 
-export function analyzeApp(entryPath: string, env: SetupEnv = process.env): AppModel {
+export type SiteBuild = (command: string, cwd: string) => void;
+
+export function analyzeApp(entryPath: string, env: SetupEnv = process.env, build?: SiteBuild): AppModel {
   const previous = setupEnv;
+  const previousBuild = siteBuild;
   setupEnv = env;
+  siteBuild = build;
   try {
     return analyzeEntry(entryPath);
   } finally {
     setupEnv = previous;
+    siteBuild = previousBuild;
   }
 }
 
@@ -1792,7 +1798,7 @@ function readCdnOptions(optionsArg: Node | undefined, at: string): Record<string
 }
 
 const SITE_OPTION_KEYS = new Set(["path", "region", "options", "driver", "indexDocument", "errorDocument", "files", "cors"]);
-const SITE_FILES_KEYS = new Set(["dir", "include", "exclude", "prune", "cacheControl"]);
+const SITE_FILES_KEYS = new Set(["dir", "include", "exclude", "prune", "cacheControl", "buildCommand"]);
 const CORS_KEYS = new Set(["origins", "methods", "headers", "exposeHeaders", "maxAgeSeconds"]);
 const CACHE_RULE_KEYS = new Set(["match", "value"]);
 
@@ -1860,6 +1866,7 @@ function readWebSiteOptions(options: Node | undefined, provider: string, at: str
   const include = readStringArrayOption(filesNode, "include", filesAt) ?? [];
   const exclude = readStringArrayOption(filesNode, "exclude", filesAt) ?? [];
   const prune = readBooleanOption(filesNode, "prune", filesAt);
+  const buildCommand = readStringOption(filesNode, "buildCommand", filesAt);
   const cacheNode = optionValue(filesNode, "cacheControl", filesAt);
   const cacheControl = cacheNode
     ? objectElements(cacheNode, "cacheControl", filesAt).map((rule) => {
@@ -1867,11 +1874,12 @@ function readWebSiteOptions(options: Node | undefined, provider: string, at: str
         return { match: readStringOption(rule, "match", `${filesAt}.cacheControl`) ?? "", value: readStringOption(rule, "value", `${filesAt}.cacheControl`) ?? "" };
       })
     : [];
-  assertSiteFiles({ dir: dirText ?? "", include, exclude, ...(prune !== undefined ? { prune } : {}), cacheControl }, at);
+  assertSiteFiles({ dir: dirText ?? "", include, exclude, ...(prune !== undefined ? { prune } : {}), ...(buildCommand !== undefined ? { buildCommand } : {}), cacheControl }, at);
   const dir = resolveRoutePath(dirText!, callerFile);
   const projectRoot = projectRootOf(callerFile);
   const fromRoot = path.relative(projectRoot, dir);
   if (fromRoot.startsWith("..") || path.isAbsolute(fromRoot)) throw new Error(`${filesAt}: ${dirText} is outside the project (${projectRoot})`);
+  if (buildCommand !== undefined) siteBuild?.(buildCommand, projectRoot);
   const listed = listSiteFiles(dir, { include, exclude, cacheControl }, projectRoot);
   if (listed.length === 0) throw new Error(`${filesAt}: ${dirText} holds no files after include and exclude`);
   out.site_files_hash = siteFilesHash(listed);
@@ -1879,6 +1887,7 @@ function readWebSiteOptions(options: Node | undefined, provider: string, at: str
   if (include.length) out.site_include = JSON.stringify(include);
   if (exclude.length) out.site_exclude = JSON.stringify(exclude);
   if (prune) out.site_prune = "true";
+  if (buildCommand !== undefined) out.site_build_command = buildCommand;
   if (cacheControl.length) out.site_cache_control = JSON.stringify(cacheControl);
   return { options: out, dir };
 }

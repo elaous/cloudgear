@@ -27,6 +27,8 @@ type Options struct {
 	// ReservedConcurrency is the function-level reserved concurrency; 0 means none.
 	ReservedConcurrency int
 	Env                 map[string]string
+	// Build runs a site build command from the project root; nil leaves site build commands unrun.
+	Build func(command, dir string) error
 	// Bundle builds one function and returns the bundle file and its SHA-256. It is required: the Go port does not
 	// bundle itself.
 	Bundle func(name, outDir string, spec BundleSpec) (file, sha256 string, err error)
@@ -88,7 +90,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &analyze.Analyzer{P: p, Root: root, Env: opts.Env}
+	a := &analyze.Analyzer{P: p, Root: root, Env: opts.Env, Build: opts.Build}
 	model, err := a.Analyze(entry)
 	if err != nil {
 		return nil, err

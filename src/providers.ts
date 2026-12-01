@@ -129,6 +129,7 @@ const siteRules = (cors: OptionRule): Record<string, OptionRule> => ({
   site_exclude: jsonStrings("globs"),
   site_cache_control: cacheControlRules,
   site_prune: oneOf("true"),
+  site_build_command: (v) => (v.trim() !== "" && v.length <= 4096 && !/[\r\n\0]/.test(v) ? undefined : "must be a one-line command"),
   site_files_hash: (v) => (/^[0-9a-f]{64}$/.test(v) ? undefined : "must be a SHA-256 in hex"),
   site_files_count: integerBetween(0, 10000),
 });

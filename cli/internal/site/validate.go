@@ -178,7 +178,7 @@ func assertGlobs(patterns []string, what, at string) error {
 type CacheRuleValue struct{ Match, Value jsonx.Value }
 
 // AssertSiteFiles is assertSiteFiles in packages/blob.
-func AssertSiteFiles(dir string, include, exclude []string, cache []CacheRuleValue, at string) error {
+func AssertSiteFiles(dir string, include, exclude []string, buildCommand *string, cache []CacheRuleValue, at string) error {
 	where := at + ": files"
 	if strings.TrimFunc(dir, jsWhitespace) == "" {
 		return fmt.Errorf("%s.dir must be a non-empty string", where)
@@ -196,6 +196,9 @@ func AssertSiteFiles(dir string, include, exclude []string, cache []CacheRuleVal
 			return err
 		}
 	}
+	if buildCommand != nil && !ValidBuildCommand(*buildCommand) {
+		return fmt.Errorf("%s.buildCommand must be a one-line command of at most 4096 characters", where)
+	}
 	for i, rule := range cache {
 		match, ok := rule.Match.(jsonx.String)
 		if !ok || match == "" {
@@ -210,4 +213,9 @@ func AssertSiteFiles(dir string, include, exclude []string, cache []CacheRuleVal
 		}
 	}
 	return nil
+}
+
+// ValidBuildCommand is the rule for a site build command: not blank, one line, at most 4096 UTF-16 units.
+func ValidBuildCommand(command string) bool {
+	return strings.TrimFunc(command, jsWhitespace) != "" && len(utf16.Encode([]rune(command))) <= 4096 && !strings.ContainsAny(command, "\r\n\x00")
 }

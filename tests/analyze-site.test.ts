@@ -6,6 +6,7 @@ import { analyzeApp } from "../src/analyze/app";
 import { decodeConfig } from "../src/config/schema";
 import { listSiteFiles, siteFilesHash } from "../src/deploy/site-files";
 import { generate } from "../src/generate";
+import { runSiteBuild } from "../src/sitebuild";
 import { validateConfigOptions } from "../src/providers";
 
 setDefaultTimeout(30_000);
@@ -29,6 +30,33 @@ describe("BlobStoreWebSite in setup.ts", () => {
     const files = listSiteFiles(dist, { include: [], exclude: ["**/*.map"], cacheControl: [{ match: "assets/**", value: "public, max-age=31536000, immutable" }] });
     expect(options.site_files_hash).toBe(siteFilesHash(files));
     expect(options.site_include).toBeUndefined();
+  });
+
+  test("buildCommand runs before the files are listed and becomes site_build_command", () => {
+    const mark = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cg-build-")), "mark");
+    process.env.BUILD_MARK = mark;
+    const ran: string[] = [];
+    const run = (command: string, cwd: string) => {
+      ran.push(cwd);
+      runSiteBuild(command, cwd);
+    };
+    const [resource] = analyzeApp(site("build.ts"), env, run).resources;
+    expect(fs.existsSync(mark)).toBe(true);
+    expect(ran).toHaveLength(1);
+    expect(resource!.options!.site_build_command).toBe(`touch "$BUILD_MARK"`);
+  });
+
+  test("without a build runner the command is recorded but not run", () => {
+    const [resource] = analyzeApp(site("build.ts"), env).resources;
+    expect(resource!.options!.site_build_command).toBe(`touch "$BUILD_MARK"`);
+  });
+
+  test("a failing build stops generate", () => {
+    expect(() => analyzeApp(site("build-fail.ts"), env, runSiteBuild)).toThrow(/site build failed \(exit 3\): exit 3/);
+  });
+
+  test("an empty buildCommand is refused", () => {
+    expect(() => analyzeApp(site("bad-build.ts"), env)).toThrow(/buildCommand must be a one-line command/);
   });
 
   test("a gcp site becomes a @gcp.GCS bucket with the same options", () => {

@@ -85,6 +85,7 @@ Options:
   --permissions      Also list the access each function gets, as a change from the state (plan, apply, destroy)
   --local-env <file>  Dotenv file generate adds the variables the functions read to (default: local.env beside the config; a relative path starts at the current directory)
   --no-local-env     Leave the local dotenv file alone (generate only)
+  --no-build         Do not run site build commands (generate only)
   --allow-missing-env  Generate even if the code reads variables nothing provides (generate only)
   --from-envfile <file>  Dotenv file to load secrets from (secrets set); it MUST be git-ignored
   --allow-unignored  Load an env file git does not ignore (secrets set)
@@ -123,6 +124,7 @@ const CLI_OPTIONS = {
   permissions: { type: "boolean", default: false },
   "local-env": { type: "string" },
   "no-local-env": { type: "boolean", default: false },
+  "no-build": { type: "boolean", default: false },
   "allow-missing-env": { type: "boolean", default: false },
   "skip-dns-check": { type: "boolean", default: false },
   "dns-server": { type: "string" },
@@ -206,6 +208,7 @@ async function dispatch(command: string, args: string[], values: Values, { confi
         project: values.project,
         invokers: values.invoker,
         reservedConcurrency: values["reserved-concurrency"] === undefined ? undefined : Number(values["reserved-concurrency"]),
+        skipBuild: values["no-build"],
         setupEnv: values["env-file"] ? { ...readEnvFile(values["env-file"]), ...process.env } : undefined,
         localEnvPath: values["no-local-env"] ? undefined : path.resolve(values["local-env"] ?? path.join(path.dirname(configPath), "local.env")),
       });

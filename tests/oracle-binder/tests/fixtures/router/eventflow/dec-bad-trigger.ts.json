@@ -1,0 +1,70 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 128,
+   "references": [
+    {
+     "file": "tests/fixtures/router/eventflow/dec-bad-trigger.ts",
+     "at": 278
+    }
+   ]
+  },
+  {
+   "name": "Handlers",
+   "kind": "ClassDeclaration",
+   "at": 167,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 257,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 181,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "on",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 231,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 231,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "106": {
+   "variables": {},
+   "dynamic": []
+  },
+  "180": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

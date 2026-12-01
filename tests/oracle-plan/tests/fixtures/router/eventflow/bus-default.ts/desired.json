@@ -1,0 +1,47 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.default",
+    "physical_name": "default",
+    "dry": true,
+    "spec": {
+      "physical_name": "default",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "emit",
+    "physical_name": "oracle-emit",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-emit",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_EVENTBUS_DEFAULT": "default"
+      },
+      "permissions": [
+        {
+          "type": "@aws.EventBus",
+          "physical_name": "default",
+          "path": "",
+          "actions": [
+            "events:PutEvents"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.EventBus.bus.default"
+    ]
+  }
+]

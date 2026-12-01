@@ -1,0 +1,1 @@
+tests/fixtures/router/eventflow/trigger-no-type.ts:9: route: an event needs a type

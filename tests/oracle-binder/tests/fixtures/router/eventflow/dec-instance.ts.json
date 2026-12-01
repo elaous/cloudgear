@@ -1,0 +1,121 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 128,
+   "references": [
+    {
+     "file": "tests/fixtures/router/eventflow/dec-instance.ts",
+     "at": 380
+    }
+   ]
+  },
+  {
+   "name": "bus",
+   "kind": "VariableDeclaration",
+   "at": 160,
+   "references": [
+    {
+     "file": "tests/fixtures/router/eventflow/dec-instance.ts",
+     "at": 230
+    }
+   ]
+  },
+  {
+   "name": "Handlers",
+   "kind": "ClassDeclaration",
+   "at": 213,
+   "references": [
+    {
+     "file": "tests/fixtures/router/eventflow/dec-instance.ts",
+     "at": 321
+    }
+   ]
+  },
+  {
+   "name": "handlers",
+   "kind": "VariableDeclaration",
+   "at": 306,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 234,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 359,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 166,
+   "new": true,
+   "package": "@cloudgear/events",
+   "name": "EventBus",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 227,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "on",
+   "kind": "FunctionDeclaration"
+  },
+  {
+   "at": 230,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 317,
+   "new": true,
+   "file": "tests/fixtures/router/eventflow/dec-instance.ts",
+   "name": "Handlers",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 333,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 333,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "106": {
+   "variables": {},
+   "dynamic": []
+  },
+  "226": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

@@ -157,6 +157,45 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		return nil, fmt.Errorf(`Invalid reserved concurrency "%d"; expected a non-negative integer`, opts.ReservedConcurrency)
 	}
 
+	busPhysical := map[string]string{}
+	busEnv := map[string]string{}
+	for _, bus := range model.Buses {
+		physical := "default"
+		if bus.Name != "default" {
+			physical = fitName(project+"-"+sanitizeName(bus.Name), 64)
+		}
+		if clash, ok := busPhysical[physical]; ok {
+			return nil, fmt.Errorf(`EventBus "%s" and "%s" both deploy as "%s"; rename one`, clash, bus.Name, physical)
+		}
+		busPhysical[physical] = bus.Name
+		if clash, ok := busEnv[eventBusEnvVar(bus.Name)]; ok {
+			return nil, fmt.Errorf(`EventBus "%s" and "%s" map to the same env var %s; rename one`, clash, bus.Name, eventBusEnvVar(bus.Name))
+		}
+		busEnv[eventBusEnvVar(bus.Name)] = bus.Name
+	}
+	for _, fn := range model.Functions {
+		buses := map[string]bool{}
+		for _, e := range fn.Events {
+			buses[e.Bus] = true
+		}
+		var ordered []string
+		for _, e := range fn.Events {
+			published := false
+			for _, p := range fn.Publishes {
+				if p == e.Bus {
+					published = true
+				}
+			}
+			if published && buses[e.Bus] {
+				buses[e.Bus] = false
+				ordered = append(ordered, e.Bus)
+			}
+		}
+		for _, bus := range ordered {
+			warnings = append(warnings, fmt.Sprintf(`%s: "%s" runs on events of bus "%s" and publishes to it; make sure it never publishes the event type it handles, or it will run forever`, fn.File, fn.Name, bus))
+		}
+	}
+
 	config := prototxt.Message{str("project", project), str("provider", model.Provider)}
 	for _, r := range model.Resources {
 		fields := []prototxt.Field{
@@ -171,6 +210,19 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		}
 		fields = append(fields, optionFields(r.Options)...)
 		config = append(config, msg("resource", fields...))
+	}
+	for _, bus := range model.Buses {
+		physical := "default"
+		if bus.Name != "default" {
+			physical = fitName(project+"-"+sanitizeName(bus.Name), 64)
+		}
+		config = append(config, msg("resource",
+			str("name", "bus."+bus.Name),
+			str("type", "@aws.EventBus"),
+			str("physical_name", physical),
+			prototxt.Field{Name: "dry", Value: prototxt.Bool(bus.Name == "default")},
+			str("source", fmt.Sprintf("%s:%d", fromConfig(bus.File), bus.Line)),
+		))
 	}
 	var notices []string
 	uses := make([]tsfront.EnvUse, len(model.Functions))
@@ -262,8 +314,14 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			}
 			fields = append(fields, msg("permission", permission...))
 		}
+		for _, bus := range fn.Publishes {
+			fields = append(fields, msg("permission", str("resource", "bus."+bus), str("path", ""), str("action", "events:PutEvents")))
+		}
 		for _, r := range usedResources {
 			fields = append(fields, msg("env", str("key", blobEnvVar(r)), str("value_from", r)))
+		}
+		for _, bus := range fn.Publishes {
+			fields = append(fields, msg("env", str("key", eventBusEnvVar(bus)), str("value_from", "bus."+bus)))
 		}
 		fields = append(fields, num("reserved_concurrency", opts.ReservedConcurrency))
 		fields = append(fields, optionFields(fn.Options)...)
@@ -302,6 +360,13 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		}
 		for _, p := range fn.Policies {
 			fields = append(fields, msg("policy", str("name", p.Name), str("document", p.Document)))
+		}
+		for _, e := range fn.Events {
+			event := []prototxt.Field{str("bus", "bus."+e.Bus), str("type", e.Type)}
+			if e.HasSource {
+				event = append(event, str("source", e.Source))
+			}
+			fields = append(fields, msg("event", event...))
 		}
 		config = append(config, msg("function", fields...))
 
@@ -564,3 +629,10 @@ const (
 )
 
 func ceilMB(n int64) int64 { return (n + 999999) / 1000000 }
+
+var eventBusNonAlnum = regexp.MustCompile(`[^A-Z0-9]`)
+
+// eventBusEnvVar is the variable that tells a function where a bus is.
+func eventBusEnvVar(name string) string {
+	return "CLOUDGEAR_EVENTBUS_" + eventBusNonAlnum.ReplaceAllString(strings.ToUpper(name), "_")
+}

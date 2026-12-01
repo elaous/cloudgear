@@ -1,0 +1,124 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.orders",
+    "physical_name": "oracle-orders",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-orders",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.other",
+    "physical_name": "oracle-other",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-other",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "Handlers-both",
+    "physical_name": "oracle-Handlers-both",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-Handlers-both",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "scheduled_only": true,
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "Handlers-both@bb2aa6b8",
+    "physical_name": "oracle-Handlers-both-bb2aa6b8",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-orders",
+      "event_type": "a",
+      "source": "",
+      "function": "oracle-Handlers-both",
+      "function_key": "@aws.Lambda.Handlers-both"
+    },
+    "deps": [
+      "@aws.Lambda.Handlers-both",
+      "@aws.EventBus.bus.orders"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "Handlers-both@b5d3f1a1",
+    "physical_name": "oracle-Handlers-both-b5d3f1a1",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-other",
+      "event_type": "b",
+      "source": "",
+      "function": "oracle-Handlers-both",
+      "function_key": "@aws.Lambda.Handlers-both"
+    },
+    "deps": [
+      "@aws.Lambda.Handlers-both",
+      "@aws.EventBus.bus.other"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "Handlers-both@ec5c1501",
+    "physical_name": "oracle-Handlers-both-ec5c1501",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-orders",
+      "event_type": "c",
+      "source": "s",
+      "function": "oracle-Handlers-both",
+      "function_key": "@aws.Lambda.Handlers-both"
+    },
+    "deps": [
+      "@aws.Lambda.Handlers-both",
+      "@aws.EventBus.bus.orders"
+    ],
+    "refresh": true
+  }
+]

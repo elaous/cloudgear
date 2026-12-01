@@ -1,0 +1,11 @@
+{
+  "actions": [
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.emit",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Lambda emit (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 1 to forget."
+}

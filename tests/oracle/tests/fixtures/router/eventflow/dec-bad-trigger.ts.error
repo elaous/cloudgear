@@ -1,0 +1,1 @@
+tests/fixtures/router/eventflow/dec-bad-trigger.ts:9: @on: an event trigger must be bus.event("type") on an EventBus variable declared in your project, got: "a"

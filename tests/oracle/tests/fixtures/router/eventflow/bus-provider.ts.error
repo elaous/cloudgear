@@ -1,0 +1,1 @@
+tests/fixtures/router/eventflow/bus-provider.ts:8: EventBus provider must be "aws"

@@ -1,0 +1,1 @@
+tests/fixtures/router/eventflow/bus-not-variable.ts:8: assign new EventBus(...) to a variable so its triggers and publishes can be traced

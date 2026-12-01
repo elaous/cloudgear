@@ -1,0 +1,23 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.EventBus.bus.orders",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.EventRule.items@74e16e17",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.EventBus bus.orders\n      @aws.Lambda items\n      @aws.EventRule items@74e16e17\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

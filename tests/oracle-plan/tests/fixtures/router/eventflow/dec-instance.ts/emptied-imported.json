@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.EventRule.handlers-created@6c5a0e62",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.Lambda.handlers-created",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.EventBus.bus.orders",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    ~ @aws.Lambda items (imported: removed from state only)\n    ~ @aws.EventRule handlers-created@6c5a0e62 (imported: removed from state only)\n    ~ @aws.Lambda handlers-created (imported: removed from state only)\n    ~ @aws.EventBus bus.orders (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 4 to forget."
+}

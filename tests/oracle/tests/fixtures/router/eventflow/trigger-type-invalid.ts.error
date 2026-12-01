@@ -1,0 +1,1 @@
+tests/fixtures/router/eventflow/trigger-type-invalid.ts:9: route: Invalid event type "bad$type": use letters, digits, spaces and . _ : / -

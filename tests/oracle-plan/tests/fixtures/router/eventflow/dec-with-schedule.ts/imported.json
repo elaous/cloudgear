@@ -1,0 +1,41 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.EventBus.bus.orders",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.Handlers-both",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.Handlers-both@e4c6737c",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "create",
+      "key": "@aws.EventRule.Handlers-both@5fcd4daa",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "forget",
+      "key": "@aws.EventRule.Handlers-both@bb2aa6b8",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.EventBus bus.orders\n      @aws.Lambda items\n      @aws.Lambda Handlers-both\n      @aws.Schedule Handlers-both@e4c6737c\n    + @aws.EventRule Handlers-both@5fcd4daa\n    ~ @aws.EventRule Handlers-both@bb2aa6b8 (imported: removed from state only)\n\nPlan: 1 to create, 0 to update, 0 to replace, 0 to delete, 1 to forget."
+}

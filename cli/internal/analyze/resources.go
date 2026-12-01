@@ -47,7 +47,21 @@ var (
 )
 
 // unwrapLiteral strips parentheses, assertions and `!`.
-func unwrapLiteral(n *tsfront.Node) *tsfront.Node { return n.Unwrap() }
+func unwrapLiteral(n *tsfront.Node) *tsfront.Node {
+	for n != nil {
+		switch n.Type {
+		case "parenthesized_expression", "as_expression", "non_null_expression", "satisfies_expression":
+			inner := n.Unwrap1()
+			if inner == nil {
+				return n
+			}
+			n = inner
+		default:
+			return n
+		}
+	}
+	return n
+}
 
 // optionValue is the literal value of options.name, or nil; spreads before it and non-literal members are errors.
 func (a *Analyzer) optionValue(options *tsfront.Node, name, at string) (*tsfront.Node, error) {
@@ -100,7 +114,11 @@ func (a *Analyzer) readNumberOption(options *tsfront.Node, name, at string) (tex
 	if perr != nil {
 		return "", 0, false, unsupported("a number out of range")
 	}
-	return jsonx.FormatNumber(clean), f, true, nil
+	printed := jsonx.FormatNumber(clean)
+	if strings.Contains(printed, "e") && !strings.Contains(printed, ".") {
+		return "", 0, false, unsupported("a number printed in exponent form")
+	}
+	return printed, f, true, nil
 }
 
 func (a *Analyzer) readBooleanOption(options *tsfront.Node, name, at string) (value, ok bool, err error) {
@@ -129,6 +147,12 @@ func (a *Analyzer) checkOptionKeys(options *tsfront.Node, kind, at string, suppo
 		key, computed := propName(prop)
 		if computed {
 			return fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+		}
+		if kn := prop.ChildByField("key"); prop.Type == "pair" && kn != nil && kn.Type == "number" && !plainInteger.MatchString(kn.Text()) {
+			return unsupported("a numeric key written in another form")
+		}
+		if kn := prop.ChildByField("name"); prop.Type == "method_definition" && kn != nil && kn.Type == "number" && !plainInteger.MatchString(kn.Text()) {
+			return unsupported("a numeric key written in another form")
 		}
 		hasKey := prop.Type == "pair" || prop.Type == "shorthand_property_identifier" || (prop.Type == "method_definition" && !prop.HasChildOfType("get") && !prop.HasChildOfType("set"))
 		if !hasKey {

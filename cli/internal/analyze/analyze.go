@@ -453,8 +453,19 @@ func propName(prop *tsfront.Node) (name string, computed bool) {
 		if prop.HasChildOfType("get") || prop.HasChildOfType("set") {
 			return "", false
 		}
-		if name := prop.ChildByField("name"); name != nil && name.Type == "property_identifier" {
-			return name.Text(), false
+		if name := prop.ChildByField("name"); name != nil {
+			switch name.Type {
+			case "property_identifier":
+				return name.Text(), false
+			case "string":
+				v, _ := name.StringValue()
+				return v, false
+			case "number":
+				if strings.HasSuffix(name.Text(), "n") {
+					return "", true
+				}
+				return name.Text(), false
+			}
 		}
 		return "", true
 	}

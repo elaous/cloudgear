@@ -332,7 +332,9 @@ tests/fixtures/router/numeric-key.ts
 tests/fixtures/router/numflow/fo-exp-big.ts
 tests/fixtures/router/numflow/fo-exp-small.ts
 tests/fixtures/router/numflow/fo-hex.ts
+tests/fixtures/router/numflow/fo-key-legacy.ts
 tests/fixtures/router/numflow/fo-key-numeric.ts
+tests/fixtures/router/numflow/fo-legacy-octal.ts
 tests/fixtures/router/numflow/fo-trailing.ts
 tests/fixtures/router/numflow/jwt-big.ts
 tests/fixtures/router/numflow/jwt-exp.ts
@@ -342,7 +344,9 @@ tests/fixtures/router/numflow/jwt-sep.ts
 tests/fixtures/router/numflow/pol-exp.ts
 tests/fixtures/router/numflow/pol-float-forms.ts
 tests/fixtures/router/numflow/pol-key-collide.ts
+tests/fixtures/router/numflow/pol-key-legacy.ts
 tests/fixtures/router/numflow/pol-keys.ts
+tests/fixtures/router/numflow/pol-legacy-octal.ts
 tests/fixtures/router/numflow/pol-negative.ts
 tests/fixtures/router/numflow/pol-radix.ts
 tests/fixtures/router/numflow/st-hours-exp-int.ts

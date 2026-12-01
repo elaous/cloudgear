@@ -1,0 +1,60 @@
+{
+ "declarations": [
+  {
+   "name": "me",
+   "kind": "FunctionDeclaration",
+   "at": 87,
+   "references": [
+    {
+     "file": "tests/fixtures/router/numflow/jwt-hex.ts",
+     "at": 251
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 233,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 110,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 110,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 152,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "jwtAuth",
+   "kind": "FunctionDeclaration"
+  }
+ ],
+ "env": {
+  "me": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "65": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

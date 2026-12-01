@@ -1,0 +1,60 @@
+{
+ "declarations": [
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 122,
+   "references": [
+    {
+     "file": "tests/fixtures/router/numflow/st-hours-hex.ts",
+     "at": 234
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 217,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 141,
+   "new": true,
+   "package": "@cloudgear/stream",
+   "name": "Stream",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 191,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 191,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "100": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

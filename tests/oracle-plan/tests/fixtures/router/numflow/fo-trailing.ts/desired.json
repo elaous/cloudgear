@@ -1,0 +1,27 @@
+[
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "f",
+    "physical_name": "oracle-f",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-f",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "options": {
+        "env.A": "5",
+        "env.B": "0.5",
+        "env.C": "1000"
+      },
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

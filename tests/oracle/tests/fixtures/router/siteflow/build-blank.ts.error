@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/build-blank.ts:8: files.buildCommand must be a one-line command of at most 4096 characters

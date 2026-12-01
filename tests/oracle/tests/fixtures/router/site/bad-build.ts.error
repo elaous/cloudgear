@@ -1,0 +1,1 @@
+tests/fixtures/router/site/bad-build.ts:4: files.buildCommand must be a one-line command of at most 4096 characters

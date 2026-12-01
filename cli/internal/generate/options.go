@@ -160,7 +160,7 @@ func schemas() map[string]*optionSchema {
 			"site_prune":         oneOf("true"),
 			"site_build_command": func(v string) (string, bool) {
 				if site.ValidBuildCommand(v) {
-					return "", true
+					return "", false
 				}
 				return "must be a one-line command", false
 			},

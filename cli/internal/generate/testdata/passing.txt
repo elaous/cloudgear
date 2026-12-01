@@ -862,6 +862,7 @@ tests/fixtures/router/siteflow/files-outside.ts
 tests/fixtures/router/siteflow/files-prune.ts
 tests/fixtures/router/siteflow/files-symlink-excluded.ts
 tests/fixtures/router/siteflow/files-symlink.ts
+tests/fixtures/router/siteflow/files-unicode.ts
 tests/fixtures/router/siteflow/index-empty.ts
 tests/fixtures/router/siteflow/index-error.ts
 tests/fixtures/router/siteflow/index-slash.ts

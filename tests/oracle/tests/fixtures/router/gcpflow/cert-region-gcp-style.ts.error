@@ -1,0 +1,1 @@
+tests/fixtures/router/gcpflow/cert-region-gcp-style.ts:8: Cert: "us-central1" is not an AWS region such as "eu-west-1"

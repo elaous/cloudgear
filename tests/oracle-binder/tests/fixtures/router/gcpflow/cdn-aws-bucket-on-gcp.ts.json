@@ -1,0 +1,120 @@
+{
+ "declarations": [
+  {
+   "name": "bucket",
+   "kind": "VariableDeclaration",
+   "at": 189,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/cdn-aws-bucket-on-gcp.ts",
+     "at": 381
+    }
+   ]
+  },
+  {
+   "name": "dns",
+   "kind": "VariableDeclaration",
+   "at": 261,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/cdn-aws-bucket-on-gcp.ts",
+     "at": 333
+    }
+   ]
+  },
+  {
+   "name": "cert",
+   "kind": "VariableDeclaration",
+   "at": 310,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/cdn-aws-bucket-on-gcp.ts",
+     "at": 373
+    }
+   ]
+  },
+  {
+   "name": "cdn",
+   "kind": "VariableDeclaration",
+   "at": 352,
+   "references": []
+  },
+  {
+   "name": "f",
+   "kind": "FunctionDeclaration",
+   "at": 415,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/cdn-aws-bucket-on-gcp.ts",
+     "at": 480
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 463,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 198,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 267,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 317,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 358,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 437,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 437,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "f": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "393": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

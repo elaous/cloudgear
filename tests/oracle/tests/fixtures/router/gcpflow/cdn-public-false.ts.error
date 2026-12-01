@@ -1,0 +1,1 @@
+tests/fixtures/router/gcpflow/cdn-public-false.ts:9: a gcp CDN serves its bucket to anyone, so the bucket MUST say so: options: { public_read: "true" } makes every object in "my-site" readable by everyone

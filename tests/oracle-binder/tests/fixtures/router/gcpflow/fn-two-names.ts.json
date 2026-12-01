@@ -1,0 +1,87 @@
+{
+ "declarations": [
+  {
+   "name": "a",
+   "kind": "FunctionDeclaration",
+   "at": 78,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/fn-two-names.ts",
+     "at": 186
+    }
+   ]
+  },
+  {
+   "name": "A",
+   "kind": "FunctionDeclaration",
+   "at": 121,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/fn-two-names.ts",
+     "at": 206
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 189,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 169,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 143,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 143,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 143,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "a": {
+   "variables": {},
+   "dynamic": []
+  },
+  "A": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "56": {
+   "variables": {},
+   "dynamic": []
+  },
+  "99": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

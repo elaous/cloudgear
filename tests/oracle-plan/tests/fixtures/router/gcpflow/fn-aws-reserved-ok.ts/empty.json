@@ -1,0 +1,11 @@
+{
+  "actions": [
+    {
+      "op": "create",
+      "key": "@gcp.CloudFunction.f",
+      "kind": "function",
+      "changes": []
+    }
+  ],
+  "text": "    + @gcp.CloudFunction f\n\nPlan: 1 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+}

@@ -1,0 +1,53 @@
+{
+ "declarations": [
+  {
+   "name": "aVeryLongFunctionNameThatKeepsGoingAndGoingUntilItPassesTheSixtyThreeCharacterLimitOfCloudFunctionIds",
+   "kind": "FunctionDeclaration",
+   "at": 78,
+   "references": [
+    {
+     "file": "tests/fixtures/router/gcpflow/fn-long-name.ts",
+     "at": 271
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 254,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 200,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 200,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "aVeryLongFunctionNameThatKeepsGoingAndGoingUntilItPassesTheSixtyThreeCharacterLimitOfCloudFunctionIds": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "56": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

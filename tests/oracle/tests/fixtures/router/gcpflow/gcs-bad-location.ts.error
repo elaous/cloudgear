@@ -1,0 +1,1 @@
+@gcp.GCS "gcpflow-site": option "location" must be a bucket location such as "US" or "us-central1"

@@ -98,7 +98,8 @@ var (
 	webACL      = regexp.MustCompile(`^arn:aws:wafv2:us-east-1:[0-9]{12}:global/webacl/[A-Za-z0-9_-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	rootObject  = regexp.MustCompile(`^[A-Za-z0-9_./-]*$`)
 	envVarName  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
-	awsReserved = regexp.MustCompile(`^(AWS_|CLOUDGEAR_|LAMBDA_|NODE_OPTIONS$|_)`)
+	gcpProject  = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
+	gcsLocation = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]{1,30}$`)
 )
 
 func networkRules() ([]string, map[string]rule) {
@@ -168,9 +169,34 @@ func schemas() map[string]*optionSchema {
 			"site_files_count": integerBetween(0, 10000),
 		},
 	}
+	gcs := &optionSchema{
+		keys:  append([]string{"versioning", "project", "location", "storage_class", "public_read"}, s3.keys[1:]...),
+		rules: map[string]rule{},
+	}
+	for k, r := range s3.rules {
+		gcs.rules[k] = r
+	}
+	gcs.rules["cors"] = gcsCorsRules
+	gcs.rules["project"] = matchesPattern(gcpProject, `must be a GCP project id such as "my-project-123"`)
+	gcs.rules["location"] = matchesPattern(gcsLocation, `must be a bucket location such as "US" or "us-central1"`)
+	gcs.rules["storage_class"] = oneOf("STANDARD", "NEARLINE", "COLDLINE", "ARCHIVE")
+	gcs.rules["public_read"] = oneOf("true")
+	cloudFunction := &optionSchema{
+		keys: []string{"project", "max_instances"},
+		rules: map[string]rule{
+			"project":       matchesPattern(gcpProject, `must be a GCP project id such as "my-project-123"`),
+			"max_instances": integerBetween(1, 1000),
+		},
+		prefixes:    lambda.prefixes,
+		prefixOrder: []string{"env."},
+	}
 	return map[string]*optionSchema{
-		"@aws.S3":     s3,
-		"@aws.Lambda": lambda,
+		"@aws.S3":            s3,
+		"@gcp.GCS":           gcs,
+		"@gcp.CloudFunction": cloudFunction,
+		"@gcp.CloudCdn":      {},
+		"@gcp.Certificate":   {},
+		"@aws.Lambda":        lambda,
 		"@aws.CloudFront": {
 			keys: []string{"price_class", "web_acl", "default_root_object"},
 			rules: map[string]rule{
@@ -234,7 +260,11 @@ func validateOne(typ string, options []analyze.Option, label string) error {
 		}
 		if prefix == "env." {
 			name := o.Key[len(prefix):]
-			if !envVarName.MatchString(name) || awsReserved.MatchString(name) {
+			reserved := awsReserved
+			if strings.HasPrefix(typ, "@gcp.") {
+				reserved = gcpReserved
+			}
+			if !envVarName.MatchString(name) || reserved.MatchString(name) {
 				return fmt.Errorf(`%s: option "%s" is not a usable environment variable name`, label, o.Key)
 			}
 		}
@@ -245,12 +275,14 @@ func validateOne(typ string, options []analyze.Option, label string) error {
 // validateOptions is validateConfigOptions: resources, functions, certificates, CDNs, then the API's CloudFront.
 func validateOptions(model *analyze.Model) error {
 	for _, r := range model.Resources {
-		if err := validateOne("@aws.S3", r.Options, fmt.Sprintf(`@aws.S3 "%s"`, r.Name)); err != nil {
+		typ := profiles[r.Provider].blobType
+		if err := validateOne(typ, r.Options, fmt.Sprintf(`%s "%s"`, typ, r.Name)); err != nil {
 			return err
 		}
 	}
 	for _, fn := range model.Functions {
-		if err := validateOne("@aws.Lambda", fn.Options, fmt.Sprintf(`@aws.Lambda "%s"`, fn.Name)); err != nil {
+		fnType := profiles[model.Provider].functionType
+		if err := validateOne(fnType, fn.Options, fmt.Sprintf(`%s "%s"`, fnType, fn.Name)); err != nil {
 			return err
 		}
 		hasVPC, hasMore := false, false
@@ -267,12 +299,14 @@ func validateOptions(model *analyze.Model) error {
 		}
 	}
 	for _, c := range model.Certificates {
-		if err := validateOne("@aws.Certificate", c.Options, fmt.Sprintf(`@aws.Certificate "%s"`, c.Domain)); err != nil {
+		typ := profiles[c.Provider].certType
+		if err := validateOne(typ, c.Options, fmt.Sprintf(`%s "%s"`, typ, c.Domain)); err != nil {
 			return err
 		}
 	}
 	for _, c := range model.CDNs {
-		if err := validateOne("@aws.CloudFront", c.Options, fmt.Sprintf(`@aws.CloudFront "%s"`, c.Domain)); err != nil {
+		typ := profiles[c.Provider].cdnType
+		if err := validateOne(typ, c.Options, fmt.Sprintf(`%s "%s"`, typ, c.Domain)); err != nil {
 			return err
 		}
 	}
@@ -380,6 +414,29 @@ func corsRules(value string) (string, bool) {
 	}
 	if err := site.AssertCorsRules(rules, "cors"); err != nil {
 		return strings.TrimPrefix(err.Error(), "cors: "), false
+	}
+	return "", false
+}
+
+// gcsCorsRules: GCS allows a literal origin or "*" alone.
+func gcsCorsRules(value string) (string, bool) {
+	if problem, declined := corsRules(value); problem != "" || declined {
+		return problem, declined
+	}
+	v, _, _ := parsedJSON(value)
+	arr, _ := v.(jsonx.Array)
+	for _, element := range arr {
+		rule, ok := element.(jsonx.Object)
+		if !ok {
+			continue
+		}
+		origins, _ := rule.Get("origins")
+		list, _ := origins.(jsonx.Array)
+		for _, o := range list {
+			if str, ok := o.(jsonx.String); ok && strings.Contains(string(str), "*") && string(str) != "*" {
+				return fmt.Sprintf(`has the origin "%s"; GCS accepts a full origin or "*" alone`, string(str)), false
+			}
+		}
 	}
 	return "", false
 }

@@ -564,9 +564,6 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		if certProvider != "aws" && certProvider != "gcp" {
 			return fmt.Errorf(`%s: Cert provider must be "aws" or "gcp"`, at)
 		}
-		if certProvider == "gcp" {
-			return unsupported("a gcp Cert")
-		}
 		dnsExpr, err := a.initializerOf(a.bindingOfArg(arg(args, 1)), "the Cert's DNS", at)
 		if err != nil {
 			return err
@@ -581,6 +578,9 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		region, _, err := a.readRegion(arg(args, 2), at+": Cert", "aws")
 		if err != nil {
 			return err
+		}
+		if certProvider == "gcp" && region != "" {
+			return fmt.Errorf("%s: a gcp Cert is global; remove its region", at)
 		}
 		for _, c := range certOrder {
 			if c.Domain == dns.Domain {
@@ -668,9 +668,6 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		if cdnCert.Provider != cdnProvider {
 			return fmt.Errorf(`%s: the CDN uses provider "%s" but its Cert uses "%s"`, at, cdnProvider, cdnCert.Provider)
 		}
-		if cdnProvider == "gcp" {
-			return unsupported("a gcp CDN")
-		}
 		if cdnCerts[cdnCert] && !isWildcardDomain(cdnCert.Domain) {
 			return fmt.Errorf("%s: two CDNs cannot share a Cert unless it is a wildcard (*.example.com); give each its own domain", at)
 		}
@@ -710,7 +707,27 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		if resource.Provider != cdnProvider {
 			return fmt.Errorf(`%s: the CDN's bucket must use provider "%s"`, at, cdnProvider)
 		}
-		if strings.Contains(resource.Name, ".") {
+		if cdnProvider == "gcp" {
+			public := false
+			for _, o := range resource.Options {
+				if o.Key == "public_read" && o.Value == "true" {
+					public = true
+				}
+			}
+			if !public {
+				return fmt.Errorf(`%s: a gcp CDN serves its bucket to anyone, so the bucket MUST say so: options: { public_read: "true" } makes every object in "%s" readable by everyone`, at, resource.Name)
+			}
+			indexed := false
+			for _, o := range resource.Options {
+				if o.Key == "index_document" && o.Value != "" {
+					indexed = true
+				}
+			}
+			if resource.SiteDir == "" && !indexed {
+				model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: bucket "%s" is not a BlobStoreWebSite, so the CDN serves objects by exact path only`, at, resource.Name))
+			}
+		}
+		if cdnProvider == "aws" && strings.Contains(resource.Name, ".") {
 			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: bucket "%s" contains dots; CloudFront's HTTPS connection to its S3 endpoint may fail certificate checks`, at, resource.Name))
 		}
 		if resource.Dry {
@@ -728,7 +745,7 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 				}
 			}
 		}
-		if cdnCert.Region != "" && cdnCert.Region != "us-east-1" {
+		if cdnProvider == "aws" && cdnCert.Region != "" && cdnCert.Region != "us-east-1" {
 			return fmt.Errorf("%s: a CDN needs its certificate in us-east-1, but the Cert says %s", at, cdnCert.Region)
 		}
 		cdnCert.Usage = "cdn"

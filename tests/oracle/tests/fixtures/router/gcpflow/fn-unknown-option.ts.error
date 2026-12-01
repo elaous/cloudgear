@@ -1,0 +1,1 @@
+@gcp.CloudFunction "f": unknown option "tracing" for @gcp.CloudFunction (supported: project, max_instances, env.<NAME>)

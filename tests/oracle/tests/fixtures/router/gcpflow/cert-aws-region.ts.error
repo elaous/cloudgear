@@ -1,0 +1,1 @@
+tests/fixtures/router/gcpflow/cert-aws-region.ts:9: a CDN needs its certificate in us-east-1, but the Cert says eu-west-1

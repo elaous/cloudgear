@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@gcp.GCS.gcpflow-site": {
+      "kind": "resource",
+      "type": "@gcp.GCS",
+      "name": "gcpflow-site",
+      "physical_name": "gcpflow-site-old",
+      "spec": {
+        "physical_name": "gcpflow-site",
+        "region": "",
+        "options": {
+          "cors": "[{\"origins\":[\"*\"],\"methods\":[\"GET\"]}]",
+          "index_document": "index.html"
+        }
+      },
+      "outputs": {
+        "id": "gcpflow-site-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

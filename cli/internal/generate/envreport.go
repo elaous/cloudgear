@@ -74,7 +74,7 @@ func functionEnv(fn *analyze.Function, use tsfront.EnvUse, envKeys, optional []s
 	for name := range use.Variables {
 		names = append(names, name)
 	}
-	sort.Strings(names)
+	sort.SliceStable(names, func(i, j int) bool { return analyze.LocaleCompare(names[i], names[j]) < 0 })
 	for _, name := range names {
 		v := use.Variables[name]
 		isOptional := false

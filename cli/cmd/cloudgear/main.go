@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze"
@@ -43,6 +42,7 @@ The other commands (plan, apply, destroy, ...) are not in the Go CLI yet.
 
 type options struct {
 	config, project, envFile, localEnv, bundler          string
+	hasLocalEnv                                          bool
 	invokers                                             []string
 	reservedConcurrency                                  string
 	hasReserved, noLocalEnv, noBuild, allowMissing, help bool
@@ -53,10 +53,14 @@ func parse(args []string) (opts options, positionals []string, err error) {
 	opts.config = "cloudgear.prototxt"
 	value := func(i *int, name string) (string, error) {
 		if *i+1 >= len(args) {
-			return "", fmt.Errorf("option '--%s' needs a value", name)
+			return "", fmt.Errorf("Option '--%s <value>' argument missing", name)
+		}
+		next := args[*i+1]
+		if len(next) > 1 && strings.HasPrefix(next, "-") {
+			return "", fmt.Errorf("Option '--%s' argument is ambiguous.\nDid you forget to specify the option argument for '--%s'?\nTo specify an option argument starting with a dash use '--%s=-XYZ'.", name, name, name)
 		}
 		*i++
-		return args[*i], nil
+		return next, nil
 	}
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
@@ -78,15 +82,25 @@ func parse(args []string) (opts options, positionals []string, err error) {
 			}
 			return value(&i, name)
 		}
+		flag := func() error {
+			if hasInline {
+				return fmt.Errorf("Option '--%s' does not take an argument", name)
+			}
+			return nil
+		}
 		var v string
 		switch name {
 		case "help":
+			err = flag()
 			opts.help = true
 		case "no-local-env":
+			err = flag()
 			opts.noLocalEnv = true
 		case "no-build":
+			err = flag()
 			opts.noBuild = true
 		case "allow-missing-env":
+			err = flag()
 			opts.allowMissing = true
 		case "config":
 			if v, err = need(); err == nil {
@@ -102,7 +116,7 @@ func parse(args []string) (opts options, positionals []string, err error) {
 			}
 		case "local-env":
 			if v, err = need(); err == nil {
-				opts.localEnv = v
+				opts.localEnv, opts.hasLocalEnv = v, true
 			}
 		case "bundler":
 			if v, err = need(); err == nil {
@@ -117,7 +131,7 @@ func parse(args []string) (opts options, positionals []string, err error) {
 				opts.reservedConcurrency, opts.hasReserved = v, true
 			}
 		default:
-			err = fmt.Errorf("unknown option '%s'", arg)
+			err = fmt.Errorf("Unknown option '%s'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"%s\"", arg, arg)
 		}
 		if err != nil {
 			return opts, nil, err
@@ -150,25 +164,6 @@ func run(args []string) error {
 		return fmt.Errorf("%q is not in the Go CLI yet; use the TypeScript CLI", command)
 	}
 	return runGenerate(opts, positionals[1:])
-}
-
-// jsNumber is Number(text) for a command line value; ok is false for NaN.
-func jsNumber(text string) (float64, bool) {
-	text = strings.TrimSpace(text)
-	if text == "" {
-		return 0, true
-	}
-	if printed, ok := jsonx.NumberLiteral(strings.TrimPrefix(text, "+")); ok {
-		f, err := strconv.ParseFloat(printed, 64)
-		return f, err == nil
-	}
-	if strings.HasPrefix(text, "-") {
-		if printed, ok := jsonx.NumberLiteral(text[1:]); ok {
-			f, err := strconv.ParseFloat(printed, 64)
-			return -f, err == nil
-		}
-	}
-	return 0, false
 }
 
 func runGenerate(opts options, args []string) error {
@@ -213,15 +208,7 @@ func runGenerate(opts options, args []string) error {
 		gen.Project = &opts.project
 	}
 	if opts.hasReserved {
-		n, ok := jsNumber(opts.reservedConcurrency)
-		if !ok || n != float64(int(n)) || n < 0 {
-			shown := "NaN"
-			if ok {
-				shown = jsonx.FormatFloat(n)
-			}
-			return fmt.Errorf("Invalid reserved concurrency \"%s\"; expected a non-negative integer", shown)
-		}
-		gen.ReservedConcurrency = int(n)
+		gen.ReservedConcurrency = jsonx.ParseNumber(opts.reservedConcurrency)
 	}
 
 	p := tsfront.NewProject()
@@ -246,7 +233,7 @@ func runGenerate(opts options, args []string) error {
 	skippedWarning := ""
 	if !opts.noLocalEnv {
 		file := filepath.Join(filepath.Dir(configPath), "local.env")
-		if opts.localEnv != "" {
+		if opts.hasLocalEnv {
 			if file, err = filepath.Abs(opts.localEnv); err != nil {
 				return err
 			}

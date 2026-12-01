@@ -4,6 +4,7 @@ package generate
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/analyze"
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/prototxt"
 )
 
@@ -25,7 +27,7 @@ type Options struct {
 	Project  *string
 	Invokers []string
 	// ReservedConcurrency is the function-level reserved concurrency; 0 means none.
-	ReservedConcurrency int
+	ReservedConcurrency float64
 	Env                 map[string]string
 	// Build runs a site build command from the project root; nil leaves site build commands unrun.
 	Build func(command, dir string) error
@@ -218,8 +220,8 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			return nil, fmt.Errorf("Invalid invoker \"%s\"; expected an IAM role/user ARN or a 12-digit account id", inv)
 		}
 	}
-	if opts.ReservedConcurrency < 0 {
-		return nil, fmt.Errorf(`Invalid reserved concurrency "%d"; expected a non-negative integer`, opts.ReservedConcurrency)
+	if r := opts.ReservedConcurrency; math.IsNaN(r) || math.IsInf(r, 0) || r != math.Trunc(r) || r < 0 {
+		return nil, fmt.Errorf(`Invalid reserved concurrency "%s"; expected a non-negative integer`, jsonx.FormatFloat(r))
 	}
 
 	busPhysical := map[string]string{}
@@ -488,7 +490,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			envKeys = append(envKeys, cacheEnvVar(cache))
 			fields = append(fields, msg("env", str("key", cacheEnvVar(cache)), str("value_from", "cache."+cache), str("output", "endpoint")))
 		}
-		fields = append(fields, num("reserved_concurrency", opts.ReservedConcurrency))
+		fields = append(fields, prototxt.Field{Name: "reserved_concurrency", Value: prototxt.Number(jsonx.FormatFloat(opts.ReservedConcurrency))})
 		fields = append(fields, optionFields(fn.Options)...)
 		var plain, queried []analyze.Schedule
 		for _, sc := range fn.Schedules {

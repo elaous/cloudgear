@@ -286,6 +286,8 @@ func LiteralValue(literal string) (float64, bool) {
 // FormatFloat is String(f) in JavaScript.
 func FormatFloat(f float64) string {
 	switch {
+	case math.IsNaN(f):
+		return "NaN"
 	case math.IsInf(f, 1):
 		return "Infinity"
 	case math.IsInf(f, -1):
@@ -373,4 +375,45 @@ func utf16Less(a, b string) bool {
 		}
 	}
 	return len(x) < len(y)
+}
+
+var numberText = regexp.MustCompile(`^([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$`)
+
+// ParseNumber is Number(text) in JavaScript for a string: NaN when it is not a number.
+func ParseNumber(text string) float64 {
+	t := strings.TrimFunc(text, func(r rune) bool {
+		switch r {
+		case '\t', '\n', '\v', '\f', '\r', ' ', 0xa0, 0x1680, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff:
+			return true
+		}
+		return r >= 0x2000 && r <= 0x200a
+	})
+	if t == "" {
+		return 0
+	}
+	sign, rest := 1.0, t
+	switch t[0] {
+	case '+':
+		rest = t[1:]
+	case '-':
+		sign, rest = -1, t[1:]
+	}
+	if rest == "Infinity" {
+		return sign * math.Inf(1)
+	}
+	if len(rest) > 2 && rest[0] == '0' && strings.ContainsRune("xXoObB", rune(rest[1])) && rest == t {
+		if printed, ok := NumberLiteral(rest); ok && !strings.Contains(rest, "_") {
+			f, _ := strconv.ParseFloat(printed, 64)
+			return f
+		}
+		return math.NaN()
+	}
+	if !numberText.MatchString(rest) {
+		return math.NaN()
+	}
+	f, err := strconv.ParseFloat(rest, 64)
+	if err != nil && !math.IsInf(f, 0) {
+		return math.NaN()
+	}
+	return sign * f
 }

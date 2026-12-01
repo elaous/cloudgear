@@ -140,3 +140,37 @@ func TestUnknownCommandsAndOptionsFail(t *testing.T) {
 		}
 	}
 }
+
+// Command-line mistakes get the TypeScript CLI's messages, and the reserved concurrency is judged as a JavaScript number.
+func TestCommandLineErrorsMatchTheTypeScriptCLI(t *testing.T) {
+	bun, err := exec.LookPath("bun")
+	if err != nil {
+		t.Skip("bun is not installed")
+	}
+	root, _ := filepath.Abs("../../..")
+	binary := build(t)
+	entry := "tests/fixtures/router/gcpflow/cdn-ok.ts"
+	for _, extra := range [][]string{
+		{"--config"}, {"--config", "-x"}, {"--no-build=foo"}, {"--nope"}, {"--reserved-concurrency", "Infinity"},
+		{"--reserved-concurrency", "abc"}, {"--reserved-concurrency", "1.5"}, {"--reserved-concurrency=-1"}, {"--reserved-concurrency", "-0"},
+		{"--reserved-concurrency", "0x10", "--no-local-env"}, {"--reserved-concurrency", "1e3", "--no-local-env"}, {"--reserved-concurrency", "017", "--no-local-env"},
+		{"--reserved-concurrency", "1_0"}, {"--reserved-concurrency", " 5 ", "--no-local-env"}, {"--invoker", "bad", "--reserved-concurrency", "x"},
+		{"--env-file", "/does/not/exist"},
+	} {
+		t.Run(strings.Join(extra, " "), func(t *testing.T) {
+			configPath := filepath.Join(t.TempDir(), "cloudgear.prototxt")
+			args := append([]string{"generate", entry, "--config", configPath, "--project", "oracle"}, extra...)
+			want := runCLI(t, bun, append([]string{"src/cli.ts"}, args...), configPath, root, nil)
+			got := runCLI(t, binary, args, configPath, root, nil)
+			if (want.err == nil) != (got.err == nil) {
+				t.Fatalf("exit: TypeScript %v, Go %v\nGo: %s\nTypeScript: %s", want.err, got.err, got.stderr, want.stderr)
+			}
+			if g, w := withoutNotices(got.stderr), withoutNotices(want.stderr); g != w {
+				t.Errorf("stderr:\n%s\nTypeScript:\n%s", g, w)
+			}
+			if got.config != want.config {
+				t.Errorf("config differs")
+			}
+		})
+	}
+}

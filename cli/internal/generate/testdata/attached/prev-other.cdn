@@ -1,0 +1,6 @@
+cdn {
+  provider: "gcp"
+  domain: "www.example.org"
+  bucket: "my-site"
+  path: ""
+}

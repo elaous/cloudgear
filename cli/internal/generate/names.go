@@ -4,7 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"regexp"
+	"sort"
 	"strings"
+	"unicode/utf16"
 )
 
 var (
@@ -67,4 +69,17 @@ func sanitizeProject(name string) string {
 		return "app"
 	}
 	return name
+}
+
+// sortUTF16 sorts the way JavaScript's default sort does: by UTF-16 code unit.
+func sortUTF16(list []string) {
+	sort.Slice(list, func(i, j int) bool {
+		a, b := utf16.Encode([]rune(list[i])), utf16.Encode([]rune(list[j]))
+		for k := 0; k < len(a) && k < len(b); k++ {
+			if a[k] != b[k] {
+				return a[k] < b[k]
+			}
+		}
+		return len(a) < len(b)
+	})
 }

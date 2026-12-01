@@ -1,0 +1,290 @@
+// Command cloudgear is the Go port of the cloudgear CLI.
+package main
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze"
+	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+	"github.com/elaous/cloudgear/cli/internal/bundle"
+	"github.com/elaous/cloudgear/cli/internal/envfile"
+	"github.com/elaous/cloudgear/cli/internal/generate"
+	"github.com/elaous/cloudgear/cli/internal/jsonx"
+	"github.com/elaous/cloudgear/cli/internal/localenv"
+	"github.com/elaous/cloudgear/cli/internal/prototxt"
+	"github.com/elaous/cloudgear/cli/internal/site"
+)
+
+const usage = `cloudgear generate <entry.ts> [options]
+
+Reads the setup (a TypeScript file with a FunctionRouter) and writes the config.
+
+Options:
+  --config <file>        Config file (default: cloudgear.prototxt)
+  --project <name>       Project name used to prefix function names
+  --invoker <arn>        IAM role/user ARN or account id allowed to call the functions (repeatable)
+  --reserved-concurrency <n>  Cap each function's concurrent executions
+  --env-file <file>      Dotenv file whose values setup.ts reads through process.env; the shell wins
+  --local-env <file>     Dotenv file that gets the variables the functions read (default: local.env beside the config)
+  --no-local-env         Leave the local dotenv file alone
+  --no-build             Do not run site build commands
+  --bundler <command>    Bundle functions with this shell command instead of Bun; it gets CLOUDGEAR_ENTRY (the entry
+                         file) and CLOUDGEAR_OUTFILE (where it MUST write the ESM bundle)
+  --allow-missing-env    Generate even if the code reads variables nothing provides
+  -h, --help             Show this text
+
+The other commands (plan, apply, destroy, ...) are not in the Go CLI yet.
+`
+
+type options struct {
+	config, project, envFile, localEnv, bundler          string
+	hasLocalEnv                                          bool
+	invokers                                             []string
+	reservedConcurrency                                  string
+	hasReserved, noLocalEnv, noBuild, allowMissing, help bool
+}
+
+// parse reads the command line; options and positionals may be mixed, as in the TypeScript CLI.
+func parse(args []string) (opts options, positionals []string, err error) {
+	opts.config = "cloudgear.prototxt"
+	value := func(i *int, name string) (string, error) {
+		if *i+1 >= len(args) {
+			return "", fmt.Errorf("Option '--%s <value>' argument missing", name)
+		}
+		next := args[*i+1]
+		if len(next) > 1 && strings.HasPrefix(next, "-") {
+			return "", fmt.Errorf("Option '--%s' argument is ambiguous.\nDid you forget to specify the option argument for '--%s'?\nTo specify an option argument starting with a dash use '--%s=-XYZ'.", name, name, name)
+		}
+		*i++
+		return next, nil
+	}
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			positionals = append(positionals, args[i+1:]...)
+			break
+		}
+		if !strings.HasPrefix(arg, "-") || arg == "-" {
+			positionals = append(positionals, arg)
+			continue
+		}
+		name, inline, hasInline := strings.Cut(strings.TrimPrefix(arg, "--"), "=")
+		if arg == "-h" {
+			name = "help"
+		}
+		need := func() (string, error) {
+			if hasInline {
+				return inline, nil
+			}
+			return value(&i, name)
+		}
+		flag := func() error {
+			if hasInline {
+				return fmt.Errorf("Option '--%s' does not take an argument", name)
+			}
+			return nil
+		}
+		var v string
+		switch name {
+		case "help":
+			err = flag()
+			opts.help = true
+		case "no-local-env":
+			err = flag()
+			opts.noLocalEnv = true
+		case "no-build":
+			err = flag()
+			opts.noBuild = true
+		case "allow-missing-env":
+			err = flag()
+			opts.allowMissing = true
+		case "config":
+			if v, err = need(); err == nil {
+				opts.config = v
+			}
+		case "project":
+			if v, err = need(); err == nil {
+				opts.project = v
+			}
+		case "env-file":
+			if v, err = need(); err == nil {
+				opts.envFile = v
+			}
+		case "local-env":
+			if v, err = need(); err == nil {
+				opts.localEnv, opts.hasLocalEnv = v, true
+			}
+		case "bundler":
+			if v, err = need(); err == nil {
+				opts.bundler = v
+			}
+		case "invoker":
+			if v, err = need(); err == nil {
+				opts.invokers = append(opts.invokers, v)
+			}
+		case "reserved-concurrency":
+			if v, err = need(); err == nil {
+				opts.reservedConcurrency, opts.hasReserved = v, true
+			}
+		default:
+			err = fmt.Errorf("Unknown option '%s'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"%s\"", arg, arg)
+		}
+		if err != nil {
+			return opts, nil, err
+		}
+	}
+	return opts, positionals, nil
+}
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintf(os.Stderr, "cloudgear: %s\n", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string) error {
+	opts, positionals, err := parse(args)
+	if err != nil {
+		return err
+	}
+	if len(positionals) == 0 || opts.help {
+		fmt.Print(usage)
+		if len(positionals) == 0 && !opts.help {
+			os.Exit(1)
+		}
+		return nil
+	}
+	command := positionals[0]
+	if command != "generate" {
+		return fmt.Errorf("%q is not in the Go CLI yet; use the TypeScript CLI", command)
+	}
+	return runGenerate(opts, positionals[1:])
+}
+
+func runGenerate(opts options, args []string) error {
+	if len(args) == 0 {
+		return errors.New("Usage: cloudgear generate <entry.ts>")
+	}
+	root, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	configPath, err := filepath.Abs(opts.config)
+	if err != nil {
+		return err
+	}
+	env := map[string]string{}
+	if opts.envFile != "" {
+		data, err := os.ReadFile(opts.envFile)
+		if err != nil {
+			return fmt.Errorf("--env-file %s does not exist", opts.envFile)
+		}
+		if env, err = envfile.Parse(string(data), opts.envFile); err != nil {
+			return err
+		}
+	}
+	for _, kv := range os.Environ() {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			env[k] = v
+		}
+	}
+	gen := generate.Options{
+		Entry:      args[0],
+		ConfigPath: configPath,
+		BuildDir:   filepath.Join(filepath.Dir(configPath), ".cloudgear", "build"),
+		Invokers:   opts.invokers,
+		Env:        env,
+		Bundle:     generate.Bundler(bundle.Options{Bundler: opts.bundler, Root: root, Stderr: os.Stderr}),
+	}
+	if !opts.noBuild {
+		gen.Build = func(command, dir string) error { return site.Build(command, dir, os.Environ(), os.Stderr) }
+	}
+	if opts.project != "" {
+		gen.Project = &opts.project
+	}
+	if opts.hasReserved {
+		gen.ReservedConcurrency = jsonx.ParseNumber(opts.reservedConcurrency)
+	}
+
+	p := tsfront.NewProject()
+	p.Root = root
+	res, err := generate.Generate(p, root, gen)
+	var unsupported *analyze.Unsupported
+	if errors.As(err, &unsupported) {
+		return fmt.Errorf("this setup uses something the Go CLI does not support yet (%s); use the TypeScript CLI", unsupported.What)
+	}
+	if err != nil {
+		return err
+	}
+
+	if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(configPath, []byte(prototxt.Encode(res.Config, generate.Header)), 0o644); err != nil {
+		return err
+	}
+	_ = os.Remove(strings.TrimSuffix(configPath, ".prototxt") + ".env.json")
+	var update *localenv.Update
+	skippedWarning := ""
+	if !opts.noLocalEnv {
+		file := filepath.Join(filepath.Dir(configPath), "local.env")
+		if opts.hasLocalEnv {
+			if file, err = filepath.Abs(opts.localEnv); err != nil {
+				return err
+			}
+		}
+		required, optional := res.Env.LocalVariables()
+		u, err := localenv.Apply(file, required, optional)
+		if err != nil {
+			return err
+		}
+		update = &u
+		if len(u.Skipped) > 0 {
+			quoted := make([]string, len(u.Skipped))
+			for i, name := range u.Skipped {
+				quoted[i] = jsonx.MarshalCompact(jsonx.String(name))
+			}
+			skippedWarning = fmt.Sprintf("not added to %s: %s (not valid variable names for a dotenv file)", filepath.Base(file), strings.Join(quoted, ", "))
+		}
+	}
+	for _, w := range res.WarningsWith(skippedWarning) {
+		fmt.Fprintf(os.Stderr, "warning: %s\n", w)
+	}
+	for _, n := range res.Notices {
+		fmt.Fprintf(os.Stderr, "notice: %s\n", n)
+	}
+	functions, resources := 0, 0
+	for _, f := range res.Config {
+		switch f.Name {
+		case "function":
+			functions++
+		case "resource":
+			resources++
+		}
+	}
+	shown, err := filepath.Rel(root, configPath)
+	if err != nil {
+		shown = configPath
+	}
+	fmt.Printf("cloudgear: %d function(s), %d resource(s) -> %s\n", functions, resources, shown)
+	if update != nil && len(update.Added) > 0 {
+		verb, prep := "added", "to"
+		if update.Created {
+			verb, prep = "created", "in"
+		}
+		file, err := filepath.Rel(root, update.File)
+		if err != nil {
+			file = update.File
+		}
+		fmt.Printf("cloudgear: %s %d variable(s) %s %s: %s\n", verb, len(update.Added), prep, file, strings.Join(update.Added, ", "))
+	}
+	if missing := res.Env.Missing(); len(missing) > 0 && !opts.allowMissing {
+		return fmt.Errorf("%s\nPass --allow-missing-env to generate anyway.", generate.FormatMissingEnv(missing))
+	}
+	return nil
+}

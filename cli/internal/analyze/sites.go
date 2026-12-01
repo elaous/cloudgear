@@ -33,6 +33,9 @@ func (a *Analyzer) assertKnownKeys(n *tsfront.Node, allowed []string, what, at s
 		if computed {
 			return fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
 		}
+		if kn := prop.ChildByField("key"); prop.Type == "pair" && kn != nil && kn.Type == "number" && !plainInteger.MatchString(kn.Text()) {
+			return unsupported("a numeric key written in another form")
+		}
 		hasKey := prop.Type == "pair" || prop.Type == "shorthand_property_identifier" || (prop.Type == "method_definition" && !prop.HasChildOfType("get") && !prop.HasChildOfType("set"))
 		known := false
 		for _, k := range allowed {

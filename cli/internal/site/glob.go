@@ -2,7 +2,10 @@
 // listing the files and hashing them.
 package site
 
-import "strings"
+import (
+	"strings"
+	"unicode/utf8"
+)
 
 // Match reports whether a glob matches a slash-separated key, as Bun.Glob.match does.
 func Match(pattern, key string) bool {
@@ -136,10 +139,15 @@ func matchPlain(p, k string, atStart bool) bool {
 			}
 		}
 	case '?':
-		return k != "" && k[0] != '/' && matchPlain(p[1:], k[1:], false)
+		if k == "" || k[0] == '/' {
+			return false
+		}
+		_, size := utf8.DecodeRuneInString(k)
+		return matchPlain(p[1:], k[size:], false)
 	case '[':
 		if end := classEnd(p, 0); end > 0 && k != "" {
-			return inClass(p[1:end], k[0]) && matchPlain(p[end+1:], k[1:], k[0] == '/')
+			r, size := utf8.DecodeRuneInString(k)
+			return inClass(p[1:end], r) && matchPlain(p[end+1:], k[size:], r == '/')
 		}
 	case '\\':
 		if len(p) > 1 {
@@ -149,21 +157,21 @@ func matchPlain(p, k string, atStart bool) bool {
 	return k != "" && k[0] == p[0] && matchPlain(p[1:], k[1:], p[0] == '/')
 }
 
-func inClass(class string, c byte) bool {
+func inClass(class string, c rune) bool {
 	negate := false
 	if class != "" && (class[0] == '!' || class[0] == '^') {
 		negate, class = true, class[1:]
 	}
+	runes := []rune(class)
 	matched := false
-	for i := 0; i < len(class); i++ {
-		lo := class[i]
-		if lo == '\\' && i+1 < len(class) {
+	for i := 0; i < len(runes); i++ {
+		lo := runes[i]
+		if lo == '\\' && i+1 < len(runes) {
 			i++
-			lo = class[i]
+			lo = runes[i]
 		}
-		if i+2 < len(class) && class[i+1] == '-' {
-			hi := class[i+2]
-			if lo <= c && c <= hi {
+		if i+2 < len(runes) && runes[i+1] == '-' {
+			if lo <= c && c <= runes[i+2] {
 				matched = true
 			}
 			i += 2
@@ -176,7 +184,19 @@ func inClass(class string, c byte) bool {
 	return matched != negate
 }
 
-// Supported says the port reproduces Bun for this pattern: an empty brace alternative such as `{,a}` is not covered.
+// Supported says the port reproduces Bun for this pattern; empty brace alternatives and mid-segment `**` are not covered.
 func Supported(pattern string) bool {
-	return !strings.Contains(pattern, "{,") && !strings.Contains(pattern, ",}") && !strings.Contains(pattern, ",,")
+	if strings.Contains(pattern, "{,") || strings.Contains(pattern, ",}") || strings.Contains(pattern, ",,") {
+		return false
+	}
+	for _, p := range expandBraces(strings.TrimPrefix(pattern, "!")) {
+		for i := 0; i+1 < len(p); i++ {
+			if p[i] == '\\' {
+				i++
+			} else if p[i] == '*' && p[i+1] == '*' && i > 0 && p[i-1] != '/' && p[i-1] != '*' {
+				return false
+			}
+		}
+	}
+	return true
 }

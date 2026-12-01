@@ -46,7 +46,7 @@ func isOrigin(origin string) bool {
 	if at < 1 {
 		return false
 	}
-	scheme := strings.ToLower(origin[:at])
+	scheme := strings.ToLower(strings.ReplaceAll(origin[:at], "\u0130", "i\u0307"))
 	host := origin[at+3:]
 	if !strings.ContainsRune("abcdefghijklmnopqrstuvwxyz", rune(scheme[0])) {
 		return false

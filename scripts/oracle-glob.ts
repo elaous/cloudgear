@@ -11,12 +11,12 @@ const rand = (n: number) => {
 };
 const pick = <T,>(list: readonly T[]): T => list[rand(list.length)]!;
 
-const PATTERN_PARTS = ["a", "b", "ab", ".", "*", "**", "?", "/", "**/", "/**", "[ab]", "[!a]", "[^a]", "[a-c]", "{a,b}", "{a,b/c}", "{,a}", "\\*", "\\a", "x", "*.js", ".a"];
-const KEY_PARTS = ["a", "b", "c", ".", "/", "x", "ab", "a.js", ".a", "*", "?"];
+const PATTERN_PARTS = ["a", "b", "ab", ".", "*", "**", "?", "/", "**/", "/**", "[ab]", "[!a]", "[^a]", "[a-c]", "{a,b}", "{a,b/c}", "{,a}", "\\*", "\\a", "x", "*.js", ".a", "é", "[é]", "[a-é]", "日", "?é"];
+const KEY_PARTS = ["a", "b", "c", ".", "/", "x", "ab", "a.js", ".a", "*", "?", "é", "日", "😀"];
 const cases: [string, string, boolean][] = [];
 const seen = new Set<string>();
-const literal = ["index.html", "assets/app.js", "assets/img/logo.png", "a/b/c.txt", ".well-known/x", "a.b.c", "dir/_", "dir/sub/_", "**", "*", ""];
-const patterns = ["*", "**", "**/*", "*.html", "assets/**", "assets/*", "assets/**/*.png", "**/*.js", "a/**/c.txt", "{a,b}/*", "[ab]*", "?", "a?c", ".*", "**/.*", "*/_", "**/_", "dir/**", "{index.html,assets/**}", "a/{b,c}/**", "!a", "[!a]*", "\\*", "a\\*"];
+const literal = ["é.txt", "日本.html", "😀.png", "index.html", "assets/app.js", "assets/img/logo.png", "a/b/c.txt", ".well-known/x", "a.b.c", "dir/_", "dir/sub/_", "**", "*", ""];
+const patterns = ["?.txt", "??.html", "?.png", "[é].txt", "[a-z].txt", "[!a]*", "*", "**", "**/*", "*.html", "assets/**", "assets/*", "assets/**/*.png", "**/*.js", "a/**/c.txt", "{a,b}/*", "[ab]*", "?", "a?c", ".*", "**/.*", "*/_", "**/_", "dir/**", "{index.html,assets/**}", "a/{b,c}/**", "!a", "[!a]*", "\\*", "a\\*"];
 for (const pattern of patterns) for (const key of literal) cases.push([pattern, key, new Bun.Glob(pattern).match(key)]);
 for (let i = 0; i < 6000; i++) {
   const pattern = Array.from({ length: 1 + rand(5) }, () => pick(PATTERN_PARTS)).join("");

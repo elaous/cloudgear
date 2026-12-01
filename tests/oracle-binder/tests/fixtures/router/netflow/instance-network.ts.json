@@ -1,0 +1,92 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 214,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/instance-network.ts",
+     "at": 486
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "FunctionDeclaration",
+   "at": 261,
+   "references": []
+  },
+  {
+   "name": "net",
+   "kind": "VariableDeclaration",
+   "at": 293,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/instance-network.ts",
+     "at": 431
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 465,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 299,
+   "new": true,
+   "package": "@cloudgear/network",
+   "name": "Network",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 395,
+   "new": true,
+   "package": "@cloudgear/instance",
+   "name": "Instance",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 439,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 439,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "other": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "192": {
+   "variables": {},
+   "dynamic": []
+  },
+  "239": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

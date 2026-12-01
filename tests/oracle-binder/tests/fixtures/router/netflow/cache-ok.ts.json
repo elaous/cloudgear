@@ -1,0 +1,106 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 214,
+   "references": []
+  },
+  {
+   "name": "other",
+   "kind": "FunctionDeclaration",
+   "at": 261,
+   "references": []
+  },
+  {
+   "name": "cache",
+   "kind": "VariableDeclaration",
+   "at": 293,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/cache-ok.ts",
+     "at": 424
+    }
+   ]
+  },
+  {
+   "name": "use",
+   "kind": "FunctionDeclaration",
+   "at": 409,
+   "references": [
+    {
+     "file": "tests/fixtures/router/netflow/cache-ok.ts",
+     "at": 483
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 430,
+   "package": "@cloudgear/cache",
+   "name": "host",
+   "kind": "GetAccessor",
+   "owner": "Cache"
+  },
+  {
+   "at": 464,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  }
+ ],
+ "calls": [
+  {
+   "at": 301,
+   "new": true,
+   "package": "@cloudgear/cache",
+   "name": "Cache",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 438,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 438,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "other": {
+   "variables": {},
+   "dynamic": []
+  },
+  "use": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "192": {
+   "variables": {},
+   "dynamic": []
+  },
+  "239": {
+   "variables": {},
+   "dynamic": []
+  },
+  "387": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

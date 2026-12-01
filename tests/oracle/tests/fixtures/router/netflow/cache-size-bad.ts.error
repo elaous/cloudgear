@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/cache-size-bad.ts:13: Unsupported cache size "huge" (supported: micro, small, medium)

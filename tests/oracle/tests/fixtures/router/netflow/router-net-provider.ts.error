@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/router-net-provider.ts:13: Network provider must be "aws"

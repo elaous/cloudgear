@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/router-net-unknown.ts:13: Network: unknown option "zone" (supported: vpc, subnets, securityGroups)

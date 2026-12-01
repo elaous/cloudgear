@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/cache-name-invalid.ts:13: Invalid cache name "1bad"; start with a letter and use up to 39 letters, digits, "_" or "-"

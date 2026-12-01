@@ -1,0 +1,1 @@
+tests/fixtures/router/netflow/router-net-vpc-bad.ts:13: Network: Invalid VPC id "vpc-xyz"; expected an id such as "vpc-0123456789abcdef0"

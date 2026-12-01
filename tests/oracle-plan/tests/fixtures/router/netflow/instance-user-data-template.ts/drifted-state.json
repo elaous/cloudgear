@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.EC2.instance.b": {
+      "kind": "resource",
+      "type": "@aws.EC2",
+      "name": "instance.b",
+      "physical_name": "oracle-b-old",
+      "spec": {
+        "physical_name": "oracle-b",
+        "region": "",
+        "options": {
+          "user_data": "#!/bin/sh\necho hi",
+          "vpc": "default"
+        }
+      },
+      "outputs": {
+        "id": "instance.b-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

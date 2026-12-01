@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.web.example.com": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "web.example.com",
+      "physical_name": "web.example.com-old",
+      "spec": {
+        "physical_name": "web.example.com",
+        "region": "",
+        "options": {
+          "index_document": "index.html",
+          "site_build_command": "touch \"$BUILD_MARK\"",
+          "site_dir": "../../tests/fixtures/router/site/dist",
+          "site_files_count": "4",
+          "site_files_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "outputs": {
+        "id": "web.example.com-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

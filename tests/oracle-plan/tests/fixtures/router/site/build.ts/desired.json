@@ -1,0 +1,41 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "web.example.com",
+    "physical_name": "web.example.com",
+    "dry": false,
+    "spec": {
+      "physical_name": "web.example.com",
+      "region": "",
+      "options": {
+        "index_document": "index.html",
+        "site_build_command": "touch \"$BUILD_MARK\"",
+        "site_dir": "../../tests/fixtures/router/site/dist",
+        "site_files_count": "4",
+        "site_files_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "ping",
+    "physical_name": "oracle-ping",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-ping",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  }
+]

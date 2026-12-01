@@ -211,6 +211,9 @@ func (a *Analyzer) isCronTag(n *tsfront.Node) bool {
 }
 
 func (a *Analyzer) readCron(n *tsfront.Node, at string) (string, error) {
+	if n != nil && n.Type == "binary_expression" && strings.Contains(n.Text(), "`") {
+		return "", unsupported("a type argument on cron")
+	}
 	if n == nil || !a.isCronTag(n) {
 		got := "nothing"
 		if n != nil {
@@ -268,6 +271,13 @@ func (a *Analyzer) readSchedule(n *tsfront.Node, at string) (Schedule, error) {
 		var value *tsfront.Node
 		if prop.Type == "pair" {
 			value = prop.ChildByField("value")
+			if kn := prop.ChildByField("key"); kn != nil && kn.Type == "number" && !plainInteger.MatchString(kn.Text()) {
+				return Schedule{}, unsupported("a numeric key written in another form")
+			}
+		}
+		hasKey := prop.Type == "pair" || prop.Type == "shorthand_property_identifier" || (prop.Type == "method_definition" && !prop.HasChildOfType("get") && !prop.HasChildOfType("set"))
+		if !hasKey {
+			key = "undefined"
 		}
 		switch key {
 		case "cron":
@@ -417,6 +427,9 @@ func (a *Analyzer) findScheduledMethods() ([]scheduledMethod, error) {
 			return true
 		})
 		for _, method := range methods {
+			if method.HasChildOfType("get") || method.HasChildOfType("set") || memberNameOf(method) == "constructor" {
+				continue
+			}
 			var decorators []*tsfront.Node
 			for _, dec := range methodDecorators(method) {
 				if a.isScheduleDecorator(dec) {
@@ -425,6 +438,9 @@ func (a *Analyzer) findScheduledMethods() ([]scheduledMethod, error) {
 			}
 			if len(decorators) == 0 {
 				continue
+			}
+			if cls := method.Parent; cls != nil && cls.Parent != nil && cls.Parent.Type == "class" && cls.Parent.Parent != nil && cls.Parent.Parent.Type == "export_statement" {
+				return nil, unsupported("@schedule in an anonymous default-exported class")
 			}
 			if method.Parent == nil || !isClassNode(method.Parent.Parent) {
 				return nil, fmt.Errorf("%s: @schedule applies to a method of a class declaration", a.whereDecl(method))

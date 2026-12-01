@@ -256,7 +256,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		}
 		var decorated *tsfront.Node
 		f.Root.Walk(func(n *tsfront.Node) bool {
-			if n.Type == "decorator" && decorated == nil && !((a.isPolicyDecorator(n) || a.isScheduleDecorator(n)) && decoratedMethod(n) != nil) {
+			if n.Type == "decorator" && decorated == nil && !((a.isPolicyDecorator(n) || a.isScheduleDecorator(n)) && plainMethod(decoratedMethod(n))) {
 				decorated = n
 			}
 			return true
@@ -409,7 +409,12 @@ func propName(prop *tsfront.Node) (name string, computed bool) {
 	case "pair":
 		key := prop.ChildByField("key")
 		switch key.Type {
-		case "property_identifier", "number":
+		case "property_identifier":
+			return key.Text(), false
+		case "number":
+			if strings.HasSuffix(key.Text(), "n") {
+				return "", true
+			}
 			return key.Text(), false
 		case "string":
 			v, _ := key.StringValue()
@@ -1664,4 +1669,9 @@ func wrappedDefaultExport(f *tsfront.File) bool {
 		}
 	}
 	return false
+}
+
+// plainMethod is a method that is neither an accessor nor a constructor.
+func plainMethod(m *tsfront.Node) bool {
+	return m != nil && !m.HasChildOfType("get") && !m.HasChildOfType("set") && memberNameOf(m) != "constructor"
 }

@@ -1,0 +1,2 @@
+Bundling "items" failed:
+TypeScript does not allow decorators on class constructors (<repo>/tests/fixtures/router/scheduleflow/dec-constructor.ts:8)

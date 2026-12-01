@@ -513,6 +513,7 @@ tests/fixtures/router/scheduleflow/dec-without-routes.ts
 tests/fixtures/router/scheduleflow/only-decorated.ts
 tests/fixtures/router/scheduleflow/route-and-router-schedule.ts
 tests/fixtures/router/scheduleflow/route-bad-token.ts
+tests/fixtures/router/scheduleflow/route-bigint-key.ts
 tests/fixtures/router/scheduleflow/route-both-days.ts
 tests/fixtures/router/scheduleflow/route-dom-zero.ts
 tests/fixtures/router/scheduleflow/route-dow-list.ts
@@ -525,6 +526,7 @@ tests/fixtures/router/scheduleflow/route-extra-space.ts
 tests/fixtures/router/scheduleflow/route-feb-29.ts
 tests/fixtures/router/scheduleflow/route-feb-30.ts
 tests/fixtures/router/scheduleflow/route-four.ts
+tests/fixtures/router/scheduleflow/route-getter-key.ts
 tests/fixtures/router/scheduleflow/route-hole.ts
 tests/fixtures/router/scheduleflow/route-hour-out.ts
 tests/fixtures/router/scheduleflow/route-huge.ts
@@ -535,6 +537,7 @@ tests/fixtures/router/scheduleflow/route-month-step.ts
 tests/fixtures/router/scheduleflow/route-names.ts
 tests/fixtures/router/scheduleflow/route-newline.ts
 tests/fixtures/router/scheduleflow/route-not-tag.ts
+tests/fixtures/router/scheduleflow/route-numeric-key-plain.ts
 tests/fixtures/router/scheduleflow/route-object-extra-key.ts
 tests/fixtures/router/scheduleflow/route-object-no-cron.ts
 tests/fixtures/router/scheduleflow/route-object-spread.ts

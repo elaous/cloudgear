@@ -12,7 +12,7 @@ import (
 
 var (
 	siteOptionKeys = []string{"path", "region", "options", "driver", "indexDocument", "errorDocument", "files", "cors"}
-	siteFilesKeys  = []string{"dir", "include", "exclude", "prune", "cacheControl"}
+	siteFilesKeys  = []string{"dir", "include", "exclude", "prune", "cacheControl", "buildCommand"}
 	corsKeys       = []string{"origins", "methods", "headers", "exposeHeaders", "maxAgeSeconds"}
 	cacheRuleKeys  = []string{"match", "value"}
 )
@@ -192,6 +192,14 @@ func (a *Analyzer) readWebSiteOptions(options *tsfront.Node, provider, at, calle
 	if err != nil {
 		return nil, "", false, err
 	}
+	buildCommand, hasBuild, err := a.readStringOption(filesNode, "buildCommand", filesAt)
+	if err != nil {
+		return nil, "", false, err
+	}
+	var build *string
+	if hasBuild {
+		build = &buildCommand
+	}
 	cacheNode, err := a.optionValue(filesNode, "cacheControl", filesAt)
 	if err != nil {
 		return nil, "", false, err
@@ -219,7 +227,7 @@ func (a *Analyzer) readWebSiteOptions(options *tsfront.Node, provider, at, calle
 			cacheChecked = append(cacheChecked, site.CacheRuleValue{Match: jsonx.String(match), Value: jsonx.String(value)})
 		}
 	}
-	if err := site.AssertSiteFiles(dirText, include, exclude, cacheChecked, at); err != nil {
+	if err := site.AssertSiteFiles(dirText, include, exclude, build, cacheChecked, at); err != nil {
 		return nil, "", false, err
 	}
 	for _, p := range append(append(append([]string{}, include...), exclude...), cacheMatches(cache)...) {
@@ -232,6 +240,11 @@ func (a *Analyzer) readWebSiteOptions(options *tsfront.Node, provider, at, calle
 	fromRoot, rerr := filepath.Rel(root, dir)
 	if rerr != nil || strings.HasPrefix(fromRoot, "..") || filepath.IsAbs(fromRoot) {
 		return nil, "", false, fmt.Errorf("%s: %s is outside the project (%s)", filesAt, dirText, root)
+	}
+	if hasBuild && a.Build != nil {
+		if err := a.Build(buildCommand, root); err != nil {
+			return nil, "", false, err
+		}
 	}
 	listed, lerr := site.List(dir, site.Rules{Include: include, Exclude: exclude, CacheControl: cache}, root)
 	if lerr != nil {
@@ -249,6 +262,9 @@ func (a *Analyzer) readWebSiteOptions(options *tsfront.Node, provider, at, calle
 	}
 	if prune {
 		opts = append(opts, Option{"site_prune", "true"})
+	}
+	if hasBuild {
+		opts = append(opts, Option{"site_build_command", buildCommand})
 	}
 	if len(cache) > 0 {
 		rendered := jsonx.Array{}

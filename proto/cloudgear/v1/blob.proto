@@ -90,6 +90,8 @@ message SiteFiles {
   bool prune = 4;
   // The first matching rule wins.
   repeated CacheControlRule cache_control = 5;
+  // A shell command that builds the directory; `generate` runs it from the project root.
+  string build_command = 6;
 }
 
 // A BlobStore that serves a website from uploaded files.

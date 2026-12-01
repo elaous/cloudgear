@@ -1,1 +1,1 @@
-tests/fixtures/router/siteflow/files-key.ts:8: unknown files option "zip"; use dir, include, exclude, prune, cacheControl
+tests/fixtures/router/siteflow/files-key.ts:8: unknown files option "zip"; use dir, include, exclude, prune, cacheControl, buildCommand

@@ -99,7 +99,7 @@ for (const file of files) {
     fs.writeFileSync(target, content);
   };
   try {
-    const result = await generate({ entry: file, configPath: path.join(tmp, "cloudgear.prototxt"), buildDir: path.join(tmp, "build"), project: "oracle", setupEnv: environments[relative] ?? {}, localEnvPath: path.join(tmp, "local.env") });
+    const result = await generate({ entry: file, configPath: path.join(tmp, "cloudgear.prototxt"), buildDir: path.join(tmp, "build"), project: "oracle", setupEnv: environments[relative] ?? {}, skipBuild: true, localEnvPath: path.join(tmp, "local.env") });
     if (recordDir) {
       const written = fs.readFileSync(path.join(tmp, "cloudgear.prototxt"), "utf8");
       record(".prototxt", written.replace(/(sha256: "|key: "site_files_hash"\n\s+value: ")[0-9a-f]{64}"/g, '$1<hash>"'));

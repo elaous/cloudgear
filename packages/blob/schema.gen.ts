@@ -20,7 +20,7 @@ export const CORS_RULE_FIELDS = ["origins","methods","headers","expose_headers",
 
 export const CACHE_CONTROL_RULE_FIELDS = ["match","value"] as const;
 
-export const SITE_FILES_FIELDS = ["dir","include","exclude","prune","cache_control"] as const;
+export const SITE_FILES_FIELDS = ["dir","include","exclude","prune","cache_control","build_command"] as const;
 
 export const BLOB_STORE_WEB_SITE_FIELDS = ["provider","name","bucket","path","region","options","index_document","error_document","files","cors"] as const;
 

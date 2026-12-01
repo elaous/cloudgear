@@ -739,8 +739,13 @@ const site = new BlobStoreWebSite("aws", `s3://web.${process.env.ENV_DOMAIN}`, {
   globs, `prune` and `cacheControl` rules (the first matching glob wins). A glob matches a
   path inside the directory, such as `assets/**` or `**/*.map`; it MUST NOT start with `./`,
   `/` or `!`, and a plain `assets` matches only a file called `assets`. `generate` reads the
-  directory, so build the site first, and stores a hash of the files and their count in the
-  config. A symbolic link that would be uploaded is an error; excluded ones are skipped.
+  directory and stores a hash of the files and their count in the config. A symbolic link
+  that would be uploaded is an error; excluded ones are skipped.
+- `files.buildCommand` is a one-line shell command (at most 4096 characters) that builds the
+  directory. `generate` runs it from the project root, with its own environment and its
+  output streamed, before listing the files; a non-zero exit fails `generate`. The command is
+  stored in the config as `site_build_command` and MUST NOT run in `plan`, `check` or
+  `apply`. `generate --no-build` skips it.
 - Everything is literal, as for `BlobStore`; strings may use environment variables as
   elsewhere in `setup.ts`. The provider is `aws` or `gcp`; a GCS site is written
   `new BlobStoreWebSite("gcp", "gs://name", { options: { location: "us-central1" }, ... })`.

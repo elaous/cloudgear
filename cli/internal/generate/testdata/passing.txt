@@ -812,6 +812,7 @@ tests/fixtures/router/secrets/computed-name.ts
 tests/fixtures/router/secrets/dns-token.ts
 tests/fixtures/router/secrets/renamed.ts
 tests/fixtures/router/secrets/wildcard.ts
+tests/fixtures/router/site/bad-build.ts
 tests/fixtures/router/site/bad-clash.ts
 tests/fixtures/router/site/bad-cors-key.ts
 tests/fixtures/router/site/bad-cors.ts
@@ -823,8 +824,15 @@ tests/fixtures/router/site/bad-missing-dir.ts
 tests/fixtures/router/site/bad-outside.ts
 tests/fixtures/router/site/bad-provider.ts
 tests/fixtures/router/site/bad-prune.ts
+tests/fixtures/router/site/build-fail.ts
+tests/fixtures/router/site/build.ts
 tests/fixtures/router/site/minimal.ts
 tests/fixtures/router/site/ok.ts
+tests/fixtures/router/siteflow/build-blank.ts
+tests/fixtures/router/siteflow/build-newline.ts
+tests/fixtures/router/siteflow/build-number.ts
+tests/fixtures/router/siteflow/build-ok.ts
+tests/fixtures/router/siteflow/build-with-prune.ts
 tests/fixtures/router/siteflow/cors-age-big.ts
 tests/fixtures/router/siteflow/cors-age-float.ts
 tests/fixtures/router/siteflow/cors-bad-method.ts

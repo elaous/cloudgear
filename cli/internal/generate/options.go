@@ -131,7 +131,7 @@ func schemas() map[string]*optionSchema {
 		lambda.rules[k] = r
 	}
 	s3 := &optionSchema{
-		keys: []string{"versioning", "index_document", "error_document", "cors", "site_dir", "site_include", "site_exclude", "site_cache_control", "site_prune", "site_files_hash", "site_files_count"},
+		keys: []string{"versioning", "index_document", "error_document", "cors", "site_dir", "site_include", "site_exclude", "site_cache_control", "site_prune", "site_build_command", "site_files_hash", "site_files_count"},
 		rules: map[string]rule{
 			"versioning": oneOf("true", "false"),
 			"index_document": func(v string) (string, bool) {
@@ -158,8 +158,14 @@ func schemas() map[string]*optionSchema {
 			"site_exclude":       jsonStrings("globs"),
 			"site_cache_control": cacheControlRules,
 			"site_prune":         oneOf("true"),
-			"site_files_hash":    matchesPattern(sha256Hex, "must be a SHA-256 in hex"),
-			"site_files_count":   integerBetween(0, 10000),
+			"site_build_command": func(v string) (string, bool) {
+				if site.ValidBuildCommand(v) {
+					return "", false
+				}
+				return "must be a one-line command", false
+			},
+			"site_files_hash":  matchesPattern(sha256Hex, "must be a SHA-256 in hex"),
+			"site_files_count": integerBetween(0, 10000),
 		},
 	}
 	return map[string]*optionSchema{
@@ -397,7 +403,7 @@ func cacheControlRules(value string) (string, bool) {
 		val, _ := obj.Get("value")
 		rules = append(rules, site.CacheRuleValue{Match: match, Value: val})
 	}
-	if err := site.AssertSiteFiles("site", nil, nil, rules, "site_cache_control"); err != nil {
+	if err := site.AssertSiteFiles("site", nil, nil, nil, rules, "site_cache_control"); err != nil {
 		return strings.TrimPrefix(err.Error(), "site_cache_control: files."), false
 	}
 	return "", false

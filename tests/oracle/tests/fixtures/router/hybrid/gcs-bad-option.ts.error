@@ -1,1 +1,1 @@
-@gcp.GCS "cache": unknown option "tracing" for @gcp.GCS (supported: versioning, project, location, storage_class, public_read, index_document, error_document, cors, site_dir, site_include, site_exclude, site_cache_control, site_prune, site_files_hash, site_files_count)
+@gcp.GCS "cache": unknown option "tracing" for @gcp.GCS (supported: versioning, project, location, storage_class, public_read, index_document, error_document, cors, site_dir, site_include, site_exclude, site_cache_control, site_prune, site_build_command, site_files_hash, site_files_count)

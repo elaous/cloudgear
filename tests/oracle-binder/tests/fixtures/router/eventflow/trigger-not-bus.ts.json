@@ -1,0 +1,81 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 128,
+   "references": [
+    {
+     "file": "tests/fixtures/router/eventflow/trigger-not-bus.ts",
+     "at": 251
+    }
+   ]
+  },
+  {
+   "name": "other",
+   "kind": "VariableDeclaration",
+   "at": 160,
+   "references": [
+    {
+     "file": "tests/fixtures/router/eventflow/trigger-not-bus.ts",
+     "at": 264
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 230,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 270,
+   "file": "tests/fixtures/router/eventflow/trigger-not-bus.ts",
+   "name": "event",
+   "kind": "MethodDeclaration"
+  }
+ ],
+ "calls": [
+  {
+   "at": 204,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 204,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 264,
+   "new": false,
+   "file": "tests/fixtures/router/eventflow/trigger-not-bus.ts",
+   "name": "event",
+   "kind": "MethodDeclaration"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "106": {
+   "variables": {},
+   "dynamic": []
+  },
+  "170": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

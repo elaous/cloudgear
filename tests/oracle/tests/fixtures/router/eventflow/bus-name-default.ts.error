@@ -1,0 +1,1 @@
+tests/fixtures/router/eventflow/bus-name-default.ts:8: The bus name "default" is the account default bus; omit the name to use it

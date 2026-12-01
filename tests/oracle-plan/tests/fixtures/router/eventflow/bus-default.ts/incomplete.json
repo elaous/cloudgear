@@ -1,0 +1,19 @@
+{
+  "actions": [
+    {
+      "op": "dry",
+      "key": "@aws.EventBus.bus.default",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.emit",
+      "kind": "function",
+      "changes": [
+        "incomplete"
+      ]
+    }
+  ],
+  "text": "    = @aws.EventBus bus.default (dry: assumed to exist, not managed)\n    ~ @aws.Lambda emit (incomplete)\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget."
+}

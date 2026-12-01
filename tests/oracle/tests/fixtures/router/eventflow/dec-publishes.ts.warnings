@@ -1,0 +1,1 @@
+tests/fixtures/router/eventflow/dec-publishes.ts: "Handlers-created" runs on events of bus "orders" and publishes to it; make sure it never publishes the event type it handles, or it will run forever

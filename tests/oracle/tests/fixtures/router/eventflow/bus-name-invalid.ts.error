@@ -1,0 +1,1 @@
+tests/fixtures/router/eventflow/bus-name-invalid.ts:8: Invalid bus name "bad name": use letters, digits, "." "_" and "-"

@@ -1,0 +1,119 @@
+{
+ "declarations": [
+  {
+   "name": "items",
+   "kind": "FunctionDeclaration",
+   "at": 128,
+   "references": []
+  },
+  {
+   "name": "bus",
+   "kind": "VariableDeclaration",
+   "at": 160,
+   "references": [
+    {
+     "file": "tests/fixtures/router/eventflow/trigger-publish-same.ts",
+     "at": 245
+    },
+    {
+     "file": "tests/fixtures/router/eventflow/trigger-publish-same.ts",
+     "at": 327
+    }
+   ]
+  },
+  {
+   "name": "both",
+   "kind": "FunctionDeclaration",
+   "at": 229,
+   "references": [
+    {
+     "file": "tests/fixtures/router/eventflow/trigger-publish-same.ts",
+     "at": 315
+    }
+   ]
+  }
+ ],
+ "accesses": [
+  {
+   "at": 249,
+   "package": "@cloudgear/events",
+   "name": "publish",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 295,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 331,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  }
+ ],
+ "calls": [
+  {
+   "at": 166,
+   "new": true,
+   "package": "@cloudgear/events",
+   "name": "EventBus",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 245,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "publish",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  },
+  {
+   "at": 269,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 269,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 327,
+   "new": false,
+   "package": "@cloudgear/events",
+   "name": "event",
+   "kind": "MethodDeclaration",
+   "owner": "EventBus"
+  }
+ ],
+ "env": {
+  "items": {
+   "variables": {},
+   "dynamic": []
+  },
+  "both": {
+   "variables": {},
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "106": {
+   "variables": {},
+   "dynamic": []
+  },
+  "207": {
+   "variables": {},
+   "dynamic": []
+  }
+ }
+}

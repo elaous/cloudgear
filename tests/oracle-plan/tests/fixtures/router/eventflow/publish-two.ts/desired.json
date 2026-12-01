@@ -1,0 +1,91 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.b",
+    "physical_name": "oracle-b",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-b",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.a",
+    "physical_name": "oracle-a",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-a",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.default",
+    "physical_name": "default",
+    "dry": true,
+    "spec": {
+      "physical_name": "default",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "emit",
+    "physical_name": "oracle-emit",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-emit",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_EVENTBUS_A": "oracle-a",
+        "CLOUDGEAR_EVENTBUS_B": "oracle-b",
+        "CLOUDGEAR_EVENTBUS_DEFAULT": "default"
+      },
+      "permissions": [
+        {
+          "type": "@aws.EventBus",
+          "physical_name": "oracle-a",
+          "path": "",
+          "actions": [
+            "events:PutEvents"
+          ]
+        },
+        {
+          "type": "@aws.EventBus",
+          "physical_name": "oracle-b",
+          "path": "",
+          "actions": [
+            "events:PutEvents"
+          ]
+        },
+        {
+          "type": "@aws.EventBus",
+          "physical_name": "default",
+          "path": "",
+          "actions": [
+            "events:PutEvents"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.EventBus.bus.a",
+      "@aws.EventBus.bus.b",
+      "@aws.EventBus.bus.default"
+    ]
+  }
+]

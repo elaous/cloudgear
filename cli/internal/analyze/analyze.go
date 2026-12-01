@@ -40,6 +40,9 @@ type Function struct {
 	Secrets    []SecretBinding
 	Policies   []Policy
 	Schedules  []Schedule
+	Events     []EventTrigger
+	// Publishes are the buses the function publishes to, sorted.
+	Publishes []string
 	// Include are the files added to the package; PassRequest hands the function the raw request; ResponseKind is
 	// "helper" or "writer" when the function answers through a response object.
 	Include []IncludeFile
@@ -62,10 +65,12 @@ type Model struct {
 	OptionalEnv   []string
 	// FunctionOptions are the router's functionOptions, which every function gets.
 	FunctionOptions []Option
-	Certificates    []*Certificate
-	CDNs            []*CDN
-	API             *API
-	Warnings        []string
+	// Buses are the buses used by a trigger or a publish, in the order they were first used.
+	Buses        []*Bus
+	Certificates []*Certificate
+	CDNs         []*CDN
+	API          *API
+	Warnings     []string
 
 	routerSecrets   []SecretBinding
 	routerPolicies  []Policy
@@ -93,6 +98,8 @@ type Analyzer struct {
 	// secretStores are the SecretStore variables, by declarator.
 	secretStores map[*tsfront.Node]*secretStore
 	policies     map[*tsfront.Node]*Policy
+	buses        map[*tsfront.Node]*Bus
+	model        *Model
 	declared     map[string]bool
 }
 
@@ -256,7 +263,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		}
 		var decorated *tsfront.Node
 		f.Root.Walk(func(n *tsfront.Node) bool {
-			if n.Type == "decorator" && decorated == nil && !((a.isPolicyDecorator(n) || a.isScheduleDecorator(n)) && plainMethod(decoratedMethod(n))) {
+			if n.Type == "decorator" && decorated == nil && !((a.isPolicyDecorator(n) || a.isScheduleDecorator(n) || a.isOnDecorator(n)) && plainMethod(decoratedMethod(n))) {
 				decorated = n
 			}
 			return true
@@ -272,6 +279,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	}
 	a.stores = map[*tsfront.Node]*Store{}
 	model := &Model{}
+	a.model = model
 	var news, routers []*tsfront.Node
 	for _, f := range a.files {
 		f.Root.Walk(func(n *tsfront.Node) bool {
@@ -298,11 +306,15 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		case id.Package == "@cloudgear/blob" && id.Name == "BlobStore" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/secrets" && id.Name == "SecretStore" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/iam" && id.Name == "Policy" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/events" && id.Name == "EventBus" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/dns" && id.Name == "DNS" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/cdn" && (id.Name == "Cert" || id.Name == "CDN") && id.Kind == "ClassDeclaration":
 		default:
 			return nil, unsupported("new %s from %s", id.Name, id.Package)
 		}
+	}
+	if err := a.readBusDecls(news); err != nil {
+		return nil, err
 	}
 	if err := a.readPolicyDecls(model, news); err != nil {
 		return nil, err
@@ -347,10 +359,14 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(calls) == 0 && len(scheduled) == 0 {
+	eventMethods, err := a.findEventMethods(model)
+	if err != nil {
+		return nil, err
+	}
+	if len(calls) == 0 && len(scheduled) == 0 && len(eventMethods) == 0 {
 		return nil, fmt.Errorf("%s: FunctionRouter has no .url(...) routes", a.where(router))
 	}
-	if err := a.readRoutes(model, calls, scheduled); err != nil {
+	if err := a.readRoutes(model, calls, scheduled, eventMethods); err != nil {
 		return nil, err
 	}
 	for _, fn := range model.Functions {
@@ -569,7 +585,7 @@ func walkChain(start *tsfront.Node, calls *[]*tsfront.Node) *tsfront.Node {
 
 var identName = regexp.MustCompile(`^[A-Za-z_$][\w$]*$`)
 
-func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []scheduledMethod) error {
+func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []scheduledMethod, eventMethods []eventMethod) error {
 	byDecl := map[*tsfront.Node]*Function{}
 	extrasOf := map[*Function]struct{ key, at string }{}
 	optionsOf := map[*Function]struct {
@@ -753,6 +769,11 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []s
 			return err
 		}
 		addSchedules(fn, schedules)
+		events, err := a.readEventOption(model, optArg, at+": route")
+		if err != nil {
+			return err
+		}
+		addEvents(fn, events)
 		secrets, err := a.readEnvOption(optArg, at+": route")
 		if err != nil {
 			return err
@@ -783,6 +804,13 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []s
 			return err
 		}
 		addSchedules(fn, method.schedules)
+	}
+	for _, method := range eventMethods {
+		fn, err := a.functionFor(model, byDecl, nil, method.node, method.node, method.label, "", true, nil)
+		if err != nil {
+			return err
+		}
+		addEvents(fn, method.events)
 	}
 	byName := map[string]*Function{}
 	for _, fn := range model.Functions {
@@ -892,8 +920,6 @@ func (a *Analyzer) readRouteOptions(options *tsfront.Node, at, callerFile string
 				return out, err
 			}
 			out.include = files
-		case "on":
-			return out, unsupported("route option %q", key)
 		}
 	}
 	return out, nil
@@ -1146,6 +1172,8 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 		return nil, err
 	}
 	fn.Secrets = uniqueSecrets(t.secrets)
+	fn.Publishes = sortedPublishes(t.publishes)
+	model.Warnings = append(model.Warnings, t.warnings...)
 	policies, err := a.readStorePolicies(fnNode, fn.Name)
 	if err != nil {
 		return nil, err

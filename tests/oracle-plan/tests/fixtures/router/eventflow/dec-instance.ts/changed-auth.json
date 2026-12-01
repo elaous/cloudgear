@@ -1,0 +1,33 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.EventBus.bus.orders",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": [
+        "auth"
+      ]
+    },
+    {
+      "op": "update",
+      "key": "@aws.Lambda.handlers-created",
+      "kind": "function",
+      "changes": [
+        "auth"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.EventRule.handlers-created@6c5a0e62",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.EventBus bus.orders\n    ~ @aws.Lambda items (auth)\n    ~ @aws.Lambda handlers-created (auth)\n      @aws.EventRule handlers-created@6c5a0e62\n\nPlan: 0 to create, 2 to update, 0 to replace, 0 to delete, 0 to forget."
+}

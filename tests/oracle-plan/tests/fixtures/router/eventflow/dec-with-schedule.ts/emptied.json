@@ -1,0 +1,35 @@
+{
+  "actions": [
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Schedule.Handlers-both@e4c6737c",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.EventRule.Handlers-both@bb2aa6b8",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.Lambda.Handlers-both",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "delete",
+      "key": "@aws.EventBus.bus.orders",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "    - @aws.Lambda items\n    - @aws.Schedule Handlers-both@e4c6737c\n    - @aws.EventRule Handlers-both@bb2aa6b8\n    - @aws.Lambda Handlers-both\n    - @aws.EventBus bus.orders\n\nPlan: 0 to create, 0 to update, 0 to replace, 5 to delete, 0 to forget."
+}

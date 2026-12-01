@@ -1,0 +1,66 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.orders",
+    "physical_name": "oracle-orders",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-orders",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "both",
+    "physical_name": "oracle-both",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-both",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_EVENTBUS_ORDERS": "oracle-orders"
+      },
+      "permissions": [
+        {
+          "type": "@aws.EventBus",
+          "physical_name": "oracle-orders",
+          "path": "",
+          "actions": [
+            "events:PutEvents"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.EventBus.bus.orders"
+    ]
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "both@e69ade9a",
+    "physical_name": "oracle-both-e69ade9a",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-orders",
+      "event_type": "t",
+      "source": "",
+      "function": "oracle-both",
+      "function_key": "@aws.Lambda.both"
+    },
+    "deps": [
+      "@aws.Lambda.both",
+      "@aws.EventBus.bus.orders"
+    ],
+    "refresh": true
+  }
+]

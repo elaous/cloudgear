@@ -1,0 +1,1 @@
+tests/fixtures/router/eventflow/trigger-source-invalid.ts:9: route: Invalid event source "bad$": use letters, digits, spaces and . _ : / -

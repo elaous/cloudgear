@@ -1,0 +1,74 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.orders",
+    "physical_name": "oracle-orders",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-orders",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "handlers-created",
+    "physical_name": "oracle-handlers-created",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-handlers-created",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "scheduled_only": true,
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "handlers-created@6c5a0e62",
+    "physical_name": "oracle-handlers-created-6c5a0e62",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-orders",
+      "event_type": "order.created",
+      "source": "",
+      "function": "oracle-handlers-created",
+      "function_key": "@aws.Lambda.handlers-created"
+    },
+    "deps": [
+      "@aws.Lambda.handlers-created",
+      "@aws.EventBus.bus.orders"
+    ],
+    "refresh": true
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.EventBus.bus.orders",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.handlers-created",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.EventRule.handlers-created@6c5a0e62",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "  -/+ @aws.EventBus bus.orders (physical_name)\n      @aws.Lambda items\n      @aws.Lambda handlers-created\n  -/+ @aws.EventRule handlers-created@6c5a0e62 (physical_name)\n\nPlan: 0 to create, 0 to update, 2 to replace, 0 to delete, 0 to forget."
+}

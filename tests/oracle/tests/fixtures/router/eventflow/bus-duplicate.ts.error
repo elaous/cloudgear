@@ -1,0 +1,1 @@
+tests/fixtures/router/eventflow/bus-duplicate.ts:9: EventBus "x" is also declared at tests/fixtures/router/eventflow/bus-duplicate.ts:8; declare each bus once and import it

@@ -434,6 +434,9 @@ type tallies struct {
 	order   []string
 	by      map[string]*tally
 	secrets []SecretBinding
+	// publishes are the buses published to, in first-use order; warnings are what tracing the code noticed.
+	publishes []string
+	warnings  []string
 }
 
 // collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
@@ -455,6 +458,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				}
 				return
 			}
+			a.noteBusCall(a.model, n, t)
 		}
 		decls, err := a.usageDeclarations(n)
 		if err != nil {
@@ -473,6 +477,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				}
 				return
 			}
+			a.noteBusValue(n, decl, t)
 			if store := a.stores[decl]; store != nil {
 				key := store.Resource.Name + "\x00" + store.Path
 				tl := t.by[key]

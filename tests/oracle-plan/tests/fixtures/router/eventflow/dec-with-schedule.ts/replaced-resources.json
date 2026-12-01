@@ -1,0 +1,41 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.EventBus.bus.orders",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.items",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.Handlers-both",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Schedule.Handlers-both@e4c6737c",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.EventRule.Handlers-both@bb2aa6b8",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "  -/+ @aws.EventBus bus.orders (physical_name)\n      @aws.Lambda items\n      @aws.Lambda Handlers-both\n  -/+ @aws.Schedule Handlers-both@e4c6737c (physical_name)\n  -/+ @aws.EventRule Handlers-both@bb2aa6b8 (physical_name)\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget."
+}

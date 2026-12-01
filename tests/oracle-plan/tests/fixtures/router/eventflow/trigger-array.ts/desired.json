@@ -1,0 +1,91 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.EventBus",
+    "name": "bus.orders",
+    "physical_name": "oracle-orders",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-orders",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "items@be89f2f6",
+    "physical_name": "oracle-items-be89f2f6",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-orders",
+      "event_type": "a",
+      "source": "",
+      "function": "oracle-items",
+      "function_key": "@aws.Lambda.items"
+    },
+    "deps": [
+      "@aws.Lambda.items",
+      "@aws.EventBus.bus.orders"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "items@bb20c6ee",
+    "physical_name": "oracle-items-bb20c6ee",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-orders",
+      "event_type": "b",
+      "source": "",
+      "function": "oracle-items",
+      "function_key": "@aws.Lambda.items"
+    },
+    "deps": [
+      "@aws.Lambda.items",
+      "@aws.EventBus.bus.orders"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.EventRule",
+    "name": "items@e44815fb",
+    "physical_name": "oracle-items-e44815fb",
+    "dry": false,
+    "spec": {
+      "bus": "oracle-orders",
+      "event_type": "a",
+      "source": "s",
+      "function": "oracle-items",
+      "function_key": "@aws.Lambda.items"
+    },
+    "deps": [
+      "@aws.Lambda.items",
+      "@aws.EventBus.bus.orders"
+    ],
+    "refresh": true
+  }
+]

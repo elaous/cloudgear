@@ -36,6 +36,7 @@ type Options struct {
 
 // BundleSpec is what the bundle of a function depends on besides its code.
 type BundleSpec struct {
+	Provider     string
 	TrustContext bool
 	// Secrets are the bindings filled into the environment when the function starts.
 	Secrets []analyze.SecretBinding
@@ -95,8 +96,12 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if model.Provider != "aws" {
+	prof := profiles[model.Provider]
+	if prof == nil {
 		return nil, &analyze.Unsupported{What: fmt.Sprintf("provider %q", model.Provider)}
+	}
+	if model.Provider != "aws" && (len(model.Buses) > 0 || len(model.Registries) > 0 || len(model.Caches) > 0 || len(model.Instances) > 0 || len(model.Streams) > 0) {
+		return nil, &analyze.Unsupported{What: fmt.Sprintf("a %s router with resources it cannot host", model.Provider)}
 	}
 	if opts.Bundle == nil {
 		return nil, &analyze.Unsupported{What: "bundling"}
@@ -122,11 +127,27 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	}
 
 	warnings := append([]string{}, model.Warnings...)
-	envVars := map[string]string{}
+	for _, fn := range model.Functions {
+		if len(fn.Schedules) > 0 && model.Provider != "aws" {
+			return nil, fmt.Errorf(`Provider "%s" does not support schedules yet`, model.Provider)
+		}
+	}
+	storeProvider := map[string]string{}
 	for _, r := range model.Resources {
-		if r.Provider != "aws" {
+		if profiles[r.Provider] == nil {
 			return nil, &analyze.Unsupported{What: fmt.Sprintf("a %s BlobStore", r.Provider)}
 		}
+		storeProvider[r.Name] = r.Provider
+	}
+	for _, fn := range model.Functions {
+		for _, u := range fn.Uses {
+			if sp, ok := storeProvider[u.Resource]; ok && sp != model.Provider {
+				warnings = append(warnings, fmt.Sprintf(`%s: "%s" (%s) uses BlobStore "%s" (%s); cross-provider access is not provisioned yet, so the function gets no credentials for it`, fn.File, fn.Name, model.Provider, u.Resource, sp))
+			}
+		}
+	}
+	envVars := map[string]string{}
+	for _, r := range model.Resources {
 		envVar := blobEnvVar(r.Name)
 		if clash, ok := envVars[envVar]; ok {
 			return nil, fmt.Errorf(`BlobStores "%s" and "%s" map to the same env var %s; rename one`, clash, r.Name, envVar)
@@ -157,7 +178,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	}
 	physicalNames := map[string]string{}
 	for _, fn := range model.Functions {
-		physical := fitName(project+"-"+sanitizeName(fn.Name), 64)
+		physical := functionPhysicalName(model.Provider, project, fn.Name)
 		if clash, ok := physicalNames[physical]; ok {
 			return nil, fmt.Errorf(`Functions "%s" and "%s" both deploy as "%s"; rename one`, clash, fn.Name, physical)
 		}
@@ -224,7 +245,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	for _, r := range model.Resources {
 		fields := []prototxt.Field{
 			str("name", r.Name),
-			str("type", "@aws.S3"),
+			str("type", profiles[r.Provider].blobType),
 			str("physical_name", r.Name),
 			{Name: "dry", Value: prototxt.Bool(r.Dry)},
 			str("source", fmt.Sprintf("%s:%d", fromConfig(r.File), r.Line)),
@@ -335,6 +356,14 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	}
 	var dynamicWarnings []string
 	for index, fn := range model.Functions {
+		if model.Provider != "aws" {
+			if len(fn.Include) > 0 || fn.PassRequest || fn.ResponseKind != "" {
+				return nil, fmt.Errorf(`%s: include, request and response are not supported for provider "%s" yet`, fn.File, model.Provider)
+			}
+			if len(fn.Events) > 0 || len(fn.Publishes) > 0 {
+				return nil, fmt.Errorf(`%s: EventBus is not supported for provider "%s" yet`, fn.File, model.Provider)
+			}
+		}
 		var includedBytes int64
 		for _, f := range fn.Include {
 			info, err := os.Stat(f.Abs)
@@ -349,7 +378,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		if includedBytes > warnIncludedBytes {
 			warnings = append(warnings, fmt.Sprintf(`%s: the files included in "%s" are %d MB; a zipped package over 50 MB cannot be uploaded directly`, fn.File, fn.Name, ceilMB(includedBytes)))
 		}
-		if err := checkSecrets(fn, fn.Options, &warnings); err != nil {
+		if err := checkSecrets(fn, fn.Options, model.Provider, prof.reservedEnv, &warnings); err != nil {
 			return nil, err
 		}
 		source := []prototxt.Field{str("file", fromConfig(fn.File)), str("export", fn.ExportName)}
@@ -361,11 +390,11 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		}
 		fields := []prototxt.Field{
 			str("name", fn.Name),
-			str("type", "@aws.Lambda"),
-			str("physical_name", fitName(project+"-"+sanitizeName(fn.Name), 64)),
-			str("runtime", "nodejs22.x"),
-			num("memory_mb", 256),
-			num("timeout_s", 10),
+			str("type", prof.functionType),
+			str("physical_name", functionPhysicalName(model.Provider, project, fn.Name)),
+			str("runtime", prof.runtime),
+			num("memory_mb", prof.memoryMB),
+			num("timeout_s", prof.timeoutS),
 			msg("source", source...),
 		}
 		for _, r := range fn.Routes {
@@ -378,7 +407,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 				hydrated = append(hydrated, b)
 			}
 		}
-		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, BundleSpec{TrustContext: model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil, Secrets: hydrated, Include: fn.Include, PassRequest: fn.PassRequest, ResponseKind: fn.ResponseKind, JWT: model.JWT, Anonymous: fn.Anonymous})
+		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, BundleSpec{Provider: model.Provider, TrustContext: model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil, Secrets: hydrated, Include: fn.Include, PassRequest: fn.PassRequest, ResponseKind: fn.ResponseKind, JWT: model.JWT, Anonymous: fn.Anonymous})
 		if err != nil {
 			return nil, err
 		}
@@ -402,8 +431,12 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		}
 		for _, u := range used {
 			actions := map[string]bool{}
+			actionsFor := profiles[model.Provider].blobActions
+			if sp, ok := storeProvider[u.Resource]; ok {
+				actionsFor = profiles[sp].blobActions
+			}
 			for _, access := range u.Accesses {
-				for _, action := range s3Actions[access] {
+				for _, action := range actionsFor[access] {
 					actions[action] = true
 				}
 			}
@@ -530,14 +563,6 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	}
 	config = append(config, edge...)
 	return &Result{Config: config, Warnings: dedupe(warnings), Notices: dedupe(notices)}, nil
-}
-
-// s3Actions maps a store access to the IAM actions it needs.
-var s3Actions = map[string][]string{
-	"read":   {"s3:GetObject", "s3:ListBucket"},
-	"write":  {"s3:PutObject"},
-	"delete": {"s3:DeleteObject"},
-	"list":   {"s3:ListBucket"},
 }
 
 var nonAlnum = regexp.MustCompile(`[^A-Z0-9]`)
@@ -680,13 +705,13 @@ func secretWithAll(f prototxt.Field) prototxt.Field {
 var secretish = regexp.MustCompile(`(?i)SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE|CREDENTIAL|API_?KEY`)
 
 // checkSecrets is checkSecrets in src/generate.ts: the environment must be unambiguous and secrets stay out of options.
-func checkSecrets(fn *analyze.Function, options []analyze.Option, warnings *[]string) error {
+func checkSecrets(fn *analyze.Function, options []analyze.Option, provider string, reserved *regexp.Regexp, warnings *[]string) error {
 	targets := map[string]string{}
 	for _, b := range fn.Secrets {
 		if b.Env == "" {
 			continue
 		}
-		if awsReserved.MatchString(b.Env) {
+		if reserved.MatchString(b.Env) {
 			return fmt.Errorf(`%s: "%s" cannot fill %s; it is reserved by the platform`, fn.File, fn.Name, b.Env)
 		}
 		target := b.Path + "/" + b.Name
@@ -709,6 +734,9 @@ func checkSecrets(fn *analyze.Function, options []analyze.Option, warnings *[]st
 		if strings.HasPrefix(o.Key, "env.") && secretish.MatchString(o.Key[4:]) {
 			*warnings = append(*warnings, fmt.Sprintf(`%s: "%s" sets %s as a plain option, which is committed and readable on the function; use a SecretStore for secrets`, fn.File, fn.Name, o.Key))
 		}
+	}
+	if len(fn.Secrets) > 0 && provider != "aws" {
+		*warnings = append(*warnings, fmt.Sprintf(`%s: "%s" (%s) reads AWS secrets; cross-provider access is not provisioned yet, so the function gets no credentials for them`, fn.File, fn.Name, provider))
 	}
 	return nil
 }

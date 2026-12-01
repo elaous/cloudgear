@@ -79,11 +79,12 @@ type Model struct {
 	API          *API
 	Warnings     []string
 
-	routerNetwork   []Option
-	routerSecrets   []SecretBinding
-	routerPolicies  []Policy
-	hasAuthenticate bool
-	hasRateLimit    bool
+	routerNetwork     []Option
+	routerSetsProject bool
+	routerSecrets     []SecretBinding
+	routerPolicies    []Policy
+	hasAuthenticate   bool
+	hasRateLimit      bool
 	// publicOrder lists "METHOD path" in registration order; publicOf says whether each is public.
 	publicOrder []string
 	publicOf    map[string]bool
@@ -397,9 +398,16 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	}
 	for _, fn := range model.Functions {
 		fn.Secrets = uniqueSecrets(append(append([]SecretBinding{}, model.routerSecrets...), fn.Secrets...))
+		routerKeys := make([]string, 0, len(model.routerNetwork)+1)
 		for _, n := range model.routerNetwork {
-			if _, ok := lookup(fn.Options, n.Key); ok {
-				return nil, fmt.Errorf(`%s: the route options of "%s" set %s, which the router already sets; change it on the router instead`, a.where(router), fn.Name, n.Key)
+			routerKeys = append(routerKeys, n.Key)
+		}
+		if model.routerSetsProject {
+			routerKeys = append(routerKeys, "project")
+		}
+		for _, key := range routerKeys {
+			if _, ok := lookup(fn.Options, key); ok {
+				return nil, fmt.Errorf(`%s: the route options of "%s" set %s, which the router already sets; change it on the router instead`, a.where(router), fn.Name, key)
 			}
 		}
 		fn.Options = mergeOptions(model.FunctionOptions, fn.Options)
@@ -1441,7 +1449,6 @@ func (a *Analyzer) readRouterOptions(model *Model, router, options *tsfront.Node
 	if err != nil {
 		return err
 	}
-	_ = project
 	if hasProject && provider != "gcp" {
 		return fmt.Errorf(`%s: the project option is for GCP routers; it is not used with provider "%s"`, at, provider)
 	}
@@ -1492,6 +1499,13 @@ func (a *Analyzer) readRouterOptions(model *Model, router, options *tsfront.Node
 	functionOptions, err = mergeNetwork(functionOptions, network, at)
 	if err != nil {
 		return err
+	}
+	if hasProject {
+		if _, ok := lookup(functionOptions, "project"); ok {
+			return fmt.Errorf("%s: give the project option or functionOptions.project, not both", at)
+		}
+		functionOptions = append(append([]Option{}, functionOptions...), Option{Key: "project", Value: project})
+		model.routerSetsProject = true
 	}
 	model.FunctionOptions = functionOptions
 	rate, err := a.namedProperty(options, "rateLimit")

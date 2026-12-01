@@ -12,6 +12,7 @@ on:
       - tests/oracle-state/**
       - tests/oracle-plan/**
       - tests/oracle-binder/**
+      - tests/oracle-glob/**
       - tests/binder-fixtures/**
       - tests/fixtures/**
       - examples/**
@@ -61,6 +62,9 @@ jobs:
           diff -r tests/oracle-plan "$RUNNER_TEMP/plan"
           bun scripts/oracle-binder.ts "$RUNNER_TEMP/binder"
           diff -r tests/oracle-binder "$RUNNER_TEMP/binder"
+          mkdir -p "$RUNNER_TEMP/glob"
+          bun scripts/oracle-glob.ts "$RUNNER_TEMP/glob/cases.json"
+          diff -r tests/oracle-glob "$RUNNER_TEMP/glob"
       - uses: bufbuild/buf-setup-action@v1
         with:
           version: 1.50.0

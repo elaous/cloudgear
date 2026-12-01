@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/cors-no-origins.ts:8: cors[0]: origins must not be empty

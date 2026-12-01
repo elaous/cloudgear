@@ -1,0 +1,74 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "siteflow-bucket",
+    "physical_name": "siteflow-bucket",
+    "dry": false,
+    "spec": {
+      "physical_name": "siteflow-bucket",
+      "region": "",
+      "options": {
+        "index_document": "index.html",
+        "site_dir": "../../tests/fixtures/router/siteflow/dist",
+        "site_files_count": "8",
+        "site_files_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "items",
+    "physical_name": "oracle-items",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-items",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": []
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "reads",
+    "physical_name": "oracle-reads",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-reads",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {
+        "CLOUDGEAR_BLOB_SITEFLOW_BUCKET": "siteflow-bucket"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "siteflow-bucket",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
+    },
+    "deps": [
+      "@aws.S3.siteflow-bucket"
+    ]
+  }
+]

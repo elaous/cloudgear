@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/files-cache-no-match.ts:8: files.cacheControl[0].match must be a non-empty glob

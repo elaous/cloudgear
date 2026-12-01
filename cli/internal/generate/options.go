@@ -2,6 +2,8 @@ package generate
 
 import (
 	"fmt"
+	"github.com/elaous/cloudgear/cli/internal/jsonx"
+	"github.com/elaous/cloudgear/cli/internal/site"
 	"regexp"
 	"sort"
 	"strings"
@@ -88,8 +90,6 @@ func matchesPattern(pattern *regexp.Regexp, message string) rule {
 	}
 }
 
-func notPorted(string) (string, bool) { return "", true }
-
 var (
 	vpcID       = regexp.MustCompile(`^vpc-[0-9a-f]{8,17}$`)
 	subnetID    = regexp.MustCompile(`^subnet-[0-9a-f]{8,17}$`)
@@ -147,16 +147,16 @@ func schemas() map[string]*optionSchema {
 				}
 				return `must be a key that does not start with "/"`, false
 			},
-			"cors": notPorted,
+			"cors": corsRules,
 			"site_dir": func(v string) (string, bool) {
 				if n := units(v); n > 0 && n <= 4096 {
 					return "", false
 				}
 				return "must be a directory path", false
 			},
-			"site_include":       notPorted,
-			"site_exclude":       notPorted,
-			"site_cache_control": notPorted,
+			"site_include":       jsonStrings("globs"),
+			"site_exclude":       jsonStrings("globs"),
+			"site_cache_control": cacheControlRules,
 			"site_prune":         oneOf("true"),
 			"site_files_hash":    matchesPattern(sha256Hex, "must be a SHA-256 in hex"),
 			"site_files_count":   integerBetween(0, 10000),
@@ -285,4 +285,120 @@ func optionFields(options []analyze.Option) []prototxt.Field {
 		fields = append(fields, msg("options", str("key", o.Key), str("value", o.Value)))
 	}
 	return fields
+}
+
+// parsedJSON reads a JSON option value; text the port cannot read exactly like JavaScript is declined.
+func parsedJSON(value string) (jsonx.Value, string, bool) {
+	if surrogateEscape.MatchString(value) {
+		return nil, "", true
+	}
+	v, err := jsonx.Parse(value)
+	if err != nil {
+		return nil, "must be JSON", false
+	}
+	return v, "", false
+}
+
+var surrogateEscape = regexp.MustCompile(`(?i)\\u[dD][89a-fA-F]`)
+
+func jsonStrings(what string) rule {
+	return func(value string) (string, bool) {
+		v, problem, declined := parsedJSON(value)
+		if declined || problem != "" {
+			return problem, declined
+		}
+		if _, ok := stringList(v); ok {
+			return "", false
+		}
+		return "must be a JSON list of non-empty " + what, false
+	}
+}
+
+func stringList(v jsonx.Value) ([]string, bool) {
+	arr, ok := v.(jsonx.Array)
+	if !ok {
+		return nil, false
+	}
+	out := make([]string, len(arr))
+	for i, item := range arr {
+		s, ok := item.(jsonx.String)
+		if !ok || s == "" {
+			return nil, false
+		}
+		out[i] = string(s)
+	}
+	return out, true
+}
+
+var corsRuleKeys = []string{"origins", "methods", "headers", "expose_headers", "max_age_seconds"}
+
+func corsRules(value string) (string, bool) {
+	v, problem, declined := parsedJSON(value)
+	if declined || problem != "" {
+		return problem, declined
+	}
+	arr, ok := v.(jsonx.Array)
+	if !ok {
+		return "must be a JSON list of CORS rules", false
+	}
+	var rules []site.CorsRule
+	for _, element := range arr {
+		switch x := element.(type) {
+		case jsonx.Object:
+			for _, m := range x {
+				known := false
+				for _, k := range corsRuleKeys {
+					known = known || k == m.Key
+				}
+				if !known {
+					return fmt.Sprintf(`has a rule with the unknown key "%s"`, m.Key), false
+				}
+			}
+			get := func(key string) jsonx.Value { v, _ := x.Get(key); return v }
+			rules = append(rules, site.CorsRule{Origins: get("origins"), Methods: get("methods"), Headers: get("headers"), ExposeHeaders: get("expose_headers"), MaxAgeSeconds: get("max_age_seconds")})
+		case jsonx.String:
+			if x != "" {
+				return `has a rule with the unknown key "0"`, false
+			}
+			rules = append(rules, site.CorsRule{})
+		case jsonx.Null:
+			return "", true
+		case jsonx.Array:
+			if len(x) > 0 {
+				return "", true
+			}
+			rules = append(rules, site.CorsRule{})
+		default:
+			rules = append(rules, site.CorsRule{})
+		}
+	}
+	if err := site.AssertCorsRules(rules, "cors"); err != nil {
+		return strings.TrimPrefix(err.Error(), "cors: "), false
+	}
+	return "", false
+}
+
+func cacheControlRules(value string) (string, bool) {
+	v, problem, declined := parsedJSON(value)
+	if declined || problem != "" {
+		return problem, declined
+	}
+	arr, ok := v.(jsonx.Array)
+	if !ok {
+		return "must be a JSON list of { match, value } rules", false
+	}
+	var rules []site.CacheRuleValue
+	for _, element := range arr {
+		obj, ok := element.(jsonx.Object)
+		if !ok {
+			return "", true
+		}
+		match, _ := obj.Get("match")
+		val, _ := obj.Get("value")
+		rules = append(rules, site.CacheRuleValue{Match: match, Value: val})
+	}
+	if err := site.AssertSiteFiles("site", nil, nil, rules, "site_cache_control"); err != nil {
+		return strings.TrimPrefix(err.Error(), "site_cache_control: files."), false
+	}
+	return "", false
 }

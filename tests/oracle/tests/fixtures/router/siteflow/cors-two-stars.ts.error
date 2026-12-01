@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/cors-two-stars.ts:8: cors[0]: origin "https://*.*.example.com" must be "*" or look like "https://example.com", with at most one "*"

@@ -315,7 +315,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		switch {
 		case id.Package == "@cloudgear/functions" && id.Name == "FunctionRouter" && id.Kind == "ClassDeclaration":
 			routers = append(routers, n)
-		case id.Package == "@cloudgear/blob" && id.Name == "BlobStore" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/blob" && (id.Name == "BlobStore" || id.Name == "BlobStoreWebSite") && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/secrets" && id.Name == "SecretStore" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/iam" && id.Name == "Policy" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/events" && id.Name == "EventBus" && id.Kind == "ClassDeclaration":

@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/cors-not-array.ts:8: cors must be an array of object literals

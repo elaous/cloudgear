@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.siteflow-bucket": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "siteflow-bucket",
+      "physical_name": "siteflow-bucket-old",
+      "spec": {
+        "physical_name": "siteflow-bucket",
+        "region": "eu-west-1",
+        "options": {
+          "index_document": "index.html",
+          "site_dir": "../../tests/fixtures/router/siteflow/dist",
+          "site_files_count": "8",
+          "site_files_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "outputs": {
+        "id": "siteflow-bucket-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

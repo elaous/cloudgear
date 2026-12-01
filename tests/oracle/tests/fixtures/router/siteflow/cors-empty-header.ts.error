@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/cors-empty-header.ts:8: cors[0]: headers must be a list of non-empty strings

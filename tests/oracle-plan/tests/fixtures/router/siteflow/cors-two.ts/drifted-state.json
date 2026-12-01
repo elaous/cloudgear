@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.S3.siteflow-bucket": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "siteflow-bucket",
+      "physical_name": "siteflow-bucket-old",
+      "spec": {
+        "physical_name": "siteflow-bucket",
+        "region": "",
+        "options": {
+          "cors": "[{\"origins\":[\"https://a.example\"],\"methods\":[\"GET\"]},{\"origins\":[\"https://*.example.org\"],\"methods\":[\"PUT\",\"POST\",\"DELETE\"]}]",
+          "index_document": "index.html"
+        }
+      },
+      "outputs": {
+        "id": "siteflow-bucket-id"
+      },
+      "deps": []
+    },
+    "@aws.S3.stray-one": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-one",
+      "physical_name": "stray-one",
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    },
+    "@aws.S3.stray-two": {
+      "kind": "resource",
+      "type": "@aws.S3",
+      "name": "stray-two",
+      "physical_name": "stray-two",
+      "imported": true,
+      "spec": {},
+      "outputs": {},
+      "deps": []
+    }
+  }
+}

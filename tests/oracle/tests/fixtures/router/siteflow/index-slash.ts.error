@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/index-slash.ts:8: indexDocument must be a file name without "/", such as "index.html"

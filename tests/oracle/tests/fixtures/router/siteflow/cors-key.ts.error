@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/cors-key.ts:8: unknown cors rule option "credentials"; use origins, methods, headers, exposeHeaders, maxAgeSeconds

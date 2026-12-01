@@ -1,0 +1,1 @@
+tests/fixtures/router/siteflow/files-glob-slash.ts:8: files.exclude "/notes.txt" must not start with "./", "/" or "!"; globs match paths such as "assets/app.js"

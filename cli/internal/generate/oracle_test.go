@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -82,7 +83,7 @@ func run(t *testing.T, root string, p *tsfront.Project, rel string) (outcome, st
 		if err != nil {
 			return differs, "unexpected error: " + err.Error()
 		}
-		text := prototxt.Encode(res.Config, Header)
+		text := siteHash.ReplaceAllString(prototxt.Encode(res.Config, Header), `${1}<hash>"`)
 		if text != wantConfig {
 			return differs, "config differs:\n" + firstDifference(text, wantConfig)
 		}
@@ -241,3 +242,6 @@ func TestEnvironmentsMatchTheRecorder(t *testing.T) {
 		}
 	}
 }
+
+// siteHash masks a site's files hash the way the recorder does.
+var siteHash = regexp.MustCompile(`(key: "site_files_hash"\n\s+value: ")[0-9a-f]{64}"`)

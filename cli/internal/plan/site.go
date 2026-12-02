@@ -95,11 +95,11 @@ func DescribeDiff(diff Diff, prune bool) string {
 }
 
 func listOption(options jsonx.Object, key string) ([]string, error) {
-	raw, ok := options.Get(key)
-	if !ok {
+	text := stringOption(options, key)
+	if text == "" {
 		return nil, nil
 	}
-	parsed, err := jsonx.Parse(string(raw.(jsonx.String)))
+	parsed, err := jsonx.Parse(text)
 	list, isList := parsed.(jsonx.Array)
 	if err != nil || !isList {
 		return nil, fmt.Errorf("the %s option is not a list", key)
@@ -139,8 +139,8 @@ func ReadSiteFiles(options jsonx.Object, root string) ([]site.File, error) {
 		return nil, err
 	}
 	rules := site.Rules{Include: include, Exclude: exclude}
-	if raw, ok := options.Get("site_cache_control"); ok {
-		parsed, err := jsonx.Parse(string(raw.(jsonx.String)))
+	if text := stringOption(options, "site_cache_control"); text != "" {
+		parsed, err := jsonx.Parse(text)
 		list, isList := parsed.(jsonx.Array)
 		if err != nil || !isList {
 			return nil, fmt.Errorf("the site_cache_control option is not a list")

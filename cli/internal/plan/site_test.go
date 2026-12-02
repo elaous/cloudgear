@@ -96,3 +96,23 @@ func TestWithSiteChanges(t *testing.T) {
 		t.Error("a changed directory was accepted")
 	}
 }
+
+// An empty option is no option, as the TypeScript's parseList treats it.
+func TestEmptySiteListOptionsAreAbsent(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "dist"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "dist", "a.txt"), []byte("a"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	files, _ := site.List(filepath.Join(root, "dist"), site.Rules{}, root)
+	options := jsonx.Object{
+		{Key: "site_dir", Value: jsonx.String("dist")}, {Key: "site_include", Value: jsonx.String("")}, {Key: "site_exclude", Value: jsonx.String("")},
+		{Key: "site_cache_control", Value: jsonx.String("")}, {Key: "site_files_hash", Value: jsonx.String(site.Hash(files))},
+	}
+	got, err := ReadSiteFiles(options, root)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("%v %v", got, err)
+	}
+}

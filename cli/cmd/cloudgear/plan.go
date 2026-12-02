@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -16,6 +17,9 @@ import (
 // readConfig is readConfig in src/cli.ts.
 func readConfig(configPath string) (*config.Config, error) {
 	raw, err := os.ReadFile(configPath)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
 	if err != nil {
 		shown := configPath
 		if cwd, err := os.Getwd(); err == nil {
@@ -55,9 +59,6 @@ func loadState(ctx context.Context, url, localFile, project, provider string) (*
 }
 
 func runPlan(opts options) error {
-	if opts.permissions {
-		return errors.New("--permissions is not in the Go CLI yet; use the TypeScript CLI")
-	}
 	configPath, err := filepath.Abs(opts.config)
 	if err != nil {
 		return err
@@ -83,5 +84,8 @@ func runPlan(opts options) error {
 		return err
 	}
 	fmt.Println(plan.Format(actions))
+	if opts.permissions {
+		return errors.New("--permissions is not in the Go CLI yet; use the TypeScript CLI")
+	}
 	return nil
 }

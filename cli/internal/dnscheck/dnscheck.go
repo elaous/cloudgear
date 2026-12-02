@@ -3,14 +3,11 @@ package dnscheck
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math/rand"
-	"net"
 	"sort"
 	"strings"
 	"sync"
-	"time"
 	"unicode/utf16"
 
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
@@ -191,66 +188,42 @@ func Format(c Check) string {
 	return strings.Join(lines, "\n")
 }
 
-// SystemLookup asks the system's resolver, or the server given; one try with a 2 second timeout, as the TypeScript does.
+// SystemLookup asks the system's name servers, or the one given: a query for each record type, each with one try and a
+// two second timeout, and neither the hosts file nor search domains, as the TypeScript's resolver does.
 func SystemLookup(server string) Lookup {
-	resolver := &net.Resolver{PreferGo: true}
 	if server != "" {
-		address := server
-		if _, _, err := net.SplitHostPort(server); err != nil {
-			address = net.JoinHostPort(strings.Trim(server, "[]"), "53")
-		}
-		resolver.Dial = func(ctx context.Context, network, _ string) (net.Conn, error) {
-			var d net.Dialer
-			return d.DialContext(ctx, network, address)
-		}
+		return wireLookup{[]string{serverAddress(server)}}
 	}
-	return systemLookup{resolver}
+	return wireLookup{systemServers()}
 }
 
-type systemLookup struct{ r *net.Resolver }
+type wireLookup struct{ servers []string }
 
-func notFound(err error) bool {
-	var dns *net.DNSError
-	return err != nil && errors.As(err, &dns) && dns.IsNotFound
-}
-
-func (s systemLookup) Records(ctx context.Context, host string) ([]string, error) {
-	var found []string
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	cname, err := s.r.LookupCNAME(ctx, host)
-	if err != nil && !notFound(err) {
-		return nil, err
+func (w wireLookup) Records(ctx context.Context, host string) ([]string, error) {
+	types := []int{typeCNAME, typeA, typeAAAA}
+	results := make([][]string, len(types))
+	errs := make([]error, len(types))
+	var wg sync.WaitGroup
+	for i, t := range types {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			results[i], errs[i] = resolve(ctx, w.servers, host, t)
+		}()
 	}
-	// Go answers the host itself when it has no CNAME record.
-	if err == nil && strings.TrimSuffix(cname, ".") != strings.TrimSuffix(host, ".") {
-		found = append(found, strings.TrimSuffix(cname, "."))
-	}
-	for _, network := range []string{"ip4", "ip6"} {
-		ips, err := s.r.LookupIP(ctx, network, host)
-		if err != nil && !notFound(err) {
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
 			return nil, err
 		}
-		for _, ip := range ips {
-			found = append(found, ip.String())
-		}
+	}
+	var found []string
+	for _, r := range results {
+		found = append(found, r...)
 	}
 	return found, nil
 }
 
-func (s systemLookup) Nameservers(ctx context.Context, zone string) ([]string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	records, err := s.r.LookupNS(ctx, zone)
-	if err != nil {
-		if notFound(err) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	out := make([]string, len(records))
-	for i, r := range records {
-		out[i] = strings.TrimSuffix(r.Host, ".")
-	}
-	return out, nil
+func (w wireLookup) Nameservers(ctx context.Context, zone string) ([]string, error) {
+	return resolve(ctx, w.servers, zone, typeNS)
 }

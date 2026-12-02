@@ -1,0 +1,448 @@
+[
+  {
+    "name": "no dns entries",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.S3"
+      }
+    ],
+    "tables": {
+      "nameservers": {},
+      "records": {}
+    },
+    "expected": {
+      "problems": [],
+      "unchecked": [],
+      "text": ""
+    }
+  },
+  {
+    "name": "delegated zone",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.Certificate",
+        "domain": "www.example.com",
+        "dns_zone": "example.com"
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": [
+          "a.root-servers.net"
+        ],
+        "example.com": [
+          "ns1.example.com"
+        ]
+      },
+      "records": {}
+    },
+    "expected": {
+      "problems": [],
+      "unchecked": [],
+      "text": ""
+    }
+  },
+  {
+    "name": "zone delegated by a parent",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.Certificate",
+        "domain": "a.b.example.com",
+        "dns_zone": "b.example.com"
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": [
+          "a.root-servers.net"
+        ],
+        "example.com": [
+          "ns1"
+        ]
+      },
+      "records": {}
+    },
+    "expected": {
+      "problems": [],
+      "unchecked": [],
+      "text": ""
+    }
+  },
+  {
+    "name": "zone not delegated",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.Certificate",
+        "domain": "www.example.org",
+        "dns_zone": "example.org"
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": [
+          "a.root-servers.net"
+        ]
+      },
+      "records": {}
+    },
+    "expected": {
+      "problems": [
+        "the zone example.org has no name servers in public DNS, nor does any parent of it; it is not delegated, so records written to it will not resolve"
+      ],
+      "unchecked": [],
+      "text": "  - the zone example.org has no name servers in public DNS, nor does any parent of it; it is not delegated, so records written to it will not resolve"
+    }
+  },
+  {
+    "name": "no resolver",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.Certificate",
+        "domain": "www.example.com",
+        "dns_zone": "example.com"
+      }
+    ],
+    "tables": {
+      "nameservers": {},
+      "records": {}
+    },
+    "expected": {
+      "problems": [],
+      "unchecked": [
+        "no DNS resolver answered (the root zone has no answer); nothing was checked"
+      ],
+      "text": "  (unchecked) no DNS resolver answered (the root zone has no answer); nothing was checked"
+    }
+  },
+  {
+    "name": "resolver error",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.Certificate",
+        "domain": "www.example.com",
+        "dns_zone": "example.com"
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": "queryNs ETIMEOUT ."
+      },
+      "records": {}
+    },
+    "expected": {
+      "problems": [],
+      "unchecked": [
+        "no DNS resolver answered (queryNs ETIMEOUT .); nothing was checked"
+      ],
+      "text": "  (unchecked) no DNS resolver answered (queryNs ETIMEOUT .); nothing was checked"
+    }
+  },
+  {
+    "name": "zone lookup error",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.Certificate",
+        "domain": "www.example.com",
+        "dns_zone": "example.com"
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": [
+          "a.root-servers.net"
+        ],
+        "example.com": "boom"
+      },
+      "records": {}
+    },
+    "expected": {
+      "problems": [],
+      "unchecked": [
+        "could not look up the name servers of example.com (boom)"
+      ],
+      "text": "  (unchecked) could not look up the name servers of example.com (boom)"
+    }
+  },
+  {
+    "name": "host already resolves",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.CloudFront",
+        "domain": "cdn.example.com",
+        "dns_zone": "example.com"
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": [
+          "a.root-servers.net"
+        ],
+        "example.com": [
+          "ns1"
+        ]
+      },
+      "records": {
+        "cdn.example.com": [
+          "old.cdn.net",
+          "192.0.2.1"
+        ]
+      }
+    },
+    "expected": {
+      "problems": [
+        "cdn.example.com already resolves to old.cdn.net, 192.0.2.1; creating its CDN would fail or take over the name. Import the existing resource, or remove the record"
+      ],
+      "unchecked": [],
+      "text": "  - cdn.example.com already resolves to old.cdn.net, 192.0.2.1; creating its CDN would fail or take over the name. Import the existing resource, or remove the record"
+    }
+  },
+  {
+    "name": "api already resolves",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.ApiGateway",
+        "domain": "api.example.com",
+        "dns_zone": "example.com"
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": [
+          "a.root-servers.net"
+        ],
+        "example.com": [
+          "ns1"
+        ]
+      },
+      "records": {
+        "api.example.com": [
+          "192.0.2.9"
+        ]
+      }
+    },
+    "expected": {
+      "problems": [
+        "api.example.com already resolves to 192.0.2.9; creating its API would fail or take over the name. Import the existing resource, or remove the record"
+      ],
+      "unchecked": [],
+      "text": "  - api.example.com already resolves to 192.0.2.9; creating its API would fail or take over the name. Import the existing resource, or remove the record"
+    }
+  },
+  {
+    "name": "wildcard record",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@gcp.CloudCdn",
+        "domain": "cdn.example.com",
+        "dns_zone": "example.com"
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": [
+          "a.root-servers.net"
+        ],
+        "example.com": [
+          "ns1"
+        ]
+      },
+      "records": {
+        "cdn.example.com": [
+          "192.0.2.1"
+        ]
+      },
+      "wildcards": [
+        "example.com"
+      ]
+    },
+    "expected": {
+      "problems": [],
+      "unchecked": [
+        "a wildcard record under example.com answers for any name, so cdn.example.com was not checked"
+      ],
+      "text": "  (unchecked) a wildcard record under example.com answers for any name, so cdn.example.com was not checked"
+    }
+  },
+  {
+    "name": "host lookup error",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.CloudFront",
+        "domain": "cdn.example.com",
+        "dns_zone": "example.com"
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": [
+          "a.root-servers.net"
+        ],
+        "example.com": [
+          "ns1"
+        ]
+      },
+      "records": {
+        "cdn.example.com": "SERVFAIL"
+      }
+    },
+    "expected": {
+      "problems": [],
+      "unchecked": [
+        "could not look up cdn.example.com (SERVFAIL)"
+      ],
+      "text": "  (unchecked) could not look up cdn.example.com (SERVFAIL)"
+    }
+  },
+  {
+    "name": "update does not check hosts",
+    "actions": [
+      {
+        "op": "update",
+        "type": "@aws.CloudFront",
+        "domain": "cdn.example.com",
+        "dns_zone": "example.com"
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": [
+          "a.root-servers.net"
+        ],
+        "example.com": [
+          "ns1"
+        ]
+      },
+      "records": {
+        "cdn.example.com": [
+          "192.0.2.1"
+        ]
+      }
+    },
+    "expected": {
+      "problems": [],
+      "unchecked": [],
+      "text": ""
+    }
+  },
+  {
+    "name": "delete is not checked",
+    "actions": [
+      {
+        "op": "delete",
+        "type": "@aws.CloudFront",
+        "domain": "cdn.example.com",
+        "dns_zone": "example.org"
+      }
+    ],
+    "tables": {
+      "nameservers": {},
+      "records": {}
+    },
+    "expected": {
+      "problems": [],
+      "unchecked": [],
+      "text": ""
+    }
+  },
+  {
+    "name": "many hosts and zones in sorted order",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.CloudFront",
+        "domain": "z.example.com",
+        "dns_zone": "example.com"
+      },
+      {
+        "op": "create",
+        "type": "@aws.ApiGateway",
+        "domain": "B.example.com",
+        "dns_zone": "b.example"
+      },
+      {
+        "op": "create",
+        "type": "@aws.CloudFront",
+        "domain": "a.example.com",
+        "dns_zone": "example.com"
+      },
+      {
+        "op": "create",
+        "type": "@aws.CloudFront",
+        "domain": "a.example.com",
+        "dns_zone": "example.com"
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": [
+          "a.root-servers.net"
+        ],
+        "example.com": [
+          "ns1"
+        ]
+      },
+      "records": {
+        "z.example.com": [
+          "1.1.1.1"
+        ],
+        "B.example.com": [
+          "2.2.2.2"
+        ],
+        "a.example.com": [
+          "3.3.3.3"
+        ]
+      }
+    },
+    "expected": {
+      "problems": [
+        "the zone b.example has no name servers in public DNS, nor does any parent of it; it is not delegated, so records written to it will not resolve",
+        "B.example.com already resolves to 2.2.2.2; creating its API would fail or take over the name. Import the existing resource, or remove the record",
+        "a.example.com already resolves to 3.3.3.3; creating its CDN would fail or take over the name. Import the existing resource, or remove the record",
+        "z.example.com already resolves to 1.1.1.1; creating its CDN would fail or take over the name. Import the existing resource, or remove the record"
+      ],
+      "unchecked": [],
+      "text": "  - the zone b.example has no name servers in public DNS, nor does any parent of it; it is not delegated, so records written to it will not resolve\n  - B.example.com already resolves to 2.2.2.2; creating its API would fail or take over the name. Import the existing resource, or remove the record\n  - a.example.com already resolves to 3.3.3.3; creating its CDN would fail or take over the name. Import the existing resource, or remove the record\n  - z.example.com already resolves to 1.1.1.1; creating its CDN would fail or take over the name. Import the existing resource, or remove the record"
+    }
+  },
+  {
+    "name": "single label host",
+    "actions": [
+      {
+        "op": "create",
+        "type": "@aws.CloudFront",
+        "domain": "localhost",
+        "dns_zone": ""
+      }
+    ],
+    "tables": {
+      "nameservers": {
+        ".": [
+          "a.root-servers.net"
+        ]
+      },
+      "records": {
+        "localhost": [
+          "127.0.0.1"
+        ]
+      }
+    },
+    "expected": {
+      "problems": [
+        "localhost already resolves to 127.0.0.1; creating its CDN would fail or take over the name. Import the existing resource, or remove the record"
+      ],
+      "unchecked": [],
+      "text": "  - localhost already resolves to 127.0.0.1; creating its CDN would fail or take over the name. Import the existing resource, or remove the record"
+    }
+  }
+]

@@ -21,6 +21,7 @@ import (
 
 const usage = `cloudgear generate <entry.ts> [options]
 cloudgear plan [options]
+cloudgear check-dns [options]
 
 generate reads the setup (a TypeScript file with a FunctionRouter) and writes the config; plan shows what apply would
 change, against the state kept locally or in S3.
@@ -28,7 +29,8 @@ change, against the state kept locally or in S3.
 Options:
   --config <file>        Config file (default: cloudgear.prototxt)
   --state <url>          Keep state in S3: s3://<bucket>/<prefix>[?region=<region>] (default: $CLOUDGEAR_STATE, then
-                         .cloudgear/state.json) (plan)
+                         .cloudgear/state.json) (plan, check-dns)
+  --dns-server <ip>      Resolver for the DNS check (default: the system's) (check-dns)
   --project <name>       Project name used to prefix function names
   --invoker <arn>        IAM role/user ARN or account id allowed to call the functions (repeatable)
   --reserved-concurrency <n>  Cap each function's concurrent executions
@@ -41,13 +43,14 @@ Options:
   --allow-missing-env    Generate even if the code reads variables nothing provides
   -h, --help             Show this text
 
-The other commands (apply, destroy, check-dns, state, ...) are not in the Go CLI yet.
+The other commands (apply, destroy, state, ...) are not in the Go CLI yet.
 `
 
 type options struct {
 	config, project, envFile, localEnv, bundler          string
 	hasLocalEnv                                          bool
 	state                                                string
+	dnsServer                                            string
 	permissions                                          bool
 	invokers                                             []string
 	reservedConcurrency                                  string
@@ -115,6 +118,10 @@ func parse(args []string) (opts options, positionals []string, err error) {
 			if v, err = need(); err == nil {
 				opts.state = v
 			}
+		case "dns-server":
+			if v, err = need(); err == nil {
+				opts.dnsServer = v
+			}
 		case "config":
 			if v, err = need(); err == nil {
 				opts.config = v
@@ -178,6 +185,8 @@ func run(args []string) error {
 		return runGenerate(opts, positionals[1:])
 	case "plan":
 		return runPlan(opts)
+	case "check-dns":
+		return runCheckDNS(opts)
 	}
 	return fmt.Errorf("%q is not in the Go CLI yet; use the TypeScript CLI", command)
 }

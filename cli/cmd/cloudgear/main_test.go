@@ -174,3 +174,73 @@ func TestCommandLineErrorsMatchTheTypeScriptCLI(t *testing.T) {
 		})
 	}
 }
+
+// plan prints what the TypeScript CLI prints, against configs and states the planner oracle recorded.
+func TestPlanMatchesTheTypeScriptCLI(t *testing.T) {
+	bun, err := exec.LookPath("bun")
+	if err != nil {
+		t.Skip("bun is not installed")
+	}
+	root, _ := filepath.Abs("../../..")
+	binary := build(t)
+	setups := []string{
+		"examples/cdn-app/main.ts", "examples/router-app/main.ts", "tests/fixtures/router/gcpflow/cdn-ok.ts",
+		"tests/fixtures/router/siteflow/files-include.ts", "tests/fixtures/router/eventflow/ok.ts",
+	}
+	scenarios := []string{"", "drifted", "imported", "changed-code", "replaced-resources", "incomplete", "missing-functions"}
+	for _, setup := range setups {
+		text, err := os.ReadFile(filepath.Join(root, "tests/oracle", setup+".prototxt"))
+		if err != nil {
+			continue
+		}
+		for _, scenario := range scenarios {
+			t.Run(setup+" "+scenario, func(t *testing.T) {
+				dir := t.TempDir()
+				configPath := filepath.Join(dir, "cloudgear.prototxt")
+				var recorded []byte
+				if scenario != "" {
+					var err error
+					if recorded, err = os.ReadFile(filepath.Join(root, "tests/oracle-plan", setup, scenario+"-state.json")); err != nil {
+						t.Skip("no such scenario recorded")
+					}
+				}
+				prepare := func() {
+					if err := os.WriteFile(configPath, []byte(strings.ReplaceAll(string(text), "<hash>", strings.Repeat("0", 64))), 0o644); err != nil {
+						t.Fatal(err)
+					}
+					if recorded != nil {
+						if err := os.MkdirAll(filepath.Join(dir, ".cloudgear"), 0o755); err != nil {
+							t.Fatal(err)
+						}
+						if err := os.WriteFile(filepath.Join(dir, ".cloudgear", "state.json"), recorded, 0o644); err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
+				args := []string{"plan", "--config", configPath}
+				prepare()
+				want := runCLI(t, bun, append([]string{"src/cli.ts"}, args...), configPath, root, nil)
+				prepare()
+				got := runCLI(t, binary, args, configPath, root, nil)
+				if (want.err == nil) != (got.err == nil) {
+					t.Fatalf("exit: TypeScript %v, Go %v\nGo: %s\nTypeScript: %s", want.err, got.err, got.stderr, want.stderr)
+				}
+				if got.stdout != want.stdout {
+					t.Errorf("stdout:\n%s\nTypeScript:\n%s", got.stdout, want.stdout)
+				}
+				if g, w := withoutNotices(got.stderr), withoutNotices(want.stderr); g != w {
+					t.Errorf("stderr:\n%s\nTypeScript:\n%s", g, w)
+				}
+			})
+		}
+	}
+}
+
+func TestPlanWithoutAConfigSaysSo(t *testing.T) {
+	binary := build(t)
+	cmd := exec.Command(binary, "plan", "--config", filepath.Join(t.TempDir(), "cloudgear.prototxt"))
+	out, err := cmd.CombinedOutput()
+	if err == nil || !strings.Contains(string(out), "not found; run `cloudgear generate <entry.ts>` first") {
+		t.Fatalf("%v: %s", err, out)
+	}
+}

@@ -20,11 +20,15 @@ import (
 )
 
 const usage = `cloudgear generate <entry.ts> [options]
+cloudgear plan [options]
 
-Reads the setup (a TypeScript file with a FunctionRouter) and writes the config.
+generate reads the setup (a TypeScript file with a FunctionRouter) and writes the config; plan shows what apply would
+change, against the state kept locally or in S3.
 
 Options:
   --config <file>        Config file (default: cloudgear.prototxt)
+  --state <url>          Keep state in S3: s3://<bucket>/<prefix>[?region=<region>] (default: $CLOUDGEAR_STATE, then
+                         .cloudgear/state.json) (plan)
   --project <name>       Project name used to prefix function names
   --invoker <arn>        IAM role/user ARN or account id allowed to call the functions (repeatable)
   --reserved-concurrency <n>  Cap each function's concurrent executions
@@ -37,12 +41,14 @@ Options:
   --allow-missing-env    Generate even if the code reads variables nothing provides
   -h, --help             Show this text
 
-The other commands (plan, apply, destroy, ...) are not in the Go CLI yet.
+The other commands (apply, destroy, check-dns, state, ...) are not in the Go CLI yet.
 `
 
 type options struct {
 	config, project, envFile, localEnv, bundler          string
 	hasLocalEnv                                          bool
+	state                                                string
+	permissions                                          bool
 	invokers                                             []string
 	reservedConcurrency                                  string
 	hasReserved, noLocalEnv, noBuild, allowMissing, help bool
@@ -102,6 +108,13 @@ func parse(args []string) (opts options, positionals []string, err error) {
 		case "allow-missing-env":
 			err = flag()
 			opts.allowMissing = true
+		case "permissions":
+			err = flag()
+			opts.permissions = true
+		case "state":
+			if v, err = need(); err == nil {
+				opts.state = v
+			}
 		case "config":
 			if v, err = need(); err == nil {
 				opts.config = v
@@ -160,10 +173,13 @@ func run(args []string) error {
 		return nil
 	}
 	command := positionals[0]
-	if command != "generate" {
-		return fmt.Errorf("%q is not in the Go CLI yet; use the TypeScript CLI", command)
+	switch command {
+	case "generate":
+		return runGenerate(opts, positionals[1:])
+	case "plan":
+		return runPlan(opts)
 	}
-	return runGenerate(opts, positionals[1:])
+	return fmt.Errorf("%q is not in the Go CLI yet; use the TypeScript CLI", command)
 }
 
 func runGenerate(opts options, args []string) error {

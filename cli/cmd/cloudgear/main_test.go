@@ -244,3 +244,35 @@ func TestPlanWithoutAConfigSaysSo(t *testing.T) {
 		t.Fatalf("%v: %s", err, out)
 	}
 }
+
+// check-dns says what the TypeScript CLI says where no lookup is needed: with a fake driver set, and for a config that
+// uses no DNS.
+func TestCheckDNSMatchesTheTypeScriptCLI(t *testing.T) {
+	bun, err := exec.LookPath("bun")
+	if err != nil {
+		t.Skip("bun is not installed")
+	}
+	root, _ := filepath.Abs("../../..")
+	binary := build(t)
+	text, err := os.ReadFile(filepath.Join(root, "tests/oracle/examples/router-app/main.ts.prototxt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, env := range [][]string{nil, {"CLOUDGEAR_DNS_DRIVER=fake"}} {
+		dir := t.TempDir()
+		configPath := filepath.Join(dir, "cloudgear.prototxt")
+		prepare := func() {
+			if err := os.WriteFile(configPath, []byte(strings.ReplaceAll(string(text), "<hash>", strings.Repeat("0", 64))), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		args := []string{"check-dns", "--config", configPath}
+		prepare()
+		want := runCLI(t, bun, append([]string{"src/cli.ts"}, args...), configPath, root, env)
+		prepare()
+		got := runCLI(t, binary, args, configPath, root, env)
+		if (want.err == nil) != (got.err == nil) || got.stdout != want.stdout {
+			t.Errorf("env %v: stdout %q (exit %v), TypeScript %q (exit %v)", env, got.stdout, got.err, want.stdout, want.err)
+		}
+	}
+}

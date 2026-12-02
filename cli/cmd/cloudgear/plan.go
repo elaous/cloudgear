@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/dnscheck"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/state"
 	"github.com/elaous/cloudgear/cli/internal/statestore"
@@ -86,6 +87,57 @@ func runPlan(opts options) error {
 	fmt.Println(plan.Format(actions))
 	if opts.permissions {
 		return errors.New("--permissions is not in the Go CLI yet; use the TypeScript CLI")
+	}
+	return nil
+}
+
+// fakeDrivers says a test driver replaces the real DNS, certificate or CDN calls.
+func fakeDrivers() bool {
+	for _, name := range []string{"CLOUDGEAR_DNS_DRIVER", "CLOUDGEAR_CERT_DRIVER", "CLOUDGEAR_CDN_DRIVER"} {
+		if os.Getenv(name) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func runCheckDNS(opts options) error {
+	configPath, err := filepath.Abs(opts.config)
+	if err != nil {
+		return err
+	}
+	cfg, err := readConfig(configPath)
+	if err != nil {
+		return err
+	}
+	localFile := filepath.Join(filepath.Dir(configPath), ".cloudgear", "state.json")
+	st, err := loadState(context.Background(), stateLocation(opts.state), localFile, cfg.Project, cfg.Provider)
+	if err != nil {
+		return err
+	}
+	if fakeDrivers() {
+		fmt.Println("cloudgear: a CLOUDGEAR_*_DRIVER is set; the DNS check is skipped")
+		return nil
+	}
+	actions, err := plan.Plan(cfg, st)
+	var unsupported *plan.Unsupported
+	if errors.As(err, &unsupported) {
+		return fmt.Errorf("this config needs something the Go CLI's planner does not support yet (%s); use the TypeScript CLI", unsupported.What)
+	}
+	if err != nil {
+		return err
+	}
+	check := dnscheck.Run(context.Background(), actions, dnscheck.SystemLookup(opts.dnsServer))
+	if len(check.Problems) > 0 || len(check.Unchecked) > 0 {
+		fmt.Println(dnscheck.Format(check))
+	}
+	if len(check.Problems) > 0 {
+		return errors.New("The DNS check found problems")
+	}
+	if len(check.Unchecked) > 0 {
+		fmt.Println("cloudgear: DNS could not be fully checked")
+	} else {
+		fmt.Println("cloudgear: DNS looks ready")
 	}
 	return nil
 }

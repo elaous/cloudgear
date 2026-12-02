@@ -13,6 +13,7 @@ on:
       - tests/oracle-plan/**
       - tests/oracle-binder/**
       - tests/oracle-glob/**
+      - tests/oracle-dnscheck/**
       - tests/binder-fixtures/**
       - tests/fixtures/**
       - examples/**
@@ -65,6 +66,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/glob"
           bun scripts/oracle-glob.ts "$RUNNER_TEMP/glob/cases.json"
           diff -r tests/oracle-glob "$RUNNER_TEMP/glob"
+          bun scripts/oracle-dnscheck.ts "$RUNNER_TEMP/dnscheck/cases.json"
+          diff -r tests/oracle-dnscheck "$RUNNER_TEMP/dnscheck"
       - uses: bufbuild/buf-setup-action@v1
         with:
           version: 1.50.0

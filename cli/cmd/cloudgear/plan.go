@@ -1,0 +1,87 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/plan"
+	"github.com/elaous/cloudgear/cli/internal/state"
+	"github.com/elaous/cloudgear/cli/internal/statestore"
+)
+
+// readConfig is readConfig in src/cli.ts.
+func readConfig(configPath string) (*config.Config, error) {
+	raw, err := os.ReadFile(configPath)
+	if err != nil {
+		shown := configPath
+		if cwd, err := os.Getwd(); err == nil {
+			if rel, err := filepath.Rel(cwd, configPath); err == nil {
+				shown = rel
+			}
+		}
+		return nil, fmt.Errorf("%s not found; run `cloudgear generate <entry.ts>` first", shown)
+	}
+	return config.Decode(string(raw))
+}
+
+// stateLocation is the remote state a run uses: the flag, then $CLOUDGEAR_STATE, else none.
+func stateLocation(flag string) string {
+	if flag != "" {
+		return flag
+	}
+	return os.Getenv("CLOUDGEAR_STATE")
+}
+
+// loadState reads the state of a project from S3 or from the local file.
+func loadState(ctx context.Context, url, localFile, project, provider string) (*state.State, error) {
+	if url == "" {
+		return statestore.LocalStore{File: localFile}.Load(project, provider)
+	}
+	location, err := statestore.ParseS3Location(url)
+	if err != nil {
+		return nil, err
+	}
+	sdk, err := statestore.NewSDK(ctx, location, statestore.SDKOptions{})
+	if err != nil {
+		return nil, err
+	}
+	store := statestore.NewS3Store(location, sdk, statestore.S3Options{CachePath: localFile, Warn: func(message string) { fmt.Fprintf(os.Stderr, "warning: %s\n", message) }})
+	st, _, err := store.Load(ctx, project, provider)
+	return st, err
+}
+
+func runPlan(opts options) error {
+	if opts.permissions {
+		return errors.New("--permissions is not in the Go CLI yet; use the TypeScript CLI")
+	}
+	configPath, err := filepath.Abs(opts.config)
+	if err != nil {
+		return err
+	}
+	cfg, err := readConfig(configPath)
+	if err != nil {
+		return err
+	}
+	localFile := filepath.Join(filepath.Dir(configPath), ".cloudgear", "state.json")
+	st, err := loadState(context.Background(), stateLocation(opts.state), localFile, cfg.Project, cfg.Provider)
+	if err != nil {
+		return err
+	}
+	actions, err := plan.Plan(cfg, st)
+	if err == nil {
+		actions, err = plan.WithSiteChanges(actions, filepath.Dir(configPath))
+	}
+	var unsupported *plan.Unsupported
+	if errors.As(err, &unsupported) {
+		return fmt.Errorf("this config needs something the Go CLI's planner does not support yet (%s); use the TypeScript CLI", unsupported.What)
+	}
+	if err != nil {
+		return err
+	}
+	fmt.Println(plan.Format(actions))
+	return nil
+}

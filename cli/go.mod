@@ -10,7 +10,7 @@ require (
 	github.com/aws/smithy-go v1.28.11
 	github.com/cgofree/tree-sitter v0.1.0
 	github.com/cgofree/tree-sitter-typescript v0.1.0
-	google.golang.org/protobuf v1.36.5
+	google.golang.org/protobuf v1.36.12
 )
 
 require (

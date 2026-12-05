@@ -31,5 +31,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @aws.ECR registry.reg (spec)\n    ~ @aws.Kinesis stream.s (spec)\n    ~ @neon.Database db.d (spec)\n      @aws.Lambda items\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    ~ @aws.ECR registry.reg (spec)\n    ~ @aws.Kinesis stream.s (spec)\n    ~ @neon.Database db.d (spec)\n      @aws.Lambda items\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda items\n      no permissions"
 }

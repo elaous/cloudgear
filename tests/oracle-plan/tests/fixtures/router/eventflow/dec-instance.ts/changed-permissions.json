@@ -29,5 +29,6 @@
       "changes": []
     }
   ],
-  "text": "      @aws.EventBus bus.orders\n    ~ @aws.Lambda items (permissions)\n    ~ @aws.Lambda handlers-created (permissions)\n      @aws.EventRule handlers-created@6c5a0e62\n\nPlan: 0 to create, 2 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "      @aws.EventBus bus.orders\n    ~ @aws.Lambda items (permissions)\n    ~ @aws.Lambda handlers-created (permissions)\n      @aws.EventRule handlers-created@6c5a0e62\n\nPlan: 0 to create, 2 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda items\n    - secret undefined undefined/undefined as undefined\n  ~ @aws.Lambda handlers-created\n    - secret undefined undefined/undefined as undefined"
 }

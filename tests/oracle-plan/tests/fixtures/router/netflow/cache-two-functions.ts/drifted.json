@@ -44,5 +44,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.ElastiCache cache.c (physical_name)\n    ~ @aws.Lambda a (config, dependencies)\n    ~ @aws.Lambda b (dependencies)\n    + @aws.Lambda items\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 2 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "  -/+ @aws.ElastiCache cache.c (physical_name)\n    ~ @aws.Lambda a (config, dependencies)\n    ~ @aws.Lambda b (dependencies)\n    + @aws.Lambda items\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 2 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda a\n      no permissions\n  ~ @aws.Lambda b\n      no permissions\n  + @aws.Lambda items\n      no permissions"
 }

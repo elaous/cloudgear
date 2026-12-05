@@ -25,5 +25,6 @@
       "changes": []
     }
   ],
-  "text": "      @aws.S3 site\n      @gcp.CloudFunction f\n      @aws.Certificate www.example.com\n      @aws.CloudFront www.example.com\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "      @aws.S3 site\n      @gcp.CloudFunction f\n      @aws.Certificate www.example.com\n      @aws.CloudFront www.example.com\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @gcp.CloudFunction f\n      imported: its access is not managed by cloudgear"
 }

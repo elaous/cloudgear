@@ -31,5 +31,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.ECR registry.tranquilo/web (physical_name)\n  -/+ @aws.ECR registry.tranquilo/api (physical_name)\n  -/+ @aws.ECR registry.tranquilo/worker (physical_name)\n      @aws.Lambda ping\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget."
+  "text": "  -/+ @aws.ECR registry.tranquilo/web (physical_name)\n  -/+ @aws.ECR registry.tranquilo/api (physical_name)\n  -/+ @aws.ECR registry.tranquilo/worker (physical_name)\n      @aws.Lambda ping\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda ping\n      no permissions"
 }

@@ -28,6 +28,32 @@ var capabilities = map[string]map[string]Cap{
 	},
 }
 
+// Intent is a blob access (read, write, delete or list) and the provider actions it takes.
+type Intent struct {
+	Name    string
+	Actions []string
+}
+
+// BlobStore is the resource type of a provider's object store and the actions each access needs, in the order the
+// TypeScript lists them.
+type BlobStore struct {
+	Type    string
+	Intents []Intent
+}
+
+var blobStores = map[string]BlobStore{
+	"aws": {"@aws.S3", []Intent{{"read", []string{"s3:GetObject", "s3:ListBucket"}}, {"write", []string{"s3:PutObject"}}, {"delete", []string{"s3:DeleteObject"}}, {"list", []string{"s3:ListBucket"}}}},
+	"gcp": {"@gcp.GCS", []Intent{{"read", []string{"storage.objects.get"}}, {"write", []string{"storage.objects.create"}}, {"delete", []string{"storage.objects.delete"}}, {"list", []string{"storage.objects.list"}}}},
+}
+
+// BlobStoreOf is providerProfile(provider).blobStore.
+func BlobStoreOf(provider string) (BlobStore, error) {
+	if err := CheckProvider(provider); err != nil {
+		return BlobStore{}, err
+	}
+	return blobStores[provider], nil
+}
+
 var providerNames = []string{"aws", "gcp"}
 
 // CheckProvider is providerProfile in src/providers.ts: it fails for a provider cloudgear does not know.

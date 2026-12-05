@@ -39,5 +39,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.EventBus bus.b (physical_name)\n      @aws.EventBus bus.a\n    = @aws.EventBus bus.default (dry: assumed to exist, not managed)\n    + @aws.Lambda emit\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 0 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "  -/+ @aws.EventBus bus.b (physical_name)\n      @aws.EventBus bus.a\n    = @aws.EventBus bus.default (dry: assumed to exist, not managed)\n    + @aws.Lambda emit\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 0 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda emit\n    + @aws.EventBus default: events:PutEvents\n    + @aws.EventBus oracle-a: events:PutEvents\n    + @aws.EventBus oracle-b: events:PutEvents"
 }

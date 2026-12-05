@@ -15,5 +15,6 @@
       ]
     }
   ],
-  "text": "      @gcp.GCS cache\n    ~ @gcp.CloudFunction get (invokers)\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "      @gcp.GCS cache\n    ~ @gcp.CloudFunction get (invokers)\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @gcp.CloudFunction get\n      @gcp.GCS cache: storage.objects.get  [read]\n      roles/storage.objectViewer on bucket cache"
 }

@@ -59,5 +59,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.S3 archive (physical_name)\n    ~ @aws.Lambda ping (config)\n      @aws.Lambda Jobs-nightly\n      @aws.Lambda Jobs-twiceMonthly\n      @aws.Schedule Jobs-nightly@d9839177\n      @aws.Schedule Jobs-twiceMonthly@33d91c94\n    + @aws.Schedule Jobs-twiceMonthly@f4ba0a9c\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "  -/+ @aws.S3 archive (physical_name)\n    ~ @aws.Lambda ping (config)\n      @aws.Lambda Jobs-nightly\n      @aws.Lambda Jobs-twiceMonthly\n      @aws.Schedule Jobs-nightly@d9839177\n      @aws.Schedule Jobs-twiceMonthly@33d91c94\n    + @aws.Schedule Jobs-twiceMonthly@f4ba0a9c\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda ping\n      no permissions\n    @aws.Lambda Jobs-nightly\n      @aws.S3 archive: s3:PutObject  [write]\n    @aws.Lambda Jobs-twiceMonthly\n      no permissions"
 }

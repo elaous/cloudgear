@@ -31,5 +31,6 @@
       ]
     }
   ],
-  "text": "  -/+ @aws.S3 site (physical_name)\n      @gcp.CloudFunction f\n  -/+ @aws.Certificate www.example.com (physical_name)\n  -/+ @aws.CloudFront www.example.com (physical_name)\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget."
+  "text": "  -/+ @aws.S3 site (physical_name)\n      @gcp.CloudFunction f\n  -/+ @aws.Certificate www.example.com (physical_name)\n  -/+ @aws.CloudFront www.example.com (physical_name)\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @gcp.CloudFunction f\n      no permissions"
 }

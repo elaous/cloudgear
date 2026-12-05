@@ -31,5 +31,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @aws.Lambda getFoo (imported: removed from state only)\n    ~ @aws.Lambda health (imported: removed from state only)\n    ~ @aws.Schedule foo@0a6ddee5 (imported: removed from state only)\n    ~ @aws.Lambda foo (imported: removed from state only)\n    ~ @aws.S3 cloudgear-example-archive (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 5 to forget."
+  "text": "    ~ @aws.Lambda getFoo (imported: removed from state only)\n    ~ @aws.Lambda health (imported: removed from state only)\n    ~ @aws.Schedule foo@0a6ddee5 (imported: removed from state only)\n    ~ @aws.Lambda foo (imported: removed from state only)\n    ~ @aws.S3 cloudgear-example-archive (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 5 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda getFoo\n      imported: removed from state only, nothing is revoked\n  ~ @aws.Lambda health\n      imported: removed from state only, nothing is revoked\n  ~ @aws.Lambda foo\n      imported: removed from state only, nothing is revoked"
 }

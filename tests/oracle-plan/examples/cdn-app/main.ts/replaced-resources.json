@@ -47,5 +47,6 @@
       ]
     }
   ],
-  "text": "  -/+ @aws.S3 mybucket (physical_name)\n      @aws.Lambda Local-getObjects\n  -/+ @aws.Certificate www.example.com (physical_name)\n  -/+ @aws.Certificate api.example.com (physical_name)\n  -/+ @aws.CloudFront www.example.com (physical_name)\n  -/+ @aws.ApiGateway api.example.com (physical_name)\n\nPlan: 0 to create, 0 to update, 5 to replace, 0 to delete, 0 to forget."
+  "text": "  -/+ @aws.S3 mybucket (physical_name)\n      @aws.Lambda Local-getObjects\n  -/+ @aws.Certificate www.example.com (physical_name)\n  -/+ @aws.Certificate api.example.com (physical_name)\n  -/+ @aws.CloudFront www.example.com (physical_name)\n  -/+ @aws.ApiGateway api.example.com (physical_name)\n\nPlan: 0 to create, 0 to update, 5 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda Local-getObjects\n      @aws.S3 mybucket under \"img-cache/\": s3:GetObject, s3:ListBucket, s3:PutObject  [read, write, list]"
 }

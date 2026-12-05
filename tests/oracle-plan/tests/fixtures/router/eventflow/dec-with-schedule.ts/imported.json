@@ -37,5 +37,6 @@
       "changes": []
     }
   ],
-  "text": "      @aws.EventBus bus.orders\n      @aws.Lambda items\n      @aws.Lambda Handlers-both\n      @aws.Schedule Handlers-both@e4c6737c\n    + @aws.EventRule Handlers-both@5fcd4daa\n    ~ @aws.EventRule Handlers-both@bb2aa6b8 (imported: removed from state only)\n\nPlan: 1 to create, 0 to update, 0 to replace, 0 to delete, 1 to forget."
+  "text": "      @aws.EventBus bus.orders\n      @aws.Lambda items\n      @aws.Lambda Handlers-both\n      @aws.Schedule Handlers-both@e4c6737c\n    + @aws.EventRule Handlers-both@5fcd4daa\n    ~ @aws.EventRule Handlers-both@bb2aa6b8 (imported: removed from state only)\n\nPlan: 1 to create, 0 to update, 0 to replace, 0 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda items\n      imported: its access is not managed by cloudgear\n    @aws.Lambda Handlers-both\n      imported: its access is not managed by cloudgear"
 }

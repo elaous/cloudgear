@@ -35,5 +35,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.S3 data (physical_name)\n    ~ @aws.Lambda a (config)\n    + @aws.Lambda b\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "  -/+ @aws.S3 data (physical_name)\n    ~ @aws.Lambda a (config)\n    + @aws.Lambda b\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda a\n      @aws.S3 data: s3:ListBucket  [list]\n  + @aws.Lambda b\n    + tracing: xray:PutTraceSegments, xray:PutTelemetryRecords on *"
 }

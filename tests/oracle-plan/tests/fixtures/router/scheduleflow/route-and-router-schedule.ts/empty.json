@@ -19,5 +19,6 @@
       "changes": []
     }
   ],
-  "text": "    + @aws.Lambda items\n    + @aws.Schedule items@19d1fe24\n    + @aws.Schedule items@0464d607\n\nPlan: 3 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    + @aws.Lambda items\n    + @aws.Schedule items@19d1fe24\n    + @aws.Schedule items@0464d607\n\nPlan: 3 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda items\n      no permissions"
 }

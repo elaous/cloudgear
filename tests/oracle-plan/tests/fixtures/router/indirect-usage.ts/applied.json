@@ -37,5 +37,6 @@
       "changes": []
     }
   ],
-  "text": "      @aws.S3 indirect\n      @aws.S3 logs\n      @aws.Lambda viaClass\n      @aws.Lambda viaObject\n      @aws.Lambda viaAlias\n      @aws.Lambda inherited\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "      @aws.S3 indirect\n      @aws.S3 logs\n      @aws.Lambda viaClass\n      @aws.Lambda viaObject\n      @aws.Lambda viaAlias\n      @aws.Lambda inherited\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda viaClass\n      @aws.S3 indirect: s3:PutObject  [write]\n    @aws.Lambda viaObject\n      @aws.S3 logs: s3:DeleteObject  [delete]\n    @aws.Lambda viaAlias\n      @aws.S3 indirect: s3:DeleteObject, s3:GetObject, s3:ListBucket, s3:PutObject  [read, write, delete, list]\n    @aws.Lambda inherited\n      no permissions"
 }

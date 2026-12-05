@@ -39,5 +39,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @aws.Lambda api (config)\n      @aws.Lambda caller\n      @aws.Lambda other\n    + @aws.Lambda service-handle\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 0 to replace, 1 to delete, 1 to forget."
+  "text": "    ~ @aws.Lambda api (config)\n      @aws.Lambda caller\n      @aws.Lambda other\n    + @aws.Lambda service-handle\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 0 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda api\n      no permissions\n    @aws.Lambda caller\n      no permissions\n    @aws.Lambda other\n      no permissions\n  + @aws.Lambda service-handle\n      no permissions"
 }

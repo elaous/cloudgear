@@ -31,5 +31,6 @@
       ]
     }
   ],
-  "text": "    ~ @gcp.GCS my-site (spec)\n      @aws.Lambda f\n    ~ @gcp.Certificate www.example.org (spec)\n    ~ @gcp.CloudCdn www.example.org (spec)\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    ~ @gcp.GCS my-site (spec)\n      @aws.Lambda f\n    ~ @gcp.Certificate www.example.org (spec)\n    ~ @gcp.CloudCdn www.example.org (spec)\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda f\n      no permissions"
 }

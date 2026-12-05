@@ -13,5 +13,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @gcp.CloudFunction get (imported: removed from state only)\n    ~ @gcp.GCS cache (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 2 to forget."
+  "text": "    ~ @gcp.CloudFunction get (imported: removed from state only)\n    ~ @gcp.GCS cache (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 2 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @gcp.CloudFunction get\n      imported: removed from state only, nothing is revoked"
 }

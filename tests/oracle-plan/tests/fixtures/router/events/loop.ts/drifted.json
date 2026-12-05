@@ -35,5 +35,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.EventBus bus.jobs (physical_name)\n    ~ @aws.Lambda again (config)\n    + @aws.EventRule again@d8fa6417\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "  -/+ @aws.EventBus bus.jobs (physical_name)\n    ~ @aws.Lambda again (config)\n    + @aws.EventRule again@d8fa6417\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda again\n      @aws.EventBus oracle-jobs: events:PutEvents"
 }

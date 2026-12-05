@@ -33,5 +33,6 @@
       "changes": []
     }
   ],
-  "text": "    = @aws.S3 shared (dry: assumed to exist, not managed)\n    ~ @aws.Lambda listAll (config)\n    + @aws.Lambda check\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 0 to replace, 1 to delete, 1 to forget."
+  "text": "    = @aws.S3 shared (dry: assumed to exist, not managed)\n    ~ @aws.Lambda listAll (config)\n    + @aws.Lambda check\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 0 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda listAll\n      @aws.S3 shared: s3:DeleteObject, s3:GetObject, s3:ListBucket, s3:PutObject  [read, write, delete, list]\n  + @aws.Lambda check\n    + @aws.S3 shared: s3:GetObject, s3:ListBucket  [read, list]"
 }

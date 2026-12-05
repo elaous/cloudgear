@@ -37,5 +37,6 @@
       ]
     }
   ],
-  "text": "  -/+ @aws.EventBus bus.orders (physical_name)\n      @aws.Lambda items\n      @aws.Lambda Handlers-both\n  -/+ @aws.Schedule Handlers-both@e4c6737c (physical_name)\n  -/+ @aws.EventRule Handlers-both@bb2aa6b8 (physical_name)\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget."
+  "text": "  -/+ @aws.EventBus bus.orders (physical_name)\n      @aws.Lambda items\n      @aws.Lambda Handlers-both\n  -/+ @aws.Schedule Handlers-both@e4c6737c (physical_name)\n  -/+ @aws.EventRule Handlers-both@bb2aa6b8 (physical_name)\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda items\n      no permissions\n    @aws.Lambda Handlers-both\n      no permissions"
 }

@@ -37,5 +37,6 @@
       ]
     }
   ],
-  "text": "  -/+ @aws.S3 assets-bucket (physical_name)\n      @aws.Lambda reader\n      @aws.Lambda writer\n  -/+ @aws.Certificate assets.example.com (physical_name)\n  -/+ @aws.CloudFront assets.example.com (physical_name)\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget."
+  "text": "  -/+ @aws.S3 assets-bucket (physical_name)\n      @aws.Lambda reader\n      @aws.Lambda writer\n  -/+ @aws.Certificate assets.example.com (physical_name)\n  -/+ @aws.CloudFront assets.example.com (physical_name)\n\nPlan: 0 to create, 0 to update, 3 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda reader\n      @aws.S3 assets-bucket: s3:GetObject, s3:ListBucket  [read, list]\n    @aws.Lambda writer\n      @aws.S3 assets-bucket: s3:PutObject  [write]"
 }

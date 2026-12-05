@@ -31,5 +31,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @aws.Lambda items (imported: removed from state only)\n    ~ @aws.Schedule Handlers-both@e4c6737c (imported: removed from state only)\n    ~ @aws.EventRule Handlers-both@bb2aa6b8 (imported: removed from state only)\n    ~ @aws.Lambda Handlers-both (imported: removed from state only)\n    ~ @aws.EventBus bus.orders (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 5 to forget."
+  "text": "    ~ @aws.Lambda items (imported: removed from state only)\n    ~ @aws.Schedule Handlers-both@e4c6737c (imported: removed from state only)\n    ~ @aws.EventRule Handlers-both@bb2aa6b8 (imported: removed from state only)\n    ~ @aws.Lambda Handlers-both (imported: removed from state only)\n    ~ @aws.EventBus bus.orders (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 5 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda items\n      imported: removed from state only, nothing is revoked\n  ~ @aws.Lambda Handlers-both\n      imported: removed from state only, nothing is revoked"
 }

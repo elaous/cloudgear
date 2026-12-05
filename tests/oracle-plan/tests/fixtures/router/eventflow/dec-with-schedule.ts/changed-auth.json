@@ -35,5 +35,6 @@
       "changes": []
     }
   ],
-  "text": "      @aws.EventBus bus.orders\n    ~ @aws.Lambda items (auth)\n    ~ @aws.Lambda Handlers-both (auth)\n      @aws.Schedule Handlers-both@e4c6737c\n      @aws.EventRule Handlers-both@bb2aa6b8\n\nPlan: 0 to create, 2 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "      @aws.EventBus bus.orders\n    ~ @aws.Lambda items (auth)\n    ~ @aws.Lambda Handlers-both (auth)\n      @aws.Schedule Handlers-both@e4c6737c\n      @aws.EventRule Handlers-both@bb2aa6b8\n\nPlan: 0 to create, 2 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda items\n      no permissions\n  ~ @aws.Lambda Handlers-both\n      no permissions"
 }

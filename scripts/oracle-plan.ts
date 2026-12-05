@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { decodeConfig, encodeConfig, type CloudgearConfig } from "../src/config/schema";
 import { desiredEntries, formatPlan, plan, type PlannedAction } from "../src/deploy/plan";
+import { formatPermissions } from "../src/permissions";
 import { serializeState, stateKey, type State, type StateEntry } from "../src/deploy/state";
 
 const out = process.argv[2];
@@ -146,7 +147,7 @@ function run(target: string, config: CloudgearConfig, wide: boolean, expectError
     desired = desiredEntries(config, empty);
     write("desired.json", desired.map(({ source: _source, ...entry }) => entry));
     const actions = plan(config, empty);
-    write("empty.json", { actions: summary(actions), text: formatPlan(actions) });
+    write("empty.json", { actions: summary(actions), text: formatPlan(actions), permissions: formatPermissions(actions) });
   } catch (err) {
     if (!expectError) throw new Error(`${path.relative(repo, target)}: ${(err as Error).message}`);
     write("error.json", { error: (err as Error).message });
@@ -156,14 +157,14 @@ function run(target: string, config: CloudgearConfig, wide: boolean, expectError
   if (expectError) throw new Error(`${path.relative(repo, target)} was meant to fail`);
   const applied = appliedState(config, desired);
   const settled = plan(config, applied);
-  write("applied.json", { actions: summary(settled), text: formatPlan(settled) });
+  write("applied.json", { actions: summary(settled), text: formatPlan(settled), permissions: formatPermissions(settled) });
   for (const [name, edit] of Object.entries(scenarios)) {
     if (!wide && name !== "drifted") continue;
     const state = edit(clone(applied));
     if (!state) continue;
     write(`${name}-state.json`, JSON.parse(serializeState(state)));
     const actions = plan(config, state);
-    write(`${name}.json`, { actions: summary(actions), text: formatPlan(actions) });
+    write(`${name}.json`, { actions: summary(actions), text: formatPlan(actions), permissions: formatPermissions(actions) });
   }
   if (!wide) return;
   const nothing: CloudgearConfig = { ...clone(config), resource: [], function: [], certificate: [], cdn: [], api: undefined };
@@ -172,7 +173,7 @@ function run(target: string, config: CloudgearConfig, wide: boolean, expectError
     if (!Object.keys(state.entries).length) continue;
     write(`${name}-state.json`, JSON.parse(serializeState(state)));
     const actions = plan(nothing, state);
-    write(`${name}.json`, { actions: summary(actions), text: formatPlan(actions) });
+    write(`${name}.json`, { actions: summary(actions), text: formatPlan(actions), permissions: formatPermissions(actions) });
   }
 }
 

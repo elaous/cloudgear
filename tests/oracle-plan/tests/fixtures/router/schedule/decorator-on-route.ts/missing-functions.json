@@ -23,5 +23,6 @@
       ]
     }
   ],
-  "text": "    + @aws.Lambda Jobs-run\n    ~ @aws.Schedule Jobs-run@a84defe8 (dependencies)\n    ~ @aws.Schedule Jobs-run@7fa62cae (dependencies)\n\nPlan: 1 to create, 2 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    + @aws.Lambda Jobs-run\n    ~ @aws.Schedule Jobs-run@a84defe8 (dependencies)\n    ~ @aws.Schedule Jobs-run@7fa62cae (dependencies)\n\nPlan: 1 to create, 2 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda Jobs-run\n      no permissions"
 }

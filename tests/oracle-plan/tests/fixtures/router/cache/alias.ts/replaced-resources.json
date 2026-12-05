@@ -23,5 +23,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.ElastiCache cache.sessions (physical_name)\n    ~ @aws.Lambda viaAlias (dependencies)\n      @aws.Lambda plain\n\nPlan: 0 to create, 1 to update, 1 to replace, 0 to delete, 0 to forget."
+  "text": "  -/+ @aws.ElastiCache cache.sessions (physical_name)\n    ~ @aws.Lambda viaAlias (dependencies)\n      @aws.Lambda plain\n\nPlan: 0 to create, 1 to update, 1 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda viaAlias\n      no permissions\n    @aws.Lambda plain\n      no permissions"
 }

@@ -41,5 +41,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @aws.Lambda tests-fixtures-router-schedule-query (config)\n  -/+ @aws.Schedule tests-fixtures-router-schedule-query@1960b59a (physical_name)\n      @aws.Schedule tests-fixtures-router-schedule-query@836419bb\n    + @aws.Schedule tests-fixtures-router-schedule-query@badbf69b\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "    ~ @aws.Lambda tests-fixtures-router-schedule-query (config)\n  -/+ @aws.Schedule tests-fixtures-router-schedule-query@1960b59a (physical_name)\n      @aws.Schedule tests-fixtures-router-schedule-query@836419bb\n    + @aws.Schedule tests-fixtures-router-schedule-query@badbf69b\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda tests-fixtures-router-schedule-query\n      no permissions"
 }

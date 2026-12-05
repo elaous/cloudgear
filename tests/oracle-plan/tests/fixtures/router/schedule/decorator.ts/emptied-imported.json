@@ -43,5 +43,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @aws.Lambda ping (imported: removed from state only)\n    ~ @aws.Schedule Jobs-nightly@d9839177 (imported: removed from state only)\n    ~ @aws.Lambda Jobs-nightly (imported: removed from state only)\n    ~ @aws.S3 archive (imported: removed from state only)\n    ~ @aws.Schedule Jobs-twiceMonthly@33d91c94 (imported: removed from state only)\n    ~ @aws.Schedule Jobs-twiceMonthly@f4ba0a9c (imported: removed from state only)\n    ~ @aws.Lambda Jobs-twiceMonthly (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 7 to forget."
+  "text": "    ~ @aws.Lambda ping (imported: removed from state only)\n    ~ @aws.Schedule Jobs-nightly@d9839177 (imported: removed from state only)\n    ~ @aws.Lambda Jobs-nightly (imported: removed from state only)\n    ~ @aws.S3 archive (imported: removed from state only)\n    ~ @aws.Schedule Jobs-twiceMonthly@33d91c94 (imported: removed from state only)\n    ~ @aws.Schedule Jobs-twiceMonthly@f4ba0a9c (imported: removed from state only)\n    ~ @aws.Lambda Jobs-twiceMonthly (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 7 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda ping\n      imported: removed from state only, nothing is revoked\n  ~ @aws.Lambda Jobs-nightly\n      imported: removed from state only, nothing is revoked\n  ~ @aws.Lambda Jobs-twiceMonthly\n      imported: removed from state only, nothing is revoked"
 }

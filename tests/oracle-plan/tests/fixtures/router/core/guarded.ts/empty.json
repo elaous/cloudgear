@@ -25,5 +25,6 @@
       "changes": []
     }
   ],
-  "text": "    + @aws.S3 reports\n    + @aws.S3 admins\n    + @aws.Lambda Reports-read\n    + @aws.Lambda Reports-audit\n\nPlan: 4 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    + @aws.S3 reports\n    + @aws.S3 admins\n    + @aws.Lambda Reports-read\n    + @aws.Lambda Reports-audit\n\nPlan: 4 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda Reports-read\n    + @aws.S3 reports: s3:GetObject, s3:ListBucket  [read, list]\n  + @aws.Lambda Reports-audit\n    + @aws.S3 admins: s3:GetObject, s3:ListBucket  [read, list]"
 }

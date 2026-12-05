@@ -31,5 +31,6 @@
       "changes": []
     }
   ],
-  "text": "      @aws.Lambda tests-fixtures-router-schedule-query-forms\n      @aws.Schedule tests-fixtures-router-schedule-query-forms@d969a119\n      @aws.Schedule tests-fixtures-router-schedule-query-forms@c4c793d5\n      @aws.Schedule tests-fixtures-router-schedule-query-forms@0d7cf18d\n      @aws.Schedule tests-fixtures-router-schedule-query-forms@52bbfa8f\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "      @aws.Lambda tests-fixtures-router-schedule-query-forms\n      @aws.Schedule tests-fixtures-router-schedule-query-forms@d969a119\n      @aws.Schedule tests-fixtures-router-schedule-query-forms@c4c793d5\n      @aws.Schedule tests-fixtures-router-schedule-query-forms@0d7cf18d\n      @aws.Schedule tests-fixtures-router-schedule-query-forms@52bbfa8f\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda tests-fixtures-router-schedule-query-forms\n      no permissions"
 }

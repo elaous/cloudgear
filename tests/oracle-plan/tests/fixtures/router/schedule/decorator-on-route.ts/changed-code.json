@@ -21,5 +21,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @aws.Lambda Jobs-run (code)\n      @aws.Schedule Jobs-run@a84defe8\n      @aws.Schedule Jobs-run@7fa62cae\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    ~ @aws.Lambda Jobs-run (code)\n      @aws.Schedule Jobs-run@a84defe8\n      @aws.Schedule Jobs-run@7fa62cae\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda Jobs-run\n      no permissions"
 }

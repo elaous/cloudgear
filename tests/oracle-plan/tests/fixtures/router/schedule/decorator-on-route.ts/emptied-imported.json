@@ -19,5 +19,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @aws.Schedule Jobs-run@a84defe8 (imported: removed from state only)\n    ~ @aws.Schedule Jobs-run@7fa62cae (imported: removed from state only)\n    ~ @aws.Lambda Jobs-run (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 3 to forget."
+  "text": "    ~ @aws.Schedule Jobs-run@a84defe8 (imported: removed from state only)\n    ~ @aws.Schedule Jobs-run@7fa62cae (imported: removed from state only)\n    ~ @aws.Lambda Jobs-run (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 3 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda Jobs-run\n      imported: removed from state only, nothing is revoked"
 }

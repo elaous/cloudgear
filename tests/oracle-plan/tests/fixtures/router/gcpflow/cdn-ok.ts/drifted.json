@@ -41,5 +41,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @gcp.GCS my-site (physical_name)\n    ~ @aws.Lambda f (config)\n      @gcp.Certificate www.example.org\n    + @gcp.CloudCdn www.example.org\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "  -/+ @gcp.GCS my-site (physical_name)\n    ~ @aws.Lambda f (config)\n      @gcp.Certificate www.example.org\n    + @gcp.CloudCdn www.example.org\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda f\n      no permissions"
 }

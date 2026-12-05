@@ -277,9 +277,17 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		if f.HasError {
 			return nil, unsupported("a syntax error in %s", a.rel(f.Path))
 		}
+		// The TypeScript reads only @policy, @schedule and @on on plain methods and ignores a decorator on anything else.
+		// A decorator of another kind on a plain method counts for what it uses (it is part of the method), and one on a
+		// constructor fails the bundler, so those stay declined.
 		var decorated *tsfront.Node
 		f.Root.Walk(func(n *tsfront.Node) bool {
-			if n.Type == "decorator" && decorated == nil && !((a.isPolicyDecorator(n) || a.isScheduleDecorator(n) || a.isOnDecorator(n)) && plainMethod(decoratedMethod(n))) {
+			if n.Type != "decorator" || decorated != nil {
+				return true
+			}
+			target := decoratedMethod(n)
+			known := a.isPolicyDecorator(n) || a.isScheduleDecorator(n) || a.isOnDecorator(n)
+			if target != nil && (memberNameOf(target) == "constructor" || (plainMethod(target) && !known)) {
 				decorated = n
 			}
 			return true

@@ -51,5 +51,6 @@
       ]
     }
   ],
-  "text": "    ~ @aws.S3 archive (spec)\n      @aws.Lambda ping\n      @aws.Lambda Jobs-nightly\n      @aws.Lambda Jobs-twiceMonthly\n    ~ @aws.Schedule Jobs-nightly@d9839177 (spec)\n    ~ @aws.Schedule Jobs-twiceMonthly@33d91c94 (spec)\n    ~ @aws.Schedule Jobs-twiceMonthly@f4ba0a9c (spec)\n\nPlan: 0 to create, 4 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    ~ @aws.S3 archive (spec)\n      @aws.Lambda ping\n      @aws.Lambda Jobs-nightly\n      @aws.Lambda Jobs-twiceMonthly\n    ~ @aws.Schedule Jobs-nightly@d9839177 (spec)\n    ~ @aws.Schedule Jobs-twiceMonthly@33d91c94 (spec)\n    ~ @aws.Schedule Jobs-twiceMonthly@f4ba0a9c (spec)\n\nPlan: 0 to create, 4 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda ping\n      no permissions\n    @aws.Lambda Jobs-nightly\n      @aws.S3 archive: s3:PutObject  [write]\n    @aws.Lambda Jobs-twiceMonthly\n      no permissions"
 }

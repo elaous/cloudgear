@@ -78,7 +78,7 @@ class DynamoDbTableDriver:
     def delete(self, key: TableKey) -> None:
         self._table.delete_item(Key=self._key(key))
 
-    def query(self, partition: KeyValue, sort_begins_with: str | None, limit: int | None, descending: bool, start_after: TableKey | None) -> QueryResult:
+    def query(self, partition: KeyValue, sort_begins_with: str | bytes | None, limit: int | None, descending: bool, start_after: TableKey | None) -> QueryResult:
         names = {"#pk": self._schema.partition_key}
         values: dict[str, Any] = {":pk": _to_dynamo(partition)}
         condition = "#pk = :pk"

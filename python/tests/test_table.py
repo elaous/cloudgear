@@ -158,3 +158,32 @@ def test_dynamodb_driver_requests():
     assert args["KeyConditionExpression"] == "#pk = :pk AND begins_with(#sk, :prefix)"
     assert args["ScanIndexForward"] is False and args["Limit"] == 5 and args["ExclusiveStartKey"] == {"id": "a", "n": 1}
     assert out.next == TableKey("z", 3)
+
+
+def test_names_reject_a_trailing_newline():
+    with pytest.raises(ValueError, match="Invalid table name"):
+        Table("aws", "orders\n", partition_key="id")
+    with pytest.raises(ValueError, match="Invalid partition key"):
+        Table("aws", "t", partition_key="id\n")
+
+
+def test_equal_numbers_are_the_same_key():
+    t = Table("aws", "counts", partition_key="id", partition_key_type="number")
+    t.put({"id": 1, "n": 1})
+    assert t.get(TableKey(1.0))["n"] == 1
+    assert len(t.query(1.0).items) == 1
+
+
+def test_binary_sort_keys_take_a_bytes_prefix():
+    t = Table("aws", "orders", partition_key="p", sort_key="s", sort_key_type="binary")
+    t.put({"p": "a", "s": b"ab"})
+    t.put({"p": "a", "s": b"b"})
+    assert [i["s"] for i in t.query("a", sort_begins_with=b"a").items] == [b"ab"]
+    with pytest.raises(ValueError, match="must be bytes"):
+        t.query("a", sort_begins_with="a")
+
+
+def test_nested_none_is_dropped():
+    t = orders()
+    t.put({"customer": "a", "order": "1", "n": {"x": None, "y": 1}})
+    assert t.get(TableKey("a", "1"))["n"] == {"y": 1}

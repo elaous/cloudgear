@@ -44,7 +44,7 @@ class TableDriver(Protocol):
     def query(
         self,
         partition: KeyValue,
-        sort_begins_with: str | None,
+        sort_begins_with: str | bytes | None,
         limit: int | None,
         descending: bool,
         start_after: TableKey | None,
@@ -64,7 +64,7 @@ def item_bytes(value: Any) -> int:
         return 21
     if isinstance(value, (list, tuple, set, frozenset)):
         return sum(item_bytes(v) + 1 for v in value) + 3
-    return sum(item_bytes(k) + item_bytes(v) for k, v in value.items()) + 3
+    return sum(item_bytes(k) + item_bytes(v) for k, v in value.items() if v is not None) + 3
 
 
 def _text(value: Any) -> str:
@@ -73,12 +73,12 @@ def _text(value: Any) -> str:
     if isinstance(value, bool):
         return f"bool:{value}"
     if isinstance(value, (int, float)):
-        return f"number:{value}"
+        return f"number:{int(value) if float(value).is_integer() else float(value)!r}"
     return f"str:{value}"
 
 
 def _check_attribute(what: str, name: str) -> None:
-    if not _ATTRIBUTE.match(name):
+    if not _ATTRIBUTE.fullmatch(name):
         raise ValueError(f'Invalid {what} "{name}"; use 1 to 255 characters without spaces or . # : [ ]')
 
 
@@ -100,7 +100,7 @@ class Table:
     ) -> None:
         if provider not in PROVIDERS:
             raise ValueError(f'Table provider "{provider}" is not supported yet (supported: {", ".join(PROVIDERS)})')
-        if not _TABLE_NAME.match(name):
+        if not _TABLE_NAME.fullmatch(name):
             raise ValueError(f'Invalid table name "{name}"; start with a letter and use up to 255 letters, digits, "_" or "-"')
         _check_attribute("partition key", partition_key)
         if sort_key is not None:
@@ -156,7 +156,7 @@ class Table:
         self,
         partition: KeyValue,
         *,
-        sort_begins_with: str | None = None,
+        sort_begins_with: str | bytes | None = None,
         limit: int | None = None,
         descending: bool = False,
         start_after: TableKey | None = None,
@@ -168,6 +168,8 @@ class Table:
             raise ValueError(f"Invalid limit {limit}; use a whole number from 1")
         if sort_begins_with is not None and self.sort_key_type == "number":
             raise ValueError(f'sort_begins_with needs a string or binary sort key; "{self.sort_key}" is a number')
+        if sort_begins_with is not None and isinstance(sort_begins_with, bytes) != (self.sort_key_type == "binary"):
+            raise ValueError(f'sort_begins_with must be {"bytes" if self.sort_key_type == "binary" else "a string"} for the {self.sort_key_type} sort key "{self.sort_key}"')
         if start_after is not None:
             self._checked_key(start_after)
             if _text(start_after.partition) != _text(partition):

@@ -19,7 +19,7 @@ afterEach(() => {
 describe("Mailer declaration", () => {
   test("the schema lists the provider and the fields", () => {
     expect(MAILER_PROVIDERS).toEqual(["aws"]);
-    expect(MAILER_FIELDS).toEqual(["provider", "name", "dns", "from", "region", "mail_from_subdomain", "dmarc_policy", "options"]);
+    expect(MAILER_FIELDS).toEqual(["provider", "name", "dns", "from", "region", "mail_from_subdomain", "dmarc_policy", "configuration_set", "options"]);
   });
 
   test("the sender defaults to noreply on the domain, and the environment names another", () => {
@@ -35,7 +35,8 @@ describe("Mailer declaration", () => {
     expect(() => new Mailer("aws", new DNS("aws", "*.example.com"))).toThrow('A wildcard domain cannot send mail; use "example.com"');
     expect(() => mailer({ from: "me@other.org" })).toThrow('The sender "me@other.org" is not on the domain example.com');
     expect(() => mailer({ mailFromSubdomain: "Bad.Sub" })).toThrow("Invalid mail-from subdomain");
-    expect(() => mailer({ dmarcPolicy: "maybe" as never })).toThrow('Invalid DMARC policy "maybe"');
+    expect(() => mailer({ dmarcPolicy: "maybe" as never })).toThrow('Invalid DMARC policy "maybe": use none, quarantine, reject');
+    expect(() => mailer({ configurationSet: "bad name" })).toThrow('Invalid configuration set "bad name"');
   });
 
   test("a sender on a subdomain is covered by the verified domain", () => {
@@ -45,7 +46,40 @@ describe("Mailer declaration", () => {
   });
 });
 
+describe("addresses", () => {
+  test("accepts punycode domains and plain display names, and refuses malformed addresses", () => {
+    expect(addressDomain("user@example.xn--p1ai")).toBe("example.xn--p1ai");
+    expect(addressDomain("Jane O'Neil <jane@x.org>")).toBe("x.org");
+    for (const bad of [".a@x.org", "a.@x.org", "a..b@x.org", "a@x", "a@bücher.de", `${"a".repeat(65)}@x.org`, `a@${"b".repeat(250)}.org`, '"Doe, John" <a@x.org>', "Jos\u00e9 <a@x.org>", "evil@other.org <a@example.com>"]) {
+      expect(() => addressDomain(bad)).toThrow("Invalid email address");
+    }
+    expect(() => addressDomain("Doe, John <a@x.org>")).toThrow("a display name is plain words");
+  });
+
+  test("an empty environment override is ignored and a foreign one is named in the error", async () => {
+    process.env.CLOUDGEAR_MAILER_EXAMPLE_COM = "";
+    expect(mailer({ from: "hello@example.com" }).from).toBe("hello@example.com");
+    process.env.CLOUDGEAR_MAILER_EXAMPLE_COM = "me@other.org";
+    await expect(mailer().send({ to: "a@x.org", subject: "S", text: "t" })).rejects.toThrow("(from CLOUDGEAR_MAILER_EXAMPLE_COM) is not on the domain example.com");
+  });
+});
+
 describe("send", () => {
+  test("copies what the caller passed, so a later change cannot alter a checked message", async () => {
+    const to = ["a@x.org"];
+    const tags = { k: "v" };
+    const pending = mailer().send({ to, subject: "S", text: "t", tags });
+    to.push("b@x.org");
+    tags.k = "changed";
+    await pending;
+    expect(sent[0].to).toEqual(["a@x.org"]);
+    expect(sent[0].tags).toEqual({ k: "v" });
+  });
+
+  test("refuses a body that is not text", async () => {
+    await expect(mailer().send({ to: "a@x.org", subject: "S", text: null as never })).rejects.toThrow("The text body must be a string");
+  });
+
   test("hands the driver a checked message with lists and the default sender", async () => {
     expect(await mailer().send({ to: "a@x.org", subject: "Hi", text: "hello", tags: { campaign: "welcome" } })).toBe("id-1");
     expect(sent[0]).toEqual({ from: "noreply@example.com", to: ["a@x.org"], cc: [], bcc: [], replyTo: [], subject: "Hi", text: "hello", tags: { campaign: "welcome" } });

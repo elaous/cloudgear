@@ -9,6 +9,13 @@ enum MailerProvider {
   MAILER_PROVIDER_AWS = 1 [(cloudgear.v1.name) = "aws"];
 }
 
+enum DmarcPolicy {
+  DMARC_POLICY_UNSPECIFIED = 0;
+  DMARC_POLICY_NONE = 1 [(cloudgear.v1.name) = "none"];
+  DMARC_POLICY_QUARANTINE = 2 [(cloudgear.v1.name) = "quarantine"];
+  DMARC_POLICY_REJECT = 3 [(cloudgear.v1.name) = "reject"];
+}
+
 // Sends mail from the domain of a Dns; cloudgear verifies the domain with records it writes through that Dns.
 message Mailer {
   MailerProvider provider = 1 [(cloudgear.v1.immutable) = true];
@@ -21,6 +28,8 @@ message Mailer {
   // A subdomain for the envelope sender (SPF and bounces); off when omitted.
   optional string mail_from_subdomain = 6;
   // A DMARC policy record is written when set.
-  optional string dmarc_policy = 7;
-  map<string, string> options = 8;
+  optional DmarcPolicy dmarc_policy = 7;
+  // The SES configuration set messages are sent with: letters, digits, "_" and "-", up to 64.
+  optional string configuration_set = 8;
+  map<string, string> options = 9;
 }

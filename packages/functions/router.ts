@@ -186,7 +186,9 @@ export class FunctionRouter {
     fn: Handler<I, O>,
     options?: RouteOptions,
   ): this;
-  url(method: RouteMethod | Lowercase<Method>, path: string, handler: ((...args: any[]) => unknown) | string, options: RouteOptions = {}): this {
+  url(method: RouteMethod | Lowercase<Method>, path: string, handler: ForeignHandler, options?: Omit<RouteOptions, "request" | "response" | "include">): this;
+  url(method: RouteMethod | Lowercase<Method>, path: string, handler: ((...args: any[]) => unknown) | string | ForeignHandler, options: RouteOptions = {}): this {
+    if (typeof handler === "object") return this.foreignUrl(method, path, handler, options);
     const route = { method: assertRouteMethod(method), path };
     const key = routeKey(route);
     if (this.routes.some((r) => r.key === key)) throw new Error(`Route "${key}" is already registered`);
@@ -202,6 +204,19 @@ export class FunctionRouter {
     }
     this.routes.push({ ...route, key, name, public: options.public ?? false, matcher: compilePath(path), fn, script, request: options.request === true, response: options.response === VercelResponse ? "writer" : options.response ? "helper" : undefined });
     return this;
+  }
+
+  private foreignUrl(method: RouteMethod | Lowercase<Method>, path: string, handler: ForeignHandler, options: RouteOptions): this {
+    if (typeof handler.zip !== "string" || !handler.zip) throw new Error(`Route "${method} ${path}": a foreign handler needs a zip`);
+    const name = options.name;
+    const run = Object.defineProperty(
+      () => {
+        throw new Error(`The foreign handler "${handler.zip}" runs only when deployed`);
+      },
+      "name",
+      { value: name ?? "" },
+    );
+    return this.url(method, path, run, name ? { ...options, name } : options);
   }
 
   get mode(): "local" | "remote" {
@@ -637,4 +652,15 @@ function scriptPath(script: string): string {
     return resolved;
   }
   throw new Error(`Cannot tell which file called url() for the script "${script}"; pass a function instead`);
+}
+
+// A handler built elsewhere (a Go binary on the custom runtime) and uploaded as a zip; only the Go CLI reads it.
+export interface ForeignHandler {
+  // "./x.zip" is relative to the calling file, any other path to the project root.
+  zip: string;
+  // The Lambda handler; defaults to "bootstrap".
+  handler?: string;
+  architecture?: "x86_64" | "arm64";
+  // The function's name; defaults to the zip's file name.
+  name?: string;
 }

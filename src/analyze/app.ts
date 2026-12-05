@@ -967,6 +967,7 @@ function analyzeEntry(entryPath: string): AppModel {
     const routePath = stringLiteral(pathArg, `${where(call)}: route path`);
     if (!fnArg) throw new Error(`${where(call)}: missing function argument`);
 
+    if (Node.isObjectLiteralExpression(fnArg)) throw new Error(`${where(call)}: a foreign handler (a zip) is read only by the Go CLI; use \`cloudgear\` from the Go build`);
     const scriptFile = scriptOf(call);
     const scriptText = Node.isStringLiteral(fnArg) || Node.isNoSubstitutionTemplateLiteral(fnArg) ? fnArg.getLiteralText() : undefined;
     let decl: Node | undefined;

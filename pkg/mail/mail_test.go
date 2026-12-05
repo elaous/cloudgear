@@ -128,3 +128,13 @@ func TestSESRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSubjectLengthCountsUTF16Units(t *testing.T) {
+	m := newMailer(t)
+	if _, err := m.Send(context.Background(), Message{To: []string{"a@x.org"}, Subject: strings.Repeat("é", 998), Text: "t"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Send(context.Background(), Message{To: []string{"a@x.org"}, Subject: strings.Repeat("😀", 500), Text: "t"}); err == nil {
+		t.Fatal("1000 UTF-16 units pass")
+	}
+}

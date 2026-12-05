@@ -96,3 +96,9 @@ def test_ses_request():
     fake.result = {}
     with pytest.raises(RuntimeError, match="no message id"):
         m.send(to="a@x.org", subject="s", text="t")
+
+
+def test_subject_length_counts_utf16_units():
+    mailer().send(to="a@x.org", subject="é" * 998, text="t")
+    with pytest.raises(ValueError, match="one line"):
+        mailer().send(to="a@x.org", subject="😀" * 500, text="t")

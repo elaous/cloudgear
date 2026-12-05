@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"unicode/utf16"
 )
 
 const (
@@ -20,7 +21,7 @@ const (
 	maxTags      = 50
 )
 
-// Message is what Send takes. At least one of Text and HTML is needed.
+// Message is what Send takes. At least one of Text and HTML is needed; an empty string counts as unset.
 type Message struct {
 	To      []string
 	Cc      []string
@@ -62,10 +63,24 @@ type DriverOptions struct {
 // DriverFactory makes the driver of a provider.
 type DriverFactory func(ctx context.Context, options DriverOptions) (Driver, error)
 
-var factories = map[string]DriverFactory{"aws": newSESDriver}
+var (
+	factoriesMu sync.RWMutex
+	factories   = map[string]DriverFactory{"aws": newSESDriver}
+)
 
 // Register sets the driver factory of a provider.
-func Register(provider string, factory DriverFactory) { factories[provider] = factory }
+func Register(provider string, factory DriverFactory) {
+	factoriesMu.Lock()
+	defer factoriesMu.Unlock()
+	factories[provider] = factory
+}
+
+func factoryOf(provider string) (DriverFactory, bool) {
+	factoriesMu.RLock()
+	defer factoriesMu.RUnlock()
+	factory, ok := factories[provider]
+	return factory, ok
+}
 
 // Option changes a Mailer.
 type Option func(*Mailer)
@@ -136,7 +151,7 @@ func AddressDomain(value string) (string, error) {
 
 // New checks the declaration the way the TypeScript Mailer does.
 func New(provider, domain string, options ...Option) (*Mailer, error) {
-	if _, ok := factories[provider]; !ok {
+	if _, ok := factoryOf(provider); !ok {
 		return nil, fmt.Errorf("Mail provider %q is not supported yet (supported: aws)", provider)
 	}
 	if strings.HasPrefix(domain, "*.") {
@@ -218,7 +233,7 @@ func (m *Mailer) check(in Message) (Checked, error) {
 		}
 		return Checked{}, fmt.Errorf("The sender %q%s is not on the domain %s, which is the one that is verified", from, source, m.domain)
 	}
-	if in.Subject == "" || len(in.Subject) > 998 || lineBreak.MatchString(in.Subject) {
+	if in.Subject == "" || len(utf16.Encode([]rune(in.Subject))) > 998 || lineBreak.MatchString(in.Subject) {
 		return Checked{}, errors.New("The subject must be one line of 1 to 998 characters")
 	}
 	if in.Text == "" && in.HTML == "" {
@@ -270,7 +285,8 @@ func (m *Mailer) open(ctx context.Context) (Driver, error) {
 	if os.Getenv("CLOUDGEAR_MAIL_DRIVER") == "memory" {
 		driver = NewMemoryDriver()
 	} else {
-		driver, err = factories[m.provider](ctx, DriverOptions{Region: m.region})
+		factory, _ := factoryOf(m.provider)
+		driver, err = factory(ctx, DriverOptions{Region: m.region})
 	}
 	if err != nil {
 		return nil, err

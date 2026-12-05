@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import threading
 from dataclasses import dataclass, field
 from typing import Any, Protocol, Sequence, Union
 
@@ -84,6 +85,7 @@ class Mailer:
         self.configuration_set = configuration_set
         self._sender = sender
         self._driver = driver
+        self._lock = threading.Lock()
         if sender is not None and not self._on_domain(sender):
             raise ValueError(f'The sender "{sender}" is not on the domain {domain}')
         if mail_from_subdomain is not None and not _SUBDOMAIN.fullmatch(mail_from_subdomain):
@@ -130,14 +132,14 @@ class Mailer:
         if not self._on_domain(from_):
             source = f" (from {Mailer.env_var_for(self.domain)})" if from_environment else ""
             raise ValueError(f'The sender "{from_}"{source} is not on the domain {self.domain}, which is the one that is verified')
-        if not isinstance(subject, str) or subject == "" or len(subject) > 998 or re.search(r"[\r\n]", subject):
+        if not isinstance(subject, str) or subject == "" or len(subject.encode("utf-16-le", "replace")) // 2 > 998 or re.search(r"[\r\n]", subject):
             raise ValueError("The subject must be one line of 1 to 998 characters")
         for name, body in (("text", text), ("html", html)):
             if body is not None and not isinstance(body, str):
                 raise ValueError(f"The {name} body must be a string")
         if text is None and html is None:
             raise ValueError("A message needs a `text` or an `html` body")
-        if len(subject.encode()) + len((text or "").encode()) + len((html or "").encode()) > MAX_BODY_BYTES:
+        if sum(len((v or "").encode("utf-8", "replace")) for v in (subject, text, html)) > MAX_BODY_BYTES:
             raise ValueError(f"The message is over {MAX_BODY_BYTES} bytes")
         tags_ = dict(tags or {})
         if len(tags_) > _MAX_TAGS:
@@ -165,13 +167,14 @@ class Mailer:
         return self._driver_().send(message)
 
     def _driver_(self) -> MailDriver:
-        if self._driver is None:
-            if os.environ.get("CLOUDGEAR_MAIL_DRIVER") == "memory":
-                from .drivers.memory_mail import MemoryMailDriver
+        with self._lock:
+            if self._driver is None:
+                if os.environ.get("CLOUDGEAR_MAIL_DRIVER") == "memory":
+                    from .drivers.memory_mail import MemoryMailDriver
 
-                self._driver = MemoryMailDriver()
-            else:
-                from .drivers.ses import SesMailDriver
+                    self._driver = MemoryMailDriver()
+                else:
+                    from .drivers.ses import SesMailDriver
 
-                self._driver = SesMailDriver(self.region)
-        return self._driver
+                    self._driver = SesMailDriver(self.region)
+            return self._driver

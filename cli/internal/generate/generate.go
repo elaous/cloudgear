@@ -374,7 +374,9 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	var notices []string
 	uses := make([]tsfront.EnvUse, len(model.Functions))
 	for i, fn := range model.Functions {
-		uses[i] = p.ScanEnvUse(fn.Node)
+		if fn.Foreign == nil {
+			uses[i] = p.ScanEnvUse(fn.Node)
+		}
 	}
 	var dynamicWarnings []string
 	var report EnvReport
@@ -388,6 +390,19 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			}
 			if len(fn.Mails) > 0 {
 				return nil, fmt.Errorf(`%s: "%s" uses a Mailer, which sends through SES and needs functions on provider "aws", but the router uses "%s"`, fn.File, fn.Name, model.Provider)
+			}
+		}
+		if fn.Foreign != nil {
+			if model.Provider != "aws" {
+				return nil, fmt.Errorf(`%s: a foreign handler is a Lambda function and needs provider "aws", but the router uses "%s"`, fn.Foreign.Zip, model.Provider)
+			}
+			if model.JWT != nil && !fn.Anonymous {
+				return nil, fmt.Errorf(`%s: "%s" is a foreign handler on a router that verifies tokens, but it cannot verify them; make its routes { public: true } or verify the token in its code`, fn.Foreign.Zip, fn.Name)
+			}
+			for _, b := range fn.Secrets {
+				if b.Env != "" || b.All {
+					return nil, fmt.Errorf(`%s: "%s" is a foreign handler, which has no wrapper that sets secrets as environment variables; read the secret in its code`, fn.Foreign.Zip, fn.Name)
+				}
 			}
 		}
 		var includedBytes int64
@@ -404,8 +419,10 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		if includedBytes > warnIncludedBytes {
 			warnings = append(warnings, fmt.Sprintf(`%s: the files included in "%s" are %d MB; a zipped package over 50 MB cannot be uploaded directly`, fn.File, fn.Name, ceilMB(includedBytes)))
 		}
-		if err := checkSecrets(fn, fn.Options, model.Provider, prof.reservedEnv, &warnings); err != nil {
-			return nil, err
+		if fn.Foreign == nil {
+			if err := checkSecrets(fn, fn.Options, model.Provider, prof.reservedEnv, &warnings); err != nil {
+				return nil, err
+			}
 		}
 		source := []prototxt.Field{str("file", fromConfig(fn.File)), str("export", fn.ExportName)}
 		if fn.Member != "" {
@@ -418,7 +435,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			str("name", fn.Name),
 			str("type", prof.functionType),
 			str("physical_name", functionPhysicalName(model.Provider, project, fn.Name)),
-			str("runtime", prof.runtime),
+			str("runtime", runtimeOf(prof, fn)),
 			num("memory_mb", prof.memoryMB),
 			num("timeout_s", prof.timeoutS),
 			msg("source", source...),
@@ -433,11 +450,26 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 				hydrated = append(hydrated, b)
 			}
 		}
-		file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, BundleSpec{SourceFile: absolute(root, fn.File), ExportName: fn.ExportName, Member: fn.Member, Routes: fn.Routes, Provider: model.Provider, TrustContext: model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil, Secrets: hydrated, Include: fn.Include, PassRequest: fn.PassRequest, ResponseKind: fn.ResponseKind, JWT: model.JWT, Anonymous: fn.Anonymous})
-		if err != nil {
-			return nil, err
+		if fn.Foreign != nil {
+			file, sum, size, err := copyForeignZip(fn.Foreign, fn.Name, opts.BuildDir)
+			if err != nil {
+				return nil, err
+			}
+			if size > warnIncludedBytes {
+				warnings = append(warnings, fmt.Sprintf(`%s: the zip of "%s" is %d MB; a zipped package over 50 MB cannot be uploaded directly`, fn.Foreign.Zip, fn.Name, ceilMB(size)))
+			}
+			fields = append(fields, str("handler", fn.Foreign.Handler))
+			if fn.Foreign.Architecture != "" {
+				fields = append(fields, str("architecture", fn.Foreign.Architecture))
+			}
+			fields = append(fields, msg("bundle", str("path", fromConfig(file)), str("sha256", sum), prototxt.Field{Name: "archive", Value: prototxt.Bool(true)}))
+		} else {
+			file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, BundleSpec{SourceFile: absolute(root, fn.File), ExportName: fn.ExportName, Member: fn.Member, Routes: fn.Routes, Provider: model.Provider, TrustContext: model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil, Secrets: hydrated, Include: fn.Include, PassRequest: fn.PassRequest, ResponseKind: fn.ResponseKind, JWT: model.JWT, Anonymous: fn.Anonymous})
+			if err != nil {
+				return nil, err
+			}
+			fields = append(fields, msg("bundle", str("path", fromConfig(file)), str("sha256", sum)))
 		}
-		fields = append(fields, msg("bundle", str("path", fromConfig(file)), str("sha256", sum)))
 		var used []analyze.Use
 		var usedResources []string
 		for _, u := range fn.Uses {

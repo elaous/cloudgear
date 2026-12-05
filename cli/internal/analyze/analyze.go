@@ -57,8 +57,10 @@ type Function struct {
 	Anonymous    bool
 	PassRequest  bool
 	ResponseKind string
-	// Node is the function whose code the environment scan starts from.
+	// Node is the function whose code the environment scan starts from; nil for a foreign function.
 	Node *tsfront.Node
+	// Foreign is set for a function that is a prebuilt zip.
+	Foreign *Foreign
 }
 
 type Model struct {
@@ -719,11 +721,18 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []s
 		if fnArg == nil {
 			return fmt.Errorf("%s: missing function argument", at)
 		}
+		var foreign *Foreign
+		if fnArg.Type == "object" {
+			var err error
+			if foreign, err = a.readForeign(fnArg, at, call.File.Path); err != nil {
+				return err
+			}
+		}
 		scriptText, isScript := literalScript(fnArg)
 		var scriptFile string
 		var b *tsfront.Binding
 		var fnNode, memberDecl *tsfront.Node
-		if isScript {
+		if foreign == nil && isScript {
 			if scriptText == nil {
 				return unsupported("a script path with escapes")
 			}
@@ -761,7 +770,7 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []s
 				return unsupported("an overloaded handler")
 			}
 		}
-		if !isScript {
+		if foreign == nil && !isScript {
 			// The type checker has no symbol for a parenthesized, asserted or non-null handler.
 			if fnArg.Type == "identifier" || fnArg.Type == "member_expression" {
 				b = a.P.BindingOf(fnArg)
@@ -814,9 +823,20 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []s
 		if memberDecl != nil || (fnArg.Type == "member_expression" && !isScript) {
 			receiver = fnArg.ChildByField("object")
 		}
-		fn, err := a.functionFor(model, byDecl, b, memberDecl, fnNode, fnArg.Text(), scriptName, !settings.request, receiver)
-		if err != nil {
-			return err
+		var fn *Function
+		if foreign != nil {
+			if len(settings.include) > 0 || settings.request || settings.response != "" {
+				return fmt.Errorf("%s: a foreign handler is uploaded as it is, so it cannot have include, request or response", at)
+			}
+			fn = foreignFunction(model, foreign)
+			if fn == nil {
+				return fmt.Errorf(`%s: the foreign handler "%s" is already declared with other settings`, at, foreign.Name)
+			}
+		} else {
+			var err error
+			if fn, err = a.functionFor(model, byDecl, b, memberDecl, fnNode, fnArg.Text(), scriptName, !settings.request, receiver); err != nil {
+				return err
+			}
 		}
 		for _, r := range fn.Routes {
 			if r.Method == method && r.Path == routePath {
@@ -834,7 +854,7 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []s
 			extrasOf[fn] = struct{ key, at string }{extras, at}
 		}
 		fn.Include, fn.PassRequest, fn.ResponseKind = settings.include, settings.request, settings.response
-		if !settings.request {
+		if foreign == nil && !settings.request {
 			if err := a.checkPathParams(routePath, fnNode); err != nil {
 				return err
 			}
@@ -846,7 +866,7 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []s
 		model.publicOf[key] = settings.public
 		routeName := settings.name
 		if routeName == "" {
-			if !isScript {
+			if !isScript && foreign == nil {
 				routeName = fn.DeclaredName
 			}
 			if routeName == "" {

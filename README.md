@@ -2148,9 +2148,12 @@ export async function place({ customer, id }: { customer: string; id: string }) 
 - Options: `ttlAttribute`, `region` and `allowDestroy`.
 - `CLOUDGEAR_TABLE_DRIVER=memory` keeps items in memory for tests (`resetMemoryTables()` from
   `@cloudgear/table/drivers/memory`).
-- Not yet: `cloudgear generate` does not read `Table`, so nothing is provisioned and no
-  permissions are granted. Create the table yourself and set the variable. The Go CLI
-  provisioning, then Go and Python clients, follow.
+- The Go CLI provisions it: `cloudgear generate` (Go build) writes a DynamoDB table named
+  `<project>-<name>`, sets `CLOUDGEAR_TABLE_<NAME>` in the functions that use it and grants them
+  `dynamodb:GetItem`, `PutItem`, `DeleteItem` and `Query` on it. The TypeScript CLI refuses a setup that
+  declares a `Table`. Creating the table needs the Go CLI's apply loop, which is not there yet.
+  `@cloudgear/table` for Go (`github.com/elaous/cloudgear/pkg/table`) has the same methods; a Python
+  client follows.
 
 ## Policies: `@cloudgear/iam`
 

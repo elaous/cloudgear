@@ -122,7 +122,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	if prof == nil {
 		return nil, &analyze.Unsupported{What: fmt.Sprintf("provider %q", model.Provider)}
 	}
-	if model.Provider != "aws" && (len(model.Buses) > 0 || len(model.Registries) > 0 || len(model.Caches) > 0 || len(model.Instances) > 0 || len(model.Streams) > 0) {
+	if model.Provider != "aws" && (len(model.Buses) > 0 || len(model.Registries) > 0 || len(model.Caches) > 0 || len(model.Instances) > 0 || len(model.Streams) > 0 || len(model.Tables) > 0) {
 		return nil, &analyze.Unsupported{What: fmt.Sprintf("a %s router with resources it cannot host", model.Provider)}
 	}
 	if opts.Bundle == nil {
@@ -175,6 +175,26 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			return nil, fmt.Errorf(`BlobStores "%s" and "%s" map to the same env var %s; rename one`, clash, r.Name, envVar)
 		}
 		envVars[envVar] = r.Name
+	}
+	tableEnvs := map[string]string{}
+	tablePhysical := map[string]string{}
+	for _, tb := range model.Tables {
+		if tb.Region != "" && tb.Region != model.Region {
+			return nil, fmt.Errorf(`%s:%d: Table "%s" sets region "%s", but its tables deploy in the router region "%s"; remove the option or match the router`, tb.File, tb.Line, tb.Name, tb.Region, model.Region)
+		}
+		env := tableEnvVar(tb.Name)
+		if clash, ok := tableEnvs[env]; ok {
+			return nil, fmt.Errorf(`Tables "%s" and "%s" map to the same env var %s; rename one`, clash, tb.Name, env)
+		}
+		tableEnvs[env] = tb.Name
+		physical := tablePhysicalName(project, tb.Name)
+		if len(physical) > 255 {
+			return nil, fmt.Errorf(`Table "%s" deploys as "%s", which is over 255 characters; shorten the project or table name`, tb.Name, physical)
+		}
+		if same, ok := tablePhysical[physical]; ok {
+			return nil, fmt.Errorf(`Tables "%s" and "%s" both deploy as "%s"; rename one`, same, tb.Name, physical)
+		}
+		tablePhysical[physical] = tb.Name
 	}
 	cacheEnvs := map[string]string{}
 	cacheIDs := map[string]string{}
@@ -324,6 +344,25 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			opts = append(opts, analyze.Option{Key: "allow_destroy", Value: "true"})
 		}
 		config = append(config, resourceMsg("cache."+c.Name, "@aws.ElastiCache", cacheID(project, c.Name), c.File, c.Line, fromConfig, opts))
+	}
+	for _, tb := range model.Tables {
+		opts := []analyze.Option{{Key: "partition_key", Value: tb.PartitionKey}}
+		if tb.PartitionKeyType != "" {
+			opts = append(opts, analyze.Option{Key: "partition_key_type", Value: tb.PartitionKeyType})
+		}
+		if tb.SortKey != "" {
+			opts = append(opts, analyze.Option{Key: "sort_key", Value: tb.SortKey})
+		}
+		if tb.SortKeyType != "" {
+			opts = append(opts, analyze.Option{Key: "sort_key_type", Value: tb.SortKeyType})
+		}
+		if tb.TTLAttribute != "" {
+			opts = append(opts, analyze.Option{Key: "ttl_attribute", Value: tb.TTLAttribute})
+		}
+		if tb.AllowDestroy {
+			opts = append(opts, analyze.Option{Key: "allow_destroy", Value: "true"})
+		}
+		config = append(config, resourceMsg("table."+tb.Name, "@aws.DynamoDB", tablePhysicalName(project, tb.Name), tb.File, tb.Line, fromConfig, opts))
 	}
 	for _, in := range model.Instances {
 		var opts []analyze.Option
@@ -512,6 +551,13 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		for _, bus := range fn.Publishes {
 			fields = append(fields, msg("permission", str("resource", "bus."+bus), str("path", ""), str("action", "events:PutEvents")))
 		}
+		for _, table := range fn.Tables {
+			permission := []prototxt.Field{str("resource", "table."+table), str("path", "")}
+			for _, action := range tableActions {
+				permission = append(permission, str("action", action))
+			}
+			fields = append(fields, msg("permission", permission...))
+		}
 		for _, domain := range fn.Mails {
 			fields = append(fields, msg("permission", str("resource", "mailer."+domain), str("path", ""), str("action", "ses:SendEmail")))
 		}
@@ -527,6 +573,10 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		for _, cache := range fn.Caches {
 			envKeys = append(envKeys, cacheEnvVar(cache))
 			fields = append(fields, msg("env", str("key", cacheEnvVar(cache)), str("value_from", "cache."+cache), str("output", "endpoint")))
+		}
+		for _, table := range fn.Tables {
+			envKeys = append(envKeys, tableEnvVar(table))
+			fields = append(fields, msg("env", str("key", tableEnvVar(table)), str("value_from", "table."+table)))
 		}
 		fields = append(fields, prototxt.Field{Name: "reserved_concurrency", Value: prototxt.Number(jsonx.FormatFloat(opts.ReservedConcurrency))})
 		fields = append(fields, optionFields(fn.Options)...)
@@ -928,6 +978,14 @@ func resourceMsg(name, typ, physical, file string, line int, fromConfig func(str
 	}
 	return msg("resource", append(fields, optionFields(options)...)...)
 }
+
+var tableActions = []string{"dynamodb:DeleteItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"}
+
+func tableEnvVar(name string) string {
+	return "CLOUDGEAR_TABLE_" + eventBusNonAlnum.ReplaceAllString(strings.ToUpper(name), "_")
+}
+
+func tablePhysicalName(project, name string) string { return project + "-" + name }
 
 func cacheEnvVar(name string) string {
 	return "CLOUDGEAR_CACHE_" + eventBusNonAlnum.ReplaceAllString(strings.ToUpper(name), "_")

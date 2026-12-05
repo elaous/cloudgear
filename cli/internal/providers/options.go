@@ -14,6 +14,8 @@ import (
 
 // rule checks one option value: a problem text, or declined when the rule is not ported.
 // ReservedEnv: names the platform keeps, per provider.
+var tableAttribute = regexp.MustCompile(`^[^\s.#:\[\]]{1,255}$`)
+
 var (
 	AWSReserved = regexp.MustCompile(`^(AWS_|CLOUDGEAR_|LAMBDA_|NODE_OPTIONS$|_)`)
 	GCPReserved = regexp.MustCompile(`^(CLOUDGEAR_|FUNCTION_|K_|GOOGLE_|GCP_|NODE_OPTIONS$|_)`)
@@ -292,6 +294,17 @@ func Schemas() map[string]*optionSchema {
 				"region":        matchesPattern(neonRegion, `must be a Neon region id such as "aws-us-east-1"`),
 				"pg_version":    oneOf("14", "15", "16", "17"),
 				"allow_destroy": oneOf("true"),
+			},
+		},
+		"@aws.DynamoDB": {
+			keys: []string{"partition_key", "partition_key_type", "sort_key", "sort_key_type", "ttl_attribute", "allow_destroy"},
+			rules: map[string]rule{
+				"partition_key":      matchesPattern(tableAttribute, "must be 1 to 255 characters without spaces or . # : [ ]"),
+				"sort_key":           matchesPattern(tableAttribute, "must be 1 to 255 characters without spaces or . # : [ ]"),
+				"ttl_attribute":      matchesPattern(tableAttribute, "must be 1 to 255 characters without spaces or . # : [ ]"),
+				"partition_key_type": oneOf("string", "number", "binary"),
+				"sort_key_type":      oneOf("string", "number", "binary"),
+				"allow_destroy":      oneOf("true"),
 			},
 		},
 		"@aws.SES":         {},

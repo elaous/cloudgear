@@ -23,6 +23,7 @@ var capabilities = map[string]map[string]Cap{
 		"cache":    {Type: "@aws.ElastiCache"},
 		"instance": {Type: "@aws.EC2"},
 		"mail":     {Type: "@aws.SES"},
+		"table":    {Type: "@aws.DynamoDB"},
 		"dns":      {Type: "@aws.Route53Zone"},
 	},
 	"gcp": {

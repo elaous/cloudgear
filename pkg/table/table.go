@@ -8,8 +8,13 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
+	"sync"
+
+	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 )
 
 // MaxItemBytes is the size of the largest item a table holds.
@@ -43,11 +48,13 @@ type Schema struct {
 
 // QueryInput reads one partition in sort order.
 type QueryInput struct {
-	Partition      any
+	Partition any
+	// SortBeginsWith is ignored when empty.
 	SortBeginsWith string
-	Limit          int
-	Descending     bool
-	StartAfter     *Key
+	// Limit is the page size; zero reads the whole partition.
+	Limit      int
+	Descending bool
+	StartAfter *Key
 }
 
 // QueryResult is a page of items; Next is set when more may follow.
@@ -95,12 +102,15 @@ type Table struct {
 	name     string
 	schema   Schema
 	region   string
+	mu       sync.Mutex
 	driver   Driver
 }
 
 var (
 	tableName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,254}$`)
 	attribute = regexp.MustCompile(`^[^\s.#:\[\]]{1,255}$`)
+
+	nonAlphanumeric = regexp.MustCompile(`[^A-Z0-9]`)
 )
 
 // New checks the declaration the way the TypeScript Table does.
@@ -145,7 +155,7 @@ func checkAttribute(what, name string) error {
 
 // EnvVarFor is the variable that holds the physical name of the table.
 func EnvVarFor(name string) string {
-	return "CLOUDGEAR_TABLE_" + strings.ToUpper(regexp.MustCompile(`[^A-Za-z0-9]`).ReplaceAllString(name, "_"))
+	return "CLOUDGEAR_TABLE_" + nonAlphanumeric.ReplaceAllString(strings.ToUpper(name), "_")
 }
 
 // Name is the physical table name; cloudgear sets it in functions that use the table.
@@ -226,6 +236,8 @@ func (t *Table) Query(ctx context.Context, input QueryInput) (QueryResult, error
 }
 
 func (t *Table) open(ctx context.Context) (Driver, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	if t.driver != nil {
 		return t.driver, nil
 	}
@@ -273,24 +285,21 @@ func (t *Table) checkValue(which string, value any) error {
 		kind = t.schema.SortKeyType
 	}
 	ok, article := false, "a non-empty string"
+	v := reflect.ValueOf(value)
 	switch kind {
 	case Number:
 		article = "a finite number"
-		switch v := value.(type) {
-		case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64:
+		switch v.Kind() {
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64, reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 			ok = true
-		case float32:
-			ok = !math.IsNaN(float64(v)) && !math.IsInf(float64(v), 0)
-		case float64:
-			ok = !math.IsNaN(v) && !math.IsInf(v, 0)
+		case reflect.Float32, reflect.Float64:
+			ok = !math.IsNaN(v.Float()) && !math.IsInf(v.Float(), 0)
 		}
 	case Binary:
 		article = "a non-empty binary value"
-		v, isBytes := value.([]byte)
-		ok = isBytes && len(v) > 0
+		ok = v.Kind() == reflect.Slice && v.Type().Elem().Kind() == reflect.Uint8 && v.Len() > 0
 	default:
-		v, isString := value.(string)
-		ok = isString && v != ""
+		ok = v.Kind() == reflect.String && v.Len() > 0
 	}
 	if !ok {
 		return fmt.Errorf("The %s key of table %q must be %s", which, t.name, article)
@@ -299,30 +308,52 @@ func (t *Table) checkValue(which string, value any) error {
 }
 
 // itemBytes estimates the size DynamoDB counts: names and values, binary at its length.
-func itemBytes(value any) int {
+func itemBytes(item Item) int {
+	attributes, err := attributevalue.MarshalMap(item)
+	if err != nil {
+		return 0
+	}
+	return valueBytes(&types.AttributeValueMemberM{Value: attributes})
+}
+
+func valueBytes(value types.AttributeValue) int {
 	switch v := value.(type) {
-	case nil, bool:
-		return 1
-	case string:
-		return len(v)
-	case []byte:
-		return len(v)
-	case Item:
-		return mapBytes(v)
-	case []any:
+	case *types.AttributeValueMemberS:
+		return len(v.Value)
+	case *types.AttributeValueMemberB:
+		return len(v.Value)
+	case *types.AttributeValueMemberN:
+		return 21
+	case *types.AttributeValueMemberSS:
+		return sumStrings(v.Value)
+	case *types.AttributeValueMemberNS:
+		return 21 * len(v.Value)
+	case *types.AttributeValueMemberBS:
+		total := 0
+		for _, b := range v.Value {
+			total += len(b)
+		}
+		return total
+	case *types.AttributeValueMemberL:
 		total := 3
-		for _, e := range v {
-			total += itemBytes(e) + 1
+		for _, e := range v.Value {
+			total += valueBytes(e) + 1
+		}
+		return total
+	case *types.AttributeValueMemberM:
+		total := 3
+		for name, e := range v.Value {
+			total += len(name) + valueBytes(e)
 		}
 		return total
 	}
-	return 21
+	return 1
 }
 
-func mapBytes(m map[string]any) int {
-	total := 3
-	for k, v := range m {
-		total += len(k) + itemBytes(v)
+func sumStrings(values []string) int {
+	total := 0
+	for _, s := range values {
+		total += len(s)
 	}
 	return total
 }

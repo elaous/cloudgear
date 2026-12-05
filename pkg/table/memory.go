@@ -18,7 +18,9 @@ var (
 func ResetMemory() {
 	memoryMu.Lock()
 	defer memoryMu.Unlock()
-	memoryTables = map[string]map[string]Item{}
+	for _, items := range memoryTables {
+		clear(items)
+	}
 }
 
 type memoryDriver struct {
@@ -111,12 +113,26 @@ func (d *memoryDriver) keyOf(item Item) Key {
 	return key
 }
 
-func copyItem(item Item) Item {
-	out := make(Item, len(item))
-	for k, v := range item {
-		out[k] = v
+func copyItem(item Item) Item { return deepCopy(item).(Item) }
+
+func deepCopy(value any) any {
+	switch v := value.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for k, e := range v {
+			out[k] = deepCopy(e)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, e := range v {
+			out[i] = deepCopy(e)
+		}
+		return out
+	case []byte:
+		return append([]byte(nil), v...)
 	}
-	return out
+	return value
 }
 
 func (d *memoryDriver) Get(_ context.Context, key Key) (Item, bool, error) {

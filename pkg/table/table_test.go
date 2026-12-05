@@ -264,3 +264,53 @@ func TestDynamoDBDriver(t *testing.T) {
 		t.Fatalf("delete %v", err)
 	}
 }
+
+func TestConcurrentFirstUse(t *testing.T) {
+	ctx, table := context.Background(), orders(t, withSort)
+	done := make(chan struct{})
+	for i := 0; i < 8; i++ {
+		go func() {
+			defer func() { done <- struct{}{} }()
+			table.Put(ctx, Item{"customer": "ann", "id": "1"}, false)
+			table.Get(ctx, Key{Partition: "ann", Sort: "1"})
+		}()
+	}
+	for i := 0; i < 8; i++ {
+		<-done
+	}
+}
+
+func TestStoredItemsAreCopiesAndResetClearsOpenTables(t *testing.T) {
+	ctx, table := context.Background(), orders(t, withSort)
+	tags := []any{"x"}
+	table.Put(ctx, Item{"customer": "ann", "id": "1", "tags": tags}, false)
+	tags[0] = "y"
+	item, _, _ := table.Get(ctx, Key{Partition: "ann", Sort: "1"})
+	if item["tags"].([]any)[0] != "x" {
+		t.Fatalf("the stored item changed: %v", item)
+	}
+	item["tags"].([]any)[0] = "z"
+	again, _, _ := table.Get(ctx, Key{Partition: "ann", Sort: "1"})
+	if again["tags"].([]any)[0] != "x" {
+		t.Fatalf("a returned item changed the store: %v", again)
+	}
+	ResetMemory()
+	if _, found, _ := table.Get(ctx, Key{Partition: "ann", Sort: "1"}); found {
+		t.Fatal("an open table kept its items after ResetMemory")
+	}
+}
+
+func TestSizeCountsTypedSlicesAndNamedKeys(t *testing.T) {
+	ctx, table := context.Background(), orders(t, withSort)
+	big := make([]string, 1000)
+	for i := range big {
+		big[i] = strings.Repeat("x", 1000)
+	}
+	if _, err := table.Put(ctx, Item{"customer": "a", "id": "1", "rows": big}, false); err == nil || !strings.Contains(err.Error(), "at most") {
+		t.Fatalf("got %v", err)
+	}
+	type id string
+	if _, err := table.Put(ctx, Item{"customer": id("a"), "id": id("1")}, false); err != nil {
+		t.Fatalf("a named string type is a string key: %v", err)
+	}
+}

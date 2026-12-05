@@ -37,5 +37,6 @@
       "changes": []
     }
   ],
-  "text": "    + @aws.EventBus bus.orders\n    + @aws.Lambda charge\n    + @aws.Lambda receipt\n    + @aws.Lambda Jobs-onCreated\n    + @aws.EventRule receipt@7308d848\n    + @aws.EventRule Jobs-onCreated@b78d66cd\n\nPlan: 6 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    + @aws.EventBus bus.orders\n    + @aws.Lambda charge\n    + @aws.Lambda receipt\n    + @aws.Lambda Jobs-onCreated\n    + @aws.EventRule receipt@7308d848\n    + @aws.EventRule Jobs-onCreated@b78d66cd\n\nPlan: 6 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda charge\n    + @aws.EventBus oracle-orders: events:PutEvents\n  + @aws.Lambda receipt\n      no permissions\n  + @aws.Lambda Jobs-onCreated\n      no permissions"
 }

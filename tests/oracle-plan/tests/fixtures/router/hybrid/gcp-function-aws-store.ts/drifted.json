@@ -41,5 +41,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.S3 archive (physical_name)\n      @gcp.GCS cache\n    ~ @gcp.CloudFunction getReport (config)\n    + @gcp.CloudFunction warm\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "  -/+ @aws.S3 archive (physical_name)\n      @gcp.GCS cache\n    ~ @gcp.CloudFunction getReport (config)\n    + @gcp.CloudFunction warm\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @gcp.CloudFunction getReport\n      @aws.S3 archive: s3:GetObject, s3:ListBucket  [read, list]\n      @gcp.GCS cache: storage.objects.get  [read]\n      roles/storage.objectViewer on bucket cache\n  + @gcp.CloudFunction warm\n    + @gcp.GCS cache: storage.objects.create  [write]\n    + roles/storage.objectCreator on bucket cache"
 }

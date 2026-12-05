@@ -195,6 +195,7 @@ func TestPlannerMatchesTheTypeScript(t *testing.T) {
 				continue
 			}
 			want, _ := readFile(filepath.Join(dir, name+".json"))
+			want = withoutPermissions(want)
 			if got := summaryText(actions); got != want {
 				report(dir, "plan %s differs: %s", name, firstDifference(got, want))
 				failed = true
@@ -249,4 +250,20 @@ func TestGlobMatchesLikeTheTypeScript(t *testing.T) {
 			t.Errorf("globMatches(%q, %q) = %v, want %v", c.glob, c.text, got, c.want)
 		}
 	}
+}
+
+// withoutPermissions drops the permissions text the recorder adds; the permissions package checks it.
+func withoutPermissions(recorded string) string {
+	parsed, err := jsonx.Parse(recorded)
+	root, ok := parsed.(jsonx.Object)
+	if err != nil || !ok {
+		return recorded
+	}
+	var kept jsonx.Object
+	for _, m := range root {
+		if m.Key != "permissions" {
+			kept = append(kept, m)
+		}
+	}
+	return jsonx.Marshal(kept) + "\n"
 }

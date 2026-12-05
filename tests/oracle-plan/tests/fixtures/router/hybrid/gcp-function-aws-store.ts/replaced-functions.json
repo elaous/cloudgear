@@ -29,5 +29,6 @@
       ]
     }
   ],
-  "text": "      @aws.S3 archive\n      @gcp.GCS cache\n  -/+ @gcp.CloudFunction getReport (physical_name)\n  -/+ @gcp.CloudFunction warm (physical_name)\n\nPlan: 0 to create, 0 to update, 2 to replace, 0 to delete, 0 to forget."
+  "text": "      @aws.S3 archive\n      @gcp.GCS cache\n  -/+ @gcp.CloudFunction getReport (physical_name)\n  -/+ @gcp.CloudFunction warm (physical_name)\n\nPlan: 0 to create, 0 to update, 2 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  -/+ @gcp.CloudFunction getReport\n    - @aws.S3 archive: s3:GetObject, s3:ListBucket  [read, list]\n    - @gcp.GCS cache: storage.objects.get  [read]\n    + @aws.S3 archive: s3:GetObject, s3:ListBucket  [read, list]\n    + @gcp.GCS cache: storage.objects.get  [read]\n    - roles/storage.objectViewer on bucket cache\n    + roles/storage.objectViewer on bucket cache\n  -/+ @gcp.CloudFunction warm\n    - @gcp.GCS cache: storage.objects.create  [write]\n    + @gcp.GCS cache: storage.objects.create  [write]\n    - roles/storage.objectCreator on bucket cache\n    + roles/storage.objectCreator on bucket cache"
 }

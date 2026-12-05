@@ -9,5 +9,6 @@
       ]
     }
   ],
-  "text": "  -/+ @gcp.CloudFunction ping (physical_name)\n\nPlan: 0 to create, 0 to update, 1 to replace, 0 to delete, 0 to forget."
+  "text": "  -/+ @gcp.CloudFunction ping (physical_name)\n\nPlan: 0 to create, 0 to update, 1 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  -/+ @gcp.CloudFunction ping\n      no permissions"
 }

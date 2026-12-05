@@ -25,5 +25,6 @@
       "changes": []
     }
   ],
-  "text": "    + @aws.Lambda report\n    + @aws.Lambda health\n    + @aws.Schedule report@177592d4\n    + @aws.Schedule report@1ff9962b\n\nPlan: 4 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    + @aws.Lambda report\n    + @aws.Lambda health\n    + @aws.Schedule report@177592d4\n    + @aws.Schedule report@1ff9962b\n\nPlan: 4 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda report\n      no permissions\n  + @aws.Lambda health\n      no permissions"
 }

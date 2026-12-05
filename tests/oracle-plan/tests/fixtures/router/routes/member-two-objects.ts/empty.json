@@ -13,5 +13,6 @@
       "changes": []
     }
   ],
-  "text": "    + @aws.Lambda a-get\n    + @aws.Lambda b-get\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    + @aws.Lambda a-get\n    + @aws.Lambda b-get\n\nPlan: 2 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda a-get\n      no permissions\n  + @aws.Lambda b-get\n      no permissions"
 }

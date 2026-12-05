@@ -61,5 +61,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.EventBus bus.orders (physical_name)\n      @aws.EventBus bus.other\n    ~ @aws.Lambda items (config)\n      @aws.Lambda Handlers-both\n    ~ @aws.EventRule Handlers-both@bb2aa6b8 (dependencies)\n      @aws.EventRule Handlers-both@b5d3f1a1\n    + @aws.EventRule Handlers-both@ec5c1501\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 2 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "  -/+ @aws.EventBus bus.orders (physical_name)\n      @aws.EventBus bus.other\n    ~ @aws.Lambda items (config)\n      @aws.Lambda Handlers-both\n    ~ @aws.EventRule Handlers-both@bb2aa6b8 (dependencies)\n      @aws.EventRule Handlers-both@b5d3f1a1\n    + @aws.EventRule Handlers-both@ec5c1501\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 2 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda items\n      no permissions\n    @aws.Lambda Handlers-both\n      no permissions"
 }

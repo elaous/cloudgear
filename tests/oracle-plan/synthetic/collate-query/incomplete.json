@@ -43,5 +43,6 @@
       "changes": []
     }
   ],
-  "text": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n      @aws.S3 cloudgear-example-archive\n    ~ @aws.Lambda foo (incomplete)\n    ~ @aws.Lambda getFoo (incomplete)\n    ~ @aws.Lambda health (incomplete)\n      @aws.Schedule foo@0a6ddee5\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n      @aws.S3 cloudgear-example-archive\n    ~ @aws.Lambda foo (incomplete)\n    ~ @aws.Lambda getFoo (incomplete)\n    ~ @aws.Lambda health (incomplete)\n      @aws.Schedule foo@0a6ddee5\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda foo\n    + @aws.S3 cloudgear-example-archive: s3:PutObject  [write]\n    + @aws.S3 myblob: s3:PutObject  [write]\n  ~ @aws.Lambda getFoo\n    + @aws.S3 myblob: s3:GetObject, s3:ListBucket  [read, list]\n  ~ @aws.Lambda health\n      no permissions"
 }

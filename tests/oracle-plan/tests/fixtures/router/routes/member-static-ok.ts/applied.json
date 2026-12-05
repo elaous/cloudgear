@@ -13,5 +13,6 @@
       "changes": []
     }
   ],
-  "text": "      @aws.Lambda Api-list\n      @aws.Lambda Api-create\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "      @aws.Lambda Api-list\n      @aws.Lambda Api-create\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda Api-list\n      no permissions\n    @aws.Lambda Api-create\n      no permissions"
 }

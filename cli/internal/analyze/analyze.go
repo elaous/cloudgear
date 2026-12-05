@@ -277,9 +277,21 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		if f.HasError {
 			return nil, unsupported("a syntax error in %s", a.rel(f.Path))
 		}
+		// The TypeScript reads only @policy, @schedule and @on on plain methods and ignores a decorator on anything else.
+		// A decorator of another kind on a plain method counts for what it uses (it is part of the method), and one on a
+		// constructor fails the bundler, so those stay declined.
 		var decorated *tsfront.Node
 		f.Root.Walk(func(n *tsfront.Node) bool {
-			if n.Type == "decorator" && decorated == nil && !((a.isPolicyDecorator(n) || a.isScheduleDecorator(n) || a.isOnDecorator(n)) && plainMethod(decoratedMethod(n))) {
+			if n.Type != "decorator" || decorated != nil {
+				return true
+			}
+			target := decoratedMethod(n)
+			if target == nil && decoratesSignature(n) {
+				decorated = n
+				return true
+			}
+			known := a.isPolicyDecorator(n) || a.isScheduleDecorator(n) || a.isOnDecorator(n)
+			if target != nil && (memberNameOf(target) == "constructor" || (plainMethod(target) && !known)) {
 				decorated = n
 			}
 			return true
@@ -1804,4 +1816,28 @@ func plainMethod(m *tsfront.Node) bool {
 // compiler cooks differently): the TypeScript reads such a value, so the port declines instead of reporting an error.
 func undecodable(n *tsfront.Node) bool {
 	return n != nil && (n.Type == "string" || (n.Type == "template_string" && !n.HasChildOfType("template_substitution")))
+}
+
+// decoratesSignature says the decorator is written before an overload or abstract method signature, which the TypeScript
+// reads as a method.
+func decoratesSignature(dec *tsfront.Node) bool {
+	if dec.Parent == nil || dec.Parent.Type != "class_body" {
+		return false
+	}
+	siblings := dec.Parent.Children
+	for i, c := range siblings {
+		if c != dec {
+			continue
+		}
+		for _, next := range siblings[i+1:] {
+			switch next.Type {
+			case "decorator", "comment":
+				continue
+			case "method_signature", "abstract_method_signature":
+				return true
+			}
+			return false
+		}
+	}
+	return false
 }

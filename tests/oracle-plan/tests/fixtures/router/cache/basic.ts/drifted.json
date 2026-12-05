@@ -36,5 +36,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.ElastiCache cache.sessions (physical_name)\n    ~ @aws.Lambda withCache (config, dependencies)\n    + @aws.Lambda plain\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "  -/+ @aws.ElastiCache cache.sessions (physical_name)\n    ~ @aws.Lambda withCache (config, dependencies)\n    + @aws.Lambda plain\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda withCache\n      no permissions\n  + @aws.Lambda plain\n      no permissions"
 }

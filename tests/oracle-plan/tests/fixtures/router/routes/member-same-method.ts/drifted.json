@@ -33,5 +33,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @aws.Lambda a-run (config)\n      @aws.Lambda B-run\n    + @aws.Lambda run\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 0 to replace, 1 to delete, 1 to forget."
+  "text": "    ~ @aws.Lambda a-run (config)\n      @aws.Lambda B-run\n    + @aws.Lambda run\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 0 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda a-run\n      no permissions\n    @aws.Lambda B-run\n      no permissions\n  + @aws.Lambda run\n      no permissions"
 }

@@ -13,5 +13,6 @@
       "changes": []
     }
   ],
-  "text": "      @aws.EventBus bus.orders\n      @aws.Lambda charge\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "      @aws.EventBus bus.orders\n      @aws.Lambda charge\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda charge\n      @aws.EventBus oracle-orders: events:PutEvents"
 }

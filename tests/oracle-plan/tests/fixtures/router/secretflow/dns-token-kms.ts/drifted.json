@@ -35,5 +35,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @aws.Lambda items (config)\n  -/+ @aws.Certificate api.example.com (physical_name)\n    + @aws.ApiGateway api.example.com\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "    ~ @aws.Lambda items (config)\n  -/+ @aws.Certificate api.example.com (physical_name)\n    + @aws.ApiGateway api.example.com\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda items\n      no permissions"
 }

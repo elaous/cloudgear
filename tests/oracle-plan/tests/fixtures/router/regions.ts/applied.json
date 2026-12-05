@@ -19,5 +19,6 @@
       "changes": []
     }
   ],
-  "text": "      @aws.S3 eu-data\n      @aws.S3 home-data\n      @aws.Lambda f\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "      @aws.S3 eu-data\n      @aws.S3 home-data\n      @aws.Lambda f\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda f\n      @aws.S3 eu-data: s3:ListBucket  [list]\n      @aws.S3 home-data: s3:ListBucket  [list]"
 }

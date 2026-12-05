@@ -7,5 +7,6 @@
       "changes": []
     }
   ],
-  "text": "      @aws.Lambda charge\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "      @aws.Lambda charge\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda charge\n      secret ssm /cloudgear/myproject/DB_URL as DB_URL\n      secret ssm /cloudgear/myproject/STRIPE_KEY as STRIPE_KEY"
 }

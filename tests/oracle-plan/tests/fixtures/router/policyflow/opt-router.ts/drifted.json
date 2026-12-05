@@ -41,5 +41,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.S3 policyflow-data (physical_name)\n      @aws.S3 policyflow-other\n    ~ @aws.Lambda f (config)\n    + @aws.Lambda g\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "  -/+ @aws.S3 policyflow-data (physical_name)\n      @aws.S3 policyflow-other\n    ~ @aws.Lambda f (config)\n    + @aws.Lambda g\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda f\n      policy a: s3:*\n      policy b: s3:Get*\n  + @aws.Lambda g\n    + policy a: s3:*\n    + policy b: s3:Get*"
 }

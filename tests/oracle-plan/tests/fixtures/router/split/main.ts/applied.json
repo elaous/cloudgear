@@ -7,5 +7,6 @@
       "changes": []
     }
   ],
-  "text": "      @aws.Lambda hello\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "      @aws.Lambda hello\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda hello\n      no permissions"
 }

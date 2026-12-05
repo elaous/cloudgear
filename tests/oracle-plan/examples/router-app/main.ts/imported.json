@@ -31,5 +31,6 @@
       "changes": []
     }
   ],
-  "text": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n      @aws.S3 cloudgear-example-archive\n      @aws.Lambda foo\n      @aws.Lambda getFoo\n      @aws.Lambda health\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n      @aws.S3 cloudgear-example-archive\n      @aws.Lambda foo\n      @aws.Lambda getFoo\n      @aws.Lambda health\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda foo\n      imported: its access is not managed by cloudgear\n    @aws.Lambda getFoo\n      imported: its access is not managed by cloudgear\n    @aws.Lambda health\n      imported: its access is not managed by cloudgear"
 }

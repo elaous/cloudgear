@@ -43,5 +43,6 @@
       "changes": []
     }
   ],
-  "text": "    + @aws.EventBus bus.orders\n    + @aws.EventBus bus.other\n    + @aws.Lambda items\n    + @aws.Lambda Handlers-both\n    + @aws.EventRule Handlers-both@bb2aa6b8\n    + @aws.EventRule Handlers-both@b5d3f1a1\n    + @aws.EventRule Handlers-both@ec5c1501\n\nPlan: 7 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    + @aws.EventBus bus.orders\n    + @aws.EventBus bus.other\n    + @aws.Lambda items\n    + @aws.Lambda Handlers-both\n    + @aws.EventRule Handlers-both@bb2aa6b8\n    + @aws.EventRule Handlers-both@b5d3f1a1\n    + @aws.EventRule Handlers-both@ec5c1501\n\nPlan: 7 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda items\n      no permissions\n  + @aws.Lambda Handlers-both\n      no permissions"
 }

@@ -167,6 +167,7 @@ tests/fixtures/router/eventflow/bus-named.ts
 tests/fixtures/router/eventflow/bus-not-variable.ts
 tests/fixtures/router/eventflow/bus-provider.ts
 tests/fixtures/router/eventflow/bus-unused.ts
+tests/fixtures/router/eventflow/dec-accessor.ts
 tests/fixtures/router/eventflow/dec-bad-trigger.ts
 tests/fixtures/router/eventflow/dec-class-expression.ts
 tests/fixtures/router/eventflow/dec-instance.ts
@@ -473,6 +474,7 @@ tests/fixtures/router/policyflow/dec-no-options.ts
 tests/fixtures/router/policyflow/dec-not-array.ts
 tests/fixtures/router/policyflow/dec-not-store.ts
 tests/fixtures/router/policyflow/dec-order.ts
+tests/fixtures/router/policyflow/dec-property.ts
 tests/fixtures/router/policyflow/dec-spread.ts
 tests/fixtures/router/policyflow/dec-string-escape.ts
 tests/fixtures/router/policyflow/dec-strings.ts
@@ -770,6 +772,8 @@ tests/fixtures/router/schedule/query-dup.ts
 tests/fixtures/router/schedule/query-forms.ts
 tests/fixtures/router/schedule/query-proto.ts
 tests/fixtures/router/schedule/substitution.ts
+tests/fixtures/router/scheduleflow/dec-accessor-bad-cron.ts
+tests/fixtures/router/scheduleflow/dec-accessor.ts
 tests/fixtures/router/scheduleflow/dec-bad-cron.ts
 tests/fixtures/router/scheduleflow/dec-class-expression.ts
 tests/fixtures/router/scheduleflow/dec-instance-none.ts
@@ -780,6 +784,7 @@ tests/fixtures/router/scheduleflow/dec-name-clash.ts
 tests/fixtures/router/scheduleflow/dec-no-arg.ts
 tests/fixtures/router/scheduleflow/dec-not-cron.ts
 tests/fixtures/router/scheduleflow/dec-routed.ts
+tests/fixtures/router/scheduleflow/dec-setter.ts
 tests/fixtures/router/scheduleflow/dec-with-policy.ts
 tests/fixtures/router/scheduleflow/dec-without-routes.ts
 tests/fixtures/router/scheduleflow/only-decorated.ts

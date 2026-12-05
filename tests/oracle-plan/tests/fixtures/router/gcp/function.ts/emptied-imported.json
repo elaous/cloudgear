@@ -7,5 +7,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @gcp.CloudFunction ping (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 1 to forget."
+  "text": "    ~ @gcp.CloudFunction ping (imported: removed from state only)\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @gcp.CloudFunction ping\n      imported: removed from state only, nothing is revoked"
 }

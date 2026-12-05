@@ -55,5 +55,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.EventBus bus.orders (physical_name)\n    ~ @aws.Lambda charge (config)\n      @aws.Lambda receipt\n      @aws.Lambda Jobs-onCreated\n    ~ @aws.EventRule receipt@7308d848 (dependencies)\n    + @aws.EventRule Jobs-onCreated@b78d66cd\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 2 to update, 1 to replace, 1 to delete, 1 to forget."
+  "text": "  -/+ @aws.EventBus bus.orders (physical_name)\n    ~ @aws.Lambda charge (config)\n      @aws.Lambda receipt\n      @aws.Lambda Jobs-onCreated\n    ~ @aws.EventRule receipt@7308d848 (dependencies)\n    + @aws.EventRule Jobs-onCreated@b78d66cd\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 2 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  ~ @aws.Lambda charge\n      @aws.EventBus oracle-orders: events:PutEvents\n    @aws.Lambda receipt\n      no permissions\n    @aws.Lambda Jobs-onCreated\n      no permissions"
 }

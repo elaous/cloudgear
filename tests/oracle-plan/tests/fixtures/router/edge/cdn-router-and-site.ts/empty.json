@@ -37,5 +37,6 @@
       "changes": []
     }
   ],
-  "text": "    + @aws.S3 my-site\n    + @aws.Lambda items\n    + @aws.Certificate api.example.com\n    + @aws.Certificate www.example.com\n    + @aws.CloudFront www.example.com\n    + @aws.CloudFront api.example.com\n\nPlan: 6 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    + @aws.S3 my-site\n    + @aws.Lambda items\n    + @aws.Certificate api.example.com\n    + @aws.Certificate www.example.com\n    + @aws.CloudFront www.example.com\n    + @aws.CloudFront api.example.com\n\nPlan: 6 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda items\n      no permissions"
 }

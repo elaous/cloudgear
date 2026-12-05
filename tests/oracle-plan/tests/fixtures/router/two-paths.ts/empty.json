@@ -19,5 +19,6 @@
       "changes": []
     }
   ],
-  "text": "    + @aws.S3 shared\n    + @aws.Lambda readImage\n    + @aws.Lambda writeDoc\n\nPlan: 3 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    + @aws.S3 shared\n    + @aws.Lambda readImage\n    + @aws.Lambda writeDoc\n\nPlan: 3 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda readImage\n    + @aws.S3 shared under \"images/\": s3:GetObject, s3:ListBucket  [read, list]\n  + @aws.Lambda writeDoc\n    + @aws.S3 shared under \"docs/\": s3:PutObject  [write]"
 }

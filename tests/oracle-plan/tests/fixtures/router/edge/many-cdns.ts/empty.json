@@ -73,5 +73,6 @@
       "changes": []
     }
   ],
-  "text": "    + @aws.S3 my-files\n    + @aws.S3 my-web\n    + @aws.S3 my-admin\n    + @aws.Lambda items\n    + @aws.Certificate files.example.com\n    + @aws.Certificate www.example.com\n    + @aws.Certificate admin.example.com\n    + @aws.Certificate api.example.com\n    + @aws.CloudFront files.example.com\n    + @aws.CloudFront www.example.com\n    + @aws.CloudFront admin.example.com\n    + @aws.CloudFront api.example.com\n\nPlan: 12 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    + @aws.S3 my-files\n    + @aws.S3 my-web\n    + @aws.S3 my-admin\n    + @aws.Lambda items\n    + @aws.Certificate files.example.com\n    + @aws.Certificate www.example.com\n    + @aws.Certificate admin.example.com\n    + @aws.Certificate api.example.com\n    + @aws.CloudFront files.example.com\n    + @aws.CloudFront www.example.com\n    + @aws.CloudFront admin.example.com\n    + @aws.CloudFront api.example.com\n\nPlan: 12 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda items\n      no permissions"
 }

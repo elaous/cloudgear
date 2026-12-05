@@ -19,5 +19,6 @@
       "changes": []
     }
   ],
-  "text": "    - @aws.Lambda ping\n    - @gcp.GCS assets\n    - @gcp.GCS plain\n\nPlan: 0 to create, 0 to update, 0 to replace, 3 to delete, 0 to forget."
+  "text": "    - @aws.Lambda ping\n    - @gcp.GCS assets\n    - @gcp.GCS plain\n\nPlan: 0 to create, 0 to update, 0 to replace, 3 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  - @aws.Lambda ping\n      no permissions"
 }

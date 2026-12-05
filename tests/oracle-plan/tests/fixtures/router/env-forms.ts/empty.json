@@ -67,5 +67,6 @@
       "changes": []
     }
   ],
-  "text": "    + @aws.S3 bucket-assets\n    + @aws.Lambda ping\n    + @aws.Certificate a.one.example.com\n    + @aws.Certificate two.example.com\n    + @aws.Certificate three.example.com\n    + @aws.Certificate d4.example.com\n    + @aws.Certificate d5.example.com\n    + @aws.Certificate six.example.com\n    + @aws.Certificate d8.example.com\n    + @aws.Certificate d9.nine.example.com\n    + @aws.Certificate api.zone.example.com\n\nPlan: 11 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    + @aws.S3 bucket-assets\n    + @aws.Lambda ping\n    + @aws.Certificate a.one.example.com\n    + @aws.Certificate two.example.com\n    + @aws.Certificate three.example.com\n    + @aws.Certificate d4.example.com\n    + @aws.Certificate d5.example.com\n    + @aws.Certificate six.example.com\n    + @aws.Certificate d8.example.com\n    + @aws.Certificate d9.nine.example.com\n    + @aws.Certificate api.zone.example.com\n\nPlan: 11 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda ping\n      no permissions"
 }

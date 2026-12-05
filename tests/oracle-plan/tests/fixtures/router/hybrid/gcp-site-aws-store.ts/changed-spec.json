@@ -31,5 +31,6 @@
       ]
     }
   ],
-  "text": "    ~ @aws.S3 site (spec)\n      @gcp.CloudFunction f\n    ~ @aws.Certificate www.example.com (spec)\n    ~ @aws.CloudFront www.example.com (spec)\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget."
+  "text": "    ~ @aws.S3 site (spec)\n      @gcp.CloudFunction f\n    ~ @aws.Certificate www.example.com (spec)\n    ~ @aws.CloudFront www.example.com (spec)\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @gcp.CloudFunction f\n      no permissions"
 }

@@ -217,7 +217,7 @@ func TestPlanMatchesTheTypeScriptCLI(t *testing.T) {
 						}
 					}
 				}
-				args := []string{"plan", "--config", configPath}
+				args := []string{"plan", "--permissions", "--config", configPath}
 				prepare()
 				want := runCLI(t, bun, append([]string{"src/cli.ts"}, args...), configPath, root, nil)
 				prepare()

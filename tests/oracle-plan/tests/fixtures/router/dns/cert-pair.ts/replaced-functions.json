@@ -23,5 +23,6 @@
       ]
     }
   ],
-  "text": "  -/+ @aws.Lambda items (physical_name)\n      @aws.Certificate api.example.com\n    ~ @aws.ApiGateway api.example.com (dependencies)\n\nPlan: 0 to create, 1 to update, 1 to replace, 0 to delete, 0 to forget."
+  "text": "  -/+ @aws.Lambda items (physical_name)\n      @aws.Certificate api.example.com\n    ~ @aws.ApiGateway api.example.com (dependencies)\n\nPlan: 0 to create, 1 to update, 1 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n  -/+ @aws.Lambda items\n      no permissions"
 }

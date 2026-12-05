@@ -10,6 +10,7 @@ import (
 
 	"github.com/elaous/cloudgear/cli/internal/config"
 	"github.com/elaous/cloudgear/cli/internal/dnscheck"
+	"github.com/elaous/cloudgear/cli/internal/permissions"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/state"
 	"github.com/elaous/cloudgear/cli/internal/statestore"
@@ -94,7 +95,17 @@ func runPlan(opts options) error {
 	}
 	fmt.Println(plan.Format(actions))
 	if opts.permissions {
-		return errors.New("--permissions is not in the Go CLI yet; use the TypeScript CLI")
+		text, err := permissions.Format(actions)
+		var cannot *permissions.Unsupported
+		if errors.As(err, &cannot) {
+			return fmt.Errorf("the permissions need something the Go CLI does not support yet (%s); use the TypeScript CLI", cannot.What)
+		}
+		if err != nil {
+			return err
+		}
+		if text != "" {
+			fmt.Printf("\n%s\n", text)
+		}
 	}
 	return nil
 }

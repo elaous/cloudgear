@@ -85,6 +85,29 @@ describe("Table with the memory driver", () => {
     await expect(numeric.put({ n: 1, blob: "x".repeat(400 * 1024) })).rejects.toThrow("at most 409600");
   });
 
+  test("a full last page still has a cursor, as DynamoDB does, and the next page is empty", async () => {
+    const table = orders();
+    for (const id of ["a", "b"]) await table.put({ customer: "ann", id });
+    const page = await table.query({ partition: "ann", limit: 2 });
+    expect(page.next).toEqual({ partition: "ann", sort: "b" });
+    expect((await table.query({ partition: "ann", limit: 2, startAfter: page.next })).items).toEqual([]);
+  });
+
+  test("undefined values are dropped, binary counts at its length, and a start key must be in the partition", async () => {
+    const table = orders();
+    await table.put({ customer: "ann", id: "1", note: undefined, blob: new Uint8Array(100_000) });
+    expect(Object.keys((await table.get({ partition: "ann", sort: "1" }))!)).toEqual(["customer", "id", "blob"]);
+    await expect(table.query({ partition: "ann", startAfter: { partition: "bob", sort: "x" } })).rejects.toThrow("another partition");
+    const numeric = new Table("aws", "orders", { partitionKey: "p", sortKey: "n", sortKeyType: "number" });
+    await expect(numeric.query({ partition: "x", sortBeginsWith: "1" })).rejects.toThrow("needs a string or binary sort key");
+  });
+
+  test("sort keys order by UTF-8 bytes", async () => {
+    const table = orders();
+    for (const id of ["\u{1F600}", "\uFF5E"]) await table.put({ customer: "ann", id });
+    expect((await table.query({ partition: "ann" })).items.map((i) => i.id)).toEqual(["\uFF5E", "\u{1F600}"]);
+  });
+
   test("a driver in the options is used as given", async () => {
     const calls: string[] = [];
     const driver: TableDriver = { get: async () => (calls.push("get"), undefined), put: async () => (calls.push("put"), true), delete: async () => {}, query: async () => ({ items: [] }) };

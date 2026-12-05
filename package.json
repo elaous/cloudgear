@@ -62,11 +62,11 @@
     "@cloudgear/iam": "workspace:*",
     "@cloudgear/instance": "workspace:*",
     "@cloudgear/mail": "workspace:*",
-    "@cloudgear/table": "workspace:*",
     "@cloudgear/network": "workspace:*",
     "@cloudgear/registry": "workspace:*",
     "@cloudgear/secrets": "workspace:*",
     "@cloudgear/stream": "workspace:*",
+    "@cloudgear/table": "workspace:*",
     "@google-cloud/storage": "^9.0.0",
     "google-auth-library": "^11.3.4",
     "ts-morph": "^24.0.0"

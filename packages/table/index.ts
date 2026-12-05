@@ -24,11 +24,24 @@ export interface TableOptions {
 
 const TABLE_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,254}$/;
 const ATTRIBUTE = /^[^\s.#:\[\]]{1,255}$/;
-const RESERVED_LENGTH = 255;
+const MAX_TABLE_NAME = 255;
 export const MAX_ITEM_BYTES = 400 * 1024;
 
+// A close estimate of DynamoDB's item size: names and values, binary at its length.
+export function itemBytes(value: unknown): number {
+  if (value === undefined || value === null) return 1;
+  if (typeof value === "string") return new TextEncoder().encode(value).length;
+  if (typeof value === "number" || typeof value === "bigint") return 21;
+  if (typeof value === "boolean") return 1;
+  if (value instanceof Uint8Array) return value.length;
+  if (value instanceof Set || Array.isArray(value)) return [...(value as Iterable<unknown>)].reduce<number>((sum, v) => sum + itemBytes(v) + 1, 3);
+  return Object.entries(value as Record<string, unknown>).reduce((sum, [k, v]) => (v === undefined ? sum : sum + itemBytes(k) + itemBytes(v)), 3);
+}
+
+const text = (value: KeyValue): string => (value instanceof Uint8Array ? `b:${Buffer.from(value).toString("hex")}` : `${typeof value}:${value}`);
+
 export function assertTableName(name: string): void {
-  if (!TABLE_NAME.test(name)) throw new Error(`Invalid table name "${name}"; start with a letter and use up to ${RESERVED_LENGTH} letters, digits, "_" or "-"`);
+  if (!TABLE_NAME.test(name)) throw new Error(`Invalid table name "${name}"; start with a letter and use up to ${MAX_TABLE_NAME} letters, digits, "_" or "-"`);
 }
 
 function assertAttribute(what: string, name: string): void {
@@ -78,7 +91,7 @@ export class Table {
   // Resolves false, and writes nothing, when ifNotExists is set and the key is taken.
   async put(item: Item, options: { ifNotExists?: boolean } = {}): Promise<boolean> {
     this.checkedKey(this.keyOf(item));
-    const size = new TextEncoder().encode(JSON.stringify(item, (_, v) => (typeof v === "bigint" ? v.toString() : v))).length;
+    const size = itemBytes(item);
     if (size > MAX_ITEM_BYTES) throw new Error(`The item is ${size} bytes; a table item is at most ${MAX_ITEM_BYTES}`);
     return timed("table", `${this.provider} put ${this.name}`, async () => (await this.driver()).put(item, options.ifNotExists ?? false));
   }
@@ -92,7 +105,11 @@ export class Table {
     this.assertKeyValue("partition", input.partition);
     if (input.sortBeginsWith !== undefined && this.options.sortKey === undefined) throw new Error(`Table "${this.name}" has no sort key`);
     if (input.limit !== undefined && (!Number.isInteger(input.limit) || input.limit < 1)) throw new Error(`Invalid limit ${input.limit}; use a whole number from 1`);
-    if (input.startAfter) this.checkedKey(input.startAfter);
+    if (input.sortBeginsWith !== undefined && (this.options.sortKeyType ?? "string") === "number") throw new Error(`sortBeginsWith needs a string or binary sort key; "${this.options.sortKey}" is a number`);
+    if (input.startAfter) {
+      this.checkedKey(input.startAfter);
+      if (text(input.startAfter.partition) !== text(input.partition)) throw new Error("startAfter is in another partition than the query");
+    }
     return timed("table", `${this.provider} query ${this.name}`, async () => (await this.driver()).query(input));
   }
 
@@ -115,7 +132,10 @@ export class Table {
   }
 
   private driver(): Promise<TableDriver> {
-    this.driverPromise ??= createTableDriver(this.provider, { tableName: this.tableName, schema: { partitionKey: this.options.partitionKey, ...(this.options.sortKey ? { sortKey: this.options.sortKey } : {}) }, ...(this.options.region ? { region: this.options.region } : {}) });
+    this.driverPromise ??= createTableDriver(this.provider, { tableName: this.tableName, schema: { partitionKey: this.options.partitionKey, ...(this.options.sortKey ? { sortKey: this.options.sortKey } : {}) }, ...(this.options.region ? { region: this.options.region } : {}) }).catch((error) => {
+      this.driverPromise = undefined;
+      throw error;
+    });
     return this.driverPromise;
   }
 }

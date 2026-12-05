@@ -3,7 +3,9 @@ import type { Item, KeyValue, QueryInput, QueryResult, TableDriver, TableDriverO
 const stores = new Map<string, Map<string, Item>>();
 
 const text = (value: KeyValue | undefined): string => (value instanceof Uint8Array ? `b:${Buffer.from(value).toString("hex")}` : `${typeof value}:${value}`);
-const compare = (a: KeyValue, b: KeyValue): number => (typeof a === "number" && typeof b === "number" ? a - b : text(a) < text(b) ? -1 : text(a) > text(b) ? 1 : 0);
+const bytes = (value: KeyValue): Uint8Array => (value instanceof Uint8Array ? value : new TextEncoder().encode(String(value)));
+const compare = (a: KeyValue, b: KeyValue): number => (typeof a === "number" && typeof b === "number" ? a - b : Buffer.compare(bytes(a), bytes(b)));
+const defined = (item: Item): Item => structuredClone(Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined)));
 
 export class MemoryTableDriver implements TableDriver {
   private readonly items: Map<string, Item>;
@@ -30,7 +32,7 @@ export class MemoryTableDriver implements TableDriver {
   async put(item: Item, ifNotExists: boolean) {
     const id = this.id(this.keyOf(item));
     if (ifNotExists && this.items.has(id)) return false;
-    this.items.set(id, structuredClone(item));
+    this.items.set(id, defined(item));
     return true;
   }
 
@@ -51,7 +53,7 @@ export class MemoryTableDriver implements TableDriver {
     const limit = input.limit ?? rows.length;
     const page = rows.slice(0, limit);
     const last = page.at(-1);
-    return { items: page.map((item) => structuredClone(item)), ...(rows.length > limit && last ? { next: this.keyOf(last) } : {}) };
+    return { items: page.map((item) => structuredClone(item)), ...(input.limit !== undefined && page.length === limit && last ? { next: this.keyOf(last) } : {}) };
   }
 }
 

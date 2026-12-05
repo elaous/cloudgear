@@ -7,7 +7,7 @@ interface SendClient {
 }
 
 // The client is given in tests; otherwise one is made for the region.
-export function createDynamoDbDriver(options: TableDriverOptions, client: SendClient = DynamoDBDocumentClient.from(new DynamoDBClient(options.region ? { region: options.region } : {}))): TableDriver {
+export function createDynamoDbDriver(options: TableDriverOptions, client: SendClient = DynamoDBDocumentClient.from(new DynamoDBClient(options.region ? { region: options.region } : {}), { marshallOptions: { removeUndefinedValues: true } })): TableDriver {
   const { tableName, schema } = options;
   const keyOf = (key: TableKey): Item => ({ [schema.partitionKey]: key.partition, ...(schema.sortKey ? { [schema.sortKey]: key.sort } : {}) });
   const keyFromItem = (item: Item): TableKey => ({ partition: item[schema.partitionKey] as TableKey["partition"], ...(schema.sortKey ? { sort: item[schema.sortKey] as TableKey["partition"] } : {}) });

@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package cloudgear.v1;
+
+import "cloudgear/v1/options.proto";
+
+enum MailerProvider {
+  MAILER_PROVIDER_UNSPECIFIED = 0;
+  MAILER_PROVIDER_AWS = 1 [(cloudgear.v1.name) = "aws"];
+}
+
+enum DmarcPolicy {
+  DMARC_POLICY_UNSPECIFIED = 0;
+  DMARC_POLICY_NONE = 1 [(cloudgear.v1.name) = "none"];
+  DMARC_POLICY_QUARANTINE = 2 [(cloudgear.v1.name) = "quarantine"];
+  DMARC_POLICY_REJECT = 3 [(cloudgear.v1.name) = "reject"];
+}
+
+// Sends mail from the domain of a Dns; cloudgear verifies the domain with records it writes through that Dns.
+message Mailer {
+  MailerProvider provider = 1 [(cloudgear.v1.immutable) = true];
+  string name = 2 [(cloudgear.v1.immutable) = true];
+  // The Dns whose domain mail is sent from. A wildcard domain cannot send mail.
+  string dns = 3 [(cloudgear.v1.references) = "Dns", (cloudgear.v1.immutable) = true, (cloudgear.v1.required) = true];
+  // The sender when a message names none; an address on the domain. Defaults to noreply@<domain>.
+  optional string from = 4;
+  optional string region = 5 [(cloudgear.v1.immutable) = true];
+  // A subdomain for the envelope sender (SPF and bounces); off when omitted.
+  optional string mail_from_subdomain = 6;
+  // A DMARC policy record is written when set.
+  optional DmarcPolicy dmarc_policy = 7;
+  // The SES configuration set messages are sent with: letters, digits, "_" and "-", up to 64.
+  optional string configuration_set = 8;
+  map<string, string> options = 9;
+}

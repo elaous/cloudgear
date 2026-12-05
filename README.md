@@ -2087,6 +2087,40 @@ cloudgear finds it again.
   `kms:ReEncrypt*` when the account's default EBS key is customer-managed.
   `profile` needs `iam:PassRole`.
 
+## Mail: `@cloudgear/mail`
+
+`Mailer` sends mail from the domain of a `DNS`. AWS (SES) is the first provider.
+Constructing it does nothing. The client sends through the SES v2 API with the
+function's credentials, so the domain MUST be a verified SES identity.
+
+```ts
+import { DNS } from "@cloudgear/dns";
+import { Mailer } from "@cloudgear/mail";
+
+const mail = new Mailer("aws", new DNS("aws", "example.com"), { from: "hello@example.com" });
+
+export async function welcome({ email }: { email: string }) {
+  const id = await mail.send({ to: email, subject: "Welcome", text: "Hello!", html: "<p>Hello!</p>", tags: { campaign: "welcome" } });
+  return { id };
+}
+```
+
+- `send` checks the message first: at least one recipient (50 at most across `to`, `cc`
+  and `bcc`), valid addresses, a one-line subject, a `text` or `html` body, and a sender
+  on the domain or one of its subdomains. It resolves to the provider's message id.
+- The sender defaults to `noreply@<domain>`; the `from` option changes it, and a
+  message can name another sender on the domain.
+- Options: `region`, `configurationSet`, `mailFromSubdomain` and `dmarcPolicy`
+  (`none`, `quarantine` or `reject`). The last two describe the records `apply` is
+  meant to write; they are checked now and used when provisioning arrives.
+- `CLOUDGEAR_MAIL_DRIVER=memory` records messages in memory for tests
+  (`memoryMail()` and `resetMemoryMail()` from `@cloudgear/mail/drivers/memory`).
+- Not yet: `cloudgear generate` does not read `Mailer`, so nothing is provisioned. Verify
+  the domain in SES yourself (DKIM records in the zone, and production access, because a
+  new SES account can only send to verified addresses). Writing the verification records
+  and granting `ses:SendEmail` to the functions that call `send` comes with the Go CLI's
+  provisioning, and Go and Python clients follow.
+
 ## Policies: `@cloudgear/iam`
 
 `cloudgear` writes one inline policy on each function's role, from the permissions
@@ -2299,6 +2333,7 @@ deployed functions. They are private and not published yet.
 | `@cloudgear/cdn` | `Cert` and `CDN` |
 | `@cloudgear/dns` | `DNS` and its Gandi and Route 53 drivers |
 | `@cloudgear/events` | `EventBus` and `on` |
+| `@cloudgear/mail` | `Mailer` (SES) |
 | `@cloudgear/database` | `Database` (Neon) |
 | `@cloudgear/registry` | `Registry` (ECR) |
 | `@cloudgear/stream` | `Stream` (Kinesis) |

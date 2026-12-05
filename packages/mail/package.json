@@ -1,0 +1,21 @@
+{
+  "name": "@cloudgear/mail",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./drivers/ses": "./drivers/ses.ts",
+    "./drivers/memory": "./drivers/memory.ts"
+  },
+  "dependencies": {
+    "@cloudgear/debug": "workspace:*",
+    "@cloudgear/dns": "workspace:*"
+  },
+  "peerDependencies": {
+    "@aws-sdk/client-sesv2": "^3.700.0"
+  },
+  "peerDependenciesMeta": {
+    "@aws-sdk/client-sesv2": { "optional": true }
+  }
+}

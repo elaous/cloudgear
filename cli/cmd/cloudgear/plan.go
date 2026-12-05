@@ -41,11 +41,8 @@ func stateLocation(flag string) string {
 	return os.Getenv("CLOUDGEAR_STATE")
 }
 
-// loadState reads the state of a project from S3 or from the local file.
-func loadState(ctx context.Context, url, localFile, project, provider string) (*state.State, error) {
-	if url == "" {
-		return statestore.LocalStore{File: localFile}.Load(project, provider)
-	}
+// openS3Store opens the remote state at url; the local state.json mirrors it.
+func openS3Store(ctx context.Context, url, localFile string) (*statestore.S3Store, error) {
 	location, err := statestore.ParseS3Location(url)
 	if err != nil {
 		return nil, err
@@ -54,7 +51,18 @@ func loadState(ctx context.Context, url, localFile, project, provider string) (*
 	if err != nil {
 		return nil, err
 	}
-	store := statestore.NewS3Store(location, sdk, statestore.S3Options{CachePath: localFile, Warn: func(message string) { fmt.Fprintf(os.Stderr, "warning: %s\n", message) }})
+	return statestore.NewS3Store(location, sdk, statestore.S3Options{CachePath: localFile, Warn: func(message string) { fmt.Fprintf(os.Stderr, "warning: %s\n", message) }}), nil
+}
+
+// loadState reads the state of a project from S3 or from the local file.
+func loadState(ctx context.Context, url, localFile, project, provider string) (*state.State, error) {
+	if url == "" {
+		return statestore.LocalStore{File: localFile}.Load(project, provider)
+	}
+	store, err := openS3Store(ctx, url, localFile)
+	if err != nil {
+		return nil, err
+	}
 	st, _, err := store.Load(ctx, project, provider)
 	return st, err
 }

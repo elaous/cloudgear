@@ -276,3 +276,44 @@ func TestCheckDNSMatchesTheTypeScriptCLI(t *testing.T) {
 		}
 	}
 }
+
+// state answers what the TypeScript CLI answers where no remote is reachable.
+func TestStateErrorsMatchTheTypeScriptCLI(t *testing.T) {
+	bun, err := exec.LookPath("bun")
+	if err != nil {
+		t.Skip("bun is not installed")
+	}
+	root, _ := filepath.Abs("../../..")
+	binary := build(t)
+	text, err := os.ReadFile(filepath.Join(root, "tests/oracle/examples/router-app/main.ts.prototxt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		args   []string
+		config bool
+	}{
+		{[]string{"state"}, true}, {[]string{"state", "nope"}, true}, {[]string{"state", "show"}, true}, {[]string{"state", "pull"}, true},
+		{[]string{"state", "unlock", "--force"}, true}, {[]string{"state", "push"}, false}, {[]string{"state", "push"}, true},
+		{[]string{"state", "show", "--state", "nonsense"}, true},
+	} {
+		t.Run(strings.Join(c.args, " "), func(t *testing.T) {
+			configPath := filepath.Join(t.TempDir(), "cloudgear.prototxt")
+			prepare := func() {
+				if c.config {
+					if err := os.WriteFile(configPath, []byte(strings.ReplaceAll(string(text), "<hash>", strings.Repeat("0", 64))), 0o644); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			args := append(append([]string{}, c.args...), "--config", configPath)
+			prepare()
+			want := runCLI(t, bun, append([]string{"src/cli.ts"}, args...), configPath, root, nil)
+			prepare()
+			got := runCLI(t, binary, args, configPath, root, nil)
+			if (want.err == nil) != (got.err == nil) || got.stdout != want.stdout || withoutNotices(got.stderr) != withoutNotices(want.stderr) {
+				t.Errorf("Go: %v %q %q\nTypeScript: %v %q %q", got.err, got.stdout, got.stderr, want.err, want.stdout, want.stderr)
+			}
+		})
+	}
+}

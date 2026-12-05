@@ -739,6 +739,9 @@ func edgeFields(model *analyze.Model, configPath string, warnings *[]string) ([]
 			*warnings = append(*warnings, fmt.Sprintf("the attached origins of %s were dropped: it is no longer a CDN here", p.domain))
 		}
 	}
+	for _, z := range model.Zones {
+		fields = append(fields, msg("dns_zone", str("provider", z.Provider), str("name", z.Name)))
+	}
 	for _, m := range model.Mailers {
 		mail := []prototxt.Field{str("provider", m.Provider), str("domain", m.Domain), msg("dns", dnsFields(m.DNS)...), str("from", m.From)}
 		if m.Region != "" {

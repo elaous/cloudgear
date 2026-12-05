@@ -43,8 +43,8 @@ describe("schema", () => {
 
   // Fields that are not options: the provider, the name and positional arguments.
   test("Dns and Cert options name the same fields as the schema", () => {
-    const dns: Required<Omit<DnsOptions, "driver">> = { zone: "", token: "" };
-    expect(Object.keys(dns).sort()).toEqual(DNS_FIELDS.filter((f) => !["provider", "name", "domain"].includes(f)).sort());
+    const dns: Required<Omit<DnsOptions, "driver">> = { zone: "", token: "", manageZone: false };
+    expect(Object.keys(dns).sort()).toEqual(DNS_FIELDS.filter((f) => !["provider", "name", "domain"].includes(f)).map(camel).sort());
     const cert: Required<Omit<CertOptions, "driver">> = { region: "", options: {} };
     expect(Object.keys(cert).sort()).toEqual(CERT_FIELDS.filter((f) => !["provider", "name", "dns"].includes(f)).sort());
   });

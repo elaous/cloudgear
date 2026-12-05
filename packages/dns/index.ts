@@ -21,6 +21,7 @@ export interface DnsOptions {
   zone?: string;
   // A secret from a SecretStore, never a literal.
   token?: TokenSource;
+  manageZone?: boolean;
   driver?: DnsDriver;
 }
 
@@ -40,6 +41,7 @@ function defaultZone(domain: string): string {
 export class DNS {
   readonly domain: string;
   readonly zone: string;
+  readonly manageZone: boolean;
   private driverPromise?: Promise<DnsDriver>;
   private readonly token?: TokenSource;
 
@@ -52,6 +54,8 @@ export class DNS {
     const base = isWildcardDomain(this.domain) ? this.domain.slice(2) : this.domain;
     this.zone = normalizeHostname(options.zone ?? defaultZone(base));
     if (!isWithinZone(base, this.zone)) throw new Error(`Domain "${this.domain}" is not inside zone "${this.zone}"`);
+    this.manageZone = options.manageZone ?? false;
+    if (this.manageZone && provider !== "aws") throw new Error(`manageZone is only supported for the aws DNS provider, not "${provider}"`);
     this.token = options.token;
     if (options.driver) this.driverPromise = Promise.resolve(options.driver);
   }

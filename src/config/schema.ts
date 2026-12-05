@@ -164,6 +164,7 @@ export function encodeConfig(config: CloudgearConfig): string {
 
 export function decodeConfig(text: string): CloudgearConfig {
   const raw = parsePrototxt(text, REPEATED) as Record<string, any>;
+  if (raw.dns_zone !== undefined) throw new Error("cloudgear config: this config declares a managed DNS zone, which only the Go CLI reads; use `cloudgear` from the Go build");
   if (raw.mailer !== undefined) throw new Error("cloudgear config: this config declares a mailer, which only the Go CLI reads; use `cloudgear` from the Go build");
   const config: CloudgearConfig = {
     project: str(raw, "project"),

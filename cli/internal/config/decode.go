@@ -17,7 +17,7 @@ var repeated = map[string]bool{
 	"function.query_schedule": true, "function.query_schedule.query": true, "function.include": true,
 	"certificate.options": true, "api.options": true, "cdn.options": true, "api.attached": true,
 	"api.attached.behavior": true, "cdn.attached": true, "cdn.attached.behavior": true,
-	"mailer": true, "mailer.options": true,
+	"mailer": true, "mailer.options": true, "dns_zone": true,
 }
 
 // Decode parses and validates a config exactly as decodeConfig does.
@@ -281,6 +281,9 @@ func (d *decoder) config(raw message) *Config {
 		}
 		mailer.Options = options(m.subs("options"), d)
 		cfg.Mailer = append(cfg.Mailer, mailer)
+	}
+	for _, z := range raw.subs("dns_zone") {
+		cfg.DNSZone = append(cfg.DNSZone, DNSZone{Provider: d.str(z, "provider"), Name: d.str(z, "name")})
 	}
 	for _, r := range raw.subs("resource") {
 		cfg.Resource = append(cfg.Resource, Resource{

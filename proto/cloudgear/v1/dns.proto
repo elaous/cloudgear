@@ -21,4 +21,6 @@ message Dns {
   optional string zone = 4 [(cloudgear.v1.immutable) = true];
   // A secret that holds the provider token; never the token itself.
   optional SecretRef token = 5;
+  // Create the zone at the provider instead of expecting it to exist; aws only.
+  optional bool manage_zone = 6;
 }

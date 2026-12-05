@@ -72,6 +72,31 @@ func dnsOfMembers(dns config.DNS) []jsonx.Member {
 	return out
 }
 
+// zoneEntries are the hosted zones cloudgear creates; records and identities in them wait for the zone.
+func zoneEntries(cfg *config.Config) ([]DesiredEntry, error) {
+	var entries []DesiredEntry
+	for i := range cfg.DNSZone {
+		zone := &cfg.DNSZone[i]
+		cap, err := capability(zone.Provider, "dns")
+		if err != nil {
+			return nil, err
+		}
+		entries = append(entries, DesiredEntry{Kind: "resource", Type: cap.Type, Name: zone.Name, PhysicalName: zone.Name, Spec: obj(m("zone", str(zone.Name))), Source: zone})
+	}
+	return entries, nil
+}
+
+func zoneDeps(cfg *config.Config, dns config.DNS) []string {
+	for _, zone := range cfg.DNSZone {
+		if zone.Provider == dns.Provider && zone.Name == dns.Zone {
+			if cap, err := capability(zone.Provider, "dns"); err == nil {
+				return []string{state.Key(cap.Type, zone.Name)}
+			}
+		}
+	}
+	return nil
+}
+
 // mailerEntries are the SES identities: one per Mailer, verified through the records written in its DNS zone.
 func mailerEntries(cfg *config.Config) ([]DesiredEntry, error) {
 	var entries []DesiredEntry
@@ -97,7 +122,7 @@ func mailerEntries(cfg *config.Config) ([]DesiredEntry, error) {
 		}
 		members = append(members, optionsMember(mailer.Options)...)
 		members = append(members, dnsOfMembers(mailer.DNS)...)
-		entries = append(entries, DesiredEntry{Kind: "resource", Type: cap.Type, Name: mailer.Domain, PhysicalName: mailer.Domain, Spec: obj(members...), Source: mailer})
+		entries = append(entries, DesiredEntry{Kind: "resource", Type: cap.Type, Name: mailer.Domain, PhysicalName: mailer.Domain, Spec: obj(members...), Source: mailer, Deps: zoneDeps(cfg, mailer.DNS)})
 	}
 	return entries, nil
 }
@@ -158,7 +183,7 @@ func edgeEntries(cfg *config.Config, resources map[string]*config.Resource, phys
 		members = append(members, m("region", str(region)))
 		members = append(members, optionsMember(c.Options)...)
 		members = append(members, dnsMembers(c)...)
-		entries = append(entries, DesiredEntry{Kind: "resource", Type: cap.Certificate, Name: c.Domain, PhysicalName: c.Domain, Spec: obj(members...), Source: c})
+		entries = append(entries, DesiredEntry{Kind: "resource", Type: cap.Certificate, Name: c.Domain, PhysicalName: c.Domain, Spec: obj(members...), Source: c, Deps: zoneDeps(cfg, c.DNS)})
 	}
 
 	for i := range cfg.CDN {

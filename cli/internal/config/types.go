@@ -16,6 +16,7 @@ type Config struct {
 	API           *API
 	Region        string
 	Mailer        []Mailer
+	DNSZone       []DNSZone
 }
 
 type SecretRef struct {
@@ -48,6 +49,9 @@ type Certificate struct {
 	Region   string
 	Options  []KV
 }
+
+// DNSZone is a hosted zone created and owned by cloudgear.
+type DNSZone struct{ Provider, Name string }
 
 // Mailer is mail sent from a domain, verified through the records written in its DNS zone.
 type Mailer struct {

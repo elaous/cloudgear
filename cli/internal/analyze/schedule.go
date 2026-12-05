@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
-	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 	"github.com/elaous/cloudgear/cli/internal/collate"
@@ -39,15 +38,38 @@ func mapCron(err error) error {
 	return err
 }
 
+// cronTagged splits cron`...` into its tag and template. The grammar reads cron<Type>`...` as two comparisons, so that
+// shape, with a plain type name between the brackets, is split too.
+func cronTagged(n *tsfront.Node) (tag, template *tsfront.Node) {
+	if n == nil {
+		return nil, nil
+	}
+	if n.Type == "call_expression" {
+		args := n.ChildByField("arguments")
+		if args == nil || args.Type != "template_string" {
+			return nil, nil
+		}
+		return n.ChildByField("function"), args
+	}
+	if n.Type == "binary_expression" {
+		outer, inner := n.ChildByField("operator"), n.ChildByField("left")
+		right := n.ChildByField("right")
+		if outer == nil || outer.Type != ">" || right == nil || right.Type != "template_string" || inner == nil || inner.Type != "binary_expression" {
+			return nil, nil
+		}
+		if op := inner.ChildByField("operator"); op == nil || op.Type != "<" {
+			return nil, nil
+		}
+		if typ := inner.ChildByField("right"); typ == nil || (typ.Type != "identifier" && typ.Type != "predefined_type" && typ.Type != "type_identifier") {
+			return nil, nil
+		}
+		return inner.ChildByField("left"), right
+	}
+	return nil, nil
+}
+
 func (a *Analyzer) isCronTag(n *tsfront.Node) bool {
-	if n == nil || n.Type != "call_expression" {
-		return false
-	}
-	args := n.ChildByField("arguments")
-	if args == nil || args.Type != "template_string" {
-		return false
-	}
-	tag := n.ChildByField("function")
+	tag, _ := cronTagged(n)
 	if tag == nil || tag.Type != "identifier" {
 		return false
 	}
@@ -56,9 +78,6 @@ func (a *Analyzer) isCronTag(n *tsfront.Node) bool {
 }
 
 func (a *Analyzer) readCron(n *tsfront.Node, at string) (string, error) {
-	if n != nil && n.Type == "binary_expression" && strings.Contains(n.Text(), "`") {
-		return "", unsupported("a type argument on cron")
-	}
 	if n == nil || !a.isCronTag(n) {
 		got := "nothing"
 		if n != nil {
@@ -66,7 +85,7 @@ func (a *Analyzer) readCron(n *tsfront.Node, at string) (string, error) {
 		}
 		return "", fmt.Errorf("%s: a schedule must be cron`...` from @cloudgear/functions, got: %s", at, got)
 	}
-	template := n.ChildByField("arguments")
+	_, template := cronTagged(n)
 	if template.HasChildOfType("template_substitution") {
 		return "", fmt.Errorf("%s: cron`...` cannot contain ${} substitutions", at)
 	}

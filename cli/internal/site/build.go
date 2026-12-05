@@ -5,18 +5,14 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
-	"runtime"
+
+	"github.com/elaous/cloudgear/cli/internal/shellcmd"
 )
 
 // Build runs a site build command through the shell in dir with env, streaming its output to out.
 func Build(command, dir string, env []string, out io.Writer) error {
 	fmt.Fprintf(out, "cloudgear: building site: %s\n", command)
-	var cmd *exec.Cmd
-	if runtime.GOOS == "windows" {
-		cmd = exec.Command("cmd", "/C", command)
-	} else {
-		cmd = exec.Command("sh", "-c", command)
-	}
+	cmd := shellcmd.Command(command)
 	cmd.Dir, cmd.Stdout, cmd.Stderr, cmd.Env = dir, out, out, env
 	err := cmd.Run()
 	var exit *exec.ExitError

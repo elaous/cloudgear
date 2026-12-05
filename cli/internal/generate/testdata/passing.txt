@@ -522,6 +522,7 @@ tests/fixtures/router/policyflow/pol-numbers-huge.ts
 tests/fixtures/router/policyflow/pol-numbers-plain.ts
 tests/fixtures/router/policyflow/pol-ok.ts
 tests/fixtures/router/policyflow/pol-principal.ts
+tests/fixtures/router/policyflow/pol-proto-top.ts
 tests/fixtures/router/policyflow/pol-provider.ts
 tests/fixtures/router/policyflow/pol-sid-dup.ts
 tests/fixtures/router/policyflow/pol-sid-number.ts
@@ -785,6 +786,7 @@ tests/fixtures/router/scheduleflow/dec-no-arg.ts
 tests/fixtures/router/scheduleflow/dec-not-cron.ts
 tests/fixtures/router/scheduleflow/dec-routed.ts
 tests/fixtures/router/scheduleflow/dec-setter.ts
+tests/fixtures/router/scheduleflow/dec-type-arg.ts
 tests/fixtures/router/scheduleflow/dec-with-policy.ts
 tests/fixtures/router/scheduleflow/dec-without-routes.ts
 tests/fixtures/router/scheduleflow/only-decorated.ts
@@ -837,6 +839,7 @@ tests/fixtures/router/scheduleflow/route-six.ts
 tests/fixtures/router/scheduleflow/route-step-big.ts
 tests/fixtures/router/scheduleflow/route-step-zero.ts
 tests/fixtures/router/scheduleflow/route-substitution.ts
+tests/fixtures/router/scheduleflow/route-type-arg.ts
 tests/fixtures/router/scheduleflow/route-wrong-tag.ts
 tests/fixtures/router/scripts/handlers/echo.ts
 tests/fixtures/router/scripts/handlers/hello.ts

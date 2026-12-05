@@ -224,12 +224,18 @@ func (a *Analyzer) literalToJSON(n *tsfront.Node, at string) (jsonx.Value, error
 			if key == "" {
 				return nil, fmt.Errorf("%s: a policy document's keys must be plain names or strings", at)
 			}
-			if key == "__proto__" {
-				return nil, unsupported("a policy document key named __proto__")
-			}
 			value, err := a.literalToJSON(prop.ChildByField("value"), at)
 			if err != nil {
 				return nil, err
+			}
+			if key == "__proto__" {
+				// Assigning to __proto__ sets the prototype and adds no key: a plain value is dropped, but an object,
+				// an array or null become what the statement inherits, which the port does not model.
+				switch value.(type) {
+				case jsonx.String, jsonx.Number, jsonx.Bool:
+					continue
+				}
+				return nil, unsupported("a policy document key named __proto__ that holds an object")
 			}
 			out = out.Set(key, value)
 		}

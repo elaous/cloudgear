@@ -19,12 +19,14 @@ func (u *Unsupported) Error() string { return "not supported yet: " + u.What }
 
 type permission struct {
 	typ, physical, path string
-	actions             []string
+	// shownPath is the path as the text prints it: nothing when it is missing or empty.
+	shownPath string
+	actions   []string
 }
 
 type secret struct {
 	service, region, path, name, env, kms string
-	envPresent                            bool
+	envKey, envShown                      string
 	all                                   bool
 }
 
@@ -72,6 +74,43 @@ func jsString(v jsonx.Value) string {
 	return "[object Object]"
 }
 
+// typedKey tells values apart as JavaScript's !== does: missing, null, and a string from a number.
+func typedKey(v jsonx.Value) string {
+	switch x := v.(type) {
+	case nil:
+		return "undefined"
+	case jsonx.Null:
+		return "null"
+	case jsonx.String:
+		return "s:" + string(x)
+	case jsonx.Number:
+		return "n:" + jsonx.FormatNumber(string(x))
+	case jsonx.Bool:
+		if x {
+			return "b:true"
+		}
+		return "b:false"
+	}
+	return "o:" + jsonx.MarshalCompact(v)
+}
+
+// shownPath is the path of a permission where the text tests it for truth.
+func shownPath(v jsonx.Value) string {
+	if !truthy(v) {
+		return ""
+	}
+	return jsString(v)
+}
+
+// orEmpty is `value ?? ""` rendered as text.
+func orEmpty(v jsonx.Value) string {
+	switch v.(type) {
+	case nil, jsonx.Null:
+		return ""
+	}
+	return jsString(v)
+}
+
 func strList(v jsonx.Value) []string {
 	list, _ := v.(jsonx.Array)
 	out := make([]string, 0, len(list))
@@ -111,28 +150,30 @@ func specOf(spec jsonx.Object, present bool) (*functionSpec, error) {
 	if list, ok := spec.MustGet("permissions").(jsonx.Array); ok {
 		for _, item := range list {
 			o, _ := item.(jsonx.Object)
-			out.permissions = append(out.permissions, permission{str(o.MustGet("type")), str(o.MustGet("physical_name")), str(o.MustGet("path")), strList(o.MustGet("actions"))})
+			out.permissions = append(out.permissions, permission{typ: jsString(o.MustGet("type")), physical: jsString(o.MustGet("physical_name")), path: jsString(o.MustGet("path")), shownPath: shownPath(o.MustGet("path")), actions: strList(o.MustGet("actions"))})
 		}
 	}
 	if list, ok := spec.MustGet("secrets").(jsonx.Array); ok {
 		for _, item := range list {
 			o, _ := item.(jsonx.Object)
-			_, hasEnv := o.Get("env")
+			envValue := o.MustGet("env")
 			region := ""
-			if truthy(o.MustGet("region")) {
-				region = jsString(o.MustGet("region"))
+			if v := o.MustGet("region"); v != nil {
+				if _, isNull := v.(jsonx.Null); !isNull {
+					region = jsString(v)
+				}
 			}
 			kms := ""
 			if truthy(o.MustGet("kms_key")) {
 				kms = jsString(o.MustGet("kms_key"))
 			}
-			out.secrets = append(out.secrets, secret{service: jsString(o.MustGet("service")), region: region, path: jsString(o.MustGet("path")), name: jsString(o.MustGet("name")), env: jsString(o.MustGet("env")), kms: kms, envPresent: hasEnv, all: truthy(o.MustGet("all"))})
+			out.secrets = append(out.secrets, secret{service: jsString(o.MustGet("service")), region: region, path: jsString(o.MustGet("path")), name: jsString(o.MustGet("name")), env: jsString(o.MustGet("env")), kms: kms, envKey: typedKey(envValue), envShown: orEmpty(envValue), all: truthy(o.MustGet("all"))})
 		}
 	}
 	if list, ok := spec.MustGet("policies").(jsonx.Array); ok {
 		for _, item := range list {
 			o, _ := item.(jsonx.Object)
-			out.policies = append(out.policies, policy{str(o.MustGet("name")), str(o.MustGet("document"))})
+			out.policies = append(out.policies, policy{jsString(o.MustGet("name")), jsString(o.MustGet("document"))})
 		}
 	}
 	if options, ok := spec.MustGet("options").(jsonx.Object); ok {
@@ -169,6 +210,8 @@ type line struct {
 	// detail is what makes an entry with the same key different; hasDetail says whether there is one.
 	detail    string
 	hasDetail bool
+	// shown is how the detail reads in a change: `detail ?? ""`.
+	shown string
 }
 
 func permissionKey(p permission) string { return p.typ + "|" + p.physical + "|" + p.path }
@@ -237,8 +280,8 @@ func permissionLines(spec *functionSpec) ([]line, error) {
 			return nil, err
 		}
 		text := p.typ + " " + p.physical
-		if p.path != "" {
-			text += ` under "` + p.path + `"`
+		if p.shownPath != "" {
+			text += ` under "` + p.shownPath + `"`
 		}
 		text += ": " + strings.Join(p.actions, ", ")
 		if len(intents) > 0 {
@@ -396,8 +439,8 @@ func secretLines(spec *functionSpec) []line {
 			extra = " (and secretsmanager:ListSecrets)"
 		}
 		l := line{key: secretKey(s), text: "secret " + s.service + region + " " + what + extra}
-		if !s.all && s.envPresent {
-			l.detail, l.hasDetail = s.env, true
+		if !s.all {
+			l.detail, l.hasDetail, l.shown = s.envKey, true, s.envShown
 		}
 		out = append(out, l)
 		if s.kms != "" {
@@ -552,7 +595,7 @@ func detailChange(a, b line) string {
 	if a.detail == b.detail && a.hasDetail == b.hasDetail {
 		return ""
 	}
-	return a.detail + " -> " + b.detail
+	return a.shown + " -> " + b.shown
 }
 
 func functionLines(a plan.Action) ([]string, error) {

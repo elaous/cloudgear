@@ -286,6 +286,10 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 				return true
 			}
 			target := decoratedMethod(n)
+			if target == nil && decoratesSignature(n) {
+				decorated = n
+				return true
+			}
 			known := a.isPolicyDecorator(n) || a.isScheduleDecorator(n) || a.isOnDecorator(n)
 			if target != nil && (memberNameOf(target) == "constructor" || (plainMethod(target) && !known)) {
 				decorated = n
@@ -1812,4 +1816,28 @@ func plainMethod(m *tsfront.Node) bool {
 // compiler cooks differently): the TypeScript reads such a value, so the port declines instead of reporting an error.
 func undecodable(n *tsfront.Node) bool {
 	return n != nil && (n.Type == "string" || (n.Type == "template_string" && !n.HasChildOfType("template_substitution")))
+}
+
+// decoratesSignature says the decorator is written before an overload or abstract method signature, which the TypeScript
+// reads as a method.
+func decoratesSignature(dec *tsfront.Node) bool {
+	if dec.Parent == nil || dec.Parent.Type != "class_body" {
+		return false
+	}
+	siblings := dec.Parent.Children
+	for i, c := range siblings {
+		if c != dec {
+			continue
+		}
+		for _, next := range siblings[i+1:] {
+			switch next.Type {
+			case "decorator", "comment":
+				continue
+			case "method_signature", "abstract_method_signature":
+				return true
+			}
+			return false
+		}
+	}
+	return false
 }

@@ -294,6 +294,7 @@ func Schemas() map[string]*optionSchema {
 				"allow_destroy": oneOf("true"),
 			},
 		},
+		"@aws.SES":         {},
 		"@aws.Certificate": {keys: []string{"key_algorithm"}, rules: map[string]rule{"key_algorithm": oneOf("RSA_2048", "EC_prime256v1", "EC_secp384r1")}},
 	}
 }

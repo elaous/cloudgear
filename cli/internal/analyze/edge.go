@@ -369,38 +369,7 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		return false
 	}
 
-	dnsOf := func(expr *tsfront.Node) (Dns, error) {
-		at := a.where(expr)
-		args := arguments(expr)
-		providerName, err := stringLiteral(arg(args, 0), at+": DNS provider")
-		if err != nil {
-			return Dns{}, err
-		}
-		if providerName != "gandi" && providerName != "aws" {
-			return Dns{}, fmt.Errorf(`%s: DNS provider must be "gandi" or "aws"`, at)
-		}
-		zone, _, err := a.readStringOption(arg(args, 2), "zone", at+": DNS options")
-		if err != nil {
-			return Dns{}, err
-		}
-		token, err := a.readSecretToken(arg(args, 2), at)
-		if err != nil {
-			return Dns{}, err
-		}
-		domain, err := a.ConfigString(arg(args, 1), at+": DNS domain")
-		if err == nil {
-			var parsed Dns
-			if parsed, err = newDNS(domain, zone); err == nil {
-				parsed.Provider = providerName
-				parsed.Token = token
-				return parsed, nil
-			}
-		}
-		if _, ok := err.(*Unsupported); ok {
-			return Dns{}, err
-		}
-		return Dns{}, fmt.Errorf("%s: %s", at, err.Error())
-	}
+	dnsOf := a.dnsDecl
 
 	certificates := map[*tsfront.Node]*Certificate{}
 	var certOrder []*Certificate
@@ -825,3 +794,43 @@ func (a *Analyzer) directCalls(model *Model, at, how, advice, domainOf string) e
 
 // LocaleCompare orders ASCII text the way String.prototype.localeCompare does.
 func LocaleCompare(a, b string) int { return collate.Compare(a, b) }
+
+// dnsDecl reads a `new DNS(...)`: its provider, the normalized domain and zone, and the token secret.
+func (a *Analyzer) dnsDecl(expr *tsfront.Node) (Dns, error) {
+	arg := func(args []*tsfront.Node, i int) *tsfront.Node {
+		if i < len(args) {
+			return args[i]
+		}
+		return nil
+	}
+	at := a.where(expr)
+	args := arguments(expr)
+	providerName, err := stringLiteral(arg(args, 0), at+": DNS provider")
+	if err != nil {
+		return Dns{}, err
+	}
+	if providerName != "gandi" && providerName != "aws" {
+		return Dns{}, fmt.Errorf(`%s: DNS provider must be "gandi" or "aws"`, at)
+	}
+	zone, _, err := a.readStringOption(arg(args, 2), "zone", at+": DNS options")
+	if err != nil {
+		return Dns{}, err
+	}
+	token, err := a.readSecretToken(arg(args, 2), at)
+	if err != nil {
+		return Dns{}, err
+	}
+	domain, err := a.ConfigString(arg(args, 1), at+": DNS domain")
+	if err == nil {
+		var parsed Dns
+		if parsed, err = newDNS(domain, zone); err == nil {
+			parsed.Provider = providerName
+			parsed.Token = token
+			return parsed, nil
+		}
+	}
+	if _, ok := err.(*Unsupported); ok {
+		return Dns{}, err
+	}
+	return Dns{}, fmt.Errorf("%s: %s", at, err.Error())
+}

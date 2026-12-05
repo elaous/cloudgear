@@ -15,6 +15,22 @@ message Config {
   Api api = 11;
   // Empty: region from --region or AWS_REGION.
   string region = 10;
+  repeated Mailer mailer = 12;
+}
+
+// Mail sent from a domain, verified through the records written in its DNS zone.
+message Mailer {
+  string provider = 1;
+  string domain = 2;
+  Dns dns = 3;
+  // The default sender, an address on the domain.
+  string from = 4;
+  // Empty: the function region.
+  string region = 5;
+  string mail_from_subdomain = 6;
+  string dmarc_policy = 7;
+  string configuration_set = 8;
+  map<string, string> options = 9;
 }
 
 message Api {

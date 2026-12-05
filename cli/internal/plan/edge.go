@@ -62,12 +62,44 @@ func hasOption(options []config.KV, key string) bool {
 	return false
 }
 
-func dnsMembers(c *config.Certificate) []jsonx.Member {
-	out := []jsonx.Member{m("dns_provider", str(c.DNS.Provider)), m("dns_zone", str(c.DNS.Zone))}
-	if c.DNS.Token != nil {
-		out = append(out, m("dns_token", secretRef(*c.DNS.Token)))
+func dnsMembers(c *config.Certificate) []jsonx.Member { return dnsOfMembers(c.DNS) }
+
+func dnsOfMembers(dns config.DNS) []jsonx.Member {
+	out := []jsonx.Member{m("dns_provider", str(dns.Provider)), m("dns_zone", str(dns.Zone))}
+	if dns.Token != nil {
+		out = append(out, m("dns_token", secretRef(*dns.Token)))
 	}
 	return out
+}
+
+// mailerEntries are the SES identities: one per Mailer, verified through the records written in its DNS zone.
+func mailerEntries(cfg *config.Config) ([]DesiredEntry, error) {
+	var entries []DesiredEntry
+	for i := range cfg.Mailer {
+		mailer := &cfg.Mailer[i]
+		cap, err := capability(mailer.Provider, "mail")
+		if err != nil {
+			return nil, err
+		}
+		region := mailer.Region
+		if region == "" {
+			region = cfg.Region
+		}
+		members := []jsonx.Member{m("domain", str(mailer.Domain)), m("region", str(region)), m("from", str(mailer.From))}
+		if mailer.MailFromSubdomain != "" {
+			members = append(members, m("mail_from_subdomain", str(mailer.MailFromSubdomain)))
+		}
+		if mailer.DmarcPolicy != "" {
+			members = append(members, m("dmarc_policy", str(mailer.DmarcPolicy)))
+		}
+		if mailer.ConfigurationSet != "" {
+			members = append(members, m("configuration_set", str(mailer.ConfigurationSet)))
+		}
+		members = append(members, optionsMember(mailer.Options)...)
+		members = append(members, dnsOfMembers(mailer.DNS)...)
+		entries = append(entries, DesiredEntry{Kind: "resource", Type: cap.Type, Name: mailer.Domain, PhysicalName: mailer.Domain, Spec: obj(members...), Source: mailer})
+	}
+	return entries, nil
 }
 
 func edgeEntries(cfg *config.Config, resources map[string]*config.Resource, physicalOf func(string) (string, error)) ([]DesiredEntry, error) {

@@ -458,7 +458,9 @@ type tallies struct {
 	// publishes are the buses published to, in first-use order; warnings are what tracing the code noticed.
 	publishes []string
 	caches    []string
-	warnings  []string
+	// mails are the domains of the Mailers the code refers to.
+	mails    []string
+	warnings []string
 }
 
 // collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
@@ -502,6 +504,9 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			a.noteBusValue(n, decl, t)
 			if c := a.caches[decl]; c != nil {
 				t.caches = addUnique(t.caches, c.Name)
+			}
+			if m := a.mailers[decl]; m != nil {
+				t.mails = addUnique(t.mails, m.Domain)
 			}
 			if store := a.stores[decl]; store != nil {
 				key := store.Resource.Name + "\x00" + store.Path

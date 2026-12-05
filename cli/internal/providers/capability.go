@@ -22,6 +22,7 @@ var capabilities = map[string]map[string]Cap{
 		"stream":   {Type: "@aws.Kinesis"},
 		"cache":    {Type: "@aws.ElastiCache"},
 		"instance": {Type: "@aws.EC2"},
+		"mail":     {Type: "@aws.SES"},
 	},
 	"gcp": {
 		"cdn": {Type: "@gcp.CloudCdn", Certificate: "@gcp.Certificate"},
@@ -64,7 +65,7 @@ func CheckProvider(provider string) error {
 	return nil
 }
 
-var capabilityWords = map[string]string{"cdn": "a CDN", "api": "an API domain", "events": "an event bus", "registry": "an image registry", "stream": "a stream", "cache": "a cache", "instance": "an instance", "schedule": "schedules"}
+var capabilityWords = map[string]string{"cdn": "a CDN", "api": "an API domain", "events": "an event bus", "registry": "an image registry", "stream": "a stream", "cache": "a cache", "instance": "an instance", "schedule": "schedules", "mail": "mail"}
 
 // Capability is capability in src/providers.ts.
 func Capability(provider, name string) (Cap, error) {
@@ -158,7 +159,18 @@ func ValidateConfig(cfg *config.Config) error {
 		if err != nil {
 			return err
 		}
-		return validate(cap.Type, api.Domain, api.Options)
+		if err := validate(cap.Type, api.Domain, api.Options); err != nil {
+			return err
+		}
+	}
+	for _, m := range cfg.Mailer {
+		cap, err := Capability(m.Provider, "mail")
+		if err != nil {
+			return err
+		}
+		if err := validate(cap.Type, m.Domain, m.Options); err != nil {
+			return err
+		}
 	}
 	return nil
 }

@@ -249,6 +249,11 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 		return r.PhysicalName, nil
 	}
 
+	mailers := map[string]*config.Mailer{}
+	for i := range cfg.Mailer {
+		mailers["mailer."+cfg.Mailer[i].Domain] = &cfg.Mailer[i]
+	}
+
 	var entries []DesiredEntry
 	for i := range cfg.Resource {
 		r := &cfg.Resource[i]
@@ -323,9 +328,18 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 			if r, ok := resources[p.Resource]; ok {
 				typ = r.Type
 			}
-			physical, err := physicalOf(p.Resource)
-			if err != nil {
-				return nil, err
+			var physical string
+			if mailer, ok := mailers[p.Resource]; ok && typ == "" {
+				cap, err := capability(mailer.Provider, "mail")
+				if err != nil {
+					return nil, err
+				}
+				typ, physical = cap.Type, mailer.Domain
+			} else {
+				var err error
+				if physical, err = physicalOf(p.Resource); err != nil {
+					return nil, err
+				}
 			}
 			permissions = append(permissions, obj(m("type", str(typ)), m("physical_name", str(physical)), m("path", str(p.Path)), m("actions", strs(sortedCopy(p.Action)))))
 		}
@@ -370,6 +384,12 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 		}
 		for _, p := range fn.Permission {
 			addDep(p.Resource)
+			if mailer, ok := mailers[p.Resource]; ok {
+				if cap, err := capability(mailer.Provider, "mail"); err == nil && !seen[p.Resource] {
+					seen[p.Resource] = true
+					deps = append(deps, state.Key(cap.Type, mailer.Domain))
+				}
+			}
 		}
 		for _, e := range fn.Env {
 			if e.Output != "" && e.FromEntry {
@@ -476,7 +496,12 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 	if err != nil {
 		return nil, err
 	}
-	return append(entries, more...), nil
+	entries = append(entries, more...)
+	identities, err := mailerEntries(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return append(entries, identities...), nil
 }
 
 func scheduleType(fnType string) (string, error) {

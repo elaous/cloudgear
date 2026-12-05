@@ -1,3 +1,4 @@
+import { decodeConfig } from "../src/config/schema";
 import { afterEach, describe, expect, test } from "bun:test";
 import { DNS } from "@cloudgear/dns";
 import { Mailer, addressDomain } from "@cloudgear/mail";
@@ -133,5 +134,11 @@ describe("SES driver", () => {
     const driver = createSesDriver({}, { send: async (command) => (calls.push(command.input), {}) });
     await expect(driver.send({ from: "a@example.com", to: ["b@x.org"], cc: [], bcc: [], replyTo: [], subject: "S", text: "t", tags: {} })).rejects.toThrow("returned no message id");
     expect(calls[0]).toEqual({ FromEmailAddress: "a@example.com", Destination: { ToAddresses: ["b@x.org"] }, Content: { Simple: { Subject: { Data: "S", Charset: "UTF-8" }, Body: { Text: { Data: "t", Charset: "UTF-8" } } } } });
+  });
+});
+
+describe("the TypeScript CLI and a config with a mailer", () => {
+  test("refuses to read it, so a mailer is never dropped silently", () => {
+    expect(() => decodeConfig('project: "p"\nprovider: "aws"\nmailer {\n  provider: "aws"\n  domain: "example.com"\n}\n')).toThrow("this config declares a mailer, which only the Go CLI reads");
   });
 });

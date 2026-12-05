@@ -23,7 +23,9 @@
   },
   "devDependencies": {
     "@aws-crypto/sha256-js": "^5.2.0",
+    "@aws-sdk/client-dynamodb": "3.1156.0",
     "@aws-sdk/client-sesv2": "3.1156.0",
+    "@aws-sdk/lib-dynamodb": "3.1156.0",
     "@biomejs/biome": "^2.6.6",
     "@bufbuild/buf": "^1.75.0",
     "@bufbuild/protobuf": "^2.17.0",
@@ -60,6 +62,7 @@
     "@cloudgear/iam": "workspace:*",
     "@cloudgear/instance": "workspace:*",
     "@cloudgear/mail": "workspace:*",
+    "@cloudgear/table": "workspace:*",
     "@cloudgear/network": "workspace:*",
     "@cloudgear/registry": "workspace:*",
     "@cloudgear/secrets": "workspace:*",

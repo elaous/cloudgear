@@ -17,6 +17,7 @@ var repeated = map[string]bool{
 	"function.query_schedule": true, "function.query_schedule.query": true, "function.include": true,
 	"certificate.options": true, "api.options": true, "cdn.options": true, "api.attached": true,
 	"api.attached.behavior": true, "cdn.attached": true, "cdn.attached.behavior": true,
+	"mailer": true, "mailer.options": true,
 }
 
 // Decode parses and validates a config exactly as decodeConfig does.
@@ -258,6 +259,28 @@ func (d *decoder) config(raw message) *Config {
 		}
 		a.MethodRouting = api.isTrue("method_routing")
 		cfg.API = a
+	}
+	for _, m := range raw.subs("mailer") {
+		dns, _ := m.sub("dns")
+		mailer := Mailer{
+			Provider:          "aws",
+			Domain:            d.str(m, "domain"),
+			DNS:               DNS{Provider: d.str(dns, "provider"), Domain: d.str(dns, "domain"), Zone: d.str(dns, "zone")},
+			From:              d.str(m, "from"),
+			Region:            m.optT("region"),
+			MailFromSubdomain: m.optT("mail_from_subdomain"),
+			DmarcPolicy:       m.optT("dmarc_policy"),
+			ConfigurationSet:  m.optT("configuration_set"),
+		}
+		if v, ok := m.get("provider"); ok {
+			mailer.Provider = text(v)
+		}
+		if tok, ok := dns.sub("token"); ok {
+			ref := d.secretRef(tok)
+			mailer.DNS.Token = &ref
+		}
+		mailer.Options = options(m.subs("options"), d)
+		cfg.Mailer = append(cfg.Mailer, mailer)
 	}
 	for _, r := range raw.subs("resource") {
 		cfg.Resource = append(cfg.Resource, Resource{

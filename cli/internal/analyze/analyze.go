@@ -46,6 +46,8 @@ type Function struct {
 	Publishes []string
 	// Caches are the caches the function uses, sorted.
 	Caches []string
+	// Mails are the domains of the Mailers the function uses, sorted.
+	Mails []string
 	// Include are the files added to the package; PassRequest hands the function the raw request; ResponseKind is
 	// "helper" or "writer" when the function answers through a response object.
 	Include []IncludeFile
@@ -69,8 +71,10 @@ type Model struct {
 	// FunctionOptions are the router's functionOptions, which every function gets.
 	FunctionOptions []Option
 	// Buses are the buses used by a trigger or a publish, in the order they were first used.
-	Buses        []*Bus
-	Caches       []*Cache
+	Buses  []*Bus
+	Caches []*Cache
+	// Mailers are the declared Mailers.
+	Mailers      []*Mailer
 	Instances    []*Instance
 	Databases    []*Database
 	Registries   []*Registry
@@ -112,6 +116,7 @@ type Analyzer struct {
 	policies     map[*tsfront.Node]*Policy
 	buses        map[*tsfront.Node]*Bus
 	caches       map[*tsfront.Node]*Cache
+	mailers      map[*tsfront.Node]*Mailer
 	model        *Model
 	declared     map[string]bool
 }
@@ -341,6 +346,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		case id.Package == "@cloudgear/database" && id.Name == "Database" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/registry" && id.Name == "Registry" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/stream" && id.Name == "Stream" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/mail" && id.Name == "Mailer" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/dns" && id.Name == "DNS" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/cdn" && (id.Name == "Cert" || id.Name == "CDN") && id.Kind == "ClassDeclaration":
 		default:
@@ -357,6 +363,9 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		return nil, err
 	}
 	if err := a.readPolicyDecls(model, news); err != nil {
+		return nil, err
+	}
+	if err := a.readMailerDecls(model, news); err != nil {
 		return nil, err
 	}
 	if len(routers) == 0 {
@@ -1259,6 +1268,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 	fn.Secrets = uniqueSecrets(t.secrets)
 	fn.Publishes = sortedPublishes(t.publishes)
 	fn.Caches = sortedPublishes(t.caches)
+	fn.Mails = sortedPublishes(t.mails)
 	model.Warnings = append(model.Warnings, t.warnings...)
 	policies, err := a.readStorePolicies(fnNode, fn.Name)
 	if err != nil {

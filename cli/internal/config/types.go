@@ -15,6 +15,7 @@ type Config struct {
 	CDN           []CDN
 	API           *API
 	Region        string
+	Mailer        []Mailer
 }
 
 type SecretRef struct {
@@ -46,6 +47,20 @@ type Certificate struct {
 	Usage    string
 	Region   string
 	Options  []KV
+}
+
+// Mailer is mail sent from a domain, verified through the records written in its DNS zone.
+type Mailer struct {
+	Provider string
+	Domain   string
+	DNS      DNS
+	// From is the default sender, an address on the domain.
+	From              string
+	Region            string
+	MailFromSubdomain string
+	DmarcPolicy       string
+	ConfigurationSet  string
+	Options           []KV
 }
 
 type AttachedBehavior struct {

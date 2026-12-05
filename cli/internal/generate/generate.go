@@ -386,6 +386,9 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			if len(fn.Events) > 0 || len(fn.Publishes) > 0 {
 				return nil, fmt.Errorf(`%s: EventBus is not supported for provider "%s" yet`, fn.File, model.Provider)
 			}
+			if len(fn.Mails) > 0 {
+				return nil, fmt.Errorf(`%s: "%s" uses a Mailer, which sends through SES and needs functions on provider "aws", but the router uses "%s"`, fn.File, fn.Name, model.Provider)
+			}
 		}
 		var includedBytes int64
 		for _, f := range fn.Include {
@@ -476,6 +479,9 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		}
 		for _, bus := range fn.Publishes {
 			fields = append(fields, msg("permission", str("resource", "bus."+bus), str("path", ""), str("action", "events:PutEvents")))
+		}
+		for _, domain := range fn.Mails {
+			fields = append(fields, msg("permission", str("resource", "mailer."+domain), str("path", ""), str("action", "ses:SendEmail")))
 		}
 		var envKeys []string
 		for _, r := range usedResources {
@@ -570,6 +576,9 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	}
 	for _, c := range model.Certificates {
 		hasSecrets = hasSecrets || c.DNS.Token != nil
+	}
+	for _, m := range model.Mailers {
+		hasSecrets = hasSecrets || m.DNS.Token != nil
 	}
 	trackedAt := len(warnings)
 	if hasSecrets {
@@ -697,6 +706,22 @@ func edgeFields(model *analyze.Model, configPath string, warnings *[]string) ([]
 		if !carried[p.domain] {
 			*warnings = append(*warnings, fmt.Sprintf("the attached origins of %s were dropped: it is no longer a CDN here", p.domain))
 		}
+	}
+	for _, m := range model.Mailers {
+		mail := []prototxt.Field{str("provider", m.Provider), str("domain", m.Domain), msg("dns", dnsFields(m.DNS)...), str("from", m.From)}
+		if m.Region != "" {
+			mail = append(mail, str("region", m.Region))
+		}
+		if m.MailFromSubdomain != "" {
+			mail = append(mail, str("mail_from_subdomain", m.MailFromSubdomain))
+		}
+		if m.DmarcPolicy != "" {
+			mail = append(mail, str("dmarc_policy", m.DmarcPolicy))
+		}
+		if m.ConfigurationSet != "" {
+			mail = append(mail, str("configuration_set", m.ConfigurationSet))
+		}
+		fields = append(fields, msg("mailer", mail...))
 	}
 	return fields, nil
 }

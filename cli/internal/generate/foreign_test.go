@@ -84,6 +84,7 @@ func TestForeignHandlerIsChecked(t *testing.T) {
 		"no zip":           {`router.url("GET", "/x", { handler: "bootstrap" });`, "needs a zip"},
 		"unknown option":   {`router.url("GET", "/x", { zip: "./hook.zip", colour: "red" });`, "unknown foreign handler option"},
 		"bad architecture": {`router.url("GET", "/x", { zip: "./hook.zip", architecture: "mips" });`, "architecture must be"},
+		"not a zip":        {"router.url(\"GET\", \"/x\", { zip: \"./a.txt\" });", "not a zip"},
 		"include":          {`router.url("GET", "/x", { zip: "./hook.zip" }, { include: ["./a.txt"] });`, "cannot have include"},
 		"clash":            {"router.url(\"GET\", \"/x\", { zip: \"./hook.zip\" });\nrouter.url(\"GET\", \"/y\", { zip: \"./hook.zip\", handler: \"other\" });", "already declared with other settings"},
 	}
@@ -97,6 +98,35 @@ func TestForeignHandlerIsChecked(t *testing.T) {
 			data, _ := os.ReadFile("testdata/foreign/hook.zip")
 			os.WriteFile(filepath.Join(dir, "hook.zip"), data, 0o644)
 			os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0o644)
+			entry := filepath.Join(dir, "app.ts")
+			os.WriteFile(entry, []byte(header+c.body+"\n"), 0o644)
+			if _, _, err := generateForeign(t, entry); err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("got %v, want %q", err, c.want)
+			}
+		})
+	}
+}
+
+func TestForeignHandlerRulesForTokensAndSecrets(t *testing.T) {
+	root, _ := filepath.Abs("../../..")
+	header := "import { FunctionRouter, jwtAuth } from \"@cloudgear/functions\";\nimport { SecretStore } from \"@cloudgear/secrets\";\nimport { DNS } from \"@cloudgear/dns\";\nimport { Cert } from \"@cloudgear/cdn\";\nconst dns = new DNS(\"aws\", \"api.example.com\");\nconst cert = new Cert(\"aws\", dns);\n"
+	cases := map[string]struct{ body, want string }{
+		"protected route": {`const router = new FunctionRouter("aws", { cert, authenticate: jwtAuth({ issuer: "https://i.example.com", jwksUri: "https://i.example.com/jwks" }) });
+router.url("POST", "/hook", { zip: "./hook.zip" });`, "cannot verify them"},
+		"secret as env": {`const store = new SecretStore("aws");
+const app = store.path("/app");
+const router = new FunctionRouter("aws");
+router.url("POST", "/hook", { zip: "./hook.zip" }, { env: app(["DB_PASS"]) });`, "no wrapper that sets secrets"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir, err := os.MkdirTemp(filepath.Join(root, "cli/internal/generate/testdata"), "tmp-foreign-")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer os.RemoveAll(dir)
+			data, _ := os.ReadFile("testdata/foreign/hook.zip")
+			os.WriteFile(filepath.Join(dir, "hook.zip"), data, 0o644)
 			entry := filepath.Join(dir, "app.ts")
 			os.WriteFile(entry, []byte(header+c.body+"\n"), 0o644)
 			if _, _, err := generateForeign(t, entry); err == nil || !strings.Contains(err.Error(), c.want) {

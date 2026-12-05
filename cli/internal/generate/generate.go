@@ -392,8 +392,18 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 				return nil, fmt.Errorf(`%s: "%s" uses a Mailer, which sends through SES and needs functions on provider "aws", but the router uses "%s"`, fn.File, fn.Name, model.Provider)
 			}
 		}
-		if fn.Foreign != nil && model.Provider != "aws" {
-			return nil, fmt.Errorf(`%s: a foreign handler is a Lambda function and needs provider "aws", but the router uses "%s"`, fn.Foreign.Zip, model.Provider)
+		if fn.Foreign != nil {
+			if model.Provider != "aws" {
+				return nil, fmt.Errorf(`%s: a foreign handler is a Lambda function and needs provider "aws", but the router uses "%s"`, fn.Foreign.Zip, model.Provider)
+			}
+			if model.JWT != nil && !fn.Anonymous {
+				return nil, fmt.Errorf(`%s: "%s" is a foreign handler on a router that verifies tokens, but it cannot verify them; make its routes { public: true } or verify the token in its code`, fn.Foreign.Zip, fn.Name)
+			}
+			for _, b := range fn.Secrets {
+				if b.Env != "" || b.All {
+					return nil, fmt.Errorf(`%s: "%s" is a foreign handler, which has no wrapper that sets secrets as environment variables; read the secret in its code`, fn.Foreign.Zip, fn.Name)
+				}
+			}
 		}
 		var includedBytes int64
 		for _, f := range fn.Include {
@@ -409,8 +419,10 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		if includedBytes > warnIncludedBytes {
 			warnings = append(warnings, fmt.Sprintf(`%s: the files included in "%s" are %d MB; a zipped package over 50 MB cannot be uploaded directly`, fn.File, fn.Name, ceilMB(includedBytes)))
 		}
-		if err := checkSecrets(fn, fn.Options, model.Provider, prof.reservedEnv, &warnings); err != nil {
-			return nil, err
+		if fn.Foreign == nil {
+			if err := checkSecrets(fn, fn.Options, model.Provider, prof.reservedEnv, &warnings); err != nil {
+				return nil, err
+			}
 		}
 		source := []prototxt.Field{str("file", fromConfig(fn.File)), str("export", fn.ExportName)}
 		if fn.Member != "" {
@@ -439,9 +451,12 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 			}
 		}
 		if fn.Foreign != nil {
-			file, sum, err := copyForeignZip(fn.Foreign, fn.Name, opts.BuildDir)
+			file, sum, size, err := copyForeignZip(fn.Foreign, fn.Name, opts.BuildDir)
 			if err != nil {
 				return nil, err
+			}
+			if size > warnIncludedBytes {
+				warnings = append(warnings, fmt.Sprintf(`%s: the zip of "%s" is %d MB; a zipped package over 50 MB cannot be uploaded directly`, fn.Foreign.Zip, fn.Name, ceilMB(size)))
 			}
 			fields = append(fields, str("handler", fn.Foreign.Handler))
 			if fn.Foreign.Architecture != "" {

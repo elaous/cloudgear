@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -86,6 +87,9 @@ func (a *Analyzer) readForeign(obj *tsfront.Node, at, callerFile string) (*Forei
 	if err != nil || !info.Mode().IsRegular() {
 		return nil, fmt.Errorf(`%s: zip "%s" not found; "./x" is relative to this file, any other path to the project root`, at, zip)
 	}
+	if head := make([]byte, 4); !zipHeader(path, head) {
+		return nil, fmt.Errorf(`%s: "%s" is not a zip file`, at, zip)
+	}
 	foreign.Zip = path
 	if foreign.Name == "" {
 		base := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
@@ -111,4 +115,16 @@ func foreignFunction(model *Model, foreign *Foreign) *Function {
 	fn := &Function{Name: foreign.Name, DeclaredName: foreign.Name, File: foreign.Zip, ExportName: foreign.Handler, Foreign: foreign}
 	model.Functions = append(model.Functions, fn)
 	return fn
+}
+
+func zipHeader(path string, buf []byte) bool {
+	file, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer file.Close()
+	if _, err := io.ReadFull(file, buf); err != nil {
+		return false
+	}
+	return string(buf) == "PK\x03\x04" || string(buf) == "PK\x05\x06"
 }

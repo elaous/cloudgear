@@ -9,10 +9,10 @@ describe("foreign handler", () => {
     expect(response.status).toBe(500);
   });
 
-  test("the name option names the route and a zip is required", () => {
+  test("the route name option names the route and a zip is required", () => {
     const router = new FunctionRouter("aws", { mode: "local" });
-    router.url("GET", "/a", { zip: "./a.zip", name: "alpha" });
-    expect(() => router.url("GET", "/c", { zip: "./c.zip", name: "alpha" })).toThrow('Route name "alpha" is already used');
+    router.url("GET", "/a", { zip: "./a.zip" }, { name: "alpha" });
+    expect(() => router.url("GET", "/c", { zip: "./c.zip" }, { name: "alpha" })).toThrow('Route name "alpha" is already used');
     expect(() => router.url("GET", "/b", { zip: "" })).toThrow("needs a zip");
   });
 });

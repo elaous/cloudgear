@@ -208,7 +208,7 @@ export class FunctionRouter {
 
   private foreignUrl(method: RouteMethod | Lowercase<Method>, path: string, handler: ForeignHandler, options: RouteOptions): this {
     if (typeof handler.zip !== "string" || !handler.zip) throw new Error(`Route "${method} ${path}": a foreign handler needs a zip`);
-    const name = options.name ?? handler.name;
+    const name = options.name;
     const run = Object.defineProperty(
       () => {
         throw new Error(`The foreign handler "${handler.zip}" runs only when deployed`);

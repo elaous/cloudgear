@@ -78,8 +78,10 @@ type Model struct {
 	Buses  []*Bus
 	Caches []*Cache
 	// Mailers are the declared Mailers.
-	Mailers      []*Mailer
-	Tables       []*Table
+	Mailers []*Mailer
+	Tables  []*Table
+	// Zones are the hosted zones the project creates.
+	Zones        []Zone
 	Instances    []*Instance
 	Databases    []*Database
 	Registries   []*Registry
@@ -123,6 +125,7 @@ type Analyzer struct {
 	caches       map[*tsfront.Node]*Cache
 	mailers      map[*tsfront.Node]*Mailer
 	tables       map[*tsfront.Node]*Table
+	zones        map[string]Zone
 	model        *Model
 	declared     map[string]bool
 }
@@ -469,6 +472,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 	if err := a.analyzeEdge(model, news, router, optionsArg); err != nil {
 		return nil, err
 	}
+	model.Zones = a.zoneList()
 	model.verifying = model.jwt != nil && model.API != nil
 	if model.Authenticated == "none" && model.jwt != nil && !model.verifying {
 		model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: authenticated is "none" and no cert or CDN fronts the router, so jwtAuth never runs; routes that are not { public: true } are publicly callable without a token`, a.where(router)))

@@ -24,6 +24,7 @@ var capabilities = map[string]map[string]Cap{
 		"instance": {Type: "@aws.EC2"},
 		"mail":     {Type: "@aws.SES"},
 		"table":    {Type: "@aws.DynamoDB"},
+		"dns":      {Type: "@aws.Route53Zone"},
 	},
 	"gcp": {
 		"cdn": {Type: "@gcp.CloudCdn", Certificate: "@gcp.Certificate"},

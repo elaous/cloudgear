@@ -2152,8 +2152,7 @@ export async function place({ customer, id }: { customer: string; id: string }) 
   `<project>-<name>`, sets `CLOUDGEAR_TABLE_<NAME>` in the functions that use it and grants them
   `dynamodb:GetItem`, `PutItem`, `DeleteItem` and `Query` on it. The TypeScript CLI refuses a setup that
   declares a `Table`. Creating the table needs the Go CLI's apply loop, which is not there yet.
-  `@cloudgear/table` for Go (`github.com/elaous/cloudgear/pkg/table`) has the same methods; a Python
-  client follows.
+  `@cloudgear/table` for Go (`github.com/elaous/cloudgear/pkg/table`) has the same methods; the Python client is in `python/`.
 
 ## Policies: `@cloudgear/iam`
 

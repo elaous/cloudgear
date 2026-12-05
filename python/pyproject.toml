@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cloudgear"
+version = "0.0.0"
+description = "Runtime clients for resources managed by cloudgear"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[project.optional-dependencies]
+aws = ["boto3>=1.34"]
+test = ["pytest>=8", "boto3>=1.34"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cloudgear"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

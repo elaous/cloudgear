@@ -385,7 +385,11 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 		for _, p := range fn.Permission {
 			addDep(p.Resource)
 			if mailer, ok := mailers[p.Resource]; ok {
-				if cap, err := capability(mailer.Provider, "mail"); err == nil && !seen[p.Resource] {
+				cap, err := capability(mailer.Provider, "mail")
+				if err != nil {
+					return nil, err
+				}
+				if !seen[p.Resource] {
 					seen[p.Resource] = true
 					deps = append(deps, state.Key(cap.Type, mailer.Domain))
 				}

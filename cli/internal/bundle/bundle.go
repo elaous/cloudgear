@@ -14,12 +14,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
 	"unicode/utf16"
 
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
+	"github.com/elaous/cloudgear/cli/internal/shellcmd"
 )
 
 //go:embed bundle.ts run.ts
@@ -240,12 +240,7 @@ func runCommand(req Request, opts Options) (Result, error) {
 	}
 	defer os.Remove(entry)
 	file := filepath.Join(dir, "index.mjs")
-	var cmd *exec.Cmd
-	if runtime.GOOS == "windows" {
-		cmd = exec.Command("cmd", "/C", opts.Bundler)
-	} else {
-		cmd = exec.Command("sh", "-c", opts.Bundler)
-	}
+	cmd := shellcmd.Command(opts.Bundler)
 	cmd.Dir = opts.Root
 	cmd.Env = append(os.Environ(), "CLOUDGEAR_ENTRY="+entry, "CLOUDGEAR_OUTFILE="+file, "CLOUDGEAR_NAME="+req.Name, "CLOUDGEAR_PROVIDER="+req.Provider)
 	var output bytes.Buffer

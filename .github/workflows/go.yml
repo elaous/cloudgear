@@ -49,24 +49,25 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      - name: Recorded oracle configs are current
+      - name: Recorded oracles are current
         run: |
-          bun scripts/oracle-corpus.ts "$RUNNER_TEMP/corpus.json" "" --record "$RUNNER_TEMP/oracle"
+          set -e
+          mkdir -p "$RUNNER_TEMP/glob" "$RUNNER_TEMP/dnscheck"
+          pids=()
+          bun scripts/oracle-corpus.ts "$RUNNER_TEMP/corpus.json" "" --record "$RUNNER_TEMP/oracle" & pids+=($!)
+          bun scripts/oracle-decode.ts "$RUNNER_TEMP/decode" & pids+=($!)
+          bun scripts/oracle-state.ts "$RUNNER_TEMP/state" & pids+=($!)
+          bun scripts/oracle-plan.ts "$RUNNER_TEMP/plan" & pids+=($!)
+          bun scripts/oracle-binder.ts "$RUNNER_TEMP/binder" & pids+=($!)
+          bun scripts/oracle-glob.ts "$RUNNER_TEMP/glob/cases.json" & pids+=($!)
+          bun scripts/oracle-dnscheck.ts "$RUNNER_TEMP/dnscheck/cases.json" & pids+=($!)
+          for pid in "${pids[@]}"; do wait "$pid"; done
           diff -r tests/oracle "$RUNNER_TEMP/oracle"
-      - name: Recorded decode, state, plan and binder cases are current
-        run: |
-          bun scripts/oracle-decode.ts "$RUNNER_TEMP/decode"
           diff -r tests/oracle-decode "$RUNNER_TEMP/decode"
-          bun scripts/oracle-state.ts "$RUNNER_TEMP/state"
           diff -r tests/oracle-state "$RUNNER_TEMP/state"
-          bun scripts/oracle-plan.ts "$RUNNER_TEMP/plan"
           diff -r tests/oracle-plan "$RUNNER_TEMP/plan"
-          bun scripts/oracle-binder.ts "$RUNNER_TEMP/binder"
           diff -r tests/oracle-binder "$RUNNER_TEMP/binder"
-          mkdir -p "$RUNNER_TEMP/glob"
-          bun scripts/oracle-glob.ts "$RUNNER_TEMP/glob/cases.json"
           diff -r tests/oracle-glob "$RUNNER_TEMP/glob"
-          bun scripts/oracle-dnscheck.ts "$RUNNER_TEMP/dnscheck/cases.json"
           diff -r tests/oracle-dnscheck "$RUNNER_TEMP/dnscheck"
       - uses: bufbuild/buf-setup-action@v1
         with:

@@ -2115,11 +2115,11 @@ export async function welcome({ email }: { email: string }) {
   meant to write; they are checked now and used when provisioning arrives.
 - `CLOUDGEAR_MAIL_DRIVER=memory` records messages in memory for tests
   (`memoryMail()` and `resetMemoryMail()` from `@cloudgear/mail/drivers/memory`).
-- Not yet: `cloudgear generate` does not read `Mailer`, so nothing is provisioned. Verify
-  the domain in SES yourself (DKIM records in the zone, and production access, because a
-  new SES account can only send to verified addresses). Writing the verification records
-  and granting `ses:SendEmail` to the functions that call `send` comes with the Go CLI's
-  provisioning, and Go and Python clients follow.
+- The Go CLI provisions it: `cloudgear generate` (Go build) writes the SES identity for the domain and grants the
+  functions that call `send` `ses:SendEmail`. The TypeScript CLI refuses a setup that declares a `Mailer`. Creating
+  the identity needs the Go CLI's apply loop, which is not there yet; until then verify the domain in SES yourself
+  (DKIM records in the zone, and production access, because a new SES account can only send to verified addresses).
+- Go (`github.com/elaous/cloudgear/pkg/mail`) and Python (`cloudgear.Mailer`) clients send the same messages with the same checks.
 
 ## Tables: `@cloudgear/table`
 

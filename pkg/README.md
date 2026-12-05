@@ -18,3 +18,16 @@ next, err := orders.Query(ctx, table.QueryInput{Partition: "ann", Limit: 20, Sta
 - A full page has a `Next` cursor even when nothing follows, as DynamoDB reports it.
 - `CLOUDGEAR_TABLE_DRIVER=memory` keeps items in memory for tests (`table.ResetMemory()` empties them).
 - `table.WithDriver`, `table.WithRegion` and `table.Register` change the provider's client.
+
+## mail
+
+Sends email from a domain cloudgear verified, through SES on aws; it behaves like the TypeScript `@cloudgear/mail`.
+
+```go
+mailer, err := mail.New("aws", "example.com", mail.WithFrom("team@example.com"))
+id, err := mailer.Send(ctx, mail.Message{To: []string{"ann@example.org"}, Subject: "Hello", Text: "Hi Ann"})
+```
+
+- The sender is `CLOUDGEAR_MAILER_<DOMAIN>`, else `WithFrom`, else `noreply@<domain>`; it MUST be on the domain.
+- `CLOUDGEAR_MAIL_DRIVER=memory` keeps messages in memory for tests (`mail.MemorySent()`, `mail.ResetMemory()`).
+- `mail.WithDriver`, `mail.WithRegion` and `mail.Register` change the provider's client.

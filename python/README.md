@@ -22,5 +22,19 @@ orders.delete(TableKey("a", "1"))
 - Numbers read back as `int` when whole, otherwise `float`.
 
 ```
+
+## Mailer
+
+```python
+from cloudgear import Mailer
+
+mailer = Mailer("aws", "example.com", sender="team@example.com")
+mailer.send(to="ann@example.org", subject="Hello", text="Hi Ann", tags={"kind": "welcome"})
+```
+
+- The sender is `CLOUDGEAR_MAILER_<DOMAIN>`, else `sender`, else `noreply@<domain>`; it MUST be on the domain.
+- `CLOUDGEAR_MAIL_DRIVER=memory` keeps messages in process (`cloudgear.drivers.memory_mail.memory_mail()`).
+
+```
 cd python && pip install -e ".[test]" && pytest
 ```

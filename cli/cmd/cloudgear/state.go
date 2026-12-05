@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/statecmd"
 	"github.com/elaous/cloudgear/cli/internal/statestore"
@@ -31,7 +32,7 @@ func runState(opts options, args []string) error {
 	}
 	options := statecmd.Options{Force: opts.force, WorkDir: workDir, StatePath: statePath, From: opts.from}
 	if sub == "push" {
-		handle, err := statestore.Hold(store, statestore.LockRequest{Command: "state push"}, statestore.HoldOptions{})
+		handle, err := statestore.Hold(store, statestore.LockRequest{Command: strings.Join(append([]string{"state"}, args...), " ")}, statestore.HoldOptions{})
 		if err != nil {
 			return err
 		}

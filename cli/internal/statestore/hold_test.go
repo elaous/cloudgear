@@ -142,3 +142,32 @@ func TestReadLock(t *testing.T) {
 		t.Fatalf("%v %v %v", info, held, err)
 	}
 }
+
+// putHook runs before the first put reaches the bucket: the moment a user can interrupt the lock being taken.
+type putHook struct {
+	*MemoryAPI
+	once sync.Once
+	hook func()
+}
+
+func (p *putHook) Put(ctx context.Context, key, text string, cond Condition) (string, error) {
+	p.once.Do(p.hook)
+	time.Sleep(30 * time.Millisecond)
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	return p.MemoryAPI.Put(ctx, key, text, cond)
+}
+
+func TestAnInterruptWhileTakingTheLockDoesNotLeaveItBehind(t *testing.T) {
+	signals := make(chan os.Signal, 1)
+	api := &putHook{MemoryAPI: NewMemoryAPI(), hook: func() { signals <- os.Interrupt }}
+	var r recorder
+	_, err := Hold(holdStore(api), LockRequest{Command: "state push"}, HoldOptions{Warn: r.warn, Exit: r.exit, Signals: signals})
+	if err == nil || err.Error() != "Interrupted before the command started" {
+		t.Fatalf("%v", err)
+	}
+	if _, ok := api.Text("p/state.lock"); ok {
+		t.Fatal("the lock was left behind")
+	}
+}

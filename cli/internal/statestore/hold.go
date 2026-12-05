@@ -28,7 +28,7 @@ func (s *S3Store) ReadLock(ctx context.Context) (info *LockInfo, held bool, err 
 type Handle struct {
 	// Release gives the lock back, within a timeout; it may be called more than once.
 	Release func()
-	// Context ends when the run is interrupted once: finish the current step, then stop.
+	// Context ends when the run is interrupted once (finish the current step, then stop) or when the lock is released.
 	Context context.Context
 	// Interrupt behaves as if the user pressed Ctrl-C.
 	Interrupt func()
@@ -106,7 +106,8 @@ func Hold(store *S3Store, request LockRequest, options HoldOptions) (*Handle, er
 			close(done)
 		})
 	}
-	taken, err := store.Lock(ctx, request)
+	// Taking the lock is not cancelled by an interrupt: it finishes, and is released at once if the user gave up.
+	taken, err := store.Lock(context.Background(), request)
 	if err != nil {
 		stop()
 		cancel()

@@ -2121,6 +2121,37 @@ export async function welcome({ email }: { email: string }) {
   and granting `ses:SendEmail` to the functions that call `send` comes with the Go CLI's
   provisioning, and Go and Python clients follow.
 
+## Tables: `@cloudgear/table`
+
+`Table` is a key-value table with one partition key and an optional sort key. AWS
+(DynamoDB, billed per request) is the first provider. Constructing it does nothing.
+The client calls DynamoDB with the function's credentials against the table named in
+`CLOUDGEAR_TABLE_<NAME>`.
+
+```ts
+import { Table } from "@cloudgear/table";
+
+const orders = new Table("aws", "orders", { partitionKey: "customer", sortKey: "id" });
+
+export async function place({ customer, id }: { customer: string; id: string }) {
+  const created = await orders.put({ customer, id, placed: Date.now() }, { ifNotExists: true });
+  const { items, next } = await orders.query({ partition: customer, sortBeginsWith: "2026-", limit: 20 });
+  return { created, items, next };
+}
+```
+
+- `get`, `put`, `delete` and `query` check keys first: a non-empty string by default,
+  `number` or `binary` with `partitionKeyType` and `sortKeyType`. An item is at most 400 KiB.
+- `put` with `ifNotExists` resolves `false` and writes nothing when the key is taken.
+- `query` reads one partition in sort order (`descending` reverses it), optionally by
+  `sortBeginsWith`; pass `next` as `startAfter` for the following page. Reads are consistent.
+- Options: `ttlAttribute`, `region` and `allowDestroy`.
+- `CLOUDGEAR_TABLE_DRIVER=memory` keeps items in memory for tests (`resetMemoryTables()` from
+  `@cloudgear/table/drivers/memory`).
+- Not yet: `cloudgear generate` does not read `Table`, so nothing is provisioned and no
+  permissions are granted. Create the table yourself and set the variable. The Go CLI
+  provisioning, then Go and Python clients, follow.
+
 ## Policies: `@cloudgear/iam`
 
 `cloudgear` writes one inline policy on each function's role, from the permissions

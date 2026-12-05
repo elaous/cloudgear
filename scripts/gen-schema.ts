@@ -19,6 +19,7 @@ const TARGETS: Record<string, string> = {
   "cloudgear/v1/function_router.proto": "packages/functions/schema.gen.ts",
   "cloudgear/v1/event_bus.proto": "packages/events/schema.gen.ts",
   "cloudgear/v1/mailer.proto": "packages/mail/schema.gen.ts",
+  "cloudgear/v1/table.proto": "packages/table/schema.gen.ts",
   "cloudgear/v1/policy.proto": "packages/iam/schema.gen.ts",
   "cloudgear/v1/secret.proto": "packages/secrets/schema.gen.ts",
 };

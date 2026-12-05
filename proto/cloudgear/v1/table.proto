@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package cloudgear.v1;
+
+import "cloudgear/v1/options.proto";
+
+enum TableProvider {
+  TABLE_PROVIDER_UNSPECIFIED = 0;
+  TABLE_PROVIDER_AWS = 1 [(cloudgear.v1.name) = "aws"];
+}
+
+enum TableKeyType {
+  TABLE_KEY_TYPE_UNSPECIFIED = 0;
+  TABLE_KEY_TYPE_STRING = 1 [(cloudgear.v1.name) = "string"];
+  TABLE_KEY_TYPE_NUMBER = 2 [(cloudgear.v1.name) = "number"];
+  TABLE_KEY_TYPE_BINARY = 3 [(cloudgear.v1.name) = "binary"];
+}
+
+// A key-value table with one partition key and an optional sort key; on aws, a DynamoDB table billed per request.
+message Table {
+  option (cloudgear.v1.protected) = true;
+
+  TableProvider provider = 1 [(cloudgear.v1.immutable) = true];
+  string name = 2 [(cloudgear.v1.immutable) = true];
+  string partition_key = 3 [(cloudgear.v1.immutable) = true, (cloudgear.v1.required) = true];
+  optional TableKeyType partition_key_type = 4 [(cloudgear.v1.immutable) = true, (cloudgear.v1.default_value) = "string"];
+  optional string sort_key = 5 [(cloudgear.v1.immutable) = true];
+  optional TableKeyType sort_key_type = 6 [(cloudgear.v1.immutable) = true, (cloudgear.v1.default_value) = "string"];
+  // A number attribute holding an expiry in epoch seconds; items past it are deleted.
+  optional string ttl_attribute = 7;
+  optional string region = 8 [(cloudgear.v1.immutable) = true];
+  // Without it, `cloudgear destroy` refuses to delete the table and its data.
+  bool allow_destroy = 9;
+}

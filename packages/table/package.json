@@ -1,0 +1,22 @@
+{
+  "name": "@cloudgear/table",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./drivers/dynamodb": "./drivers/dynamodb.ts",
+    "./drivers/memory": "./drivers/memory.ts"
+  },
+  "dependencies": {
+    "@cloudgear/debug": "workspace:*"
+  },
+  "peerDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.700.0",
+    "@aws-sdk/lib-dynamodb": "^3.700.0"
+  },
+  "peerDependenciesMeta": {
+    "@aws-sdk/client-dynamodb": { "optional": true },
+    "@aws-sdk/lib-dynamodb": { "optional": true }
+  }
+}

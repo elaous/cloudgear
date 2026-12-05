@@ -16,6 +16,7 @@ type Table struct {
 	SortKey          string
 	SortKeyType      string
 	TTLAttribute     string
+	Region           string
 	AllowDestroy     bool
 }
 
@@ -57,19 +58,20 @@ func (a *Analyzer) readTableDecls(model *Model, news []*tsfront.Node) error {
 		if !present {
 			return fmt.Errorf("%s: a Table needs a partitionKey", at)
 		}
-		if t.PartitionKeyType, _, err = a.readStringOption(options, "partitionKeyType", where); err != nil {
+		var hasPartitionType, hasSort, hasSortType, hasTTL bool
+		if t.PartitionKeyType, hasPartitionType, err = a.readStringOption(options, "partitionKeyType", where); err != nil {
 			return err
 		}
-		if t.SortKey, _, err = a.readStringOption(options, "sortKey", where); err != nil {
+		if t.SortKey, hasSort, err = a.readStringOption(options, "sortKey", where); err != nil {
 			return err
 		}
-		if t.SortKeyType, _, err = a.readStringOption(options, "sortKeyType", where); err != nil {
+		if t.SortKeyType, hasSortType, err = a.readStringOption(options, "sortKeyType", where); err != nil {
 			return err
 		}
-		if t.TTLAttribute, _, err = a.readStringOption(options, "ttlAttribute", where); err != nil {
+		if t.TTLAttribute, hasTTL, err = a.readStringOption(options, "ttlAttribute", where); err != nil {
 			return err
 		}
-		if _, _, err = a.readStringOption(options, "region", where); err != nil {
+		if t.Region, _, err = a.readRegion(options, at+": Table", "aws"); err != nil {
 			return err
 		}
 		if t.AllowDestroy, _, err = a.readBooleanOption(options, "allowDestroy", where); err != nil {
@@ -81,22 +83,22 @@ func (a *Analyzer) readTableDecls(model *Model, news []*tsfront.Node) error {
 		if err := checkTableAttribute("partition key", t.PartitionKey); err != nil {
 			return wrapAt(at, err)
 		}
-		if t.SortKey != "" {
+		if hasSort {
 			if err := checkTableAttribute("sort key", t.SortKey); err != nil {
 				return wrapAt(at, err)
 			}
 			if t.SortKey == t.PartitionKey {
 				return wrapAt(at, fmt.Errorf(`The sort key "%s" is the partition key`, t.SortKey))
 			}
-		} else if t.SortKeyType != "" {
+		} else if hasSortType {
 			return wrapAt(at, fmt.Errorf("sortKeyType needs a sortKey"))
 		}
-		for _, kind := range []string{t.PartitionKeyType, t.SortKeyType} {
-			if kind != "" && kind != "string" && kind != "number" && kind != "binary" {
+		for i, kind := range []string{t.PartitionKeyType, t.SortKeyType} {
+			if (i == 0 && hasPartitionType || i == 1 && hasSortType) && kind != "string" && kind != "number" && kind != "binary" {
 				return wrapAt(at, fmt.Errorf(`Unsupported key type "%s" (supported: string, number, binary)`, kind))
 			}
 		}
-		if t.TTLAttribute != "" {
+		if hasTTL {
 			if err := checkTableAttribute("ttl attribute", t.TTLAttribute); err != nil {
 				return wrapAt(at, err)
 			}

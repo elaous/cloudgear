@@ -179,6 +179,9 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	tableEnvs := map[string]string{}
 	tablePhysical := map[string]string{}
 	for _, tb := range model.Tables {
+		if tb.Region != "" && tb.Region != model.Region {
+			return nil, fmt.Errorf(`%s:%d: Table "%s" sets region "%s", but its tables deploy in the router region "%s"; remove the option or match the router`, tb.File, tb.Line, tb.Name, tb.Region, model.Region)
+		}
 		env := tableEnvVar(tb.Name)
 		if clash, ok := tableEnvs[env]; ok {
 			return nil, fmt.Errorf(`Tables "%s" and "%s" map to the same env var %s; rename one`, clash, tb.Name, env)

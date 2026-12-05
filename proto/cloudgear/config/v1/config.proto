@@ -16,6 +16,13 @@ message Config {
   // Empty: region from --region or AWS_REGION.
   string region = 10;
   repeated Mailer mailer = 12;
+  repeated DnsZone dns_zone = 13;
+}
+
+// A hosted zone cloudgear creates and owns; the records inside it are separate.
+message DnsZone {
+  string provider = 1;
+  string name = 2;
 }
 
 // Mail sent from a domain, verified through the records written in its DNS zone.

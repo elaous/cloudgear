@@ -16,6 +16,7 @@ import (
 // Dns is the domain and zone a certificate is validated through.
 type Dns struct {
 	Provider, Domain, Zone string
+	ManageZone             bool
 	// Token is the secret the DNS API is called with.
 	Token *SecretBinding
 }
@@ -820,12 +821,26 @@ func (a *Analyzer) dnsDecl(expr *tsfront.Node) (Dns, error) {
 	if err != nil {
 		return Dns{}, err
 	}
+	manageZone, err := a.readManageZone(arg(args, 2), at)
+	if err != nil {
+		return Dns{}, err
+	}
+	if manageZone && providerName != "aws" {
+		return Dns{}, fmt.Errorf(`%s: manageZone is only supported for the aws DNS provider, not "%s"`, at, providerName)
+	}
 	domain, err := a.ConfigString(arg(args, 1), at+": DNS domain")
 	if err == nil {
 		var parsed Dns
 		if parsed, err = newDNS(domain, zone); err == nil {
 			parsed.Provider = providerName
 			parsed.Token = token
+			parsed.ManageZone = manageZone
+			if manageZone {
+				if a.zones == nil {
+					a.zones = map[string]Zone{}
+				}
+				a.zones[providerName+" "+parsed.Zone] = Zone{Provider: providerName, Name: parsed.Zone}
+			}
 			return parsed, nil
 		}
 	}
@@ -833,4 +848,44 @@ func (a *Analyzer) dnsDecl(expr *tsfront.Node) (Dns, error) {
 		return Dns{}, err
 	}
 	return Dns{}, fmt.Errorf("%s: %s", at, err.Error())
+}
+
+// Zone is a hosted zone the project creates.
+type Zone struct{ Provider, Name string }
+
+func (a *Analyzer) readManageZone(options *tsfront.Node, at string) (bool, error) {
+	if options == nil {
+		return false, nil
+	}
+	if options.Type != "object" {
+		return false, fmt.Errorf("%s: DNS options must be an object literal", at)
+	}
+	prop, err := a.findOption(options, "manageZone", at+": DNS options", false)
+	if err != nil || prop == nil {
+		return false, err
+	}
+	value := ""
+	if prop.Type == "pair" {
+		if v := prop.ChildByField("value"); v != nil {
+			value = v.Text()
+		}
+	}
+	if value != "true" && value != "false" {
+		return false, fmt.Errorf("%s: DNS manageZone must be the literal true or false", at)
+	}
+	return value == "true", nil
+}
+
+func (a *Analyzer) zoneList() []Zone {
+	out := make([]Zone, 0, len(a.zones))
+	for _, z := range a.zones {
+		out = append(out, z)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Provider != out[j].Provider {
+			return utf16Less(out[i].Provider, out[j].Provider)
+		}
+		return utf16Less(out[i].Name, out[j].Name)
+	})
+	return out
 }

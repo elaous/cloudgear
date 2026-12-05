@@ -501,6 +501,11 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 		return nil, err
 	}
 	entries = append(entries, more...)
+	zones, err := zoneEntries(cfg)
+	if err != nil {
+		return nil, err
+	}
+	entries = append(entries, zones...)
 	identities, err := mailerEntries(cfg)
 	if err != nil {
 		return nil, err

@@ -480,6 +480,10 @@ function analyzeEntry(entryPath: string): AppModel {
     if (declared) throw new Error(`${at}: Stream "${name}" is also declared at ${declared.file}:${declared.line}; declare each stream once`);
     streams.set(name, { name, provider, mode, shards, retentionHours, allowDestroy, file: relative(expr.getSourceFile().getFilePath()), line: expr.getStartLineNumber() });
   }
+  for (const [pkg, name] of [["@cloudgear/table", "Table"], ["@cloudgear/mail", "Mailer"]] as const) {
+    const expr = newExpressions.find((e) => isClass(e, pkg, name));
+    if (expr) throw new Error(`${where(expr)}: ${name} is read only by the Go CLI; use \`cloudgear\` from the Go build`);
+  }
   const cacheDecls = new Map<Node, AnalyzedCache>();
   for (const expr of newExpressions.filter((e) => isClass(e, "@cloudgear/cache", "Cache"))) {
     const at = where(expr);

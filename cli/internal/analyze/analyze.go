@@ -46,6 +46,8 @@ type Function struct {
 	Publishes []string
 	// Caches are the caches the function uses, sorted.
 	Caches []string
+	// Tables are the tables the function uses, sorted.
+	Tables []string
 	// Mails are the domains of the Mailers the function uses, sorted.
 	Mails []string
 	// Include are the files added to the package; PassRequest hands the function the raw request; ResponseKind is
@@ -77,6 +79,7 @@ type Model struct {
 	Caches []*Cache
 	// Mailers are the declared Mailers.
 	Mailers      []*Mailer
+	Tables       []*Table
 	Instances    []*Instance
 	Databases    []*Database
 	Registries   []*Registry
@@ -119,6 +122,7 @@ type Analyzer struct {
 	buses        map[*tsfront.Node]*Bus
 	caches       map[*tsfront.Node]*Cache
 	mailers      map[*tsfront.Node]*Mailer
+	tables       map[*tsfront.Node]*Table
 	model        *Model
 	declared     map[string]bool
 }
@@ -349,6 +353,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		case id.Package == "@cloudgear/registry" && id.Name == "Registry" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/stream" && id.Name == "Stream" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/mail" && id.Name == "Mailer" && id.Kind == "ClassDeclaration":
+		case id.Package == "@cloudgear/table" && id.Name == "Table" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/dns" && id.Name == "DNS" && id.Kind == "ClassDeclaration":
 		case id.Package == "@cloudgear/cdn" && (id.Name == "Cert" || id.Name == "CDN") && id.Kind == "ClassDeclaration":
 		default:
@@ -368,6 +373,9 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		return nil, err
 	}
 	if err := a.readMailerDecls(model, news); err != nil {
+		return nil, err
+	}
+	if err := a.readTableDecls(model, news); err != nil {
 		return nil, err
 	}
 	if len(routers) == 0 {
@@ -1289,6 +1297,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 	fn.Publishes = sortedPublishes(t.publishes)
 	fn.Caches = sortedPublishes(t.caches)
 	fn.Mails = sortedPublishes(t.mails)
+	fn.Tables = sortedPublishes(t.tables)
 	model.Warnings = append(model.Warnings, t.warnings...)
 	policies, err := a.readStorePolicies(fnNode, fn.Name)
 	if err != nil {

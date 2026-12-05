@@ -82,3 +82,43 @@ func TestManageZoneIsAwsOnlyAndLiteral(t *testing.T) {
 		}
 	}
 }
+
+func TestZoneDeclaredTwiceIsOneBlockAndUnflaggedDeclarationsJoinIt(t *testing.T) {
+	source := `import { FunctionRouter } from "@cloudgear/functions";
+import { DNS } from "@cloudgear/dns";
+import { Cert } from "@cloudgear/cdn";
+
+const managed = new DNS("aws", "a.example.com", { manageZone: true });
+const plain = new DNS("aws", "b.example.com", { manageZone: false });
+const other = new DNS("aws", "c.another.org", { manageZone: true });
+new Cert("aws", managed);
+new Cert("aws", plain);
+new Cert("aws", other);
+
+export async function f() { return {}; }
+new FunctionRouter("aws").url("GET", "/f", f);
+`
+	text, err := generateZoneApp(t, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(text, "dns_zone {"); got != 2 {
+		t.Fatalf("want one block per zone (2), got %d:\n%s", got, text)
+	}
+	if strings.Index(text, `name: "another.org"`) > strings.Index(text, `name: "example.com"`) {
+		t.Fatalf("zones are written in name order:\n%s", text)
+	}
+	cfg, err := config.Decode(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := plan.DesiredEntries(cfg, state.New("zone", "aws"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if e.Type == "@aws.Certificate" && (e.Name == "b.example.com" || e.Name == "a.example.com") && len(e.Deps) != 1 {
+			t.Errorf("%s must depend on the zone, deps %v", e.Name, e.Deps)
+		}
+	}
+}

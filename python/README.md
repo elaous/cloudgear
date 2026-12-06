@@ -161,6 +161,61 @@ site.status()
 - Drivers: ACM, CloudFront (boto3) and GCP (Certificate Manager and forwarding rules, through `google-auth`). `register_cert_driver` and `register_cdn_driver` add others.
 - `CLOUDGEAR_CERT_DRIVER=memory` and `CLOUDGEAR_CDN_DRIVER=memory` select in-memory drivers; `reset_memory()` clears them.
 
+## instance, network, registry, stream, database, iam
+
+Declarations only: each class validates what the TypeScript class validates, in the same order and with the same messages, and records it. Constructing does nothing else. Options are keyword arguments in snake_case and `None` means unset.
+
+```python
+from cloudgear.database import Database
+from cloudgear.iam import Policy
+from cloudgear.instance import Instance
+from cloudgear.network import Network
+from cloudgear.registry import Registry
+from cloudgear.stream import Stream
+
+vpc = Network("aws", vpc="vpc-0123456789abcdef0", subnets=["subnet-0123456789abcdef0"])
+box = Instance("aws", "web", size="small", network=vpc)
+repo = Registry("aws", "team/web", keep_untagged_days=30)  # False leaves lifecycle policies alone
+events = Stream("aws", "events", mode="on-demand")
+db = Database("neon", "app", region="aws-us-east-1", postgres=16)
+policy = Policy("aws", name="reader", document={"Version": "2012-10-17", "Statement": ...})
+```
+
+- Constants: `INSTANCE_SIZES`, `MAX_USER_DATA_BYTES`, `MAX_SUBNETS`, `MAX_SECURITY_GROUPS`, `DEFAULT_KEEP_UNTAGGED_DAYS`, `DEFAULT_SHARDS`, `DEFAULT_RETENTION_HOURS`, `DATABASE_PROVIDERS`, `DATABASE_SIZES`, `POSTGRES_VERSIONS` and `MAX_POLICY_CHARS`.
+- Validators raise `ValueError`: `assert_repository_name`, `assert_stream_name`, `assert_database_name`, `assert_region_id`, `assert_policy_name`, `assert_policy_document(document, name)` and `broad_statements(document)`.
+- Whole-number options follow `Number.isInteger`: `2.0` passes, `1.5` and booleans do not. The generated `NETWORK_FIELDS`, `POLICY_FIELDS` and `POLICY_PROVIDERS` lists are not ported.
+
+## debug
+
+`cloudgear.debug` writes `[cg:debug HH:MM:SS.mmm] scope: message {data}` lines to stderr while `CG_DEBUG` is `1`, `true`, `yes` or `on` (any case); it is read on every call.
+
+```python
+from cloudgear.debug import debug, error_summary, is_debug, redact, set_debug_sink
+
+debug("blob", "get", {"key": key, "token": token})  # token is written as "[redacted]"
+debug("blob", "list", lambda: {"n": expensive()})   # built only when debugging is on
+set_debug_sink(print)                               # no argument restores stderr
+```
+
+- `redact` hides values under sensitive keys, shortens strings past 160 UTF-16 units, keeps 10 list items and 3 levels, like the TypeScript `redact`.
+- `error_summary` never quotes a `json.JSONDecodeError`. `timed` is not ported.
+
+## core
+
+`cloudgear.auth` has `jwt_auth` but no authorization combinators; `cloudgear.core` adds them for router handlers.
+
+```python
+from cloudgear.core import all_of, authenticated, claim, guard
+
+@router.url("DELETE", "/items/{id}")
+@guard(all_of(authenticated(), claim("role", "admin")))
+def delete_item(data, context): ...
+```
+
+- `authenticated()`, `claim(name, expected)`, `all_of`, `any_of` and `not_` return a check `(data, context) -> bool`; `claim` with no `expected` tests presence and a callable `expected` is a predicate.
+- Equality is strict like `===`: booleans are not numbers, a string never equals a number, and `None` matches a JSON null.
+- `guard` answers 403 for an authenticated caller and 401 with `www-authenticate: Bearer` otherwise.
+
 ## driver registries
 
 - `register_table_driver`, `register_mail_driver`, `register_event_driver` and `register_blob_driver` set the driver of a provider; the factories take `(table_name, schema, region)`, `(region)`, `(region)` and `(location, region)`.

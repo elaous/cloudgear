@@ -149,3 +149,39 @@ func TestModeFollowsEndpoints(t *testing.T) {
 		t.Fatal(mode)
 	}
 }
+
+func TestRemoteRelaysEachSetCookieAndOmitsGetBody(t *testing.T) {
+	var got captured
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		data, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(data, &got.body)
+		w.Header().Add("Set-Cookie", "a=1; Path=/")
+		w.Header().Add("Set-Cookie", "b=2; Path=/")
+		_, _ = io.WriteString(w, "ok")
+	}))
+	t.Cleanup(server.Close)
+	r := newRouter(t, WithEndpoints(map[string]string{"GET /c": server.URL}), WithAuthentication("none"))
+	must(t, r.URL("GET", "/c", echo, WithRequest()))
+	req := httptest.NewRequest("GET", "/c", strings.NewReader("ignored"))
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if cookies := rec.Header().Values("Set-Cookie"); len(cookies) != 2 || cookies[1] != "b=2; Path=/" {
+		t.Fatalf("%v", cookies)
+	}
+	if _, has := got.body["request"].(map[string]any)["body"]; has {
+		t.Fatal("GET body forwarded")
+	}
+}
+
+func TestResponseCookiesReachHTTPAndLambda(t *testing.T) {
+	r := newRouter(t)
+	must(t, r.URL("GET", "/c", func(context.Context, *Request) (any, error) {
+		return Respond("x", WithCookie("a=1"), WithCookie("b=2")), nil
+	}))
+	if cookies := do(r, "GET", "/c", "", "").Header().Values("Set-Cookie"); len(cookies) != 2 {
+		t.Fatalf("%v", cookies)
+	}
+	if res := invokeEvent(t, r, httpEvent("GET", "/c", "", "", nil)); len(res.Cookies) != 2 {
+		t.Fatalf("%+v", res)
+	}
+}

@@ -154,6 +154,9 @@ func write(w http.ResponseWriter, result Result) {
 	for name, value := range result.Headers {
 		w.Header().Set(name, value)
 	}
+	for _, cookie := range result.Cookies {
+		w.Header().Add("Set-Cookie", cookie)
+	}
 	w.WriteHeader(result.Status)
 	if result.Body != "" {
 		_, _ = io.WriteString(w, result.Body)

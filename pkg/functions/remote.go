@@ -75,7 +75,8 @@ func WithCredentials(credentials aws.CredentialsProvider) RouterOption {
 func WithRegion(region string) RouterOption { return func(r *Router) { r.remote.region = region } }
 
 // WithTokenHeader forwards that request header to deployed functions that verify the token themselves;
-// the default "authorization" header is taken by the signature.
+// set it to the Header of a JWTAuth that uses a header other than "authorization", or the function never
+// receives the token. The "authorization" header is taken by the signature.
 func WithTokenHeader(name string) RouterOption {
 	return func(r *Router) { r.remote.tokenHeader = strings.ToLower(name) }
 }
@@ -137,7 +138,11 @@ func (rt *Router) callFunction(ctx context.Context, candidate *route, request *R
 
 	payload := map[string]any{"input": request.Input, "context": map[string]any{}}
 	if request.Auth != nil {
-		payload["context"] = map[string]any{"auth": map[string]any{"subject": request.Auth.Subject, "claims": request.Auth.Claims}}
+		claims := request.Auth.Claims
+		if claims == nil {
+			claims = map[string]any{}
+		}
+		payload["context"] = map[string]any{"auth": map[string]any{"subject": request.Auth.Subject, "claims": claims}}
 	}
 	if candidate.wantRequest {
 		payload["request"] = serializeRequest(r, raw)
@@ -170,6 +175,10 @@ func (rt *Router) callFunction(ctx context.Context, candidate *route, request *R
 		if lower == "content-encoding" || hopByHop[lower] {
 			continue
 		}
+		if lower == "set-cookie" {
+			result.Cookies = append(result.Cookies, values...)
+			continue
+		}
 		result.Headers[lower] = strings.Join(values, ", ")
 	}
 	return result
@@ -179,7 +188,11 @@ func serializeRequest(r *http.Request, raw []byte) map[string]any {
 	headers := map[string]string{}
 	for name, values := range r.Header {
 		if lower := strings.ToLower(name); !hopByHop[lower] {
-			headers[lower] = strings.Join(values, ", ")
+			separator := ", "
+			if lower == "cookie" {
+				separator = "; "
+			}
+			headers[lower] = strings.Join(values, separator)
 		}
 	}
 	scheme := "http"
@@ -191,7 +204,7 @@ func serializeRequest(r *http.Request, raw []byte) map[string]any {
 		host = "localhost"
 	}
 	out := map[string]any{"method": r.Method, "url": scheme + "://" + host + r.URL.RequestURI(), "headers": headers}
-	if len(raw) > 0 {
+	if len(raw) > 0 && r.Method != http.MethodGet && r.Method != http.MethodHead {
 		out["body"] = base64.StdEncoding.EncodeToString(raw)
 	}
 	return out

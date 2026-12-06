@@ -80,8 +80,9 @@ func (d s3Driver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.D
 		return nil
 	}()
 	if err != nil {
-		_ = removeSiteFiles(ctx, target, uploaded)
-		_, _ = client.DeleteBucket(ctx, &s3.DeleteBucketInput{Bucket: &bucket})
+		undo := context.WithoutCancel(ctx)
+		_ = removeSiteFiles(undo, target, uploaded)
+		_, _ = client.DeleteBucket(undo, &s3.DeleteBucketInput{Bucket: &bucket})
 		return nil, err
 	}
 	return mergeOutputs(apply.Out("arn", "arn:aws:s3:::"+bucket, "region", region), manifestOutput(uploaded, false)), nil

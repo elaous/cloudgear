@@ -25,7 +25,7 @@ type FunctionBundle struct {
 	Included []IncludedFile
 }
 
-// BundleReader reads a function's bundle. It stands in for the shared bundles helper until that exists.
+// BundleReader reads a function's bundle.
 type BundleReader interface {
 	Read(fn *config.Function) (FunctionBundle, error)
 }

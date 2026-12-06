@@ -135,15 +135,21 @@ func TestDeployedEndpointsFile(t *testing.T) {
 
 func TestObjectPath(t *testing.T) {
 	good := map[string]string{
-		"a/b.txt":  "/a/b.txt",
-		"/a b":     "/a%20b",
-		"/é":       "/%C3%A9",
-		"/a/../b":  "/b",
-		"/x?q=1 2": "/x?q=1%202",
-		"/a%2eb":   "/a%2eb",
-		"/a#frag":  "/a",
-		"/a/%2e/b": "/a/b",
-		"/a\t/b":   "/a/b",
+		"a/b.txt":   "/a/b.txt",
+		"/a b":      "/a%20b",
+		"/é":        "/%C3%A9",
+		"/a/../b":   "/b",
+		"/x?q=1 2":  "/x?q=1%202",
+		"/a%2eb":    "/a%2eb",
+		"/a#frag":   "/a",
+		"/a/%2e/b":  "/a/b",
+		"/a\t/b":    "/a/b",
+		"/a/.%2e/b": "/b",
+		"/a/%2e./b": "/b",
+		"/100%":     "/100%25",
+		"/%zz":      "/%25zz",
+		"/x?y=\\z":  "/x?y=\\z",
+		"/x?a='":    "/x?a=%27",
 	}
 	for input, want := range good {
 		if got, err := objectPath(input); err != nil || got != want {

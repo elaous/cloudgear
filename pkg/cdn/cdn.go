@@ -249,6 +249,7 @@ var (
 )
 
 const objectOrigin = "http://cdn.invalid"
+const querySafe = "/:@!$&()*+,;=-._~?\\"
 const safeBytes = "/:@!$&'()*+,;=-._~"
 
 func isHex(b byte) bool {
@@ -309,7 +310,7 @@ func objectPath(given string) (string, error) {
 	}
 	ref := escapeBytes(strings.Join(segments, "/"), safeBytes)
 	if hasQuery {
-		ref += "?" + escapeBytes(query, safeBytes+"?")
+		ref += "?" + escapeBytes(query, querySafe)
 	}
 	base, _ := url.Parse(objectOrigin)
 	parsed, err := url.Parse(ref)

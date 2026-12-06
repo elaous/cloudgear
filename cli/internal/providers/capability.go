@@ -57,6 +57,16 @@ func BlobStoreOf(provider string) (BlobStore, error) {
 	return blobStores[provider], nil
 }
 
+// IsBlobType is isBlobType in src/providers.ts.
+func IsBlobType(typ string) bool {
+	for _, store := range blobStores {
+		if store.Type == typ {
+			return true
+		}
+	}
+	return false
+}
+
 var providerNames = []string{"aws", "gcp"}
 
 // CheckProvider fails for a provider cloudgear does not know.

@@ -527,6 +527,10 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    includes bundle reading and the hash check, `secrets`, the confirmation prompt with the lock and the
    interrupt handling, `invalidate`, `dump-distributions` and the apply flags (`--env`, `--tag`, `--author`,
    `--skip-dns-check`, `--allow-empty-remote`, `--ignore-unsaved`).
+   Ported so far: `secrets set|list` (`internal/secrets`: SSM and Secrets Manager, `CLOUDGEAR_SECRETS_DRIVER=memory`),
+   the stored-secrets check that `apply` runs before it deploys functions (`--skip-env-check` skips it), `invalidate`
+   for CloudFront and Cloud CDN, and `dump-distributions` (`internal/distributions`). The TypeScript CLI has no GCP
+   secret store, so the Go CLI has none either. Only `import` is still missing from the Go CLI.
 5. **Python and Go:** the front ends over the same model, the declaration half of the Go and Python libraries
    with constants generated from the protos, the cross-language oracle (3), the Go and Python functions runtimes
    and the settings mechanism, then non-TypeScript function deploy (finished-zip), then events, cache and the

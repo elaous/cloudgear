@@ -76,6 +76,8 @@ func lookupKV(kvs []config.KV, key string) string {
 type permissionSpec struct {
 	Type, PhysicalName, Path string
 	Actions                  []string
+	// Region is for mail; the rest are database references.
+	Region, SecretARN, Port, SecurityGroups string
 }
 
 type policySpec struct{ Name, Document string }
@@ -130,7 +132,8 @@ func parseFunctionSpec(o jsonx.Object) functionSpec {
 	}
 	for _, item := range specArray(o, "permissions") {
 		if p, ok := item.(jsonx.Object); ok {
-			f.Permissions = append(f.Permissions, permissionSpec{Type: specString(p, "type"), PhysicalName: specString(p, "physical_name"), Path: specString(p, "path"), Actions: specStrings(p, "actions")})
+			f.Permissions = append(f.Permissions, permissionSpec{Type: specString(p, "type"), PhysicalName: specString(p, "physical_name"), Path: specString(p, "path"), Actions: specStrings(p, "actions"),
+				Region: specString(p, "region"), SecretARN: specString(p, "secret_arn"), Port: specString(p, "port"), SecurityGroups: specString(p, "security_group_ids")})
 		}
 	}
 	for _, item := range specArray(o, "policies") {

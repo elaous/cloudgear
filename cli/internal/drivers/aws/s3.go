@@ -1,0 +1,164 @@
+package aws
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/elaous/cloudgear/cli/internal/apply"
+	"github.com/elaous/cloudgear/cli/internal/jsonx"
+	"github.com/elaous/cloudgear/cli/internal/plan"
+	"github.com/elaous/cloudgear/cli/internal/state"
+)
+
+type s3Driver struct{ c *clients }
+
+func specOptions(o jsonx.Object) jsonx.Object { return specObject(o, "options") }
+
+func (d s3Driver) regionOf(spec jsonx.Object) string {
+	if r := specString(spec, "region"); r != "" {
+		return r
+	}
+	return d.c.region
+}
+
+func s3Tags(tags Tags) []types.Tag {
+	out := make([]types.Tag, len(tags))
+	for i := range tags {
+		out[i] = types.Tag{Key: &tags[i].Key, Value: &tags[i].Value}
+	}
+	return out
+}
+
+func (d s3Driver) setVersioning(ctx context.Context, bucket, region string, enabled bool) error {
+	status := types.BucketVersioningStatusSuspended
+	if enabled {
+		status = types.BucketVersioningStatusEnabled
+	}
+	_, err := d.c.s3(region).PutBucketVersioning(ctx, &s3.PutBucketVersioningInput{Bucket: &bucket, VersioningConfiguration: &types.VersioningConfiguration{Status: status}})
+	return err
+}
+
+func (d s3Driver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext) (apply.Outputs, error) {
+	region := d.regionOf(entry.Spec)
+	options := specOptions(entry.Spec)
+	if _, err := plan.ReadSiteFiles(options, d.c.siteRoot); err != nil {
+		return nil, err
+	}
+	uploaded := siteManifest{}
+	client := d.c.s3(region)
+	bucket := entry.PhysicalName
+	input := &s3.CreateBucketInput{Bucket: &bucket}
+	if region != "us-east-1" {
+		input.CreateBucketConfiguration = &types.CreateBucketConfiguration{LocationConstraint: types.BucketLocationConstraint(region)}
+	}
+	if _, err := client.CreateBucket(ctx, input); err != nil {
+		return nil, err
+	}
+	target := s3Target{client, bucket}
+	err := func() error {
+		if d.c.tagger != nil {
+			tags := d.c.tagger(entry.Name)
+			if _, err := client.PutBucketTagging(ctx, &s3.PutBucketTaggingInput{Bucket: &bucket, Tagging: &types.Tagging{TagSet: s3Tags(tags)}}); err != nil {
+				return err
+			}
+		}
+		wanted, err := settingsOf(options)
+		if err != nil {
+			return err
+		}
+		if err := applySite(ctx, client, bucket, wanted, siteSettings{}); err != nil {
+			return err
+		}
+		if err := syncSiteFiles(ctx, target, options, d.c.siteRoot, uploaded); err != nil {
+			return err
+		}
+		if stringOption(options, "versioning") == "true" {
+			return d.setVersioning(ctx, bucket, region, true)
+		}
+		return nil
+	}()
+	if err != nil {
+		_ = removeSiteFiles(ctx, target, uploaded)
+		_, _ = client.DeleteBucket(ctx, &s3.DeleteBucketInput{Bucket: &bucket})
+		return nil, err
+	}
+	return mergeOutputs(apply.Out("arn", "arn:aws:s3:::"+bucket, "region", region), manifestOutput(uploaded, false)), nil
+}
+
+func (d s3Driver) Update(ctx context.Context, entry plan.DesiredEntry, current state.Entry, _ []string, _ apply.DriverContext) (apply.Outputs, error) {
+	before := specString(current.Spec, "region")
+	if before == "" {
+		before = specString(current.Outputs, "region")
+	}
+	if before == "" {
+		before = d.c.region
+	}
+	after := d.regionOf(entry.Spec)
+	if before != after {
+		return nil, fmt.Errorf(`Bucket "%s" cannot move from region "%s" to "%s"; destroy it (after emptying it) and apply again`, entry.PhysicalName, before, after)
+	}
+	options := specOptions(entry.Spec)
+	if _, err := plan.ReadSiteFiles(options, d.c.siteRoot); err != nil {
+		return nil, err
+	}
+	wantedVersioning := stringOption(options, "versioning") == "true"
+	hadVersioning := stringOption(specOptions(current.Spec), "versioning") == "true"
+	if wantedVersioning != hadVersioning {
+		if err := d.setVersioning(ctx, entry.PhysicalName, after, wantedVersioning); err != nil {
+			return nil, err
+		}
+	}
+	wanted, err := settingsOf(options)
+	if err != nil {
+		return nil, err
+	}
+	had, err := settingsOf(specOptions(current.Spec))
+	if err != nil {
+		return nil, err
+	}
+	client := d.c.s3(after)
+	if err := applySite(ctx, client, entry.PhysicalName, wanted, had); err != nil {
+		return nil, err
+	}
+	raw := specString(current.Outputs, plan.SiteManifest)
+	uploaded, err := readSiteManifest(raw)
+	if err != nil {
+		return nil, err
+	}
+	hadManifest := raw != ""
+	if err := syncSiteFiles(ctx, s3Target{client, entry.PhysicalName}, options, d.c.siteRoot, uploaded); err != nil {
+		return nil, &apply.PartialError{Cause: err, Outputs: mergeOutputs(current.Outputs, manifestOutput(uploaded, hadManifest))}
+	}
+	return manifestOutput(uploaded, hadManifest), nil
+}
+
+func (d s3Driver) Delete(ctx context.Context, current state.Entry, _ apply.DriverContext) error {
+	region := specString(current.Spec, "region")
+	if region == "" {
+		region = specString(current.Outputs, "region")
+	}
+	uploaded, err := readSiteManifest(specString(current.Outputs, plan.SiteManifest))
+	if err != nil {
+		return err
+	}
+	if len(uploaded) > 0 && stringOption(specOptions(current.Spec), "versioning") == "true" {
+		return fmt.Errorf(`Bucket "%s" is versioned and holds site files whose versions cloudgear cannot delete; empty it, or run cloudgear import to keep it, then retry`, current.PhysicalName)
+	}
+	client := d.c.s3(region)
+	bucket := current.PhysicalName
+	err = removeSiteFiles(ctx, s3Target{client, bucket}, uploaded)
+	if err == nil {
+		_, err = client.DeleteBucket(ctx, &s3.DeleteBucketInput{Bucket: &bucket})
+	}
+	switch {
+	case err == nil:
+		return nil
+	case isCode(err, "NoSuchBucket"):
+		return nil
+	case isCode(err, "BucketNotEmpty"):
+		return fmt.Errorf(`Bucket "%s" is not empty; empty it, or run cloudgear import to keep it, then retry`, current.PhysicalName)
+	}
+	return err
+}

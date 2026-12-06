@@ -37,7 +37,6 @@ func (c *clients) kinesis() KinesisAPI {
 	return clientOf(c, "kinesis", "", func(cfg awssdk.Config) KinesisAPI { return kinesis.NewFromConfig(cfg) })
 }
 
-// kinesisWanted is only what the config sets; an existing stream keeps everything else.
 type kinesisWanted struct {
 	mode                    types.StreamMode
 	shards, retentionHours  int
@@ -55,7 +54,10 @@ func kinesisWantedOf(spec jsonx.Object) kinesisWanted {
 		}
 	}
 	if options["shards"] != "" {
-		w.shards, w.hasShards = atoiOr0(options["shards"]), true
+		w.hasShards = true
+		if n, err := strconv.Atoi(strings.TrimSpace(options["shards"])); err == nil && n >= 1 {
+			w.shards = n
+		}
 	}
 	if options["retention_hours"] != "" {
 		w.retentionHours, w.hasRetention = atoiOr0(options["retention_hours"]), true
@@ -94,7 +96,7 @@ func deletingError(name string) error {
 	return fmt.Errorf(`Kinesis stream "%s" is being deleted; run apply again once it is gone`, name)
 }
 
-// nextShards at most doubles or halves the count in one step, which Kinesis requires.
+// Kinesis allows at most doubling or halving per step.
 func nextShards(current, target int) int {
 	if target > current {
 		return min(target, current*2)
@@ -122,7 +124,7 @@ func (d kinesisDriver) describe(ctx context.Context, name string) (*types.Stream
 	return out.StreamDescriptionSummary, nil
 }
 
-// active waits for the stream to be ACTIVE: it accepts one change at a time.
+// A stream accepts one change at a time.
 func (d kinesisDriver) active(ctx context.Context, name string) (*types.StreamDescriptionSummary, error) {
 	for attempt := 0; attempt < activeAttempts; attempt++ {
 		summary, err := d.describe(ctx, name)
@@ -206,6 +208,9 @@ func (d kinesisDriver) converge(ctx context.Context, name string, want kinesisWa
 func (d kinesisDriver) ensure(ctx context.Context, entry plan.DesiredEntry) (apply.Outputs, error) {
 	want := kinesisWantedOf(entry.Spec)
 	name := entry.PhysicalName
+	if want.hasShards && want.shards < 1 {
+		return nil, fmt.Errorf(`Kinesis stream "%s": shards must be a whole number of at least 1, got "%s"`, name, optionMap(entry.Spec)["shards"])
+	}
 	existing, err := d.describe(ctx, name)
 	if err != nil {
 		return nil, err

@@ -33,10 +33,9 @@ func (c *clients) ecr() ECRAPI {
 	return clientOf(c, "ecr", "", func(cfg awssdk.Config) ECRAPI { return ecr.NewFromConfig(cfg) })
 }
 
-// ecrWanted is what the config sets; untagged images expire after keepUntaggedDays when expire is set.
 type ecrWanted struct {
 	scanOnPush, immutable, expire bool
-	keepUntaggedDays              int
+	keepUntaggedDays              float64
 }
 
 func ecrWantedOf(spec jsonx.Object) ecrWanted {
@@ -45,8 +44,14 @@ func ecrWantedOf(spec jsonx.Object) ecrWanted {
 	if options["keep_untagged_days"] != "off" {
 		w.expire = true
 		w.keepUntaggedDays = defaultKeepUntaggedDays
-		if days, err := strconv.Atoi(options["keep_untagged_days"]); err == nil {
-			w.keepUntaggedDays = days
+		if text, set := options["keep_untagged_days"]; set {
+			days, err := strconv.ParseFloat(strings.TrimSpace(text), 64)
+			if strings.TrimSpace(text) == "" {
+				days, err = 0, nil
+			}
+			if err == nil {
+				w.keepUntaggedDays = days
+			}
 		}
 	}
 	return w
@@ -56,25 +61,25 @@ type lifecycleRule struct {
 	RulePriority int    `json:"rulePriority"`
 	Description  string `json:"description"`
 	Selection    struct {
-		TagStatus   string `json:"tagStatus"`
-		CountType   string `json:"countType"`
-		CountUnit   string `json:"countUnit"`
-		CountNumber int    `json:"countNumber"`
+		TagStatus   string  `json:"tagStatus"`
+		CountType   string  `json:"countType"`
+		CountUnit   string  `json:"countUnit"`
+		CountNumber float64 `json:"countNumber"`
 	} `json:"selection"`
 	Action struct {
 		Type string `json:"type"`
 	} `json:"action"`
 }
 
-func lifecyclePolicy(days int) string {
-	rule := lifecycleRule{RulePriority: 1, Description: fmt.Sprintf("cloudgear: expire untagged images after %d days", days)}
+func lifecyclePolicy(days float64) string {
+	rule := lifecycleRule{RulePriority: 1, Description: fmt.Sprintf("cloudgear: expire untagged images after %v days", days)}
 	rule.Selection.TagStatus, rule.Selection.CountType, rule.Selection.CountUnit, rule.Selection.CountNumber = "untagged", "sinceImagePushed", "days", days
 	rule.Action.Type = "expire"
 	data, _ := json.Marshal(map[string][]lifecycleRule{"rules": {rule}})
 	return string(data)
 }
 
-// canonicalPolicy is a policy with its keys sorted, so equal policies compare equal; unparsable text stays as it is.
+// Unparsable text stays as is.
 func canonicalPolicy(text string) string {
 	parsed, err := jsonx.Parse(text)
 	if err != nil {
@@ -83,7 +88,6 @@ func canonicalPolicy(text string) string {
 	return jsonx.MarshalCompact(jsonx.SortKeys(parsed))
 }
 
-// writtenByCloudgear is true when every rule of a policy says so in its description.
 func writtenByCloudgear(text string) bool {
 	parsed, err := jsonx.Parse(text)
 	if err != nil {
@@ -152,7 +156,7 @@ func (d ecrDriver) lifecycleOf(ctx context.Context, name string) (string, bool, 
 	return *out.LifecyclePolicyText, true, nil
 }
 
-// converge decides any lifecycle conflict before changing a setting, so a refusal leaves the repository as it was.
+// Decides conflicts before any change.
 func (d ecrDriver) converge(ctx context.Context, name string, repo types.Repository, want ecrWanted) (string, error) {
 	api := d.c.ecr()
 	existing, hasExisting, err := d.lifecycleOf(ctx, name)

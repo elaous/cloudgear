@@ -44,7 +44,6 @@ type routeEntry struct {
 	Origin string `json:"origin"`
 }
 
-// routeFunctionCode is the CloudFront Function that picks the origin of a request by method and path.
 func routeFunctionCode(routesIn []methodRoute) (string, error) {
 	literal := func(path string) int { return utf16Len(strings.ReplaceAll(routes.Shape(path), "{}", "")) }
 	ordered := append([]methodRoute{}, routesIn...)
@@ -91,7 +90,7 @@ func routeFunctionCode(routesIn []methodRoute) (string, error) {
 	if err := encoder.Encode(table); err != nil {
 		return "", err
 	}
-	literalTable := strings.NewReplacer(` `, " ", ` `, " ").Replace(strings.TrimSuffix(encoded.String(), "\n"))
+	literalTable := strings.NewReplacer(`\u2028`, "\u2028", `\u2029`, "\u2029").Replace(strings.TrimSuffix(encoded.String(), "\n"))
 	return `import cf from 'cloudfront';
 
 var ROUTES = ` + literalTable + `.map(function (route) {

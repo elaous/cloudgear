@@ -43,7 +43,6 @@ func (c *clients) elasticache() ElastiCacheAPI {
 	return clientOf(c, "elasticache", "", func(cfg awssdk.Config) ElastiCacheAPI { return elasticache.NewFromConfig(cfg) })
 }
 
-// foundCache is a cache as AWS shows it: a replication group serves valkey and redis, a cluster serves memcached.
 type foundCache struct {
 	cluster          bool
 	status, nodeType string
@@ -149,7 +148,7 @@ func (d elastiCacheDriver) find(ctx context.Context, id string) (*foundCache, er
 	return found, nil
 }
 
-// available waits for the cache; creating takes minutes, and the next apply adopts it if this one gives up.
+// The next apply adopts the cache if this one gives up.
 func (d elastiCacheDriver) available(ctx context.Context, id string) (*foundCache, error) {
 	for attempt := 0; attempt < cacheAttempts; attempt++ {
 		found, err := d.find(ctx, id)
@@ -278,7 +277,7 @@ func (d elastiCacheDriver) Delete(ctx context.Context, current state.Entry, _ ap
 		return err
 	}
 	if found != nil {
-		// A cache that is still being created or changed refuses a delete until it settles.
+		// A busy cache refuses delete until it settles.
 		if found.status != "deleting" && !cacheFailedState[found.status] && found.status != "available" {
 			_, _ = d.available(ctx, id)
 		}
@@ -297,7 +296,7 @@ func (d elastiCacheDriver) Delete(ctx context.Context, current state.Entry, _ ap
 			return err
 		}
 	}
-	// The group can still read as in use for a moment after the cache is gone.
+	// The group can read as in use briefly.
 	for attempt := 0; ; attempt++ {
 		_, err := api.DeleteCacheSubnetGroup(ctx, &elasticache.DeleteCacheSubnetGroupInput{CacheSubnetGroupName: &id})
 		if err == nil || isCode(err, "CacheSubnetGroupNotFoundFault") {

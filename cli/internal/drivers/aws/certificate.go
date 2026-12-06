@@ -51,7 +51,7 @@ func parseCertificateSpec(o jsonx.Object) certificateSpec {
 	}
 }
 
-// algorithmOf is the key algorithm of a spec; ACM reports one with a dash (RSA-2048) but takes it with an underscore.
+// ACM reports RSA-2048 but takes RSA_2048.
 func algorithmOf(o jsonx.Object) string {
 	algorithm := optionMap(o)["key_algorithm"]
 	if algorithm == "" {
@@ -88,7 +88,7 @@ func (d certificateDriver) wait(ctx context.Context, interval time.Duration) err
 	return d.c.sleep(ctx, interval)
 }
 
-// validate waits until the certificate is issued; safe to rerun after a partial failure.
+// Safe to rerun after a partial failure.
 func (d certificateDriver) validate(ctx context.Context, arn string, outputs *apply.Outputs, spec certificateSpec) error {
 	var record *types.ResourceRecord
 	d.c.logf("waiting for ACM's DNS validation record")
@@ -218,7 +218,7 @@ func (d certificateDriver) Update(ctx context.Context, entry plan.DesiredEntry, 
 	if specString(current.Outputs, "validated") == "externally" {
 		return append(apply.Outputs{}, current.Outputs...), nil
 	}
-	// An issued certificate is done: nothing to validate, no DNS to touch.
+	// Issued certificates need no validation or DNS.
 	cert, err := d.describe(ctx, arn)
 	if err != nil {
 		return nil, err

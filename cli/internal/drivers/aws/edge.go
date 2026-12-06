@@ -26,7 +26,6 @@ func edgeDrivers(c *clients) apply.Drivers {
 	}
 }
 
-// recordDrivers builds the DNS driver of a zone; a token is read from the secret the zone names.
 func (c *clients) recordDrivers() DNSFactory {
 	return func(ctx context.Context, provider, zone string, token *config.SecretRef) (DNSDriver, error) {
 		var options dns.Options
@@ -63,7 +62,7 @@ func (a recordAdapter) Get(ctx context.Context, name, recordType string) (*DNSRe
 	return &DNSRecord{Name: r.Name, Type: string(r.Type), Values: r.Values, TTL: r.TTL}, nil
 }
 
-// optionMap is the options of a spec; a key the config did not set is missing.
+// A key the config did not set is missing.
 func optionMap(spec jsonx.Object) map[string]string {
 	options := map[string]string{}
 	for _, kv := range stringMap(specObject(spec, "options")) {

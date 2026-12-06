@@ -13,8 +13,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 )
 
-// The wrappers below record the calls of one service on a shared fakeCloud; a method no test needs panics.
-
 type fakeACM struct {
 	ACMAPI
 	*fakeCloud

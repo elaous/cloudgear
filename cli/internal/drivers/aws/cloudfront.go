@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"sort"
@@ -60,7 +61,6 @@ func (c *clients) cloudfront() CloudFrontAPI {
 	return clientOf(c, "cloudfront", cloudFrontRegion, func(cfg awssdk.Config) CloudFrontAPI { return cloudfront.NewFromConfig(cfg) })
 }
 
-// BucketPolicyAPI is the part of S3 the CDN drivers use to let a distribution read a bucket.
 type BucketPolicyAPI interface {
 	GetBucketPolicy(ctx context.Context, in *s3.GetBucketPolicyInput, opts ...func(*s3.Options)) (*s3.GetBucketPolicyOutput, error)
 	PutBucketPolicy(ctx context.Context, in *s3.PutBucketPolicyInput, opts ...func(*s3.Options)) (*s3.PutBucketPolicyOutput, error)
@@ -136,7 +136,7 @@ func (s cdnSpec) certificateDomain() string {
 	return s.Domain
 }
 
-// cdnServedFunctions are the functions a spec routes to, sorted; with previous, those of the spec it replaced as well.
+// With previous, includes functions of the replaced spec.
 func cdnServedFunctions(spec jsonx.Object, withPrevious bool) []string {
 	set := map[string]bool{}
 	add := func(o jsonx.Object) {
@@ -162,7 +162,6 @@ func cdnServedFunctions(spec jsonx.Object, withPrevious bool) []string {
 
 type functionOrigin struct{ physical, host string }
 
-// allowedMethods maps methods to one of the three method sets CloudFront allows; all reports the full set.
 func allowedMethods(methods []string) (list []string, all bool) {
 	set := map[string]bool{}
 	for _, m := range methods {
@@ -203,7 +202,6 @@ func zeroBehavior() jsonMap {
 	}
 }
 
-// overlay is a JavaScript spread: the members of over replace those of base.
 func overlay(base jsonMap, over ...jsonMap) jsonMap {
 	out := jsonMap{}
 	for _, m := range append([]jsonMap{base}, over...) {
@@ -219,10 +217,12 @@ func parseJSONMap(text string) (jsonMap, error) {
 	if err := json.Unmarshal([]byte(text), &out); err != nil {
 		return nil, err
 	}
+	if out == nil {
+		return nil, errors.New("null is not an object")
+	}
 	return out, nil
 }
 
-// withOriginDefaults gives an origin recorded before CloudFront returned every member the ones an update needs.
 func withOriginDefaults(origin jsonMap) jsonMap {
 	out := overlay(zeroOrigin(), origin)
 	if s3cfg, ok := origin["S3OriginConfig"].(jsonMap); ok {
@@ -333,7 +333,7 @@ func buildDistributionConfig(spec cdnSpec, input distributionInputs) (types.Dist
 			}
 		}
 		defaultBehavior = overlay(jsonMap{
-			// Unmatched paths reach the first function, which answers 404; with a routing function the methods are the routes'.
+			// Unmatched paths go to the first function, which answers 404.
 			"TargetOriginId": originIDOf(target), "AllowedMethods": overlay(methodList(defaultMethods), jsonMap{"CachedMethods": cached}),
 			"ViewerProtocolPolicy": viewerPolicy(defaultAll),
 		}, zeroBehavior(), toFunction)
@@ -375,7 +375,7 @@ func buildDistributionConfig(spec cdnSpec, input distributionInputs) (types.Dist
 	return built, nil
 }
 
-// mergeConfig is `{ ...current, ...built }`: what cloudgear decides replaces the live setting, the rest stays.
+// Mirrors `{ ...current, ...built }`.
 func mergeConfig(current, built types.DistributionConfig) types.DistributionConfig {
 	merged := current
 	merged.CallerReference = built.CallerReference
@@ -407,7 +407,6 @@ func invalidateDistribution(ctx context.Context, client CloudFrontAPI, distribut
 
 type cloudFrontDriver struct{ c *clients }
 
-// distributionTag is the short hash of a domain in the names of the statements and functions made for it.
 func distributionTag(domain string) string {
 	sum := sha256.Sum256([]byte(domain))
 	return hex.EncodeToString(sum[:])[:12]
@@ -608,7 +607,7 @@ func (d cloudFrontDriver) revokeDistribution(ctx context.Context, functionName, 
 	return nil
 }
 
-// routeFunctionETag is the ETag of the development stage of a function; empty when it does not exist.
+// Empty when the function does not exist.
 func (d cloudFrontDriver) routeFunctionETag(ctx context.Context, name string) (string, error) {
 	out, err := d.c.cloudfront().DescribeFunction(ctx, &cloudfront.DescribeFunctionInput{Name: &name, Stage: types.FunctionStageDevelopment})
 	if err != nil {
@@ -697,7 +696,7 @@ func (d cloudFrontDriver) waitDeployed(ctx context.Context, id string) (bool, er
 	return false, nil
 }
 
-// converge creates or updates the distribution; it is safe to run again after a failure.
+// Safe to rerun after a failure.
 func (d cloudFrontDriver) converge(ctx context.Context, entry plan.DesiredEntry, dc apply.DriverContext, outputs *apply.Outputs) error {
 	spec := parseCDNSpec(entry.Spec)
 	api := d.c.cloudfront()
@@ -955,7 +954,7 @@ func (d cloudFrontDriver) Delete(ctx context.Context, current state.Entry, _ app
 			return err
 		}
 	}
-	// An access control cloudgear found, rather than made, may serve other distributions.
+	// A found access control may serve other distributions.
 	oacS3 := specString(current.Outputs, "oac_s3")
 	if specString(current.Outputs, "oac_s3_adopted") != "" {
 		oacS3 = ""

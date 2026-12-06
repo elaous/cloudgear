@@ -37,7 +37,6 @@ func (c *clients) ec2() EC2API {
 	return clientOf(c, "ec2", "", func(cfg awssdk.Config) EC2API { return ec2.NewFromConfig(cfg) })
 }
 
-// networkKeys are the option keys a network is stored under, on functions and on caches.
 var networkKeys = []string{"vpc", "subnets", "security_groups"}
 
 // networkOptions picks the network options out of an option map.
@@ -55,7 +54,7 @@ var ordinaryZone = regexp.MustCompile(`^[a-z]{2}(-[a-z]+)+-\d[a-z]$`)
 
 func startsWithCode(err error, prefix string) bool { return strings.HasPrefix(errCode(err), prefix) }
 
-// networkOf looks the VPC up so a wrong id fails before anything is created. Nil when no vpc is set.
+// Nil when no vpc is set.
 func (c *clients) networkOf(ctx context.Context, options map[string]string) (*ResolvedNetwork, error) {
 	wanted := options["vpc"]
 	if wanted == "" {
@@ -124,7 +123,7 @@ func (c *clients) subnetsOf(ctx context.Context, api EC2API, vpcID string, optio
 		return nil, fmt.Errorf("Subnets %s are not in VPC %s", strings.Join(missing, ", "), vpcID)
 	}
 
-	// Without a choice: ordinary availability zones only, one subnet each, the one with the most free addresses.
+	// Default: ordinary zones, one subnet each, most free addresses.
 	var usable []types.Subnet
 	for _, subnet := range subnets {
 		if subnet.State != types.SubnetStatePending && !awssdk.ToBool(subnet.Ipv6Native) && ordinaryZone.MatchString(awssdk.ToString(subnet.AvailabilityZone)) {

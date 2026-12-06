@@ -157,7 +157,7 @@ func (d instanceDriver) waitFor(ctx context.Context, id, wanted string) (*liveIn
 			return live, nil
 		}
 		if wanted == "running" {
-			// EC2 can take a few seconds to show an instance that was just started.
+			// EC2 may not list a just-started instance yet.
 			if live == nil && attempt < 12 {
 				if err := d.c.sleep(ctx, instanceWait); err != nil {
 					return nil, err
@@ -217,7 +217,7 @@ func (d instanceDriver) start(ctx context.Context, entry plan.DesiredEntry, opti
 			VolumeSize: awssdk.Int32(int32(size)), VolumeType: types.VolumeTypeGp3, DeleteOnTermination: awssdk.Bool(true), Encrypted: awssdk.Bool(true),
 		}}}
 	}
-	// The Name tag is how the instance is found again, so no other tag may use it.
+	// The Name tag locates the instance; no other tag may use it.
 	tags := []types.Tag{{Key: awssdk.String("Name"), Value: &name}}
 	if d.c.tagger != nil {
 		for _, tag := range d.c.tagger(entry.Name) {
@@ -226,7 +226,7 @@ func (d instanceDriver) start(ctx context.Context, entry plan.DesiredEntry, opti
 			}
 		}
 	}
-	// Not every zone offers every type; the next subnet is tried when one does not.
+	// The next subnet is tried when a zone lacks the type.
 	lastError := errors.New("The network has no subnet to start the instance in")
 	for _, subnetID := range network.SubnetIDs {
 		input := &ec2.RunInstancesInput{
@@ -262,11 +262,10 @@ func (d instanceDriver) start(ctx context.Context, entry plan.DesiredEntry, opti
 	return "", lastError
 }
 
-// ensure starts or adopts the instance; current is set when cloudgear already manages it.
 func (d instanceDriver) ensure(ctx context.Context, entry plan.DesiredEntry, current *state.Entry) (apply.Outputs, error) {
 	name := entry.PhysicalName
 	options := optionMap(entry.Spec)
-	// Looked up first so a wrong network fails before anything is created.
+	// A wrong network must fail before any creation.
 	network, err := d.c.networkOf(ctx, networkOptions(options))
 	if err != nil {
 		return nil, err

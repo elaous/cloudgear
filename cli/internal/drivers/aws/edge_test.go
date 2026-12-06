@@ -192,7 +192,6 @@ func TestCertificateCreateRefusesAForeignRecordOnTheDomain(t *testing.T) {
 	if h.cloud.count("RequestCertificate") != 0 {
 		t.Fatal("requested a certificate")
 	}
-	// A distribution already in state owns the name, and a certificate that serves no endpoint has no record to check.
 	for _, ctx := range []fakeContext{{{Key: "@aws.CloudFront.cdn.example.com"}}} {
 		if _, err := (certificateDriver{h.c}).Create(context.Background(), certEntry(true), ctx); err != nil {
 			t.Fatal(err)
@@ -274,6 +273,25 @@ func TestRouteFunctionCodeOrdersLongerLiteralsFirst(t *testing.T) {
 	want := `var ROUTES = [{"method":"POST","regex":"^/items/new/?$","origin":"cloudgear-fn-app-c"},{"method":"GET","regex":"^/items/([^/]+)/?$","origin":"cloudgear-fn-app-b"},{"method":"*","regex":"^/items/?$","origin":"cloudgear-fn-app-a"}].map(`
 	if !strings.Contains(code, want) || !strings.HasPrefix(code, "import cf from 'cloudfront';\n") || !strings.HasSuffix(code, "}\n") {
 		t.Fatal(code)
+	}
+}
+
+func TestRouteFunctionCodeWritesLineSeparatorsRaw(t *testing.T) {
+	code, err := routeFunctionCode([]methodRoute{{"GET", "/a\u2028b\u2029c", "app"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(code, "/a\u2028b\u2029c") || strings.Contains(code, `\u2028`) || strings.Contains(code, `\u2029`) {
+		t.Fatal(code)
+	}
+}
+
+func TestParseJSONMapRejectsNull(t *testing.T) {
+	if _, err := parseJSONMap("null"); err == nil {
+		t.Fatal("null accepted")
+	}
+	if m, err := parseJSONMap(`{"Id":"x"}`); err != nil || m["Id"] != "x" {
+		t.Fatal(m, err)
 	}
 }
 
@@ -667,6 +685,31 @@ func TestKinesisCreateWaitsUntilActive(t *testing.T) {
 	}
 	got := outputsMap(out)
 	if got["arn"] != "arn:stream" || got["mode"] != "provisioned" || got["shards"] != "2" || got["retention_hours"] != "24" {
+		t.Fatal(got)
+	}
+}
+
+func TestKinesisRejectsUnusableShards(t *testing.T) {
+	for _, v := range []string{"0", "1.5", "-2", "many"} {
+		h := edgeHarness(t)
+		_, err := kinesisDriver{h.c}.Create(context.Background(), streamEntry("shards", v), fakeContext{})
+		wantError(t, err, "shards must be a whole number of at least 1")
+		if len(h.cloud.callList()) != 0 {
+			t.Fatal(v, h.cloud.callList())
+		}
+	}
+}
+
+func TestECRKeepUntaggedDaysFollowsNumber(t *testing.T) {
+	for _, c := range []struct {
+		value string
+		want  float64
+	}{{"", 0}, {"7", 7}, {"1.5", 1.5}} {
+		if got := ecrWantedOf(ecrEntry("keep_untagged_days", c.value).Spec).keepUntaggedDays; got != c.want {
+			t.Fatal(c.value, got)
+		}
+	}
+	if got := ecrWantedOf(ecrEntry().Spec).keepUntaggedDays; got != 14 {
 		t.Fatal(got)
 	}
 }

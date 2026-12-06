@@ -314,3 +314,18 @@ func TestSizeCountsTypedSlicesAndNamedKeys(t *testing.T) {
 		t.Fatalf("a named string type is a string key: %v", err)
 	}
 }
+
+func TestTTLAttributeValidation(t *testing.T) {
+	if _, err := New("aws", "events", Schema{PartitionKey: "id", SortKey: "at", TTLAttribute: "expires"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := New("aws", "events", Schema{PartitionKey: "id", TTLAttribute: "id"}); err == nil || err.Error() != `The ttl attribute "id" is a key` {
+		t.Fatal(err)
+	}
+	if _, err := New("aws", "events", Schema{PartitionKey: "id", SortKey: "at", TTLAttribute: "at"}); err == nil {
+		t.Fatal("sort key accepted as ttl")
+	}
+	if _, err := New("aws", "events", Schema{PartitionKey: "id", TTLAttribute: "a b"}); err == nil || !strings.Contains(err.Error(), `Invalid ttl attribute "a b"`) {
+		t.Fatal(err)
+	}
+}

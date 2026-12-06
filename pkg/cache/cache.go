@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -21,21 +22,54 @@ var (
 	nonAlphanumeric = regexp.MustCompile(`[^A-Z0-9]`)
 )
 
+// Defaults of the declaration options.
+const (
+	DefaultEngine = "valkey"
+	DefaultSize   = "micro"
+)
+
+// Option declares a cache option.
+type Option func(*Cache)
+
+// WithEngine sets the engine: valkey (default), redis or memcached.
+func WithEngine(engine string) Option { return func(c *Cache) { c.engine = engine } }
+
+// WithSize sets the node size: micro (default), small or medium.
+func WithSize(size string) Option { return func(c *Cache) { c.size = size } }
+
 // Cache is a handle on a cache; it does nothing until it is used.
 type Cache struct {
 	provider string
 	name     string
+	engine   string
+	size     string
 }
 
+// Engine is the declared engine, valkey when none was given.
+func (c *Cache) Engine() string { return c.engine }
+
+// Size is the declared node size, micro when none was given.
+func (c *Cache) Size() string { return c.size }
+
 // New checks the declaration the way the TypeScript Cache does.
-func New(provider, name string) (*Cache, error) {
+func New(provider, name string, options ...Option) (*Cache, error) {
 	if provider != "aws" {
 		return nil, fmt.Errorf("Cache provider %q is not supported yet (supported: aws)", provider)
 	}
 	if !cacheName.MatchString(name) {
 		return nil, fmt.Errorf(`Invalid cache name %q; start with a letter and use up to 39 letters, digits, "_" or "-"`, name)
 	}
-	return &Cache{provider: provider, name: name}, nil
+	c := &Cache{provider: provider, name: name, engine: DefaultEngine, size: DefaultSize}
+	for _, option := range options {
+		option(c)
+	}
+	if !slices.Contains(Engines, c.engine) {
+		return nil, fmt.Errorf("Unsupported cache engine %q (supported: %s)", c.engine, strings.Join(Engines, ", "))
+	}
+	if !slices.Contains(Sizes, c.size) {
+		return nil, fmt.Errorf("Unsupported cache size %q (supported: %s)", c.size, strings.Join(Sizes, ", "))
+	}
+	return c, nil
 }
 
 // EnvVarFor is the variable that holds the address of a cache.

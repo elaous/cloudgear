@@ -36,3 +36,20 @@ func TestDeclarationIsChecked(t *testing.T) {
 		t.Fatal(EnvVarFor("my-cache"))
 	}
 }
+
+func TestEngineAndSizeOptions(t *testing.T) {
+	c, err := New("aws", "sessions")
+	if err != nil || c.Engine() != DefaultEngine || c.Size() != DefaultSize {
+		t.Fatalf("%v %v", c, err)
+	}
+	c, err = New("aws", "sessions", WithEngine("memcached"), WithSize("medium"))
+	if err != nil || c.Engine() != "memcached" || c.Size() != "medium" {
+		t.Fatalf("%v %v", c, err)
+	}
+	if _, err := New("aws", "sessions", WithEngine("dragonfly")); err == nil || err.Error() != `Unsupported cache engine "dragonfly" (supported: valkey, redis, memcached)` {
+		t.Fatal(err)
+	}
+	if _, err := New("aws", "sessions", WithSize("huge")); err == nil || err.Error() != `Unsupported cache size "huge" (supported: micro, small, medium)` {
+		t.Fatal(err)
+	}
+}

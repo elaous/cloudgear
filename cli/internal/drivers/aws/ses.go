@@ -34,7 +34,6 @@ func (c *clients) sesv2(region string) SESv2API {
 	return clientOf(c, "sesv2", region, func(cfg awssdk.Config) SESv2API { return sesv2.NewFromConfig(cfg) })
 }
 
-// sesSpec is the part of a mailer entry the driver reads.
 type sesSpec struct {
 	Domain, Region, MailFromSubdomain, DMARCPolicy string
 	DNSProvider, DNSZone                           string
@@ -60,7 +59,6 @@ func (s sesSpec) mailFromDomain() string {
 	return s.MailFromSubdomain + "." + s.Domain
 }
 
-// records are the DNS records that verify the domain and set up what the spec asks for.
 func (s sesSpec) records(dkimTokens []string) []DNSRecord {
 	var out []DNSRecord
 	for _, token := range dkimTokens {
@@ -153,7 +151,7 @@ func (d sesDriver) writeRecords(ctx context.Context, spec sesSpec, tokens []stri
 	return nil
 }
 
-// verified polls until SES accepts the domain; it reports false when the wait ends first.
+// verified is false when polling runs out.
 func (d sesDriver) verified(ctx context.Context, spec sesSpec) (bool, error) {
 	for attempt := 0; attempt < sesAttempts; attempt++ {
 		out, err := d.get(ctx, spec.Region, spec.Domain)
@@ -180,7 +178,8 @@ func (d sesDriver) verified(ctx context.Context, spec sesSpec) (bool, error) {
 	return false, nil
 }
 
-func (d sesDriver) ensure(ctx context.Context, entry plan.DesiredEntry) (apply.Outputs, error) {
+// adopting takes over an existing identity only if tagged by cloudgear.
+func (d sesDriver) ensure(ctx context.Context, entry plan.DesiredEntry, adopting bool) (apply.Outputs, error) {
 	spec := parseSESSpec(entry.Spec, d.c.region)
 	if spec.Domain == "" || strings.HasPrefix(spec.Domain, "*.") {
 		return nil, fmt.Errorf(`Mailer "%s" needs a plain domain; a wildcard cannot send mail`, entry.Name)
@@ -191,6 +190,15 @@ func (d sesDriver) ensure(ctx context.Context, entry plan.DesiredEntry) (apply.O
 		return nil, err
 	}
 	if existing != nil {
+		if adopting {
+			have := map[string]string{}
+			for _, tag := range existing.Tags {
+				have[awssdk.ToString(tag.Key)] = awssdk.ToString(tag.Value)
+			}
+			if !d.c.owned(have) {
+				return nil, notOwned("Mail identity", spec.Domain)
+			}
+		}
 		d.c.logf("adopted existing mail identity " + spec.Domain)
 	} else {
 		_, err := api.CreateEmailIdentity(ctx, &sesv2.CreateEmailIdentityInput{
@@ -202,8 +210,12 @@ func (d sesDriver) ensure(ctx context.Context, entry plan.DesiredEntry) (apply.O
 			return nil, err
 		}
 		d.c.logf("created mail identity " + spec.Domain)
-		if existing, err = d.get(ctx, spec.Region, spec.Domain); err != nil {
-			return nil, err
+		existing, err = d.get(ctx, spec.Region, spec.Domain)
+		if err != nil || existing == nil {
+			if err == nil {
+				err = fmt.Errorf(`Mail identity "%s" disappeared after it was created`, spec.Domain)
+			}
+			return nil, &apply.PartialError{Cause: err, Outputs: sesOutputs(spec, nil, false)}
 		}
 	}
 	tokens := dkimTokensOf(existing)
@@ -222,6 +234,10 @@ func (d sesDriver) ensure(ctx context.Context, entry plan.DesiredEntry) (apply.O
 	if err := d.writeRecords(ctx, spec, tokens); err != nil {
 		return partial(err)
 	}
+	if spec.DNSProvider == "" {
+		d.c.logf(fmt.Sprintf("not waiting for SES to verify %s: its records are not written here", spec.Domain))
+		return outputs, nil
+	}
 	d.c.logf("waiting for SES to verify " + spec.Domain)
 	ok, err := d.verified(ctx, spec)
 	if err != nil {
@@ -234,7 +250,7 @@ func (d sesDriver) ensure(ctx context.Context, entry plan.DesiredEntry) (apply.O
 }
 
 func (d sesDriver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext) (apply.Outputs, error) {
-	return d.ensure(ctx, entry)
+	return d.ensure(ctx, entry, true)
 }
 
 func (d sesDriver) Update(ctx context.Context, entry plan.DesiredEntry, current state.Entry, _ []string, _ apply.DriverContext) (apply.Outputs, error) {
@@ -243,10 +259,10 @@ func (d sesDriver) Update(ctx context.Context, entry plan.DesiredEntry, current 
 	if before.Domain != "" && before.Region != after.Region {
 		return nil, fmt.Errorf(`Mailer "%s" cannot move from %s to %s; destroy it and apply again`, entry.Name, before.Region, after.Region)
 	}
-	return d.ensure(ctx, entry)
+	return d.ensure(ctx, entry, false)
 }
 
-// removeRecords deletes the records cloudgear wrote, and leaves one someone changed.
+// removeRecords deletes unchanged records; a changed one stays.
 func (d sesDriver) removeRecords(ctx context.Context, spec sesSpec, tokens []string) error {
 	if spec.DNSProvider == "" {
 		return nil
@@ -276,7 +292,7 @@ func (d sesDriver) Delete(ctx context.Context, current state.Entry, _ apply.Driv
 	if spec.Domain == "" {
 		spec.Domain = current.PhysicalName
 	}
-	// A cancel after the records are gone would leave an identity that can no longer verify.
+	// A cancel after the records go would strand the identity.
 	ctx = context.WithoutCancel(ctx)
 	identity, err := d.get(ctx, spec.Region, spec.Domain)
 	if err != nil {

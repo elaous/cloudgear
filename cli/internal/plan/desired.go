@@ -223,6 +223,20 @@ func attachedSpec(attached []config.AttachedOrigin, domain string, ownPatterns [
 	return []jsonx.Member{m("attached", list)}, nil
 }
 
+// RDSType is the resource type of an AWS database.
+const RDSType = "@aws.RDS"
+
+type databaseVariable struct{ name, output string }
+
+var databaseNonAlnum = regexp.MustCompile(`[^A-Z0-9]`)
+
+// databaseEnv are the variables a function with access to the database "db.<name>" gets: CLOUDGEAR_DB_<NAME>_HOST,
+// _PORT and _SECRET_ARN, where NAME is the upper-cased name with each other character turned into "_".
+func databaseEnv(resource string) []databaseVariable {
+	prefix := "CLOUDGEAR_DB_" + databaseNonAlnum.ReplaceAllString(strings.ToUpper(strings.TrimPrefix(resource, "db.")), "_")
+	return []databaseVariable{{prefix + "_HOST", "host"}, {prefix + "_PORT", "port"}, {prefix + "_SECRET_ARN", "master_secret_arn"}}
+}
+
 func capability(provider, name string) (providers.Cap, error) {
 	return providers.Capability(provider, name)
 }
@@ -316,6 +330,15 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 			}
 			env = env.Set(e.Key, str(value))
 		}
+		for _, p := range fn.Permission {
+			if r, ok := resources[p.Resource]; ok && r.Type == RDSType {
+				for _, v := range databaseEnv(r.Name) {
+					if _, set := env.Get(v.name); !set {
+						env = env.Set(v.name, str(OutputReference+state.Key(r.Type, r.Name)+"#"+v.output))
+					}
+				}
+			}
+		}
 		for _, mem := range env {
 			if strings.HasPrefix(string(mem.Value.(jsonx.String)), OutputReference) {
 				refresh = true
@@ -329,19 +352,30 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 				typ = r.Type
 			}
 			var physical string
+			var references []jsonx.Member
 			if mailer, ok := mailers[p.Resource]; ok && typ == "" {
 				cap, err := capability(mailer.Provider, "mail")
 				if err != nil {
 					return nil, err
 				}
 				typ, physical = cap.Type, mailer.Domain
+				region := mailer.Region
+				if region == "" {
+					region = cfg.Region
+				}
+				references = append(references, m("region", str(region)))
 			} else {
 				var err error
 				if physical, err = physicalOf(p.Resource); err != nil {
 					return nil, err
 				}
 			}
-			permissions = append(permissions, obj(m("type", str(typ)), m("physical_name", str(physical)), m("path", str(p.Path)), m("actions", strs(sortedCopy(p.Action)))))
+			if typ == RDSType {
+				key := state.Key(typ, p.Resource)
+				references = append(references, m("secret_arn", str(OutputReference+key+"#master_secret_arn")), m("port", str(OutputReference+key+"#port")), m("security_group_ids", str(OutputReference+key+"#security_group_ids")))
+				refresh = true
+			}
+			permissions = append(permissions, obj(append([]jsonx.Member{m("type", str(typ)), m("physical_name", str(physical)), m("path", str(p.Path)), m("actions", strs(sortedCopy(p.Action)))}, references...)...))
 		}
 		members = append(members, m("permissions", permissions))
 		if len(fn.Policy) > 0 {

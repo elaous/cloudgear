@@ -179,6 +179,13 @@ func declaredElsewhere(name, roleName, self string, dc apply.DriverContext) bool
 // putPermissions writes the policy cloudgear infers and the ones declared with Policy; previous are names declared
 // before, that may be gone now.
 func (d lambdaDriver) putPermissions(ctx context.Context, roleName string, spec functionSpec, roleArn string, previous []string, dc apply.DriverContext) error {
+	spec, err := resolveDatabases(spec, dc)
+	if err != nil {
+		return err
+	}
+	if err := d.allowDatabases(ctx, spec); err != nil {
+		return err
+	}
 	var inferred *string
 	if len(spec.Permissions) > 0 || traced(spec) || len(spec.Secrets) > 0 {
 		var sc *secretContext
@@ -457,7 +464,7 @@ func (d lambdaDriver) create(ctx context.Context, entry plan.DesiredEntry, dc ap
 			return err
 		})
 	}
-	if err := d.putPermissions(ctx, roleName, spec, roleArn, nil, nil); err != nil {
+	if err := d.putPermissions(ctx, roleName, spec, roleArn, nil, dc); err != nil {
 		return nil, err
 	}
 

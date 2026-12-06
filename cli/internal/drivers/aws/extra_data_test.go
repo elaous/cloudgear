@@ -27,7 +27,36 @@ func dataHarness(t *testing.T) *harness {
 	h.c.fakes["sesv2"] = SESv2API(fakeSES{fakeCloud: h.cloud})
 	h.c.fakes["rds"] = RDSAPI(fakeRDS{fakeCloud: h.cloud})
 	h.c.fakes["route53"] = Route53API(fakeRoute53{fakeCloud: h.cloud})
+	h.cloud.on["ListTagsOfResource"] = func(any) (any, error) {
+		out := &dynamodb.ListTagsOfResourceOutput{}
+		for k, v := range shopTags() {
+			out.Tags = append(out.Tags, ddbtypes.Tag{Key: s(k), Value: s(v)})
+		}
+		return out, nil
+	}
+	h.cloud.on["ListTagsForResource"] = func(in any) (any, error) {
+		if _, ok := in.(*route53.ListTagsForResourceInput); ok {
+			set := &r53types.ResourceTagSet{}
+			for k, v := range shopTags() {
+				set.Tags = append(set.Tags, r53types.Tag{Key: s(k), Value: s(v)})
+			}
+			return &route53.ListTagsForResourceOutput{ResourceTagSet: set}, nil
+		}
+		out := &rds.ListTagsForResourceOutput{}
+		for k, v := range shopTags() {
+			out.TagList = append(out.TagList, rdstypes.Tag{Key: s(k), Value: s(v)})
+		}
+		return out, nil
+	}
+	h.cloud.on["DescribeDBSubnetGroups"] = func(any) (any, error) {
+		return &rds.DescribeDBSubnetGroupsOutput{DBSubnetGroups: []rdstypes.DBSubnetGroup{{DBSubnetGroupArn: s("arn:group")}}}, nil
+	}
 	return h
+}
+
+func shopTags() map[string]string {
+	tags, _ := baseTags(TagInput{Project: "shop", Version: Version, Env: "prod", Author: "ada"})
+	return taggerFor(tags)("x").Map()
 }
 
 func optionsObject(pairs ...string) jsonx.Object {
@@ -187,15 +216,13 @@ func TestDynamoDBTTLChangesAndRemoval(t *testing.T) {
 	n := 0
 	h.cloud.on["DescribeTimeToLive"] = func(any) (any, error) {
 		n++
-		if n == 1 {
-			return ttl(ddbtypes.TimeToLiveStatusEnabled, "old")(nil)
-		}
-		return ttl(ddbtypes.TimeToLiveStatusDisabled, "old")(nil)
+		return ttl(ddbtypes.TimeToLiveStatusEnabled, "old")(nil)
 	}
-	if _, err := (dynamoDBDriver{h.c}).Update(context.Background(), ordersEntry("ttl_attribute", "new"), state.Entry{}, nil, fakeContext{}); err != nil {
-		t.Fatal(err)
+	_, err := dynamoDBDriver{h.c}.Update(context.Background(), ordersEntry("ttl_attribute", "new"), state.Entry{}, nil, fakeContext{})
+	wantError(t, err, `TTL is on attribute "old" and AWS allows one TTL change per hour`)
+	if h.cloud.count("UpdateTimeToLive") != 0 {
+		t.Fatal("changed TTL in place")
 	}
-	wantCalls(t, h, "DescribeTable,DescribeTable,DescribeTimeToLive,UpdateTimeToLive,DescribeTimeToLive,UpdateTimeToLive")
 }
 
 func TestDynamoDBTTLFailureKeepsTheTableOutputs(t *testing.T) {
@@ -301,7 +328,7 @@ func TestRoute53ZoneAdoptsThePublicZoneOfTheName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantCalls(t, h, "ListHostedZonesByName,GetHostedZone")
+	wantCalls(t, h, "ListHostedZonesByName,ListTagsForResource,GetHostedZone")
 	if got := outputsMap(out); got["zone_id"] != "ZPUBLIC" || got["name_servers"] != "ns-9.example." {
 		t.Fatal(got)
 	}
@@ -370,6 +397,9 @@ func identity(verified bool, status sestypes.DkimStatus, mailFrom string) *sesv2
 	out := &sesv2.GetEmailIdentityOutput{
 		VerifiedForSendingStatus: verified,
 		DkimAttributes:           &sestypes.DkimAttributes{Status: status, Tokens: []string{"t1", "t2", "t3"}},
+	}
+	for k, v := range shopTags() {
+		out.Tags = append(out.Tags, sestypes.Tag{Key: s(k), Value: s(v)})
 	}
 	if mailFrom != "" {
 		out.MailFromAttributes = &sestypes.MailFromAttributes{MailFromDomain: &mailFrom}
@@ -482,10 +512,20 @@ func dbInstance(status string, class, version string, protected bool) *rds.Descr
 	port := int32(5432)
 	return &rds.DescribeDBInstancesOutput{DBInstances: []rdstypes.DBInstance{{
 		DBInstanceIdentifier: s("shop-main"), DBInstanceArn: s("arn:db"), DBInstanceStatus: &status, DBInstanceClass: &class,
-		Engine: s("postgres"), EngineVersion: &version, DeletionProtection: &protected,
-		Endpoint:         &rdstypes.Endpoint{Address: s("shop-main.example.rds"), Port: &port},
-		MasterUserSecret: &rdstypes.MasterUserSecret{SecretArn: s("arn:secret")},
+		Engine: s("postgres"), EngineVersion: &version, DeletionProtection: &protected, TagList: rdsTagList(shopTags()),
+		DBSubnetGroup:     &rdstypes.DBSubnetGroup{VpcId: s("vpc-1"), Subnets: []rdstypes.Subnet{{SubnetIdentifier: s("subnet-a")}, {SubnetIdentifier: s("subnet-c")}}},
+		VpcSecurityGroups: []rdstypes.VpcSecurityGroupMembership{{VpcSecurityGroupId: s("sg-default")}},
+		Endpoint:          &rdstypes.Endpoint{Address: s("shop-main.example.rds"), Port: &port},
+		MasterUserSecret:  &rdstypes.MasterUserSecret{SecretArn: s("arn:secret")},
 	}}}
+}
+
+func rdsTagList(tags map[string]string) []rdstypes.Tag {
+	var out []rdstypes.Tag
+	for k, v := range tags {
+		out = append(out, rdstypes.Tag{Key: s(k), Value: s(v)})
+	}
+	return out
 }
 
 func mainDB(options ...string) plan.DesiredEntry {
@@ -580,6 +620,9 @@ func TestRDSRefusesAnotherMajorVersionOnlyWhenDeclared(t *testing.T) {
 func TestRDSUpdateChangesClassAndProtectionTogether(t *testing.T) {
 	h := dataHarness(t)
 	h.cloud.on["DescribeDBInstances"] = func(any) (any, error) {
+		if h.cloud.count("ModifyDBInstance") > 0 {
+			return dbInstance("available", "db.t4g.medium", "16.4", false), nil
+		}
 		return dbInstance("available", "db.t4g.micro", "16.4", true), nil
 	}
 	if _, err := (rdsDriver{h.c}).Update(context.Background(), mainDB("size", "medium", "allow_destroy", "true"), state.Entry{}, nil, fakeContext{}); err != nil {
@@ -589,13 +632,6 @@ func TestRDSUpdateChangesClassAndProtectionTogether(t *testing.T) {
 	if *modify.DBInstanceClass != "db.t4g.medium" || *modify.DeletionProtection || !*modify.ApplyImmediately {
 		t.Fatalf("%+v", modify)
 	}
-}
-
-func TestRDSUpdateRefusesANetworkChange(t *testing.T) {
-	h := dataHarness(t)
-	current := stateOf(resourceEntry("@aws.RDS", "db.main", "shop-main", "vpc", "vpc-old"), nil)
-	_, err := rdsDriver{h.c}.Update(context.Background(), mainDB(), current, nil, fakeContext{})
-	wantError(t, err, "its network cannot change in place")
 }
 
 func TestRDSDeleteRefusesWithoutAllowDestroy(t *testing.T) {

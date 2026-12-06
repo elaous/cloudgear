@@ -27,6 +27,7 @@ type DynamoDBAPI interface {
 	DeleteTable(ctx context.Context, in *dynamodb.DeleteTableInput, opts ...func(*dynamodb.Options)) (*dynamodb.DeleteTableOutput, error)
 	DescribeTimeToLive(ctx context.Context, in *dynamodb.DescribeTimeToLiveInput, opts ...func(*dynamodb.Options)) (*dynamodb.DescribeTimeToLiveOutput, error)
 	UpdateTimeToLive(ctx context.Context, in *dynamodb.UpdateTimeToLiveInput, opts ...func(*dynamodb.Options)) (*dynamodb.UpdateTimeToLiveOutput, error)
+	ListTagsOfResource(ctx context.Context, in *dynamodb.ListTagsOfResourceInput, opts ...func(*dynamodb.Options)) (*dynamodb.ListTagsOfResourceOutput, error)
 }
 
 func (c *clients) dynamodb() DynamoDBAPI {
@@ -178,44 +179,29 @@ func (d dynamoDBDriver) setTTL(ctx context.Context, name, attribute string, enab
 	return err
 }
 
-func (d dynamoDBDriver) ttlDisabled(ctx context.Context, name string) error {
-	for attempt := 0; attempt < tableAttempts; attempt++ {
-		status, _, err := d.ttlOf(ctx, name)
-		if err != nil {
-			return err
-		}
-		if status == types.TimeToLiveStatusDisabled {
-			return nil
-		}
-		if err := d.c.sleep(ctx, tableWait); err != nil {
-			return err
-		}
-	}
-	return fmt.Errorf(`Table "%s" is still disabling its TTL after %d seconds; run apply again`, name, int(tableAttempts*tableWait/time.Second))
-}
-
+// convergeTTL never switches attributes: AWS allows one change per hour.
 func (d dynamoDBDriver) convergeTTL(ctx context.Context, name, want string) error {
 	status, attribute, err := d.ttlOf(ctx, name)
 	if err != nil {
 		return err
 	}
 	on := status == types.TimeToLiveStatusEnabled || status == types.TimeToLiveStatusEnabling
-	if on && attribute == want {
-		return nil
-	}
-	if on {
+	switch {
+	case want == "":
+		if !on {
+			return nil
+		}
 		if err := d.setTTL(ctx, name, attribute, false); err != nil {
 			return err
 		}
 		d.c.logf(fmt.Sprintf("disabled TTL on %s attribute %s", name, attribute))
-	}
-	if want == "" {
 		return nil
-	}
-	if status == types.TimeToLiveStatusDisabling || on {
-		if err := d.ttlDisabled(ctx, name); err != nil {
-			return err
-		}
+	case on && attribute == want:
+		return nil
+	case on:
+		return fmt.Errorf(`Table "%s": TTL is on attribute "%s" and AWS allows one TTL change per hour, so cloudgear does not switch it to "%s" in place. Remove ttl_attribute and apply, then declare the new attribute an hour later`, name, attribute, want)
+	case status == types.TimeToLiveStatusDisabling:
+		return fmt.Errorf(`Table "%s": TTL is being disabled and AWS allows one TTL change per hour; apply again later to enable "%s"`, name, want)
 	}
 	if err := d.setTTL(ctx, name, want, true); err != nil {
 		return err
@@ -224,7 +210,26 @@ func (d dynamoDBDriver) convergeTTL(ctx context.Context, name, want string) erro
 	return nil
 }
 
-func (d dynamoDBDriver) ensure(ctx context.Context, entry plan.DesiredEntry) (apply.Outputs, error) {
+func (d dynamoDBDriver) ownedTable(ctx context.Context, arn *string) (bool, error) {
+	have := map[string]string{}
+	input := &dynamodb.ListTagsOfResourceInput{ResourceArn: arn}
+	for {
+		out, err := d.c.dynamodb().ListTagsOfResource(ctx, input)
+		if err != nil {
+			return false, err
+		}
+		for _, tag := range out.Tags {
+			have[awssdk.ToString(tag.Key)] = awssdk.ToString(tag.Value)
+		}
+		if out.NextToken == nil {
+			return d.c.owned(have), nil
+		}
+		input.NextToken = out.NextToken
+	}
+}
+
+// adopting takes over an existing table only if tagged by cloudgear.
+func (d dynamoDBDriver) ensure(ctx context.Context, entry plan.DesiredEntry, adopting bool) (apply.Outputs, error) {
 	want := tableWantedOf(optionMap(entry.Spec))
 	name := entry.PhysicalName
 	api := d.c.dynamodb()
@@ -232,9 +237,26 @@ func (d dynamoDBDriver) ensure(ctx context.Context, entry plan.DesiredEntry) (ap
 	if err != nil {
 		return nil, err
 	}
+	created := false
+	outputs := apply.Out("name", name)
+	fail := func(err error) (apply.Outputs, error) {
+		if created {
+			return nil, &apply.PartialError{Cause: err, Outputs: outputs}
+		}
+		return nil, err
+	}
 	if existing != nil {
 		if existing.TableStatus == types.TableStatusDeleting {
 			return nil, fmt.Errorf(`Table "%s" is being deleted; run apply again once it is gone`, name)
+		}
+		if adopting {
+			ours, err := d.ownedTable(ctx, existing.TableArn)
+			if err != nil {
+				return nil, err
+			}
+			if !ours {
+				return nil, notOwned("Table", name)
+			}
 		}
 		if problems := keyDifferences(existing, want); len(problems) > 0 {
 			return nil, fmt.Errorf(`Table "%s" already exists but %s; DynamoDB cannot change keys in place, so migrate the data by hand and use a new name`, name, strings.Join(problems, " and "))
@@ -250,14 +272,15 @@ func (d dynamoDBDriver) ensure(ctx context.Context, entry plan.DesiredEntry) (ap
 				return nil, err
 			}
 		} else {
+			created = true
 			d.c.logf("created table " + name)
 		}
 	}
 	table, err := d.active(ctx, name)
 	if err != nil {
-		return nil, err
+		return fail(err)
 	}
-	outputs := tableOutputs(table)
+	outputs = tableOutputs(table)
 	if existing != nil {
 		onDemand := table.BillingModeSummary != nil && table.BillingModeSummary.BillingMode == types.BillingModePayPerRequest
 		protected := awssdk.ToBool(table.DeletionProtectionEnabled)
@@ -283,11 +306,11 @@ func (d dynamoDBDriver) ensure(ctx context.Context, entry plan.DesiredEntry) (ap
 }
 
 func (d dynamoDBDriver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext) (apply.Outputs, error) {
-	return d.ensure(ctx, entry)
+	return d.ensure(ctx, entry, true)
 }
 
 func (d dynamoDBDriver) Update(ctx context.Context, entry plan.DesiredEntry, _ state.Entry, _ []string, _ apply.DriverContext) (apply.Outputs, error) {
-	return d.ensure(ctx, entry)
+	return d.ensure(ctx, entry, false)
 }
 
 func (d dynamoDBDriver) Delete(ctx context.Context, current state.Entry, _ apply.DriverContext) error {
@@ -301,7 +324,7 @@ func (d dynamoDBDriver) Delete(ctx context.Context, current state.Entry, _ apply
 	}
 	api := d.c.dynamodb()
 	if table.TableStatus != types.TableStatusDeleting {
-		// A cancel between the two calls would leave an unprotected table.
+		// A cancel here would leave the table unprotected.
 		call := context.WithoutCancel(ctx)
 		if awssdk.ToBool(table.DeletionProtectionEnabled) {
 			if _, err := api.UpdateTable(call, &dynamodb.UpdateTableInput{TableName: &name, DeletionProtectionEnabled: awssdk.Bool(false)}); err != nil {

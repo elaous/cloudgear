@@ -54,7 +54,23 @@ func policyDocument(spec functionSpec, ctx *secretContext) (string, error) {
 			if ctx == nil {
 				return "", errors.New("The account and region are needed to grant a function its mail identities")
 			}
-			statements = append(statements, statement{Effect: "Allow", Action: p.Actions, Resource: fmt.Sprintf("arn:aws:ses:%s:%s:identity/%s", ctx.Region, ctx.Account, p.PhysicalName)})
+			region := p.Region
+			if region == "" {
+				region = ctx.Region
+			}
+			statements = append(statements, statement{Effect: "Allow", Action: p.Actions, Resource: fmt.Sprintf("arn:aws:ses:%s:%s:identity/%s", region, ctx.Account, p.PhysicalName)})
+			continue
+		}
+		if p.Type == rdsType {
+			for _, action := range p.Actions {
+				if action != "secretsmanager:GetSecretValue" {
+					return "", fmt.Errorf("No IAM mapping for action %s on %s; only secretsmanager:GetSecretValue is granted", action, p.Type)
+				}
+			}
+			if p.SecretARN == "" {
+				return "", fmt.Errorf("Database %s has no master secret to grant", p.PhysicalName)
+			}
+			statements = append(statements, statement{Effect: "Allow", Action: []string{"secretsmanager:GetSecretValue"}, Resource: p.SecretARN})
 			continue
 		}
 		if p.Type != "@aws.S3" {

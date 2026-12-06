@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -15,7 +16,7 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/state"
 )
 
-// route53Region is where the Route 53 API of the aws partition lives.
+// route53Region hosts the Route 53 API of the aws partition.
 const route53Region = "us-east-1"
 
 type Route53API interface {
@@ -25,6 +26,7 @@ type Route53API interface {
 	ListResourceRecordSets(ctx context.Context, in *route53.ListResourceRecordSetsInput, opts ...func(*route53.Options)) (*route53.ListResourceRecordSetsOutput, error)
 	DeleteHostedZone(ctx context.Context, in *route53.DeleteHostedZoneInput, opts ...func(*route53.Options)) (*route53.DeleteHostedZoneOutput, error)
 	ChangeTagsForResource(ctx context.Context, in *route53.ChangeTagsForResourceInput, opts ...func(*route53.Options)) (*route53.ChangeTagsForResourceOutput, error)
+	ListTagsForResource(ctx context.Context, in *route53.ListTagsForResourceInput, opts ...func(*route53.Options)) (*route53.ListTagsForResourceOutput, error)
 }
 
 func (c *clients) route53() Route53API {
@@ -46,7 +48,7 @@ func zoneOutputs(id string, delegation *types.DelegationSet) apply.Outputs {
 
 type route53ZoneDriver struct{ c *clients }
 
-// findPublic returns the first public zone of the name, like the record driver.
+// findPublic picks the first public zone, like the record driver.
 func (d route53ZoneDriver) findPublic(ctx context.Context, name string) (string, error) {
 	dnsName := name + "."
 	out, err := d.c.route53().ListHostedZonesByName(ctx, &route53.ListHostedZonesByNameInput{DNSName: &dnsName, MaxItems: awssdk.Int32(5)})
@@ -61,7 +63,22 @@ func (d route53ZoneDriver) findPublic(ctx context.Context, name string) (string,
 	return "", nil
 }
 
-func (d route53ZoneDriver) ensure(ctx context.Context, entry plan.DesiredEntry) (apply.Outputs, error) {
+func (d route53ZoneDriver) ownedZone(ctx context.Context, id string) (bool, error) {
+	out, err := d.c.route53().ListTagsForResource(ctx, &route53.ListTagsForResourceInput{ResourceId: &id, ResourceType: types.TagResourceTypeHostedzone})
+	if err != nil {
+		return false, err
+	}
+	have := map[string]string{}
+	if out.ResourceTagSet != nil {
+		for _, tag := range out.ResourceTagSet.Tags {
+			have[awssdk.ToString(tag.Key)] = awssdk.ToString(tag.Value)
+		}
+	}
+	return d.c.owned(have), nil
+}
+
+// adopting takes over an existing zone only if tagged by cloudgear.
+func (d route53ZoneDriver) ensure(ctx context.Context, entry plan.DesiredEntry, adopting bool) (apply.Outputs, error) {
 	name := strings.TrimSuffix(entry.PhysicalName, ".")
 	api := d.c.route53()
 	id, err := d.findPublic(ctx, name)
@@ -69,6 +86,15 @@ func (d route53ZoneDriver) ensure(ctx context.Context, entry plan.DesiredEntry) 
 		return nil, err
 	}
 	if id != "" {
+		if adopting {
+			ours, err := d.ownedZone(ctx, id)
+			if err != nil {
+				return nil, err
+			}
+			if !ours {
+				return nil, notOwned("Hosted zone", name)
+			}
+		}
 		d.c.logf("adopted existing hosted zone " + name)
 		got, err := api.GetHostedZone(ctx, &route53.GetHostedZoneInput{Id: &id})
 		if err != nil {
@@ -104,14 +130,14 @@ func (d route53ZoneDriver) ensure(ctx context.Context, entry plan.DesiredEntry) 
 }
 
 func (d route53ZoneDriver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext) (apply.Outputs, error) {
-	return d.ensure(ctx, entry)
+	return d.ensure(ctx, entry, true)
 }
 
 func (d route53ZoneDriver) Update(ctx context.Context, entry plan.DesiredEntry, _ state.Entry, _ []string, _ apply.DriverContext) (apply.Outputs, error) {
-	return d.ensure(ctx, entry)
+	return d.ensure(ctx, entry, false)
 }
 
-// foreignRecords are the records other than the apex NS and SOA that every zone has.
+// foreignRecords are all records except the apex NS and SOA.
 func (d route53ZoneDriver) foreignRecords(ctx context.Context, id, name string) ([]string, error) {
 	api := d.c.route53()
 	apex := name + "."
@@ -135,25 +161,43 @@ func (d route53ZoneDriver) foreignRecords(ctx context.Context, id, name string) 
 	}
 }
 
-func (d route53ZoneDriver) Delete(ctx context.Context, current state.Entry, _ apply.DriverContext) error {
+func (d route53ZoneDriver) zoneID(ctx context.Context, current state.Entry) (string, error) {
+	if id := specString(current.Outputs, "zone_id"); id != "" {
+		return id, nil
+	}
+	return d.findPublic(ctx, strings.TrimSuffix(current.PhysicalName, "."))
+}
+
+// refusal is empty when a lookup fails; Delete then decides.
+func (d route53ZoneDriver) refusal(ctx context.Context, current state.Entry) string {
 	name := strings.TrimSuffix(current.PhysicalName, ".")
-	id := specString(current.Outputs, "zone_id")
-	if id == "" {
-		var err error
-		if id, err = d.findPublic(ctx, name); err != nil || id == "" {
-			return err
-		}
+	id, err := d.zoneID(ctx, current)
+	if err != nil || id == "" {
+		return ""
 	}
 	records, err := d.foreignRecords(ctx, id, name)
-	if err != nil {
-		return ignoreCode(err, "NoSuchHostedZone")
+	if err != nil || len(records) == 0 {
+		return ""
 	}
-	if len(records) > 0 {
-		shown := records
-		if len(shown) > 5 {
-			shown = append(append([]string{}, shown[:5]...), "...")
-		}
-		return fmt.Errorf(`Refusing to delete hosted zone "%s": it still holds %d record(s) (%s). Remove them, then apply again.`, name, len(records), strings.Join(shown, ", "))
+	shown := records
+	if len(shown) > 5 {
+		shown = append(append([]string{}, shown[:5]...), "...")
+	}
+	return fmt.Sprintf(`Refusing to delete hosted zone "%s": it still holds %d record(s) (%s). Remove them, then apply again.`, name, len(records), strings.Join(shown, ", "))
+}
+
+func (d route53ZoneDriver) Protect(current state.Entry) string {
+	return d.refusal(context.Background(), current)
+}
+
+func (d route53ZoneDriver) Delete(ctx context.Context, current state.Entry, _ apply.DriverContext) error {
+	name := strings.TrimSuffix(current.PhysicalName, ".")
+	id, err := d.zoneID(ctx, current)
+	if err != nil || id == "" {
+		return err
+	}
+	if reason := d.refusal(ctx, current); reason != "" {
+		return errors.New(reason)
 	}
 	if _, err := d.c.route53().DeleteHostedZone(ctx, &route53.DeleteHostedZoneInput{Id: &id}); err != nil {
 		return ignoreCode(err, "NoSuchHostedZone")

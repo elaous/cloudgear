@@ -159,6 +159,9 @@ func EnvVarFor(name string) string {
 // Name is the bucket name as declared.
 func (s *Store) Name() string { return s.name }
 
+// Provider is the cloud the bucket belongs to.
+func (s *Store) Provider() string { return s.provider }
+
 // Path is the key prefix, with a trailing slash; empty for the bucket root.
 func (s *Store) Path() string { return s.path }
 

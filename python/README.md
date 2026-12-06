@@ -61,5 +61,19 @@ sessions.host, sessions.port  # from CLOUDGEAR_CACHE_SESSIONS=host:port
 It has no client of its own: connect with the Redis or memcached client you use.
 
 ```
+
+## SecretStore
+
+```python
+from cloudgear import SecretStore
+
+store = SecretStore("aws", service="secretsmanager")
+key = store.path("/app/prod").get("API_KEY")
+```
+
+- `get` reads an environment variable of the secret's name first, then the store; a missing secret raises `LookupError` naming the full path.
+- `CLOUDGEAR_SECRETS_DRIVER=memory` keeps secrets in process (`cloudgear.drivers.memory_secrets.MemorySecretDriver`).
+
+```
 cd python && pip install -e ".[test]" && pytest
 ```

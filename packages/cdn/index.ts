@@ -181,7 +181,7 @@ function trimTrailingSlashes(value: string): string {
   return value.slice(0, end);
 }
 
-function objectPath(given: string): string {
+export function objectPath(given: string): string {
   const input = given.replace(/[\t\r\n]/g, "");
   const message = `fetch takes an object path, got "${given}"; the CDN owns the host`;
   if (ABSOLUTE_INPUT.test(input)) throw new Error(message);

@@ -1,0 +1,88 @@
+{
+  "objectPath": [
+    {
+      "in": "a/b.txt",
+      "out": "/a/b.txt"
+    },
+    {
+      "in": "/a/b.txt",
+      "out": "/a/b.txt"
+    },
+    {
+      "in": "/a b",
+      "out": "/a%20b"
+    },
+    {
+      "in": "/\u00e9",
+      "out": "/%C3%A9"
+    },
+    {
+      "in": "/a/../b",
+      "out": "/b"
+    },
+    {
+      "in": "/a/./b",
+      "out": "/a/b"
+    },
+    {
+      "in": "/x?q=1 2",
+      "out": "/x?q=1%202"
+    },
+    {
+      "in": "/a%2eb",
+      "out": "/a%2eb"
+    },
+    {
+      "in": "/a/%2e/b",
+      "out": "/a/b"
+    },
+    {
+      "in": "/a/.%2e/b",
+      "out": "/b"
+    },
+    {
+      "in": "/a/%2e./b",
+      "out": "/b"
+    },
+    {
+      "in": "/a#frag",
+      "out": "/a"
+    },
+    {
+      "in": "/a\t/b",
+      "out": "/a/b"
+    },
+    {
+      "in": "/x?y=a\\z",
+      "out": "/x?y=a\\z"
+    },
+    {
+      "in": "https://evil.com/x",
+      "error": "the CDN owns the host"
+    },
+    {
+      "in": "//evil.com",
+      "error": "the CDN owns the host"
+    },
+    {
+      "in": "\\\\evil.com",
+      "error": "the CDN owns the host"
+    },
+    {
+      "in": "\\evil.com",
+      "error": "the CDN owns the host"
+    },
+    {
+      "in": "ftp://x",
+      "error": "the CDN owns the host"
+    },
+    {
+      "in": "/../x",
+      "error": "leaves the CDN's root"
+    },
+    {
+      "in": "/a/%2e%2e/%2E%2e/x",
+      "error": "leaves the CDN's root"
+    }
+  ]
+}

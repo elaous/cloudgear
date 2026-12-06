@@ -176,7 +176,7 @@ func (p *Path) Get(ctx context.Context, name string) (string, error) {
 	if err := CheckName(name); err != nil {
 		return "", err
 	}
-	if local, ok := os.LookupEnv(name); ok {
+	if local, ok := os.LookupEnv(name); ok && hydratedMatches(name, p.FullName(name)) {
 		return local, nil
 	}
 	driver, err := p.store.open(ctx)
@@ -199,19 +199,21 @@ func (s *Store) open(ctx context.Context) (Driver, error) {
 	if s.driver != nil {
 		return s.driver, nil
 	}
-	var (
-		driver Driver
-		err    error
-	)
-	if os.Getenv("CLOUDGEAR_SECRETS_DRIVER") == "memory" {
-		driver = NewMemoryDriver()
-	} else {
-		factory, _ := factoryOf(s.provider, s.service)
-		driver, err = factory(ctx, DriverOptions{Service: s.service, Region: s.region, KMSKey: s.kmsKey})
-	}
+	driver, err := createDriver(ctx, s.provider, DriverOptions{Service: s.service, Region: s.region, KMSKey: s.kmsKey})
 	if err != nil {
 		return nil, err
 	}
 	s.driver = driver
 	return driver, nil
+}
+
+func createDriver(ctx context.Context, provider string, options DriverOptions) (Driver, error) {
+	if os.Getenv("CLOUDGEAR_SECRETS_DRIVER") == "memory" {
+		return NewMemoryDriver(), nil
+	}
+	factory, ok := factoryOf(provider, options.Service)
+	if !ok {
+		return nil, fmt.Errorf("No secret driver for provider %q and service %q", provider, options.Service)
+	}
+	return factory(ctx, options)
 }

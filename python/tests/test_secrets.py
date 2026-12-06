@@ -119,3 +119,73 @@ def test_secrets_manager_driver():
     assert d.names("/a") == ["/a/A", "/a/B"] and set(d.list("/a")) == {"/a/A", "/a/B"}
     d.put("/new", "v")
     assert fake.created == {"Name": "/new", "SecretString": "v", "KmsKeyId": "key"}
+
+
+def test_loader_fills_env_without_overwriting(monkeypatch):
+    from cloudgear.secrets import SecretBinding, secrets_loader
+    from cloudgear.drivers.memory_secrets import MemorySecretDriver
+
+    for name in ("LD_TOKEN", "LD_KEEP", "LD_ALL_ONE", "bad-name"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("LD_KEEP", "local")
+    driver = MemorySecretDriver()
+    for name, value in {"/app/token": "t", "/app/keep": "stored", "/all/LD_ALL_ONE": "1", "/all/bad-name": "x"}.items():
+        driver.put(name, value)
+    load = secrets_loader(
+        [SecretBinding("aws", "ssm", None, "/app", "token", "LD_TOKEN"), SecretBinding("aws", "ssm", None, "/app", "keep", "LD_KEEP"),
+         SecretBinding("aws", "ssm", None, "/all", "", "", True)],
+        {"ssm": lambda service, region: driver},
+    )
+    load()
+    import os
+
+    assert os.environ["LD_TOKEN"] == "t" and os.environ["LD_KEEP"] == "local" and os.environ["LD_ALL_ONE"] == "1"
+    assert "bad-name" not in os.environ
+    os.environ["LD_TOKEN"] = "changed"
+    load()
+    assert os.environ["LD_TOKEN"] == "changed"
+    for name in ("LD_TOKEN", "LD_ALL_ONE"):
+        monkeypatch.delenv(name)
+
+
+def test_loader_reports_missing_and_retries(monkeypatch):
+    from cloudgear.secrets import SecretBinding, secrets_loader
+    from cloudgear.drivers.memory_secrets import MemorySecretDriver
+
+    monkeypatch.delenv("LD_MISSING", raising=False)
+    driver = MemorySecretDriver()
+    load = secrets_loader([SecretBinding("aws", "ssm", None, "/app", "missing", "LD_MISSING")], {"ssm": lambda s, r: driver})
+    with pytest.raises(LookupError, match="Secrets not found: /app/missing"):
+        load()
+    driver.put("/app/missing", "now")
+    load()
+    import os
+
+    assert os.environ["LD_MISSING"] == "now"
+    monkeypatch.delenv("LD_MISSING")
+
+
+def test_hydrated_value_serves_only_its_own_path(monkeypatch):
+    from cloudgear.secrets import SecretBinding, SecretStore, secrets_loader
+
+    monkeypatch.setenv("CLOUDGEAR_SECRETS_DRIVER", "memory")
+    monkeypatch.delenv("HY_SHARED", raising=False)
+    store = SecretStore("aws")
+    store.driver().put("/a/HY_SHARED", "from-a")
+    store.driver().put("/b/HY_SHARED", "from-b")
+    secrets_loader([SecretBinding("aws", "ssm", None, "/a", "HY_SHARED", "HY_SHARED")], {"ssm": lambda s, r: store.driver()})()
+    assert store.path("/a").get("HY_SHARED") == "from-a"
+    assert store.path("/b").get("HY_SHARED") == "from-b"
+    monkeypatch.delenv("HY_SHARED")
+
+
+def test_path_env_validates_names():
+    from cloudgear.secrets import SecretStore
+
+    bindings = SecretStore("aws").path("/app/*").env({"B": "b", "A": "a"})
+    assert [(b.env, b.name, b.path, b.all) for b in bindings] == [("B", "b", "/app", True), ("A", "a", "/app", True)]
+    assert [b.env for b in SecretStore("aws").path("/app").env(["X"])] == ["X"]
+    with pytest.raises(ValueError):
+        SecretStore("aws").path("/app").env({"1X": "a"})
+    with pytest.raises(ValueError):
+        SecretStore("aws").path("/app").env({"X": "a/b"})

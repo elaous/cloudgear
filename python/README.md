@@ -75,6 +75,7 @@ key = store.path("/app/prod").get("API_KEY")
 - `CLOUDGEAR_SECRETS_DRIVER=memory` keeps secrets in process (`cloudgear.drivers.memory_secrets.MemorySecretDriver`).
 
 ```
+- `path(...).env(names)` declares environment bindings; `secrets_loader(bindings)` fills `os.environ` once without overwriting, and a hydrated variable serves only its own stored path.
 
 ## BlobStore
 

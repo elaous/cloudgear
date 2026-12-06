@@ -69,6 +69,7 @@ key, err := path.Get(ctx, "API_KEY")
 - `Get` reads an environment variable of the secret's name first, then the store; a missing secret is an error naming the full path.
 - `CLOUDGEAR_SECRETS_DRIVER=memory` keeps secrets in memory for tests (`secrets.NewMemoryDriver()`, `secrets.ResetMemory()`).
 - Loading declared bindings into the environment at start-up belongs to the functions runtime and is not part of this package.
+- `Path.Env(names)` declares environment bindings; `secrets.Loader(bindings, nil)` fills the environment once without overwriting, and a hydrated variable serves only its own stored path.
 
 ## blob
 

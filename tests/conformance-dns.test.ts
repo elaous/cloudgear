@@ -5,6 +5,7 @@ import cases from "./conformance/dns.json";
 type Case = { in?: string; out?: unknown; error?: string };
 
 function run(table: Case[], fn: (input: string) => unknown) {
+  expect(table.length).toBeGreaterThan(0);
   for (const c of table) {
     if (c.error) expect(() => fn(c.in!)).toThrow(c.error);
     else expect(fn(c.in!)).toBe(c.out);

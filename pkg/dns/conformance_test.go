@@ -46,6 +46,11 @@ func check(t *testing.T, name string, c conformanceCase, got string, err error) 
 
 func TestConformance(t *testing.T) {
 	cases := loadConformance(t)
+	for _, key := range []string{"normalizeHostname", "normalizeCertDomain", "normalizeRecordName", "wildcardCovers", "relativeName", "defaultZone"} {
+		if len(cases[key]) == 0 {
+			t.Fatalf("fixture section %q is missing or empty", key)
+		}
+	}
 	for _, c := range cases["normalizeHostname"] {
 		got, err := NormalizeHostname(c.In)
 		check(t, "normalizeHostname", c, got, err)

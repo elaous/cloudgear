@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - python/**
+      - tests/conformance/**
       - .github/workflows/python.yml
   push:
     branches: [main]
     paths:
       - python/**
+      - tests/conformance/**
 
 permissions:
   contents: read

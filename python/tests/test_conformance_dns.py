@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -9,9 +10,10 @@ CASES = json.loads((Path(__file__).resolve().parents[2] / "tests" / "conformance
 
 
 def run(table, fn):
+    assert table
     for case in table:
         if "error" in case:
-            with pytest.raises(ValueError, match=case["error"]):
+            with pytest.raises(ValueError, match=re.escape(case["error"])):
                 fn(case["in"])
         else:
             assert fn(case["in"]) == case["out"], case["in"]
@@ -37,7 +39,7 @@ def test_wildcard_covers():
 def test_relative_name():
     for case in CASES["relativeName"]:
         if "error" in case:
-            with pytest.raises(ValueError, match=case["error"]):
+            with pytest.raises(ValueError, match=re.escape(case["error"])):
                 dns.relative_name(case["name"], case["zone"])
         else:
             assert dns.relative_name(case["name"], case["zone"]) == case["out"]

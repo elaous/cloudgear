@@ -1,47 +1,226 @@
 {
   "normalizeHostname": [
-    {"in": "  WWW.Example.COM. ", "out": "www.example.com"},
-    {"in": "　﻿a.example.com ", "out": "a.example.com"},
-    {"in": "example.com", "out": "example.com"},
-    {"in": "", "error": "Invalid domain name"},
-    {"in": "localhost", "error": "Invalid domain name"},
-    {"in": "a..b.com", "error": "Invalid domain name"},
-    {"in": "-a.com", "error": "Invalid domain name"},
-    {"in": "a.c", "error": "Invalid domain name"},
-    {"in": "x.1com", "error": "Invalid domain name"},
-    {"in": "_abc.example.com", "error": "Invalid domain name"},
-    {"in": "a.example.com..", "error": "Invalid domain name"},
-    {"in": "\u0085a.example.com", "error": "Invalid domain name"}
+    {
+      "in": "  WWW.Example.COM. ",
+      "out": "www.example.com"
+    },
+    {
+      "in": "\u3000\ufeffa.example.com\u00a0",
+      "out": "a.example.com"
+    },
+    {
+      "in": "example.com",
+      "out": "example.com"
+    },
+    {
+      "in": "",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "localhost",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "a..b.com",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "-a.com",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "a.c",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "x.1com",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "_abc.example.com",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "a.example.com..",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "\u0085a.example.com",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "\u0130.example.com",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "b\u00fccher.de",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "\uff41.example.com",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "xn--bcher-kva.de",
+      "out": "xn--bcher-kva.de"
+    },
+    {
+      "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+      "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com"
+    },
+    {
+      "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": ".",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "a-.com",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "A.COM",
+      "out": "a.com"
+    },
+    {
+      "in": "a.co_m",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "a.example.com\n",
+      "out": "a.example.com"
+    },
+    {
+      "in": "a.c0m",
+      "out": "a.c0m"
+    }
   ],
   "normalizeCertDomain": [
-    {"in": "*.Example.com", "out": "*.example.com"},
-    {"in": " www.example.com ", "out": "www.example.com"},
-    {"in": "*.*.example.com", "error": "Invalid domain name"},
-    {"in": "*example.com", "error": "Invalid domain name"}
+    {
+      "in": "*.Example.com",
+      "out": "*.example.com"
+    },
+    {
+      "in": " www.example.com ",
+      "out": "www.example.com"
+    },
+    {
+      "in": "*.*.example.com",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "*example.com",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "*.",
+      "error": "Invalid domain name"
+    },
+    {
+      "in": "*.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+      "error": "Invalid domain name"
+    }
   ],
   "normalizeRecordName": [
-    {"in": "_acme-challenge.Example.com.", "out": "_acme-challenge.example.com"},
-    {"in": "bad name.example.com", "error": "Invalid record name"},
-    {"in": "example", "error": "Invalid record name"}
+    {
+      "in": "_acme-challenge.Example.com.",
+      "out": "_acme-challenge.example.com"
+    },
+    {
+      "in": "bad name.example.com",
+      "error": "Invalid record name"
+    },
+    {
+      "in": "example",
+      "error": "Invalid record name"
+    },
+    {
+      "in": "_a._b.example.com",
+      "out": "_a._b.example.com"
+    },
+    {
+      "in": "-a.example.com",
+      "error": "Invalid record name"
+    },
+    {
+      "in": "",
+      "error": "Invalid record name"
+    }
   ],
   "wildcardCovers": [
-    {"pattern": "*.a.com", "host": "x.a.com", "out": true},
-    {"pattern": "*.a.com", "host": "x.y.a.com", "out": false},
-    {"pattern": "*.a.com", "host": "a.com", "out": false},
-    {"pattern": "a.com", "host": "a.com", "out": true},
-    {"pattern": "a.com", "host": "b.a.com", "out": false}
+    {
+      "pattern": "*.a.com",
+      "host": "x.a.com",
+      "out": true
+    },
+    {
+      "pattern": "*.a.com",
+      "host": "x.y.a.com",
+      "out": false
+    },
+    {
+      "pattern": "*.a.com",
+      "host": "a.com",
+      "out": false
+    },
+    {
+      "pattern": "a.com",
+      "host": "a.com",
+      "out": true
+    },
+    {
+      "pattern": "a.com",
+      "host": "b.a.com",
+      "out": false
+    }
   ],
   "relativeName": [
-    {"name": "a.b.example.com", "zone": "example.com", "out": "a.b"},
-    {"name": "example.com", "zone": "example.com", "out": "@"},
-    {"name": "other.org", "zone": "example.com", "error": "is not inside zone"}
+    {
+      "name": "a.b.example.com",
+      "zone": "example.com",
+      "out": "a.b"
+    },
+    {
+      "name": "example.com",
+      "zone": "example.com",
+      "out": "@"
+    },
+    {
+      "name": "other.org",
+      "zone": "example.com",
+      "error": "is not inside zone"
+    }
   ],
   "defaultZone": [
-    {"domain": "www.example.com", "zone": "example.com"},
-    {"domain": "www.example.co.uk", "zone": "example.co.uk"},
-    {"domain": "www.example.com.au", "zone": "example.com.au"},
-    {"domain": "*.app.example.co.uk", "zone": "example.co.uk"},
-    {"domain": "a.b.example.org", "zone": "example.org"},
-    {"domain": "example.com", "zone": "example.com"}
+    {
+      "domain": "www.example.com",
+      "zone": "example.com"
+    },
+    {
+      "domain": "www.example.co.uk",
+      "zone": "example.co.uk"
+    },
+    {
+      "domain": "www.example.com.au",
+      "zone": "example.com.au"
+    },
+    {
+      "domain": "*.app.example.co.uk",
+      "zone": "example.co.uk"
+    },
+    {
+      "domain": "a.b.example.org",
+      "zone": "example.org"
+    },
+    {
+      "domain": "example.com",
+      "zone": "example.com"
+    }
   ]
 }

@@ -22,6 +22,8 @@ import (
 const usage = `cloudgear generate <entry.ts> [options]
 cloudgear plan [options]
 cloudgear check-dns [options]
+cloudgear apply [options]
+cloudgear destroy [options]
 cloudgear state pull | push [--force] | unlock --force | show
 
 generate reads the setup (a TypeScript file with a FunctionRouter) and writes the config; plan shows what apply would
@@ -34,6 +36,15 @@ Options:
   --dns-server <ip>      Resolver for the DNS check (default: the system's) (check-dns)
   --force                Overwrite existing remote state (state push), remove the lock (state unlock)
   --from <file>          Push this state file instead of .cloudgear/state.json (state push)
+  --auto-approve         Apply or destroy without asking (apply, destroy)
+  --skip-dns-check       Deploy without checking that the DNS is ready (apply)
+  --skip-env-check       Deploy without checking that the secrets the functions need are stored (apply)
+  --region <region>      Region for the resources (default: the router's region option, then the environment)
+  --env <name>           Environment name for the cloudgear:env tag
+  --author <name>        Author for the cloudgear:author tag (default: git user.name, then $USER)
+  --tag <key=value>      Extra tag or label on the resources (repeatable)
+  --allow-empty-remote   Start from an empty remote state although a local one has entries (apply, destroy)
+  --ignore-unsaved       Go on although a state.json.unsaved file exists (apply, destroy)
   --project <name>       Project name used to prefix function names
   --invoker <arn>        IAM role/user ARN or account id allowed to call the functions (repeatable)
   --reserved-concurrency <n>  Cap each function's concurrent executions
@@ -46,13 +57,17 @@ Options:
   --allow-missing-env    Generate even if the code reads variables nothing provides
   -h, --help             Show this text
 
-The other commands (apply, destroy, import, secrets, ...) are not in the Go CLI yet.
+The other commands (import, secrets, invalidate, dump-distributions) are not in the Go CLI yet.
 `
 
 type options struct {
 	config, project, envFile, localEnv, bundler          string
 	hasLocalEnv                                          bool
 	state                                                string
+	region, envName, author                              string
+	tags                                                 []string
+	autoApprove, skipDNSCheck, skipEnvCheck              bool
+	allowEmptyRemote, ignoreUnsaved                      bool
 	dnsServer, from                                      string
 	force                                                bool
 	permissions                                          bool
@@ -125,6 +140,37 @@ func parse(args []string) (opts options, positionals []string, err error) {
 		case "force":
 			err = flag()
 			opts.force = true
+		case "auto-approve":
+			err = flag()
+			opts.autoApprove = true
+		case "skip-dns-check":
+			err = flag()
+			opts.skipDNSCheck = true
+		case "skip-env-check":
+			err = flag()
+			opts.skipEnvCheck = true
+		case "allow-empty-remote":
+			err = flag()
+			opts.allowEmptyRemote = true
+		case "ignore-unsaved":
+			err = flag()
+			opts.ignoreUnsaved = true
+		case "region":
+			if v, err = need(); err == nil {
+				opts.region = v
+			}
+		case "env":
+			if v, err = need(); err == nil {
+				opts.envName = v
+			}
+		case "author":
+			if v, err = need(); err == nil {
+				opts.author = v
+			}
+		case "tag":
+			if v, err = need(); err == nil {
+				opts.tags = append(opts.tags, v)
+			}
 		case "from":
 			if v, err = need(); err == nil {
 				opts.from = v
@@ -200,6 +246,8 @@ func run(args []string) error {
 		return runCheckDNS(opts)
 	case "state":
 		return runState(opts, positionals[1:])
+	case "apply", "destroy":
+		return runApply(opts, command)
 	}
 	return fmt.Errorf("%q is not in the Go CLI yet; use the TypeScript CLI", command)
 }

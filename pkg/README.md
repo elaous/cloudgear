@@ -129,3 +129,20 @@ _ = d.Remove(ctx, "www.example.com", dns.CNAME)
 - `CLOUDGEAR_DNS_DRIVER=memory` selects a process-wide in-memory driver for tests; `ResetMemory` clears it.
 - Names are normalised like the TypeScript package; a record outside the zone is an error.
 - `Record.TTL` 0 means the default of 300 seconds; Route 53 uses `us-east-1` when no region is configured.
+
+## cdn
+
+```go
+d, _ := dns.New("aws", "www.example.com")
+cert, _ := cdn.NewCert("aws", d)
+site, _ := cdn.New("aws", cert, cdn.Options{Bucket: bucket}) // or Router: router
+url, _ := site.URL(ctx)                                       // fails until deployed
+res, _ := site.Fetch(ctx, "index.html", functions.FetchOptions{})
+info, _ := site.Status(ctx)
+```
+
+- `New` checks that the provider, bucket, router and certificate agree, that a wildcard certificate has a `Domain` covered by exactly one label, and that gcp options are not CloudFront-only.
+- `URL` reads `.cloudgear/endpoints.json` (`cdns`, `cdn`, or an `api` served through CloudFront), then asks the provider.
+- A bucket origin is read-only (GET and HEAD, redirects not followed); a router origin goes through `Router.FetchVia`.
+- Drivers: ACM, CloudFront and GCP (Certificate Manager and forwarding rules). `RegisterCertDriver` and `RegisterDriver` add others.
+- `CLOUDGEAR_CERT_DRIVER=memory` and `CLOUDGEAR_CDN_DRIVER=memory` select in-memory drivers; `ResetMemory` clears them.

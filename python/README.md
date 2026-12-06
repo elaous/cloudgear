@@ -141,3 +141,22 @@ d.remove("www.example.com", "CNAME")
 - Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
 - `CLOUDGEAR_DNS_DRIVER=memory` selects a process-wide in-memory driver; `reset_memory()` clears it.
 - Names are normalised like the TypeScript package; a record outside the zone raises `ValueError`.
+
+## cdn
+
+```python
+from cloudgear.cdn import CDN, Cert
+from cloudgear.dns import DNS
+
+cert = Cert("aws", DNS("aws", "www.example.com"))
+site = CDN("aws", cert, bucket=bucket)  # or router=router
+site.url()                              # raises until deployed
+site.fetch("index.html")
+site.status()
+```
+
+- The constructor checks that the provider, bucket, router and certificate agree, that a wildcard certificate has a `domain` covered by exactly one label, and that gcp options are not CloudFront-only.
+- `url()` reads `.cloudgear/endpoints.json` (`cdns`, `cdn`, or an `api` served through CloudFront), then asks the provider.
+- A bucket origin is read-only (GET and HEAD, redirects not followed); a router origin goes through `Router.fetch_via`.
+- Drivers: ACM, CloudFront (boto3) and GCP (Certificate Manager and forwarding rules, through `google-auth`). `register_cert_driver` and `register_cdn_driver` add others.
+- `CLOUDGEAR_CERT_DRIVER=memory` and `CLOUDGEAR_CDN_DRIVER=memory` select in-memory drivers; `reset_memory()` clears them.

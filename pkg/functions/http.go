@@ -225,7 +225,7 @@ func unescapeLenient(s string) string {
 		}
 		out = append(out, s[i])
 	}
-	return strings.ToValidUTF8(string(out), "\uFFFD")
+	return strings.Map(func(r rune) rune { return r }, string(out))
 }
 
 func isHex(c byte) bool {

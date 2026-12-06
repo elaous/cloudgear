@@ -277,7 +277,7 @@ class _Path:
             self.params.append(match.group(1))
             last = match.end()
         source += re.escape(path[last:])
-        self.source = f"^{source}/?$"
+        self.source = f"^{source}/?\\Z"
         self.regex = re.compile(self.source)
 
     def match(self, pathname: str) -> dict[str, str] | None:

@@ -29,6 +29,7 @@ cloudgear check-dns [options]
 cloudgear apply [options]
 cloudgear destroy [options]
 cloudgear dump-distributions [domain...] [--dir <dir>] [--all]
+cloudgear import <name> [physical-id] | <type> <name> | --arn <arn> | --all [options]
 cloudgear invalidate [path...] [--domain <cdn>]
 cloudgear secrets set [NAME] [--from-envfile <file>] [--path <path>] [--all] | list
 cloudgear state pull | push [--force] | unlock --force | show
@@ -37,6 +38,11 @@ generate reads the setup (a TypeScript file with a FunctionRouter) and writes th
 change, against the state kept locally or in S3. dump-distributions writes each CloudFront distribution's live config
 as JSON (default: the config's CDNs); invalidate clears a CDN's cache (default: everything); secrets set stores the
 secrets the app declares (NAME reads its value from stdin) and secrets list shows which are stored, never their values.
+import adopts a bucket, function, certificate, distribution or schedule
+that already exists into the state: <name> [physical-id] for a bucket from the config's resources or any other thing
+found by name, <type> <name> (for example @aws.Certificate www.example.com) when several things share a name, --all
+for everything planned that already exists (the rest is created by apply). Imported buckets are never changed or
+deleted, only forgotten.
 
 Options:
   --config <file>        Config file (default: cloudgear.prototxt)
@@ -70,10 +76,11 @@ Options:
   --allow-unignored      Load an env file git does not ignore (secrets set)
   --path <path>          Restrict secrets set to one declared path
   --all                  Dump every distribution with an alias (dump-distributions); also store undeclared names
-                         from the env file under the path (secrets set)
+                         from the env file under the path (secrets set); import everything planned that already
+                         exists (import)
+  --arn <arn>            Import exactly this certificate, distribution, function, rule or bucket (import)
+  --write-policies <dir> Also write the IAM policies of imported functions' roles and bucket policies there as JSON (import)
   -h, --help             Show this text
-
-The other command (import) is not in the Go CLI yet.
 `
 
 type options struct {
@@ -93,6 +100,8 @@ type options struct {
 	invokers                                             []string
 	reservedConcurrency                                  string
 	hasReserved, noLocalEnv, noBuild, allowMissing, help bool
+	hasArn, hasWritePolicies                             bool
+	arn, writePolicies                                   string
 }
 
 // parse reads the command line; options and positionals may be mixed, as in the TypeScript CLI.
@@ -152,6 +161,17 @@ func parse(args []string) (opts options, positionals []string, err error) {
 		case "permissions":
 			err = flag()
 			opts.permissions = true
+		case "all":
+			err = flag()
+			opts.all = true
+		case "arn":
+			if v, err = need(); err == nil {
+				opts.arn, opts.hasArn = v, true
+			}
+		case "write-policies":
+			if v, err = need(); err == nil {
+				opts.writePolicies, opts.hasWritePolicies = v, true
+			}
 		case "state":
 			if v, err = need(); err == nil {
 				opts.state = v
@@ -162,9 +182,6 @@ func parse(args []string) (opts options, positionals []string, err error) {
 		case "allow-unignored":
 			err = flag()
 			opts.allowUnignored = true
-		case "all":
-			err = flag()
-			opts.all = true
 		case "dir":
 			if v, err = need(); err == nil {
 				opts.dir, opts.hasDir = v, true
@@ -295,6 +312,8 @@ func run(args []string) error {
 		return runInvalidate(context.Background(), opts, positionals[1:], os.Stdout)
 	case "dump-distributions":
 		return runDumpDistributions(context.Background(), opts, positionals[1:], os.Stdout, os.Stderr)
+	case "import":
+		return runImport(opts, positionals[1:])
 	}
 	return fmt.Errorf("%q is not in the Go CLI yet; use the TypeScript CLI", command)
 }

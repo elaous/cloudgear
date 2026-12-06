@@ -183,3 +183,28 @@ def test_binary_responses_and_prepare():
     with pytest.raises(RuntimeError):
         failing = router.lambda_handler(prepare=lambda: (_ for _ in ()).throw(RuntimeError("x")))
         failing({"source": "aws.events"})
+
+
+def test_client_path_normalisation():
+    from cloudgear.fetch import _parse_client_path, _query_text
+
+    assert _parse_client_path("/a?x=%2e&y=%2E%2e") == ("/a", "x=%2e&y=%2E%2e")
+    assert _parse_client_path("/a%2eb")[0] == "/a%2eb"
+    assert _parse_client_path("/x/%2e%2e/y")[0] == "/y"
+    assert _parse_client_path("/items/a b")[0] == "/items/a%20b"
+    assert _parse_client_path("/items/é")[0] == "/items/%C3%A9"
+    assert _parse_client_path("\\evil.com/x")[0] == "/evil.com/x"
+    assert _parse_client_path("/a#frag")[1] == ""
+    assert _query_text({"a": None, "b": True, "c": [1, 2]}) == "b=true&c=1&c=2"
+    assert _query_text("?a=b c") == "a=b+c"
+
+
+def test_non_cdn_write_overrides_digest_header():
+    from cloudgear.fetch import _add_cdn_digest, _set_digest
+
+    headers = {"X-Amz-Content-Sha256": "zz"}
+    _set_digest(headers, b"")
+    assert list(headers) == ["x-amz-content-sha256"] and headers["x-amz-content-sha256"] != "zz"
+    kept = {"x-amz-content-sha256": "zz"}
+    _add_cdn_digest(kept, "POST", b"x")
+    assert kept["x-amz-content-sha256"] == "zz"

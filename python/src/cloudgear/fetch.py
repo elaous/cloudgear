@@ -23,7 +23,6 @@ logger = logging.getLogger("cloudgear")
 PLACEHOLDER_ORIGIN = "http://router.invalid"
 _ABSOLUTE_INPUT = re.compile(r"^(?:[a-z][a-z\d+.-]*://|//|\\\\)", re.IGNORECASE)
 _CLOUDFRONT_HOST = re.compile(r"\.cloudfront\.net$", re.IGNORECASE)
-_DOT_ENCODED = re.compile(r"%2e", re.IGNORECASE)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -150,11 +149,33 @@ def _check_method(method: str) -> str:
     return upper
 
 
-def _digest(headers: dict[str, str], method: str, payload: bytes, *, always_for_writes: bool) -> None:
+def _set_digest(headers: dict[str, str], payload: bytes) -> None:
+    for key in [k for k in headers if k.lower() == "x-amz-content-sha256"]:
+        del headers[key]
+    headers["x-amz-content-sha256"] = hashlib.sha256(payload).hexdigest()
+
+
+def _add_cdn_digest(headers: dict[str, str], method: str, payload: bytes) -> None:
     has_body = len(payload) > 0 or method in ("POST", "PUT", "PATCH")
-    present = any(k.lower() == "x-amz-content-sha256" for k in headers)
-    if (has_body if not always_for_writes else method in ("POST", "PUT", "PATCH")) and not present:
+    if has_body and not any(k.lower() == "x-amz-content-sha256" for k in headers):
         headers["x-amz-content-sha256"] = hashlib.sha256(payload).hexdigest()
+
+
+def _query_text(values: Any) -> str:
+    if isinstance(values, str):
+        return urlencode(parse_qsl(values.lstrip("?"), keep_blank_values=True))
+    pairs: list[tuple[str, str]] = []
+    for key, value in dict(values).items():
+        for item in value if isinstance(value, (list, tuple)) else [value]:
+            if item is not None:
+                pairs.append((str(key), _scalar(item)))
+    return urlencode(pairs)
+
+
+def _scalar(value: Any) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
 
 
 def _send(method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float) -> FetchResponse:
@@ -196,15 +217,15 @@ def fetch_route(router: Any, name: str, *, method: str | None = None, headers: d
     route = next(r for r in router._routes if r.name == name)
     verb = _check_method(method or ("GET" if route.method == ANY_METHOD else route.method))
     if query is not None:
-        extra = query if isinstance(query, str) else urlencode({k: str(v) for k, v in dict(query).items()})
+        extra = _query_text(query)
         if extra:
-            target += ("&" if "?" in target else "?") + extra.lstrip("?")
+            target += ("&" if "?" in target else "?") + extra
     out_headers = dict(headers or {})
     payload = b""
     if form is not None:
         if body is not None:
             raise ValueError("Pass body or form, not both")
-        body = urlencode({k: str(v) for k, v in form.items()})
+        body = urlencode([(k, _scalar(v)) for k, v in form.items() if v is not None])
         if not any(k.lower() == "content-type" for k in out_headers):
             out_headers["content-type"] = "application/x-www-form-urlencoded"
     if body is not None:
@@ -212,16 +233,31 @@ def fetch_route(router: Any, name: str, *, method: str | None = None, headers: d
             raise ValueError(f"A {verb} request cannot have a body")
         payload = _encode_body(body, out_headers)
     if cdn_base is not None:
-        _digest(out_headers, verb, payload, always_for_writes=False)
+        _add_cdn_digest(out_headers, verb, payload)
     elif verb in ("POST", "PUT", "PATCH"):
-        _digest(out_headers, verb, payload, always_for_writes=True)
+        _set_digest(out_headers, payload)
     return _send(verb, target, out_headers, payload if (payload or verb in ("POST", "PUT", "PATCH")) else None, router._remote.timeout)
+
+
+_STRIP = re.compile(r"[\t\n\r]")
+_PATH_SAFE = "/%:@!$&'()*+,;=-._~"
+_QUERY_SAFE = "/%:@!$&'()*+,;=-._~?"
+
+
+def _normalize_input(text: str) -> str:
+    text = _STRIP.sub("", text).split("#", 1)[0].replace("\\", "/")
+    path, question, query = text.partition("?")
+    segments = [
+        {"%2e": ".", "%2e%2e": ".."}.get(segment.lower(), segment) for segment in path.split("/")
+    ]
+    out = quote("/".join(segments), safe=_PATH_SAFE)
+    return out + question + quote(query, safe=_QUERY_SAFE)
 
 
 def _parse_client_path(text: str) -> tuple[str, str]:
     if _ABSOLUTE_INPUT.match(text):
         raise ValueError(f'fetch takes a path and query without a host, got "{text}"; the router owns the host')
-    resolved = urlsplit(urljoin(PLACEHOLDER_ORIGIN + "/", _DOT_ENCODED.sub(".", text)))
+    resolved = urlsplit(urljoin(PLACEHOLDER_ORIGIN + "/", _normalize_input(text)))
     if resolved.netloc != urlsplit(PLACEHOLDER_ORIGIN).netloc:
         raise ValueError(f'fetch takes a path and query without a host, got "{text}"; the router owns the host')
     return resolved.path or "/", resolved.query
@@ -290,7 +326,7 @@ def fetch_path(router: Any, text: str, *, method: str | None = None, headers: di
         result: Result = call_function(router, router._remote, route, data, Context(), request)
         return FetchResponse(result.status, result.headers, result.raw if result.raw is not None else result.body.encode(), result.cookies)
     if target.kind == "cdn":
-        _digest(out_headers, verb, payload, always_for_writes=False)
+        _add_cdn_digest(out_headers, verb, payload)
     has_body = len(payload) > 0 or verb in ("POST", "PUT", "PATCH")
     return _send(verb, f"{target.base}{pathname}{suffix}", out_headers, payload if has_body else None, router._remote.timeout)
 

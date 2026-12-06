@@ -164,3 +164,4 @@ site.status()
 
 - `register_table_driver`, `register_mail_driver`, `register_event_driver` and `register_blob_driver` set the driver of a provider; the factories take `(table_name, schema, region)`, `(region)`, `(region)` and `(location, region)`.
 - `Cache(provider, name, engine=..., size=...)` validates the engine (valkey, redis, memcached) and size (micro, small, medium); defaults are `valkey` and `micro`.
+- Registered factories only run for providers the class accepts (`aws` for table, mail and events; `aws`, `gcp` and `azure` for blob).

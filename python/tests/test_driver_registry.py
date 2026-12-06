@@ -1,7 +1,7 @@
 import pytest
 
 from cloudgear import blob, cache, events, mail, table
-from cloudgear.blob import BlobStore
+from cloudgear.blob import BlobStore, register_blob_driver
 from cloudgear.cache import Cache
 from cloudgear.events import EventBus, register_event_driver
 from cloudgear.mail import Mailer, register_mail_driver
@@ -26,23 +26,31 @@ def test_blob_unknown_provider_error_mentions_register():
         store._driver_()
 
 
-def test_mail_registry():
-    from cloudgear.drivers.memory_mail import MemoryMailDriver
-
+def test_mail_registry_uses_the_returned_driver():
     calls = []
-    register_mail_driver("aws", lambda region: calls.append(region) or MemoryMailDriver())
-    mailer = Mailer("aws", "example.com", region="eu-west-1")
-    mailer.send(to="a@example.com", subject="s", text="t")
-    assert calls == ["eu-west-1"]
+
+    class Recording:
+        def send(self, message):
+            calls.append(message.subject)
+            return "custom-1"
+
+    register_mail_driver("aws", lambda region: Recording())
+    assert Mailer("aws", "example.com", region="eu-west-1").send(to="a@example.com", subject="s", text="t") == "custom-1"
+    assert calls == ["s"]
 
 
-def test_events_registry():
-    from cloudgear.drivers.memory_events import MemoryEventDriver
+def test_events_registry_uses_the_returned_driver():
+    seen = []
 
-    calls = []
-    register_event_driver("aws", lambda region: calls.append(region) or MemoryEventDriver())
-    EventBus("aws", name="orders", region="eu-west-1").publish("order.created", {"a": 1})
-    assert calls == ["eu-west-1"]
+    class Recording:
+        def publish(self, event):
+            seen.append((event.type, event.source))
+            return "custom-1"
+
+    regions = []
+    register_event_driver("aws", lambda region: regions.append(region) or Recording())
+    assert EventBus("aws", name="orders", region="eu-west-1").publish("order.created", {"a": 1}) == "custom-1"
+    assert regions == ["eu-west-1"] and seen[0][0] == "order.created"
 
 
 def test_table_registry(monkeypatch):
@@ -65,3 +73,24 @@ def test_cache_engine_and_size():
         Cache("aws", "sessions", engine="dragonfly")
     with pytest.raises(ValueError, match=r'Unsupported cache size "huge" \(supported: micro, small, medium\)'):
         Cache("aws", "sessions", size="huge")
+
+
+def test_blob_registry_receives_location_and_region():
+    from cloudgear.drivers.memory_blob import MemoryBlobDriver
+
+    seen = []
+    register_blob_driver("aws", lambda location, region: seen.append((location, region)) or MemoryBlobDriver(location))
+    store = BlobStore("aws", "s3://my-bucket", region="eu-west-1")
+    store.put("a", "x")
+    assert store.get_text("a") == "x" and seen == [(store.location, "eu-west-1")]
+
+
+def test_memory_driver_env_wins_over_registered_factory(monkeypatch):
+    monkeypatch.setenv("CLOUDGEAR_MAIL_DRIVER", "memory")
+    monkeypatch.setenv("CLOUDGEAR_BLOB_DRIVER", "memory")
+    calls = []
+    register_mail_driver("aws", lambda region: calls.append("mail"))
+    register_blob_driver("aws", lambda location, region: calls.append("blob"))
+    Mailer("aws", "example.com").send(to="a@example.com", subject="s", text="t")
+    BlobStore("aws", "s3://my-bucket").put("a", "x")
+    assert calls == []

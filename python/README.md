@@ -75,5 +75,21 @@ key = store.path("/app/prod").get("API_KEY")
 - `CLOUDGEAR_SECRETS_DRIVER=memory` keeps secrets in process (`cloudgear.drivers.memory_secrets.MemorySecretDriver`).
 
 ```
+
+## BlobStore
+
+```python
+from cloudgear import BlobStore
+
+uploads = BlobStore("aws", "s3://my-bucket", path="uploads")
+uploads.put("a.json", {"id": 1})
+uploads.get_json("a.json")
+uploads.list()
+```
+
+- The bucket name is in `CLOUDGEAR_BLOB_<NAME>`; keys are relative to the store's path. Install `cloudgear[gcp]` for Google Cloud Storage.
+- `CLOUDGEAR_BLOB_DRIVER=memory` keeps objects in process (`cloudgear.drivers.memory_blob.reset_memory_blobs()`).
+
+```
 cd python && pip install -e ".[test]" && pytest
 ```

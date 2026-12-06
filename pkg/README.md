@@ -31,3 +31,27 @@ id, err := mailer.Send(ctx, mail.Message{To: []string{"ann@example.org"}, Subjec
 - The sender is `CLOUDGEAR_MAILER_<DOMAIN>`, else `WithFrom`, else `noreply@<domain>`; it MUST be on the domain.
 - `CLOUDGEAR_MAIL_DRIVER=memory` keeps messages in memory for tests (`mail.MemorySent()`, `mail.ResetMemory()`).
 - `mail.WithDriver`, `mail.WithRegion` and `mail.Register` change the provider's client.
+
+## events
+
+Publishes events to a bus, through EventBridge on aws; it behaves like the TypeScript `@cloudgear/events`.
+
+```go
+bus, err := events.New("aws", events.WithName("orders"))
+id, err := bus.Publish(ctx, "order.created", map[string]any{"id": "1"}, events.WithSource("shop"))
+```
+
+- The bus name is in `CLOUDGEAR_EVENTBUS_<NAME>`; without `WithName` the bus is the account default bus.
+- `CLOUDGEAR_EVENTS_DRIVER=memory` keeps events in memory for tests (`events.MemoryPublished()`, `events.ResetMemory()`).
+
+## cache
+
+Locates a cache that cloudgear created. It has no client of its own: connect with the Redis or memcached client you use.
+
+```go
+sessions, err := cache.New("aws", "sessions")
+host, err := sessions.Host()
+port, err := sessions.Port()
+```
+
+The address is `host:port` in `CLOUDGEAR_CACHE_<NAME>`.

@@ -36,5 +36,30 @@ mailer.send(to="ann@example.org", subject="Hello", text="Hi Ann", tags={"kind": 
 - `CLOUDGEAR_MAIL_DRIVER=memory` keeps messages in process (`cloudgear.drivers.memory_mail.memory_mail()`).
 
 ```
+
+## EventBus
+
+```python
+from cloudgear import EventBus
+
+bus = EventBus("aws", name="orders")
+bus.publish("order.created", {"id": "1"}, source="shop")
+```
+
+- The bus name is in `CLOUDGEAR_EVENTBUS_<NAME>`; without `name` the bus is the account default bus.
+- `CLOUDGEAR_EVENTS_DRIVER=memory` keeps events in process (`cloudgear.drivers.memory_events.memory_events()`).
+
+## Cache
+
+```python
+from cloudgear import Cache
+
+sessions = Cache("aws", "sessions")
+sessions.host, sessions.port  # from CLOUDGEAR_CACHE_SESSIONS=host:port
+```
+
+It has no client of its own: connect with the Redis or memcached client you use.
+
+```
 cd python && pip install -e ".[test]" && pytest
 ```

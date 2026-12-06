@@ -15,7 +15,7 @@ var (
 func isJSSpace(r rune) bool { return r != 0x85 && (unicode.IsSpace(r) || r == 0xFEFF) }
 
 func trimmedLower(name string) string {
-	return strings.TrimSuffix(strings.ToLower(strings.TrimFunc(name, isJSSpace)), ".")
+	return strings.TrimSuffix(jsLower(strings.TrimFunc(name, isJSSpace)), ".")
 }
 
 // NormalizeHostname lowercases a domain and drops one trailing dot; it returns an error for an invalid name.
@@ -90,4 +90,9 @@ func quoteTXT(value string) string {
 		return value
 	}
 	return `"` + strings.ReplaceAll(value, `"`, `\"`) + `"`
+}
+
+// jsLower lowercases like String.prototype.toLowerCase: U+0130 becomes "i" plus a combining dot.
+func jsLower(text string) string {
+	return strings.ToLower(strings.ReplaceAll(text, "\u0130", "i\u0307"))
 }

@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - pkg/**
+      - tests/conformance/**
       - .github/workflows/go-pkg.yml
   push:
     branches: [main]
     paths:
       - pkg/**
+      - tests/conformance/**
 
 permissions:
   contents: read

@@ -278,3 +278,7 @@ def test_google_requester_paths(monkeypatch):
     with pytest.raises(RuntimeError, match="not JSON"):
         requester.get("u")
     assert requester.get("u") == {"a": 1}
+
+
+def test_object_path_replaces_lone_surrogates():
+    assert cdn._object_path("/\ud800") == "/%EF%BF%BD"

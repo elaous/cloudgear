@@ -273,7 +273,7 @@ func escapeBytes(text, safe string) string {
 
 func objectPath(given string) (string, error) {
 	input := controlChars.ReplaceAllString(given, "")
-	message := fmt.Errorf("fetch takes an object path, got %q; the CDN owns the host", given)
+	message := fmt.Errorf(`fetch takes an object path, got "%s"; the CDN owns the host`, given)
 	if absoluteInput.MatchString(input) {
 		return "", message
 	}
@@ -291,7 +291,7 @@ func objectPath(given string) (string, error) {
 		case parentSegment.MatchString(segment):
 			depth--
 			if depth < 0 {
-				return "", fmt.Errorf("%q leaves the CDN's root", given)
+				return "", fmt.Errorf(`"%s" leaves the CDN's root`, given)
 			}
 		case segment != "" && !currentSegmnt.MatchString(segment):
 			depth++

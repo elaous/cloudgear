@@ -11,6 +11,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"sync"
 
 	"golang.org/x/oauth2/google"
 )
@@ -21,14 +22,26 @@ type requester interface {
 	project(ctx context.Context) (string, error)
 }
 
-type googleRequester struct{}
-
-func (googleRequester) client(ctx context.Context) (*http.Client, error) {
-	return google.DefaultClient(ctx, "https://www.googleapis.com/auth/cloud-platform")
+type googleRequester struct {
+	mu     sync.Mutex
+	client *http.Client
 }
 
-func (g googleRequester) get(ctx context.Context, url string) ([]byte, error) {
-	client, err := g.client(ctx)
+func (g *googleRequester) httpClient(ctx context.Context) (*http.Client, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.client == nil {
+		client, err := google.DefaultClient(context.WithoutCancel(ctx), "https://www.googleapis.com/auth/cloud-platform")
+		if err != nil {
+			return nil, err
+		}
+		g.client = client
+	}
+	return g.client, nil
+}
+
+func (g *googleRequester) get(ctx context.Context, url string) ([]byte, error) {
+	client, err := g.httpClient(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +54,10 @@ func (g googleRequester) get(ctx context.Context, url string) ([]byte, error) {
 		return nil, err
 	}
 	defer res.Body.Close()
-	data, _ := io.ReadAll(res.Body)
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		return nil, err
+	}
 	if res.StatusCode == http.StatusNotFound {
 		return nil, nil
 	}
@@ -51,7 +67,7 @@ func (g googleRequester) get(ctx context.Context, url string) ([]byte, error) {
 	return data, nil
 }
 
-func (googleRequester) project(ctx context.Context) (string, error) {
+func (*googleRequester) project(ctx context.Context) (string, error) {
 	if project := os.Getenv("GOOGLE_CLOUD_PROJECT"); project != "" {
 		return project, nil
 	}
@@ -79,14 +95,14 @@ var (
 
 // EdgeID is the name of a GCP edge resource for a domain: lowercase letters, digits and hyphens,
 // at most 63 characters, unique per domain.
-func EdgeID(domain, suffix string, max int) string {
-	if max == 0 {
-		max = 63
+func EdgeID(domain, suffix string, limit int) string {
+	if limit == 0 {
+		limit = 63
 	}
 	readable := strings.TrimRight(nonAlnum.ReplaceAllString(strings.ToLower("cg-"+strings.Replace(domain, "*.", "wildcard-", 1)), "-"), "-")
 	sum := sha256.Sum256([]byte(strings.ToLower(domain)))
 	hash := hex.EncodeToString(sum[:])[:8]
-	room := max - len(suffix) - len(hash) - 1
+	room := max(0, limit-len(suffix)-len(hash)-1)
 	if len(readable) > room {
 		readable = readable[:room]
 	}
@@ -96,7 +112,7 @@ func EdgeID(domain, suffix string, max int) string {
 type gcpCDNDriver struct{ auth requester }
 
 func newGcpDriver(context.Context) (Driver, error) {
-	return &gcpCDNDriver{auth: googleRequester{}}, nil
+	return &gcpCDNDriver{auth: &googleRequester{}}, nil
 }
 
 func (d *gcpCDNDriver) Describe(ctx context.Context, domain string) (Info, error) {
@@ -109,7 +125,9 @@ func (d *gcpCDNDriver) Describe(ctx context.Context, domain string) (Info, error
 		return Info{State: StateNone}, err
 	}
 	var rule struct{ Name string }
-	_ = json.Unmarshal(data, &rule)
+	if err := json.Unmarshal(data, &rule); err != nil {
+		return Info{}, fmt.Errorf("forwarding rule: %w", err)
+	}
 	return Info{State: StateDeployed, ID: rule.Name, URL: "https://" + domain}, nil
 }
 
@@ -118,7 +136,7 @@ var gcpCertStates = map[string]CertState{"ACTIVE": CertIssued, "PROVISIONING": C
 type gcpCertDriver struct{ auth requester }
 
 func newGcpCertDriver(context.Context, CertDriverOptions) (CertDriver, error) {
-	return &gcpCertDriver{auth: googleRequester{}}, nil
+	return &gcpCertDriver{auth: &googleRequester{}}, nil
 }
 
 func (d *gcpCertDriver) Describe(ctx context.Context, domain string) (CertInfo, error) {
@@ -134,7 +152,9 @@ func (d *gcpCertDriver) Describe(ctx context.Context, domain string) (CertInfo, 
 		Name    string
 		Managed struct{ State string }
 	}
-	_ = json.Unmarshal(data, &found)
+	if err := json.Unmarshal(data, &found); err != nil {
+		return CertInfo{}, fmt.Errorf("certificate: %w", err)
+	}
 	state, ok := gcpCertStates[found.Managed.State]
 	if !ok {
 		state = CertPending

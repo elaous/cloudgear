@@ -2,6 +2,7 @@ package cdn
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"sync"
@@ -87,6 +88,9 @@ type Cert struct {
 func NewCert(provider string, d *dns.DNS, options ...CertOption) (*Cert, error) {
 	if !supported(provider) {
 		return nil, fmt.Errorf("Certificate provider %q is not supported yet (supported: %s)", provider, supportedProviders)
+	}
+	if d == nil {
+		return nil, errors.New("A Cert needs a DNS")
 	}
 	c := &Cert{Provider: provider, DNS: d}
 	for _, option := range options {

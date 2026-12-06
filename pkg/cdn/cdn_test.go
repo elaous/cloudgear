@@ -315,3 +315,51 @@ func TestUnknownProviderDrivers(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+type failingRequester struct{}
+
+func (failingRequester) project(context.Context) (string, error) { return "proj", nil }
+func (failingRequester) get(context.Context, string) ([]byte, error) {
+	return []byte("not json"), nil
+}
+
+func TestGCPBadBodyIsAnError(t *testing.T) {
+	if _, err := (&gcpCDNDriver{auth: failingRequester{}}).Describe(context.Background(), "a.com"); err == nil {
+		t.Fatal("bad body accepted")
+	}
+	if _, err := (&gcpCertDriver{auth: failingRequester{}}).Describe(context.Background(), "a.com"); err == nil {
+		t.Fatal("bad body accepted")
+	}
+}
+
+type countingCert struct{ calls *int }
+
+func (c countingCert) Describe(context.Context, string) (CertInfo, error) {
+	*c.calls++
+	return CertInfo{State: CertIssued}, nil
+}
+
+func TestInjectedAndRegisteredDrivers(t *testing.T) {
+	t.Setenv("CLOUDGEAR_CERT_DRIVER", "")
+	t.Setenv("CLOUDGEAR_CDN_DRIVER", "")
+	calls := 0
+	d, _ := dns.New("aws", "www.example.com")
+	cert, _ := NewCert("aws", d, WithCertDriver(countingCert{&calls}))
+	if info, _ := cert.Status(context.Background()); info.State != CertIssued || calls != 1 {
+		t.Fatal(info, calls)
+	}
+	RegisterDriver("aws", func(context.Context) (Driver, error) { return NewMemoryDriver(), nil })
+	defer RegisterDriver("aws", newCloudFrontDriver)
+	ResetMemory()
+	bucket, _ := blob.New("aws", "s3://my-bucket")
+	site, _ := New("aws", cert, Options{Bucket: bucket})
+	if info, err := site.Status(context.Background()); err != nil || info.State != StateNone {
+		t.Fatal(info, err)
+	}
+	if _, err := New("aws", nil, Options{}); err == nil {
+		t.Fatal("nil cert accepted")
+	}
+	if _, err := NewCert("aws", nil); err == nil {
+		t.Fatal("nil dns accepted")
+	}
+}

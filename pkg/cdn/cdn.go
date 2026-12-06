@@ -102,6 +102,9 @@ type CDN struct {
 
 // New declares a CDN and checks that its parts agree.
 func New(provider string, cert *Cert, options Options) (*CDN, error) {
+	if cert == nil {
+		return nil, errors.New("A CDN needs a Cert")
+	}
 	if !supported(provider) {
 		return nil, fmt.Errorf("CDN provider %q is not supported yet (supported: %s)", provider, supportedProviders)
 	}
@@ -246,13 +249,19 @@ var (
 )
 
 const objectOrigin = "http://cdn.invalid"
-const safeBytes = "/%:@!$&'()*+,;=-._~"
+const safeBytes = "/:@!$&'()*+,;=-._~"
+
+func isHex(b byte) bool {
+	return b >= '0' && b <= '9' || b >= 'a' && b <= 'f' || b >= 'A' && b <= 'F'
+}
 
 func escapeBytes(text, safe string) string {
 	var out strings.Builder
 	for i := 0; i < len(text); i++ {
 		b := text[i]
-		if b < 0x80 && (b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || strings.IndexByte(safe, b) >= 0) {
+		if b == '%' && i+2 < len(text) && isHex(text[i+1]) && isHex(text[i+2]) {
+			out.WriteByte(b)
+		} else if b != '%' && b < 0x80 && (b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || strings.IndexByte(safe, b) >= 0) {
 			out.WriteByte(b)
 		} else {
 			fmt.Fprintf(&out, "%%%02X", b)
@@ -287,16 +296,15 @@ func objectPath(given string) (string, error) {
 			depth++
 		}
 	}
-	text := strings.ReplaceAll(rooted, `\`, "/")
-	text, _, _ = strings.Cut(text, "#")
+	text, _, _ := strings.Cut(rooted, "#")
 	path, query, hasQuery := strings.Cut(text, "?")
-	segments := strings.Split(path, "/")
+	segments := strings.Split(strings.ReplaceAll(path, `\`, "/"), "/")
 	for i, segment := range segments {
-		switch strings.ToLower(segment) {
-		case "%2e":
-			segments[i] = "."
-		case "%2e%2e":
+		switch {
+		case parentSegment.MatchString(segment):
 			segments[i] = ".."
+		case currentSegmnt.MatchString(segment):
+			segments[i] = "."
 		}
 	}
 	ref := escapeBytes(strings.Join(segments, "/"), safeBytes)

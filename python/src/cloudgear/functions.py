@@ -65,6 +65,13 @@ class Response:
     status: int = 200
     headers: dict[str, str] = field(default_factory=dict)
     cookies: list[str] = field(default_factory=list)
+    # When set, sent as is instead of `body` encoded as JSON.
+    raw: bytes | None = None
+
+
+def respond_bytes(data: bytes, content_type: str, status: int = 200, headers: dict[str, str] | None = None, cookies: list[str] | None = None) -> Response:
+    """A Response sent as raw bytes with a content type; Lambda returns it base64-encoded."""
+    return Response(None, status, {"content-type": content_type, **(headers or {})}, list(cookies or []), bytes(data))
 
 
 class Error(Exception):
@@ -82,6 +89,7 @@ class Result:
     headers: dict[str, str] = field(default_factory=dict)
     body: str = ""
     cookies: list[str] = field(default_factory=list)
+    raw: bytes | None = None
 
 
 @dataclass
@@ -343,6 +351,8 @@ def _to_result(output: Any) -> Result:
     if not 100 <= response.status <= 999:
         return _error(500, "Internal Server Error")
     headers = {k.lower(): v for k, v in response.headers.items()}
+    if response.raw is not None and response.status != 204:
+        return Result(response.status, headers, "", list(response.cookies), response.raw)
     if response.body is None or response.status == 204:
         return Result(response.status, headers, "", list(response.cookies))
     try:
@@ -381,6 +391,7 @@ class Router:
         region: str | None = None,
         token_header: str | None = None,
         timeout: float = 60,
+        cert_domain: str | None = None,
     ):
         if provider not in ("aws", "gcp", "azure"):
             raise ValueError(f'Provider must be "aws", "gcp" or "azure", got "{provider}"')
@@ -388,6 +399,10 @@ class Router:
         self.authenticate = authenticate
         self._limiter = _Limiter(rate_limit) if rate_limit else None
         self._routes: list[_Route] = []
+        self._cert_domain = cert_domain or ""
+        from .fetch import Serving
+
+        self._serving = Serving()
         if mode not in (None, "local", "remote"):
             raise ValueError('mode must be "local" or "remote"')
         self._remote = _RemoteConfig(mode, endpoints, endpoints_file, authentication, credentials, region, token_header, timeout)
@@ -442,6 +457,48 @@ class Router:
             _Route(verb, path, key, route_name, public, request, _Path(path), handler, schedules, events)
         )
         return self
+
+    def urls(self) -> dict[str, str]:
+        """Each route name's URL, with path parameters left as {placeholders}."""
+        from . import fetch
+
+        return fetch.urls(self)
+
+    def url_from(self, name: str, params: dict[str, Any] | None = None) -> str:
+        """The URL of a named route with its path parameters filled."""
+        from . import fetch
+
+        return fetch.route_url(self, name, params)
+
+    def fetch(self, name: str, **options: Any):
+        """Call a route by name: method, headers, body, form, query, params."""
+        from . import fetch
+
+        return fetch.fetch_route(self, name, **options)
+
+    def fetch_path(self, path: str, **options: Any):
+        """Call the route matching a path and query (no host): method, headers, body."""
+        from . import fetch
+
+        return fetch.fetch_path(self, path, **options)
+
+    def fetch_via(self, base: str, target: str, **options: Any):
+        """Call a route by name or path through a CDN base URL."""
+        from . import fetch
+
+        return fetch.fetch_via(self, base, target, **options)
+
+    def listen(self, port: int | None = None, host: str = "") -> dict[str, str]:
+        """Serve the routes over HTTP in a background thread; returns the route URLs."""
+        from . import fetch
+
+        return fetch.listen(self, port, host)
+
+    def close(self) -> None:
+        """Stop the server started by listen()."""
+        from . import fetch
+
+        fetch.close(self)
 
     @property
     def routes(self) -> list[str]:
@@ -531,15 +588,41 @@ class Router:
         result = self.handle(environ["REQUEST_METHOD"], raw_path, headers, body)
         out = list(result.headers.items()) + [("set-cookie", c) for c in result.cookies]
         start_response(f"{result.status} {_reason(result.status)}", out)
-        return [result.body.encode("utf-8")] if result.body else []
+        payload = result.raw if result.raw is not None else result.body.encode("utf-8")
+        return [payload] if payload else []
 
     # -- lambda --
 
-    def lambda_handler(self, *, trust_context: bool = False, route: str | None = None) -> Callable[[dict[str, Any], Any], Any]:
-        """Return a Lambda handler serving function URL, scheduled and bus events."""
+    def lambda_handler(
+        self,
+        *,
+        trust_context: bool = False,
+        route: str | None = None,
+        prepare: Callable[[], Any] | None = None,
+    ) -> Callable[[dict[str, Any], Any], Any]:
+        """Return a Lambda handler serving function URL, scheduled and bus events.
+
+        `prepare` runs once before the first event and is retried after a failure.
+        """
+        lock = threading.Lock()
+        prepared = [prepare is None]
+
+        def ready() -> None:
+            with lock:
+                if not prepared[0]:
+                    prepare()
+                    prepared[0] = True
 
         def handler(event: dict[str, Any], _context: Any = None) -> Any:
-            if isinstance(event, dict) and "requestContext" in event and _method(event):
+            http_event = isinstance(event, dict) and "requestContext" in event and _method(event)
+            try:
+                ready()
+            except Exception:  # noqa: BLE001
+                if not http_event:
+                    raise
+                logger.exception("cloudgear: preparation failed")
+                return _lambda_response(_error(500, "Function initialization failed"))
+            if http_event:
                 return _lambda_response(self._serve_event(event, trust_context))
             return self._serve_async(event, route)
 
@@ -664,7 +747,7 @@ class Router:
                 context.request = http_request
         result = _invoke(route.handler, data, context)
         if head_only and not invoked:
-            result.body = ""
+            result.body, result.raw = "", None
         return result
 
     def _serve_async(self, event: Any, route_name: str | None) -> Any:
@@ -765,6 +848,8 @@ def _method(event: dict[str, Any]) -> str:
 
 def _lambda_response(result: Result) -> dict[str, Any]:
     response: dict[str, Any] = {"statusCode": result.status, "headers": result.headers, "body": result.body}
+    if result.raw is not None:
+        response["body"], response["isBase64Encoded"] = base64.b64encode(result.raw).decode(), True
     if result.cookies:
         response["cookies"] = result.cookies
     return response

@@ -79,3 +79,16 @@ func TestOptionsAreRecorded(t *testing.T) {
 		t.Errorf("policy: %+v %v", policy, err)
 	}
 }
+
+func TestPolicyLimitCountsSeparatorsAsOneCharacter(t *testing.T) {
+	document := func(padding int) iam.Document {
+		return iam.Document{"Version": "2012-10-17", "Statement": map[string]any{"Effect": "Allow", "Action": "s3:GetObject", "Resource": "\u2028" + strings.Repeat("a", padding)}}
+	}
+	base := len(`{"Version":"2012-10-17","Statement":{"Action":"s3:GetObject","Effect":"Allow","Resource":""}}`) + 1
+	if err := iam.AssertPolicyDocument(document(iam.MaxPolicyChars-base), "p"); err != nil {
+		t.Errorf("at the limit: %v", err)
+	}
+	if err := iam.AssertPolicyDocument(document(iam.MaxPolicyChars-base+1), "p"); err == nil {
+		t.Error("one over the limit")
+	}
+}

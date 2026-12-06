@@ -1,4 +1,4 @@
-// Package stream declares a data stream that `cloudgear apply` creates or adopts.
+// Package stream declares a data stream.
 package stream
 
 import (
@@ -6,13 +6,11 @@ import (
 	"regexp"
 )
 
-// Defaults applied when the stream is created.
 const (
 	DefaultShards         = 1
 	DefaultRetentionHours = 24
 )
 
-// Stream modes.
 const (
 	Provisioned = "provisioned"
 	OnDemand    = "on-demand"
@@ -20,15 +18,13 @@ const (
 
 var streamName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,128}$`)
 
-// AssertStreamName checks a stream name.
 func AssertStreamName(name string) error {
 	if !streamName.MatchString(name) {
-		return fmt.Errorf(`Invalid stream name %q; use 1-128 letters, digits, ".", "_" or "-"`, name)
+		return fmt.Errorf(`Invalid stream name "%s"; use 1-128 letters, digits, ".", "_" or "-"`, name)
 	}
 	return nil
 }
 
-// Options is the recorded declaration; a nil field is unset.
 type Options struct {
 	Mode           *string
 	Shards         *int
@@ -36,32 +32,25 @@ type Options struct {
 	AllowDestroy   *bool
 }
 
-// Option declares a stream option.
 type Option func(*Options)
 
-// WithMode sets "provisioned" or "on-demand".
 func WithMode(mode string) Option { return func(o *Options) { o.Mode = &mode } }
 
-// WithShards sets the shard count; provisioned mode only.
 func WithShards(shards int) Option { return func(o *Options) { o.Shards = &shards } }
 
-// WithRetentionHours sets retention from 24 to 8760 hours.
 func WithRetentionHours(hours int) Option { return func(o *Options) { o.RetentionHours = &hours } }
 
-// WithAllowDestroy lets `cloudgear destroy` delete the stream and its data.
 func WithAllowDestroy(allow bool) Option { return func(o *Options) { o.AllowDestroy = &allow } }
 
-// Stream is a declaration; constructing it does nothing.
 type Stream struct {
 	Provider string
 	Name     string
 	Options  Options
 }
 
-// New validates the declaration the way the TypeScript Stream does.
 func New(provider, name string, options ...Option) (*Stream, error) {
 	if provider != "aws" {
-		return nil, fmt.Errorf("Stream provider %q is not supported yet (supported: aws)", provider)
+		return nil, fmt.Errorf("Stream provider \"%s\" is not supported yet (supported: aws)", provider)
 	}
 	if err := AssertStreamName(name); err != nil {
 		return nil, err
@@ -71,7 +60,7 @@ func New(provider, name string, options ...Option) (*Stream, error) {
 		option(&o)
 	}
 	if o.Mode != nil && *o.Mode != Provisioned && *o.Mode != OnDemand {
-		return nil, fmt.Errorf("Unsupported stream mode %q (supported: provisioned, on-demand)", *o.Mode)
+		return nil, fmt.Errorf("Unsupported stream mode \"%s\" (supported: provisioned, on-demand)", *o.Mode)
 	}
 	if o.Shards != nil {
 		if *o.Shards < 1 || *o.Shards > 10000 {

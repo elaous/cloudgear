@@ -29,7 +29,6 @@ def _assert_ids(label: str, singular: str, ids: Sequence[str] | None, pattern: r
 
 
 class Network:
-    """An existing network, never created or changed by cloudgear. Constructing does nothing."""
 
     def __init__(
         self,

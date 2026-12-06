@@ -2,6 +2,7 @@ package pkg_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"reflect"
 	"strings"
@@ -19,7 +20,7 @@ import (
 type declarationCase struct {
 	In    json.RawMessage `json:"in"`
 	Out   any             `json:"out"`
-	Error string          `json:"error"`
+	Error *string         `json:"error"`
 }
 
 type declaration struct {
@@ -71,9 +72,9 @@ func runDeclarations(t *testing.T, cases map[string][]declarationCase, key strin
 	}
 	for _, c := range cases[key] {
 		got, err := fn(c.In)
-		if c.Error != "" {
-			if err == nil || !strings.Contains(err.Error(), c.Error) {
-				t.Errorf("%s(%s): want error %q, got %v %v", key, c.In, c.Error, got, err)
+		if c.Error != nil {
+			if err == nil || !strings.Contains(err.Error(), *c.Error) {
+				t.Errorf("%s(%s): want error %q, got %v %v", key, c.In, *c.Error, got, err)
 			}
 			continue
 		}
@@ -90,23 +91,17 @@ func runDeclarations(t *testing.T, cases map[string][]declarationCase, key strin
 	}
 }
 
-func text(in json.RawMessage) string {
-	var s string
-	_ = json.Unmarshal(in, &s)
-	return s
-}
-
-func anyValue(in json.RawMessage) any {
-	var v any
-	_ = json.Unmarshal(in, &v)
+func decode[T any](in json.RawMessage) T {
+	var v T
+	if err := json.Unmarshal(in, &v); err != nil {
+		panic(fmt.Sprintf("decode %s: %v", in, err))
+	}
 	return v
 }
 
-func declared(in json.RawMessage) declaration {
-	var d declaration
-	_ = json.Unmarshal(in, &d)
-	return d
-}
+func text(in json.RawMessage) string          { return decode[string](in) }
+func anyValue(in json.RawMessage) any         { return decode[any](in) }
+func declared(in json.RawMessage) declaration { return decode[declaration](in) }
 
 func nameChecker(check func(string) error) func(json.RawMessage) (any, error) {
 	return func(in json.RawMessage) (any, error) {

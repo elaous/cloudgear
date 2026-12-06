@@ -18,7 +18,6 @@ def assert_stream_name(name: str) -> None:
 
 
 class Stream:
-    """A data stream that `cloudgear apply` creates or adopts. Constructing does nothing."""
 
     def __init__(
         self,

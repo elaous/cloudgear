@@ -2,6 +2,7 @@ package debug_test
 
 import (
 	"encoding/json"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -96,5 +97,30 @@ func TestErrorSummary(t *testing.T) {
 	}
 	if got := debug.ErrorSummary(nil); got != "Error: null" {
 		t.Errorf("nil: %q", got)
+	}
+}
+
+type account struct {
+	Name   string
+	Token  string
+	Nested struct{ Password string }
+	hidden string
+}
+
+func TestRedactWalksStructFields(t *testing.T) {
+	a := account{Name: "ann", Token: "t", hidden: "h"}
+	a.Nested.Password = "p"
+	encoded, _ := json.Marshal(debug.Redact(map[string]any{"user": &a}))
+	if string(encoded) != `{"user":{"Name":"ann","Nested":{"Password":"[redacted]"},"Token":"[redacted]"}}` {
+		t.Errorf("struct: %s", encoded)
+	}
+}
+
+func TestDebugPrintsNonFiniteNumbersAsNull(t *testing.T) {
+	lines := capture(t)
+	t.Setenv("CG_DEBUG", "1")
+	debug.Debug("s", "m", map[string]any{"a": math.NaN(), "b": math.Inf(1), "c": 2})
+	if len(*lines) != 1 || !strings.HasSuffix((*lines)[0], `{"a":null,"b":null,"c":2}`) {
+		t.Errorf("lines: %q", *lines)
 	}
 }

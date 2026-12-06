@@ -1,5 +1,6 @@
 import pytest
 
+from cloudgear._js import number
 from cloudgear import database, iam, instance, network, registry, stream
 from cloudgear.instance import MAX_USER_DATA_BYTES, Instance
 from cloudgear.network import Network
@@ -41,12 +42,12 @@ def test_whole_numbers_follow_javascript():
         Instance("aws", "web", disk_gb=1.5)
     with pytest.raises(ValueError, match="got NaN$"):
         Instance("aws", "web", disk_gb=float("nan"))
-    with pytest.raises(ValueError, match="got True$"):
+    with pytest.raises(ValueError, match="got true$"):
         Instance("aws", "web", disk_gb=True)
     with pytest.raises(ValueError, match="got 7.5$"):
         Registry("aws", "app", keep_untagged_days=7.5)
     Registry("aws", "app", keep_untagged_days=False)
-    with pytest.raises(ValueError, match="Unsupported Postgres version True"):
+    with pytest.raises(ValueError, match="Unsupported Postgres version true"):
         database.Database("neon", "app", postgres=True)
 
 
@@ -64,3 +65,18 @@ def test_names_use_ascii_classes():
         Instance("aws", "web", profile="é")
     with pytest.raises(ValueError, match="Invalid policy name"):
         iam.assert_policy_name("é")
+
+
+def test_numbers_print_like_javascript():
+    values = (1e21, 1e-7, 1e-6, 1.5, 2.0, -0.0, True, False)
+    assert [number(x) for x in values] == ["1e+21", "1e-7", "0.000001", "1.5", "2", "0", "true", "false"]
+
+
+def test_policy_size_counts_whole_floats_without_a_point():
+    def document(padding):
+        return {"Version": "2012-10-17", "Statement": {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "a" * padding, "N": 1.0}}
+
+    base = len('{"Version":"2012-10-17","Statement":{"Effect":"Allow","Action":"s3:GetObject","Resource":"","N":1}}')
+    iam.assert_policy_document(document(iam.MAX_POLICY_CHARS - base), "p")
+    with pytest.raises(ValueError, match="is over IAM"):
+        iam.assert_policy_document(document(iam.MAX_POLICY_CHARS - base + 1), "p")

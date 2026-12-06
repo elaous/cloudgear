@@ -16,7 +16,6 @@ _PROFILE = re.compile(r"[\w+=,.@-]{1,128}", re.ASCII)
 
 
 class Instance:
-    """A virtual machine that `cloudgear apply` creates or adopts. Constructing does nothing."""
 
     def __init__(
         self,

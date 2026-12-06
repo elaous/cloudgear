@@ -16,7 +16,6 @@ def assert_repository_name(name: str) -> None:
 
 
 class Registry:
-    """A container image repository that `cloudgear apply` creates or adopts. Constructing does nothing."""
 
     def __init__(
         self,

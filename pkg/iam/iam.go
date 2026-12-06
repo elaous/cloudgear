@@ -1,4 +1,4 @@
-// Package iam declares an inline IAM policy for a function's role.
+// Package iam declares an inline IAM policy.
 package iam
 
 import (
@@ -11,37 +11,30 @@ import (
 	"unicode/utf16"
 )
 
-// MaxPolicyChars caps one policy; IAM caps all inline policies of a role at the same size.
+// IAM caps a role's inline policies at this size in all.
 const MaxPolicyChars = 10_240
 
 var policyName = regexp.MustCompile(`^[\w+=,.@-]{1,128}$`)
 
-// Document is a policy document decoded from JSON.
 type Document = map[string]any
 
-// Options is the recorded declaration.
 type Options struct {
-	// Name MUST NOT start with "cloudgear".
 	Name     string
 	Document Document
 }
 
-// Policy is a declaration; constructing it does nothing.
 type Policy struct {
 	Provider string
 	Options  Options
 }
 
-// Name is the name of the inline policy.
 func (p *Policy) Name() string { return p.Options.Name }
 
-// Document is the policy itself.
 func (p *Policy) Document() Document { return p.Options.Document }
 
-// New validates the declaration the way the TypeScript Policy does.
 func New(provider string, options Options) (*Policy, error) {
 	if provider != "aws" {
-		return nil, fmt.Errorf("Policy provider %q is not supported yet (supported: aws)", provider)
+		return nil, fmt.Errorf("Policy provider \"%s\" is not supported yet (supported: aws)", provider)
 	}
 	if err := AssertPolicyName(options.Name); err != nil {
 		return nil, err
@@ -52,13 +45,12 @@ func New(provider string, options Options) (*Policy, error) {
 	return &Policy{Provider: provider, Options: options}, nil
 }
 
-// AssertPolicyName checks a policy name.
 func AssertPolicyName(name string) error {
 	if !policyName.MatchString(name) {
-		return fmt.Errorf("Invalid policy name %q: 1 to 128 letters, digits and + = , . @ _ -", name)
+		return fmt.Errorf("Invalid policy name \"%s\": 1 to 128 letters, digits and + = , . @ _ -", name)
 	}
 	if strings.HasPrefix(strings.ToLower(name), "cloudgear") {
-		return fmt.Errorf(`Policy name %q is reserved: names starting with "cloudgear" belong to the policies cloudgear writes`, name)
+		return fmt.Errorf(`Policy name "%s" is reserved: names starting with "cloudgear" belong to the policies cloudgear writes`, name)
 	}
 	return nil
 }
@@ -73,7 +65,7 @@ func asList(value any) ([]any, bool) {
 	return list, ok
 }
 
-// truthy follows JavaScript: objects and arrays are truthy even when empty.
+// truthy follows JavaScript: {} and [] are truthy.
 func truthy(value any) bool {
 	switch v := value.(type) {
 	case nil:
@@ -107,12 +99,11 @@ func compactJSON(value any) string {
 	if err := encoder.Encode(value); err != nil {
 		return ""
 	}
-	return strings.TrimSuffix(buf.String(), "\n")
+	return strings.NewReplacer("\\u2028", "\u2028", "\\u2029", "\u2029").Replace(strings.TrimSuffix(buf.String(), "\n"))
 }
 
 func utf16Len(text string) int { return len(utf16.Encode([]rune(text))) }
 
-// AssertPolicyDocument checks an identity policy document; an empty name reads as "policy".
 func AssertPolicyDocument(document any, name string) error {
 	if name == "" {
 		name = "policy"
@@ -189,7 +180,6 @@ func many(value any) []any {
 	return []any{value}
 }
 
-// BroadStatements lists what a reader of a plan should look at twice: Allow statements that name every action or every resource.
 func BroadStatements(document Document) []string {
 	var statements []any
 	if list, ok := asList(document["Statement"]); ok {

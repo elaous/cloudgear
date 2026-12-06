@@ -116,7 +116,15 @@
     },
     {
       "in": "x\n",
-      "error": "Invalid stream name"
+      "error": "Invalid stream name \"x\n\""
+    },
+    {
+      "in": "a\"b",
+      "error": "Invalid stream name \"a\"b\""
+    },
+    {
+      "in": "a\\b",
+      "error": "Invalid stream name \"a\\b\""
     },
     {
       "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -1115,6 +1123,23 @@
         "name": "a/b"
       },
       "error": "Invalid instance name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "a\"b\\c"
+      },
+      "error": "Invalid instance name \"a\"b\\c\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "keyName": "é\\\""
+        }
+      },
+      "error": "Invalid keyName \"é\\\"\""
     },
     {
       "in": {

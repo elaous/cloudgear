@@ -1,4 +1,4 @@
-// Package debug writes diagnostic lines to stderr while CG_DEBUG is on, with secrets and large payloads left out.
+// Package debug writes redacted diagnostic lines while CG_DEBUG is on.
 package debug
 
 import (
@@ -6,15 +6,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"reflect"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 	"unicode/utf16"
 )
 
-// Sink receives one formatted line.
 type Sink func(line string)
 
 var (
@@ -25,10 +26,9 @@ var (
 
 func writeToStderr(line string) { fmt.Fprintln(os.Stderr, line) }
 
-// IsDebug reads CG_DEBUG on every call, so setting it after startup takes effect.
+// IsDebug reads CG_DEBUG on every call.
 func IsDebug() bool { return truthy.MatchString(os.Getenv("CG_DEBUG")) }
 
-// SetSink replaces where lines go; nil restores stderr.
 func SetSink(next Sink) {
 	mu.Lock()
 	defer mu.Unlock()
@@ -46,7 +46,7 @@ const (
 	maxDepth  = 3
 )
 
-// Redact drops values that could hold secrets or large payloads. Lengths count UTF-16 units like the TypeScript package.
+// Lengths count UTF-16 units like JavaScript.
 func Redact(value any) any { return redact(value, "", 0) }
 
 func redact(value any, key string, depth int) any {
@@ -54,8 +54,12 @@ func redact(value any, key string, depth int) any {
 		return "[redacted]"
 	}
 	switch v := value.(type) {
-	case nil, bool, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64, json.Number:
+	case nil, bool, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, json.Number:
 		return v
+	case float32:
+		return finite(float64(v), v)
+	case float64:
+		return finite(v, v)
 	case string:
 		units := utf16.Encode([]rune(v))
 		if len(units) > maxString {
@@ -101,16 +105,34 @@ func redact(value any, key string, depth int) any {
 		if depth >= maxDepth {
 			return "[object]"
 		}
+		out := map[string]any{}
+		for i := 0; i < rv.NumField(); i++ {
+			field := rv.Type().Field(i)
+			if !field.IsExported() {
+				continue
+			}
+			name := field.Name
+			if tag, _, _ := strings.Cut(field.Tag.Get("json"), ","); tag != "" && tag != "-" {
+				name = tag
+			}
+			out[name] = redact(rv.Field(i).Interface(), name, depth+1)
+		}
+		return out
 	}
 	return fmt.Sprint(value)
 }
 
-// Debug writes "[cg:debug HH:MM:SS.mmm] scope: message {data}" when CG_DEBUG is on.
+func finite(f float64, original any) any {
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return nil
+	}
+	return original
+}
+
 func Debug(scope, message string, data map[string]any) {
 	DebugLazy(scope, message, func() map[string]any { return data })
 }
 
-// DebugLazy builds data only when debugging is on.
 func DebugLazy(scope, message string, data func() map[string]any) {
 	if !IsDebug() {
 		return
@@ -134,10 +156,10 @@ func encode(value any) string {
 	if err := encoder.Encode(value); err != nil {
 		return "{}"
 	}
-	return string(bytes.TrimSuffix(buf.Bytes(), []byte("\n")))
+	line := strings.TrimSuffix(buf.String(), "\n")
+	return strings.NewReplacer("\\u2028", "\u2028", "\\u2029", "\u2029").Replace(line)
 }
 
-// ErrorSummary names an error without quoting a request body that failed to parse.
 func ErrorSummary(err error) string {
 	if err == nil {
 		return "Error: null"

@@ -25,7 +25,6 @@ def assert_region_id(region: str) -> None:
 
 
 class Database:
-    """A PostgreSQL database that `cloudgear apply` creates or adopts. Constructing does nothing."""
 
     def __init__(
         self,

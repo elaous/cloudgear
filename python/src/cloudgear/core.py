@@ -1,4 +1,4 @@
-"""Authorization checks, combinators and a guard for route handlers."""
+"""Authorization checks and a guard for route handlers."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def authenticated() -> Check:
 
 
 def _same(value: Any, expected: Any) -> bool:
-    """Strict like ===: booleans are not numbers and nothing else converts."""
+    """Strict like ===: booleans are not numbers."""
     if isinstance(value, bool) or isinstance(expected, bool):
         return isinstance(value, bool) and isinstance(expected, bool) and value == expected
     numbers = (int, float)
@@ -30,7 +30,7 @@ def _same(value: Any, expected: Any) -> bool:
 
 
 def claim(name: str, expected: Any = _PRESENT) -> Check:
-    """Equality, predicate, or presence when `expected` is omitted."""
+    """Equality, predicate, or presence when omitted."""
 
     def check(_data: Any, context: Context) -> bool:
         claims = context.auth.claims if context.auth is not None else None
@@ -65,7 +65,7 @@ def not_(check: Check) -> Check:
 
 
 def guard(*checks: Check) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Wraps a handler `(data, context)`: 403 for an authenticated caller, 401 with a Bearer challenge otherwise."""
+    """403 when authenticated, else 401 with a Bearer challenge."""
     allowed = all_of(*checks)
 
     def decorate(handler: Callable[..., Any]) -> Callable[..., Any]:

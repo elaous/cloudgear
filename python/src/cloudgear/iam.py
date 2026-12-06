@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-import json
 import re
 from typing import Any
 
-from ._js import truthy, utf16_length
+from ._js import dumps, truthy, utf16_length
 
 PROVIDERS = ("aws",)
 
-# IAM caps the inline policies of a role at 10,240 characters in all; one policy is held to that too.
+# IAM caps a role's inline policies at this size in all.
 MAX_POLICY_CHARS = 10_240
 
 _NAME = re.compile(r"[\w+=,.@-]{1,128}", re.ASCII)
@@ -21,10 +20,6 @@ def assert_policy_name(name: str) -> str:
     if name.lower().startswith("cloudgear"):
         raise ValueError(f'Policy name "{name}" is reserved: names starting with "cloudgear" belong to the policies cloudgear writes')
     return name
-
-
-def _json(value: Any) -> str:
-    return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
 
 
 def _filled(value: Any) -> bool:
@@ -64,9 +59,9 @@ def assert_policy_document(document: Any, name: str = "policy") -> None:
         if "Sid" in s:
             sid = s["Sid"]
             if not isinstance(sid, str) or sid in sids:
-                raise ValueError(f"Statement {index} of {name}: Sid {_json(sid)} is not a string, or is used twice")
+                raise ValueError(f"Statement {index} of {name}: Sid {dumps(sid)} is not a string, or is used twice")
             sids.add(sid)
-    if utf16_length(_json(document)) > MAX_POLICY_CHARS:
+    if utf16_length(dumps(document)) > MAX_POLICY_CHARS:
         raise ValueError(f"The document of {name} is over IAM's {MAX_POLICY_CHARS} characters")
 
 
@@ -82,7 +77,6 @@ def _many(value: Any) -> list[Any]:
 
 
 def broad_statements(document: dict[str, Any]) -> list[str]:
-    """What a reader of a `plan` should look at twice: Allow statements that name every action or every resource."""
     statements = _many(document.get("Statement"))
     found: list[str] = []
     for index, s in enumerate(statements):
@@ -100,7 +94,6 @@ def broad_statements(document: dict[str, Any]) -> list[str]:
 
 
 class Policy:
-    """An inline IAM policy for a function's role. Constructing it does nothing."""
 
     kind = "policy"
 

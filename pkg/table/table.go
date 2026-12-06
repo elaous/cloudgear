@@ -44,6 +44,8 @@ type Schema struct {
 	PartitionKeyType KeyType
 	SortKey          string
 	SortKeyType      KeyType
+	// TTLAttribute is a number attribute holding an expiry in epoch seconds.
+	TTLAttribute string
 }
 
 // QueryInput reads one partition in sort order.
@@ -137,6 +139,14 @@ func New(provider, name string, schema Schema, options ...Option) (*Table, error
 	for _, kind := range []KeyType{schema.PartitionKeyType, schema.SortKeyType} {
 		if kind != "" && kind != String && kind != Number && kind != Binary {
 			return nil, fmt.Errorf("Unsupported key type %q (supported: string, number, binary)", kind)
+		}
+	}
+	if schema.TTLAttribute != "" {
+		if err := checkAttribute("ttl attribute", schema.TTLAttribute); err != nil {
+			return nil, err
+		}
+		if schema.TTLAttribute == schema.PartitionKey || schema.TTLAttribute == schema.SortKey {
+			return nil, fmt.Errorf("The ttl attribute %q is a key", schema.TTLAttribute)
 		}
 	}
 	t := &Table{provider: provider, name: name, schema: schema}

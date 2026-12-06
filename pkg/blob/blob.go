@@ -314,7 +314,11 @@ func (s *Store) open(ctx context.Context) (Driver, error) {
 	} else {
 		factory, ok := factoryOf(s.provider)
 		if !ok {
-			return nil, fmt.Errorf("No blob driver for provider %q; register one with blob.Register()", s.provider)
+			hint := ""
+			if s.provider == "gcp" {
+				hint = "; for gcp, import github.com/elaous/cloudgear/pkg/blob/gcs"
+			}
+			return nil, fmt.Errorf("No blob driver for provider %q; register one with blob.Register()%s", s.provider, hint)
 		}
 		driver, err = factory(ctx, s.Location(), DriverOptions{Region: s.region})
 	}

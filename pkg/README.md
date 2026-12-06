@@ -146,3 +146,10 @@ info, _ := site.Status(ctx)
 - A bucket origin is read-only (GET and HEAD, redirects not followed); a router origin goes through `Router.FetchVia`.
 - Drivers: ACM, CloudFront and GCP (Certificate Manager and forwarding rules). `RegisterCertDriver` and `RegisterDriver` add others.
 - `CLOUDGEAR_CERT_DRIVER=memory` and `CLOUDGEAR_CDN_DRIVER=memory` select in-memory drivers; `ResetMemory` clears them.
+
+## declaration options
+
+- `table.Schema.TTLAttribute` is checked like the TypeScript `ttlAttribute`: a valid attribute name that is not a key. An empty string means unset; TypeScript rejects `""`.
+- `cache.New` takes `WithEngine` (valkey, redis, memcached) and `WithSize` (micro, small, medium); defaults are `DefaultEngine` and `DefaultSize`.
+- A `gcp` blob store needs `import _ "github.com/elaous/cloudgear/pkg/blob/gcs"`.
+- In `mail`, an empty `Text`, `HTML` or `From` means unset; TypeScript treats `""` as a value.

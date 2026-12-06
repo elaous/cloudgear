@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -47,6 +48,8 @@ type golden struct {
 	Stderr   string `json:"stderr,omitempty"`
 }
 
+var bundleHash = regexp.MustCompile(`sha256: "[0-9a-f]{64}"`)
+
 func (r result) golden(configPath, root string, stderr func(string) string) golden {
 	dir := filepath.Dir(configPath)
 	rel, err := filepath.Rel(root, dir)
@@ -55,7 +58,9 @@ func (r result) golden(configPath, root string, stderr func(string) string) gold
 	}
 	mask := func(s string) string {
 		s = strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(s, rel, "<dir>"), dir, "<dir>"), root, "<repo>")
-		return strings.ReplaceAll(s, os.TempDir(), "<tmp>")
+		s = strings.ReplaceAll(s, os.TempDir(), "<tmp>")
+		// Bundles embed absolute dependency paths, so their hash varies by checkout.
+		return bundleHash.ReplaceAllString(s, `sha256: "<hash>"`)
 	}
 	return golden{Failed: r.err != nil, Config: mask(r.config), LocalEnv: mask(r.localEnv), Stdout: mask(r.stdout), Stderr: mask(stderr(r.stderr))}
 }

@@ -551,7 +551,7 @@ TypeScript as well as Python and Go. The rest MUST be decided before the step th
    variables as `local.env` does for TypeScript, and whether a router that uses `jwtAuth` may hold
    non-TypeScript functions before a verifying runtime exists. Decided: declare them with each language's own
    idiom, Go functional options and Python positional and keyword arguments (`*args`, `**kwargs`), not a schema
-   language. The exact fields follow from step 5's design and MUST be reviewed with it.
+   language. The exact fields follow from step 5's design and MUST be reviewed with it. Decided: the setup is written in the application's language: TypeScript for a TypeScript app, Go for a Go app and Python for a Python app. The route table, authentication settings and secret bindings of a Go or Python function therefore live in its own source and are compiled or packaged with it; `generate` MUST read them with that language's front end, and the runtime library MUST NOT depend on a settings variable or file written by the CLI. The Go and Python functions runtime MUST be ported with the declaration half of `functions`, in that order of work: the Go router declaration and Lambda adapter first.
 2. **Names and registries.** Decided: the Go libraries live under `github.com/elaous/cloudgear/pkg/<package>`
    and the Python distribution is named `cloudgear` (set in its `pyproject.toml`) with submodules `cloudgear.*`.
    Still open: the npm scope (private today), that the Go proxy needs the repository public, and the registry

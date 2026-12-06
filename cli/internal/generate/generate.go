@@ -122,7 +122,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	if prof == nil {
 		return nil, &analyze.Unsupported{What: fmt.Sprintf("provider %q", model.Provider)}
 	}
-	if model.Provider != "aws" && (len(model.Buses) > 0 || len(model.Registries) > 0 || len(model.Caches) > 0 || len(model.Instances) > 0 || len(model.Streams) > 0 || len(model.Tables) > 0) {
+	if model.Provider != "aws" && (len(model.Buses) > 0 || len(model.Registries) > 0 || len(model.Caches) > 0 || len(model.Instances) > 0 || len(model.Streams) > 0 || len(model.Tables) > 0 || hasAwsDatabase(model)) {
 		return nil, &analyze.Unsupported{What: fmt.Sprintf("a %s router with resources it cannot host", model.Provider)}
 	}
 	if opts.Bundle == nil {
@@ -398,6 +398,21 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		config = append(config, resourceMsg("stream."+st.Name, "@aws.Kinesis", st.Name, st.File, st.Line, fromConfig, opts))
 	}
 	for _, d := range model.Databases {
+		if d.Provider == "aws" {
+			var opts []analyze.Option
+			if d.Postgres != "" {
+				opts = append(opts, analyze.Option{Key: "pg_version", Value: d.Postgres})
+			}
+			if d.Size != "" {
+				opts = append(opts, analyze.Option{Key: "size", Value: d.Size})
+			}
+			opts = append(opts, d.Network...)
+			if d.AllowDestroy {
+				opts = append(opts, analyze.Option{Key: "allow_destroy", Value: "true"})
+			}
+			config = append(config, resourceMsg("db."+d.Name, "@aws.RDS", databaseID(project, d.Name), d.File, d.Line, fromConfig, opts))
+			continue
+		}
 		var opts []analyze.Option
 		if d.HasRegion {
 			opts = append(opts, analyze.Option{Key: "region", Value: d.Region})
@@ -998,6 +1013,17 @@ var (
 )
 
 // cacheID is cacheIdFor in src/names.ts.
+// databaseID is the RDS instance identifier: lower case letters, digits and single hyphens, up to 63 characters.
+func databaseID(project, name string) string {
+	id := cacheIDRuns.ReplaceAllString(strings.ToLower(project+"-"+name), "-")
+	id = strings.Trim(id, "-")
+	if !startsLetter.MatchString(id) {
+		id = "d-" + id
+	}
+	id = cacheIDDash.ReplaceAllString(fitName(id, 63), "-")
+	return strings.TrimRight(id, "-")
+}
+
 func cacheID(project, name string) string {
 	id := cacheIDRuns.ReplaceAllString(strings.ToLower(strings.ReplaceAll(project+"-"+name, "\u0130", "i\u0307")), "-")
 	id = strings.Trim(id, "-")
@@ -1006,4 +1032,13 @@ func cacheID(project, name string) string {
 	}
 	id = cacheIDDash.ReplaceAllString(fitName(id, 40), "-")
 	return strings.TrimRight(id, "-")
+}
+
+func hasAwsDatabase(model *analyze.Model) bool {
+	for _, d := range model.Databases {
+		if d.Provider == "aws" {
+			return true
+		}
+	}
+	return false
 }

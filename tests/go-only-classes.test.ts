@@ -14,6 +14,7 @@ function analyze(body: string) {
         entry,
       `import { FunctionRouter } from "@cloudgear/functions";
 import { Table } from "@cloudgear/table";
+import { Database } from "@cloudgear/database";
 import { DNS } from "@cloudgear/dns";
 import { Mailer } from "@cloudgear/mail";
 ${body}
@@ -35,5 +36,9 @@ describe("classes only the Go CLI reads", () => {
 
   test("a Mailer is refused with a pointer to the Go build", () => {
     expect(analyze('const mail = new Mailer("aws", new DNS("aws", "example.com"));')).toThrow("Mailer is read only by the Go CLI");
+  });
+
+  test("an aws Database is refused with a pointer to the Go build", () => {
+    expect(analyze('const db = new Database("aws", "main");')).toThrow("a Database on aws (RDS) is read only by the Go CLI");
   });
 });

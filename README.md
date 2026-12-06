@@ -1771,7 +1771,7 @@ All of them need `--state` or `CLOUDGEAR_STATE`.
 
 `Database` declares a managed Postgres database. Constructing it does nothing;
 `cloudgear apply` creates it, or adopts the one that already has the name.
-Neon is the first provider.
+Neon and aws (RDS for PostgreSQL) are the providers.
 
 ```ts
 import { Database } from "@cloudgear/database";
@@ -1784,6 +1784,24 @@ new Database("neon", "tranquilo-app", { region: "aws-us-east-1", postgres: 17 })
 | `region` | Neon region id such as `aws-us-east-1`. Omit it to accept the existing project's region |
 | `postgres` | Postgres major version: 14, 15, 16 or 17 |
 | `allowDestroy` | Lets `cloudgear destroy` delete it; the default `false` makes destroy refuse |
+
+### aws (RDS)
+
+```ts
+new Database("aws", "main", { postgres: 16, size: "small", network: vpc });
+```
+
+| Option | Meaning |
+| --- | --- |
+| `postgres` | Postgres major version: 14, 15, 16 or 17 |
+| `size` | One `db.t4g` instance: `micro` (default), `small` or `medium` |
+| `network` | A `Network` (see `@cloudgear/network`); omit it for the default VPC |
+| `allowDestroy` | As for Neon |
+
+- The name starts with a lower case letter and has up to 40 lower case letters, digits or single `-`; the instance is named `<project>-<name>`.
+- It is created in the router's region, so `region` is for Neon only and `size` and `network` for aws only.
+- The Go CLI provisions it (`@aws.RDS`); the TypeScript CLI refuses a Database on aws. Creating the instance needs the
+  Go CLI's apply loop, which is not there yet. As for Neon, cloudgear never reads or stores the connection string.
 
 The first argument after the provider is the Neon project name, used as is.
 

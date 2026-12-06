@@ -10,13 +10,16 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 )
 
-// Database is a declared Neon database.
+// Database is a declared database: a Neon project, or on aws an RDS for PostgreSQL instance.
 type Database struct {
 	Name, File   string
 	Line         int
+	Provider     string
 	Region       string
 	HasRegion    bool
 	Postgres     string
+	Size         string
+	Network      []Option
 	AllowDestroy bool
 }
 
@@ -41,6 +44,7 @@ type Stream struct {
 
 var (
 	databaseName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._-]{0,62}[A-Za-z0-9]$|^[A-Za-z0-9]$`)
+	rdsName      = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 	neonRegion   = regexp.MustCompile(`^(aws|azure)-[a-z0-9]+(-[a-z0-9]+)+$`)
 	repository   = regexp.MustCompile(`^(?:[a-z0-9]+(?:[._-][a-z0-9]+)*/)*[a-z0-9]+(?:[._-][a-z0-9]+)*$`)
 	streamName   = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,128}$`)
@@ -202,7 +206,19 @@ func (a *Analyzer) readResourceDecls(model *Model, news []*tsfront.Node) error {
 		if !isClassNew(a.P, expr, "@cloudgear/database", "Database") {
 			continue
 		}
-		at, name, options, err := a.declaration(expr, "Database", "neon", []string{"region", "postgres", "allowDestroy"})
+		provider, supported := "neon", []string{"region", "postgres", "allowDestroy"}
+		if args := arguments(expr); len(args) > 0 {
+			if got, err := stringLiteral(args[0], a.where(expr)+": Database provider"); err == nil {
+				switch got {
+				case "aws":
+					provider, supported = "aws", []string{"postgres", "size", "network", "allowDestroy"}
+				case "neon":
+				default:
+					return fmt.Errorf(`%s: Database provider must be "neon" or "aws"`, a.where(expr))
+				}
+			}
+		}
+		at, name, options, err := a.declaration(expr, "Database", provider, supported)
 		if err != nil {
 			return err
 		}
@@ -219,7 +235,26 @@ func (a *Analyzer) readResourceDecls(model *Model, news []*tsfront.Node) error {
 		if err != nil {
 			return err
 		}
-		if !databaseName.MatchString(name) {
+		var size string
+		var network []Option
+		if provider == "aws" {
+			var hasSize bool
+			if size, hasSize, err = a.readStringOption(options, "size", where); err != nil {
+				return err
+			}
+			if hasSize && size != "micro" && size != "small" && size != "medium" {
+				return wrapAt(at, fmt.Errorf(`Unsupported database size "%s" (supported: micro, small, medium)`, size))
+			}
+			if network, err = a.readNetworkOption(options, at); err != nil {
+				return err
+			}
+			if len(network) == 0 {
+				network = []Option{{"vpc", "default"}}
+			}
+			if len(name) > 40 || !rdsName.MatchString(name) {
+				return wrapAt(at, fmt.Errorf(`Invalid database name "%s"; start with a lower case letter and use up to 40 lower case letters, digits or single "-"`, name))
+			}
+		} else if !databaseName.MatchString(name) {
 			return wrapAt(at, fmt.Errorf(`Invalid database name "%s"; use 1-64 letters, digits, spaces, ".", "_" or "-"`, name))
 		}
 		if hasRegion && !neonRegion.MatchString(region) {
@@ -231,7 +266,7 @@ func (a *Analyzer) readResourceDecls(model *Model, news []*tsfront.Node) error {
 		if d := databases[name]; d != nil {
 			return fmt.Errorf(`%s: Database "%s" is also declared at %s:%d; declare each database once`, at, name, d.File, d.Line)
 		}
-		db := &Database{Name: name, File: a.rel(expr.File.Path), Line: expr.Line(), Region: region, HasRegion: hasRegion, AllowDestroy: allow}
+		db := &Database{Name: name, File: a.rel(expr.File.Path), Line: expr.Line(), Provider: provider, Region: region, HasRegion: hasRegion, Size: size, Network: network, AllowDestroy: allow}
 		if hasPg {
 			db.Postgres = pgText
 		}

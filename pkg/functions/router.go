@@ -26,6 +26,8 @@ type route struct {
 	name        string
 	public      bool
 	wantRequest bool
+	schedules   []Schedule
+	events      []string
 	matcher     compiledPath
 	handler     Handler
 }
@@ -83,6 +85,28 @@ func Public() RouteOption { return func(r *route) { r.public = true } }
 // WithRequest hands the handler the original *http.Request and its raw body.
 func WithRequest() RouteOption { return func(r *route) { r.wantRequest = true } }
 
+// Schedule runs a handler on a UTC cron expression, with optional query parameters.
+type Schedule struct {
+	Expression string
+	Query      map[string]string
+}
+
+// WithSchedule runs the route's handler on a five-field UTC cron expression.
+func WithSchedule(expression string, query ...map[string]string) RouteOption {
+	return func(r *route) {
+		s := Schedule{Expression: expression}
+		if len(query) > 0 {
+			s.Query = query[0]
+		}
+		r.schedules = append(r.schedules, s)
+	}
+}
+
+// OnEvent runs the route's handler for bus events of that detail type.
+func OnEvent(eventType string) RouteOption {
+	return func(r *route) { r.events = append(r.events, eventType) }
+}
+
 // URL registers a route; method is a HTTP method in either case or "*".
 func (rt *Router) URL(method, path string, handler Handler, options ...RouteOption) error {
 	m, err := checkRouteMethod(method)
@@ -111,6 +135,18 @@ func (rt *Router) URL(method, path string, handler Handler, options ...RouteOpti
 	}
 	if strings.HasPrefix(r.name, "/") || strings.HasPrefix(r.name, `\`) || schemeURL.MatchString(r.name) {
 		return fmt.Errorf(`Route %q: name %q must not start with "/" or "\" or look like a URL; fetch would read it as a path`, key, r.name)
+	}
+	for i, s := range r.schedules {
+		normalized, err := NormalizeCron(s.Expression)
+		if err != nil {
+			return fmt.Errorf("Route %q: %w", key, err)
+		}
+		r.schedules[i].Expression = normalized
+	}
+	for _, eventType := range r.events {
+		if eventType == "" {
+			return fmt.Errorf("Route %q: event type must not be empty", key)
+		}
 	}
 	for _, existing := range rt.routes {
 		if existing.name == r.name {

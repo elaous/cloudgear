@@ -69,3 +69,19 @@ key, err := path.Get(ctx, "API_KEY")
 - `Get` reads an environment variable of the secret's name first, then the store; a missing secret is an error naming the full path.
 - `CLOUDGEAR_SECRETS_DRIVER=memory` keeps secrets in memory for tests (`secrets.NewMemoryDriver()`, `secrets.ResetMemory()`).
 - Loading declared bindings into the environment at start-up belongs to the functions runtime and is not part of this package.
+
+## blob
+
+Reads and writes objects in a bucket, or a path in one: S3 on aws, and Google Cloud Storage on gcp with `import _ "github.com/elaous/cloudgear/pkg/blob/gcs"`. It behaves like the TypeScript `@cloudgear/blob` `BlobStore`.
+
+```go
+uploads, err := blob.New("aws", "s3://my-bucket", blob.WithPath("uploads"))
+err = uploads.PutJSON(ctx, "a.json", map[string]any{"id": 1}, "")
+var out map[string]any
+found, err := uploads.GetJSON(ctx, "a.json", &out)
+keys, err := uploads.List(ctx, "")
+```
+
+- The bucket name is in `CLOUDGEAR_BLOB_<NAME>`; keys are relative to the store's path.
+- `CLOUDGEAR_BLOB_DRIVER=memory` keeps objects in memory for tests (`blob.ResetMemory()`).
+- `ProviderClient` returns the provider's own client (an `*s3.Client`); calls through it are not analyzed.

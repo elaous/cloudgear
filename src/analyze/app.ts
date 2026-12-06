@@ -405,7 +405,8 @@ function analyzeEntry(entryPath: string): AppModel {
     const at = where(expr);
     const [providerArg, nameArg, optionsArg] = expr.getArguments();
     const provider = stringLiteral(providerArg, `${at}: Database provider`);
-    if (provider !== "neon") throw new Error(`${at}: Database provider must be "neon"`);
+    if (provider === "aws") throw new Error(`${at}: a Database on aws (RDS) is read only by the Go CLI; use \`cloudgear\` from the Go build`);
+    if (provider !== "neon") throw new Error(`${at}: Database provider must be "neon" or "aws"`);
     const name = configString(nameArg, `${at}: Database name`, setupEnv);
     if (optionsArg && Node.isObjectLiteralExpression(optionsArg)) {
       for (const prop of optionsArg.getProperties()) {

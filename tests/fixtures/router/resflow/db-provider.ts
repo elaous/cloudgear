@@ -7,5 +7,5 @@ export async function items() {
   return {};
 }
 
-new Database("aws", "main");
+new Database("gcp", "main");
 new FunctionRouter("aws").url("GET", "/items", items);

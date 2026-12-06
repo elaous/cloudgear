@@ -296,6 +296,10 @@ func Schemas() map[string]*optionSchema {
 				"allow_destroy": oneOf("true"),
 			},
 		},
+		"@aws.RDS": withNetwork(&optionSchema{
+			keys:  []string{"pg_version", "size", "allow_destroy"},
+			rules: map[string]rule{"pg_version": oneOf("14", "15", "16", "17"), "size": oneOf("micro", "small", "medium"), "allow_destroy": oneOf("true")},
+		}),
 		"@aws.DynamoDB": {
 			keys: []string{"partition_key", "partition_key_type", "sort_key", "sort_key_type", "ttl_attribute", "allow_destroy"},
 			rules: map[string]rule{

@@ -10,6 +10,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue v1.21.26
 	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.74.4
 	github.com/aws/aws-sdk-go-v2/service/eventbridge v1.55.14
+	github.com/aws/aws-sdk-go-v2/service/route53 v1.73.3
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.117.1
 	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.51.3
 	github.com/aws/aws-sdk-go-v2/service/sesv2 v1.80.3

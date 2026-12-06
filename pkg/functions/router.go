@@ -1,0 +1,227 @@
+package functions
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"regexp"
+	"strings"
+)
+
+var schemeURL = regexp.MustCompile(`(?i)^[a-z][a-z\d+.-]*://`)
+
+// Handler answers a route. A *Response, an *Error or any JSON-encodable value is a valid outcome.
+type Handler func(ctx context.Context, req *Request) (any, error)
+
+// Authenticator returns the caller, nil for an unauthenticated one, or an error when it cannot decide.
+type Authenticator func(r *http.Request) (*Principal, error)
+
+type route struct {
+	method      string
+	path        string
+	key         string
+	name        string
+	public      bool
+	wantRequest bool
+	matcher     compiledPath
+	handler     Handler
+}
+
+// Router declares HTTP routes and serves them in process.
+type Router struct {
+	Provider string
+
+	authenticate Authenticator
+	routes       []*route
+}
+
+// RouterOption configures New.
+type RouterOption func(*Router)
+
+// WithAuthenticator sets the hook every non-public route runs before its handler.
+func WithAuthenticator(authenticate Authenticator) RouterOption {
+	return func(r *Router) { r.authenticate = authenticate }
+}
+
+// New creates a Router for a provider: "aws", "gcp" or "azure".
+func New(provider string, options ...RouterOption) (*Router, error) {
+	switch provider {
+	case "aws", "gcp", "azure":
+	default:
+		return nil, fmt.Errorf(`Provider must be "aws", "gcp" or "azure", got %q`, provider)
+	}
+	r := &Router{Provider: provider}
+	for _, option := range options {
+		option(r)
+	}
+	return r, nil
+}
+
+// RouteOption configures URL.
+type RouteOption func(*route)
+
+// WithName names a route; the default is "<METHOD> <path>".
+func WithName(name string) RouteOption { return func(r *route) { r.name = name } }
+
+// Public makes a route skip the authenticator.
+func Public() RouteOption { return func(r *route) { r.public = true } }
+
+// WithRequest hands the handler the original *http.Request and its raw body.
+func WithRequest() RouteOption { return func(r *route) { r.wantRequest = true } }
+
+// URL registers a route; method is a HTTP method in either case or "*".
+func (rt *Router) URL(method, path string, handler Handler, options ...RouteOption) error {
+	m, err := checkRouteMethod(method)
+	if err != nil {
+		return err
+	}
+	key := routeKey(m, path)
+	for _, existing := range rt.routes {
+		if existing.key == key {
+			return fmt.Errorf("Route %q is already registered", key)
+		}
+	}
+	if handler == nil {
+		return fmt.Errorf("Route %q: handler must not be nil", key)
+	}
+	matcher, err := compilePath(path)
+	if err != nil {
+		return err
+	}
+	r := &route{method: m, path: path, key: key, name: key, matcher: matcher, handler: handler}
+	for _, option := range options {
+		option(r)
+	}
+	if r.name == "" {
+		return fmt.Errorf("Route %q: name must not be empty", key)
+	}
+	if strings.HasPrefix(r.name, "/") || strings.HasPrefix(r.name, `\`) || schemeURL.MatchString(r.name) {
+		return fmt.Errorf(`Route %q: name %q must not start with "/" or "\" or look like a URL; fetch would read it as a path`, key, r.name)
+	}
+	for _, existing := range rt.routes {
+		if existing.name == r.name {
+			return fmt.Errorf("Route name %q is already used; pass WithName to tell routes apart", r.name)
+		}
+	}
+	rt.routes = append(rt.routes, r)
+	return nil
+}
+
+// Routes lists the registered route names in declaration order.
+func (rt *Router) Routes() []string {
+	names := make([]string, len(rt.routes))
+	for i, r := range rt.routes {
+		names[i] = r.name
+	}
+	return names
+}
+
+func (rt *Router) acceptsMethod(r *route, method string) bool {
+	if r.method == method {
+		return true
+	}
+	if r.method != AnyMethod {
+		return false
+	}
+	for _, other := range rt.routes {
+		if other.method == method && other.matcher.source == r.matcher.source {
+			return false
+		}
+	}
+	return true
+}
+
+// ServeHTTP serves the routes in process.
+func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	write(w, rt.handle(r))
+}
+
+func write(w http.ResponseWriter, result Result) {
+	for name, value := range result.Headers {
+		w.Header().Set(name, value)
+	}
+	w.WriteHeader(result.Status)
+	if result.Body != "" {
+		_, _ = io.WriteString(w, result.Body)
+	}
+}
+
+func (rt *Router) handle(r *http.Request) Result {
+	pathMatched := false
+	for _, candidate := range rt.routes {
+		params, ok, err := candidate.matcher.matchPath(r.URL.EscapedPath())
+		if err != nil {
+			return errorResult(400, "Malformed path")
+		}
+		if !ok {
+			continue
+		}
+		pathMatched = true
+		if !rt.acceptsMethod(candidate, r.Method) {
+			continue
+		}
+		return rt.dispatch(candidate, r, params)
+	}
+	if pathMatched {
+		return errorResult(405, "Not found")
+	}
+	return errorResult(404, "Not found")
+}
+
+func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]string) Result {
+	request := &Request{Params: params}
+	if rt.authenticate != nil && !candidate.public {
+		principal, err := rt.authenticate(r)
+		if err != nil {
+			log.Printf("cloudgear: authentication failed: %v", err)
+			return errorResult(503, "Authentication unavailable")
+		}
+		if principal == nil {
+			result := errorResult(401, "Unauthorized")
+			result.Headers["www-authenticate"] = "Bearer"
+			return result
+		}
+		request.Auth = principal
+	}
+	var raw []byte
+	if r.Body != nil {
+		var err error
+		if raw, err = io.ReadAll(r.Body); err != nil {
+			return errorResult(400, "Malformed request body")
+		}
+	}
+	body, hasBody, err := parseBody(string(raw), r.Header.Get("Content-Type"))
+	if err != nil {
+		return errorResult(400, "Malformed request body")
+	}
+	request.Input = buildInput(body, hasBody, parseQuery(r.URL.RawQuery), params)
+	if candidate.wantRequest {
+		request.HTTP, request.Body = r, raw
+	}
+	return invoke(r.Context(), candidate.handler, request)
+}
+
+func invoke(ctx context.Context, handler Handler, request *Request) (result Result) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			log.Printf("cloudgear: handler panic: %v", recovered)
+			result = errorResult(500, "Internal Server Error")
+		}
+	}()
+	output, err := handler(ctx, request)
+	if err != nil {
+		var failure *Error
+		if errors.As(err, &failure) {
+			if failure.Status < 100 || failure.Status > 999 {
+				return errorResult(500, "Internal Server Error")
+			}
+			return errorResult(failure.Status, failure.Message)
+		}
+		log.Printf("cloudgear: handler error: %v", err)
+		return errorResult(500, "Internal Server Error")
+	}
+	return toResult(output)
+}

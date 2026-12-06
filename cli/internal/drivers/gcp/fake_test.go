@@ -76,7 +76,7 @@ func newFake(t *testing.T, respond func(c call) reply) (*fakeGoogle, HTTP) {
 		f.mu.Lock()
 		f.calls = append(f.calls, c)
 		f.mu.Unlock()
-		answer := respond(c)
+		answer := f.respond(c)
 		if answer.status == 0 {
 			answer = failure(500, "unexpected call "+c.String())
 			t.Errorf("unexpected call %s", c)

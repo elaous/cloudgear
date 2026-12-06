@@ -194,3 +194,18 @@ func TestTextDropsAByteOrderMark(t *testing.T) {
 		t.Fatal(out, ok, err)
 	}
 }
+
+func TestMissingDriverHintOnlyForGCP(t *testing.T) {
+	t.Setenv("CLOUDGEAR_BLOB_DRIVER", "")
+	store, err := New("gcp", "gs://my-bucket")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Exists(context.Background(), "a"); err == nil || !strings.Contains(err.Error(), "pkg/blob/gcs") {
+		t.Fatal(err)
+	}
+	other := &Store{provider: "azure", name: "x"}
+	if _, err := other.Exists(context.Background(), "a"); err == nil || strings.Contains(err.Error(), "pkg/blob/gcs") {
+		t.Fatal(err)
+	}
+}

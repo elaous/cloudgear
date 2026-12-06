@@ -53,3 +53,18 @@ func TestEngineAndSizeOptions(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCacheValidationOrderAndValues(t *testing.T) {
+	if _, err := New("aws", "1bad", WithEngine("dragonfly")); err == nil || !strings.Contains(err.Error(), "Invalid cache name") {
+		t.Fatal(err)
+	}
+	if _, err := New("aws", "ok", WithEngine("dragonfly"), WithSize("huge")); err == nil || !strings.Contains(err.Error(), "Unsupported cache engine") {
+		t.Fatal(err)
+	}
+	if c, err := New("aws", "ok", WithEngine("redis"), WithSize("small")); err != nil || c.Engine() != "redis" || c.Size() != "small" {
+		t.Fatal(c, err)
+	}
+	if _, err := New("aws", "ok", WithEngine("")); err == nil {
+		t.Fatal("empty engine accepted")
+	}
+}

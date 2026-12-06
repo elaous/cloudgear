@@ -148,7 +148,7 @@ info, _ := site.Status(ctx)
 
 ## declaration options
 
-- `table.Schema.TTLAttribute` is checked like the TypeScript `ttlAttribute`: a valid attribute name that is not a key.
+- `table.Schema.TTLAttribute` is checked like the TypeScript `ttlAttribute`: a valid attribute name that is not a key. An empty string means unset; TypeScript rejects `""`.
 - `cache.New` takes `WithEngine` (valkey, redis, memcached) and `WithSize` (micro, small, medium); defaults are `DefaultEngine` and `DefaultSize`.
 - A `gcp` blob store needs `import _ "github.com/elaous/cloudgear/pkg/blob/gcs"`.
 - In `mail`, an empty `Text`, `HTML` or `From` means unset; TypeScript treats `""` as a value.

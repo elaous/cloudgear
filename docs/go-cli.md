@@ -8,22 +8,16 @@ written before the port describe the plan and the TypeScript behavior as it was.
 ## Where the port stands
 
 The Go CLI reached parity with the TypeScript CLI for `generate`, `plan` (with `--permissions`), `apply`,
-`destroy`, `check-dns` and `state`, for the drivers it ports (AWS core, GCP, Neon and DNS) and for TypeScript
-setups. Parity was checked against outputs the TypeScript CLI recorded: the corpus under `tests/oracle*/`, and the
+`destroy`, `check-dns`, `state`, `import`, `secrets`, `invalidate` and `dump-distributions`, for its drivers (AWS,
+GCP, Neon and DNS) and for TypeScript setups. Parity was checked against outputs the TypeScript CLI recorded: the corpus under `tests/oracle*/`, and the
 command-line goldens in `cli/cmd/cloudgear/testdata/` and `cli/internal/generate/testdata/bundle-hashes.json`.
 The recorders (`scripts/oracle-*.ts`, `scripts/bundle-hashes.ts`) were removed with the TypeScript CLI; they remain
 in git history. Anyone who changes an oracle MUST edit the golden by hand and say why in the pull request.
 
 What the TypeScript CLI did and the Go CLI does not yet do. Each item MUST be ported, or dropped by a decision of
-the owner, before the Go CLI is called complete:
+the owner, before the Go CLI is called complete. Every command, the stored-secrets check and every apply driver the
+TypeScript CLI had are ported, as are the DynamoDB, SES, RDS and Route 53 zone drivers; what remains is:
 
-- the commands `import` (with `--arn`, `--all` and `--write-policies`), `secrets`, `invalidate` and
-  `dump-distributions`;
-- the stored-secrets check that `apply` ran before deploying (`checkEnvironment`); `--skip-env-check` is accepted
-  and does nothing;
-- apply drivers for `@aws.Certificate`, `@aws.CloudFront`, `@aws.Kinesis`, `@aws.ECR`, `@aws.EC2` and
-  `@aws.ElastiCache`, which the TypeScript CLI had (the edge drivers are in a separate pull request), and for
-  `@aws.RDS`, `@aws.SES`, `@aws.DynamoDB` and `@aws.Route53Zone`, which only the Go analyzer produces;
 - the `CG_DEBUG` output of the CLI (the library packages still honor it);
 - the Python and Go analyzer front ends: `generate` reads TypeScript setups only.
  The first had the CLI read a `.polymorph` file; the owner rejected that, because a second
@@ -530,7 +524,7 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    Ported so far: `secrets set|list` (`internal/secrets`: SSM and Secrets Manager, `CLOUDGEAR_SECRETS_DRIVER=memory`),
    the stored-secrets check that `apply` runs before it deploys functions (`--skip-env-check` skips it), `invalidate`
    for CloudFront and Cloud CDN, and `dump-distributions` (`internal/distributions`). The TypeScript CLI has no GCP
-   secret store, so the Go CLI has none either. Only `import` is still missing from the Go CLI.
+   secret store, so the Go CLI has none either. `import` and the driver adopt hooks are ported too.
 5. **Python and Go:** the front ends over the same model, the declaration half of the Go and Python libraries
    with constants generated from the protos, the cross-language oracle (3), the Go and Python functions runtimes
    and the settings mechanism, then non-TypeScript function deploy (finished-zip), then events, cache and the

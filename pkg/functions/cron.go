@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 type cronField struct {
@@ -22,16 +23,18 @@ var cronFields = []cronField{
 }
 
 var (
-	cronPart    = regexp.MustCompile(`^(\*|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?)(?:/(\d+))?$`)
-	digits      = regexp.MustCompile(`^\d+$`)
-	februaryRe  = regexp.MustCompile(`(?i)^(2|FEB)$`)
-	whitespaceR = regexp.MustCompile(`\s+`)
+	cronPart   = regexp.MustCompile(`^(\*|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?)(?:/(\d+))?$`)
+	digits     = regexp.MustCompile(`^\d+$`)
+	februaryRe = regexp.MustCompile(`(?i)^(2|FEB)$`)
 )
 
 // NormalizeCron validates a five-field UTC cron expression and returns it with single spaces.
 func NormalizeCron(expression string) (string, error) {
-	trimmed := strings.TrimSpace(expression)
-	fields := whitespaceR.Split(trimmed, -1)
+	trimmed := strings.TrimFunc(expression, isJSSpace)
+	fields := strings.FieldsFunc(trimmed, isJSSpace)
+	if len(fields) == 0 {
+		fields = []string{""}
+	}
 	if len(fields) != 5 {
 		return "", fmt.Errorf(`Invalid cron "%s": expected 5 fields (minute hour day-of-month month day-of-week), got %d; seconds are not supported`, trimmed, len(fields))
 	}
@@ -94,4 +97,12 @@ func cronValue(token string, spec cronField, field string) (int, error) {
 		return 0, fmt.Errorf(`Invalid cron %s "%s": %s is outside %d-%d`, spec.name, field, token, spec.min, spec.max)
 	}
 	return value, nil
+}
+
+// isJSSpace matches the characters JavaScript's trim() and \s treat as whitespace.
+func isJSSpace(r rune) bool {
+	if r == 0x85 {
+		return false
+	}
+	return unicode.IsSpace(r) || r == 0xFEFF
 }

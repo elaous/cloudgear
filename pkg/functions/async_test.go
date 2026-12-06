@@ -52,7 +52,7 @@ func TestScheduledEvent(t *testing.T) {
 	if err != nil || res.StatusCode != 200 || res.Body != `"done"` {
 		t.Fatalf("%+v %v", res, err)
 	}
-	if seen.Input["scheduledTime"] != "t1" || seen.Input["rule"] != "arn:rule" || seen.Input["query"].(map[string]string)["a"] != "1" {
+	if seen.Input["scheduledTime"] != "t1" || seen.Input["rule"] != "arn:rule" || seen.Input["query"].(map[string]any)["a"] != "1" {
 		t.Fatalf("%v", seen.Input)
 	}
 	if seen.HTTP.URL.RawQuery != "a=1" || seen.HTTP.Header.Get("Authorization") != "Bearer s3" || seen.HTTP.Header.Get("User-Agent") != "vercel-cron/1.0" {
@@ -115,5 +115,37 @@ func TestUnknownEventsAreRejected(t *testing.T) {
 		if _, err := runRaw(r, event); err == nil {
 			t.Errorf("accepted %s", event)
 		}
+	}
+}
+
+func TestCronUsesJavaScriptWhitespace(t *testing.T) {
+	if got, err := NormalizeCron("\uFEFF0\u00A05 * *\u2028*"); err != nil || got != "0 5 * * *" {
+		t.Fatalf("%q %v", got, err)
+	}
+	if _, err := NormalizeCron(""); err == nil || !strings.Contains(err.Error(), "got 1") {
+		t.Fatal(err)
+	}
+}
+
+func TestAsyncEventsTolerateOddFieldTypesAndMatchClassification(t *testing.T) {
+	r := newRouter(t)
+	var seen *Request
+	must(t, r.URL("POST", "/job", func(_ context.Context, req *Request) (any, error) { seen = req; return nil, nil }, WithSchedule("0 * * * *"), WithRequest()))
+	if _, err := runRaw(r, `{"source":"aws.events","resources":[null],"cloudgear":{"query":{}}}`); err != nil {
+		t.Fatal(err)
+	}
+	if _, has := seen.Input["rule"]; has || seen.Input["query"] == nil || seen.HTTP.Header.Get("User-Agent") != "vercel-cron/1.0" {
+		t.Fatalf("%v %v", seen.Input, seen.HTTP.Header)
+	}
+	if _, err := runRaw(r, `{"source":"aws.events","detail-type":null}`); err == nil {
+		t.Fatal("null detail-type treated as schedule")
+	}
+	if _, err := runRaw(r, `{"source":"aws.events"}`, LambdaRoute("POST /missing")); err == nil {
+		t.Fatal("unknown route accepted")
+	}
+	r2 := newRouter(t)
+	must(t, r2.URL("POST", "/plain", echo))
+	if _, err := runRaw(r2, `{"source":"aws.events"}`, LambdaRoute("POST /plain")); err == nil {
+		t.Fatal("route without schedule accepted")
 	}
 }

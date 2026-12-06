@@ -23,7 +23,6 @@ const (
 	authorizationRecTTL = 300
 )
 
-// authorizedDomain is the domain a DNS authorization is for: a certificate for a wildcard is authorized on its parent.
 func authorizedDomain(domain string) string { return strings.TrimPrefix(domain, "*.") }
 
 type certificateDriver struct {
@@ -40,7 +39,6 @@ func firstValue(r *dns.Record) string {
 	return r.Values[0]
 }
 
-// converge runs each step unless its output is already recorded, so a rerun resumes after a failure.
 func (d *certificateDriver) converge(ctx context.Context, spec jsonx.Object, out *outputs) (apply.Outputs, error) {
 	domain := text(spec, "domain")
 	project := out.get("project")
@@ -171,7 +169,7 @@ func (d *certificateDriver) steps(ctx context.Context, spec jsonx.Object, out *o
 					reason = *issue.Reason
 				}
 			}
-			// A failed certificate never recovers; the next apply requests a new one.
+			// A failed certificate never recovers; request a new one.
 			_ = edge.certificateCall(ctx, http.MethodDelete, certificateManager+"/"+out.get("certificate"), nil)
 			out.delete("certificate")
 			return fmt.Errorf("Certificate for %s failed: %s. It was deleted; fix the authorization record %s and apply again", domain, reason, out.get("validation_name"))
@@ -234,7 +232,7 @@ func (d *certificateDriver) Delete(ctx context.Context, current state.Entry, _ a
 			}
 		}
 	}
-	// The load balancer lets go of the certificate after the CDN is gone.
+	// The load balancer releases the certificate once the CDN is gone.
 	if err := remove(text(current.Outputs, "certificate")); err != nil {
 		return err
 	}

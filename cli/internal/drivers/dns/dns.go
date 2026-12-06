@@ -9,7 +9,6 @@ import (
 	"sync"
 )
 
-// DefaultTTL is the record TTL when none is given.
 const DefaultTTL = 300
 
 type RecordType string
@@ -21,25 +20,19 @@ const (
 	AAAA  RecordType = "AAAA"
 )
 
-// Record is a DNS record; Name is fully qualified without a trailing dot.
 type Record struct {
 	Name   string
 	Type   RecordType
 	Values []string
-	// TTL in seconds; zero means DefaultTTL.
-	TTL int
+	TTL    int
 }
 
-// Driver talks to one DNS provider for one zone.
 type Driver interface {
 	Upsert(ctx context.Context, record Record) error
-	// Remove does nothing for a record that does not exist.
 	Remove(ctx context.Context, name string, recordType RecordType) error
-	// Get returns nil for a record that does not exist.
 	Get(ctx context.Context, name string, recordType RecordType) (*Record, error)
 }
 
-// Options carry provider credentials to a Factory.
 type Options struct {
 	Token string
 }
@@ -54,14 +47,12 @@ var (
 	}
 )
 
-// Register replaces the driver factory of a provider.
 func Register(provider string, factory Factory) {
 	mu.Lock()
 	defer mu.Unlock()
 	factories[provider] = factory
 }
 
-// Create builds the driver of a provider for a zone; CLOUDGEAR_DNS_DRIVER=memory selects an in-memory one.
 func Create(ctx context.Context, provider, zone string, options Options) (Driver, error) {
 	if os.Getenv("CLOUDGEAR_DNS_DRIVER") == "memory" {
 		return NewMemoryDriver(zone), nil
@@ -75,7 +66,6 @@ func Create(ctx context.Context, provider, zone string, options Options) (Driver
 	return factory(ctx, zone, options)
 }
 
-// RelativeName returns the name relative to the zone, "@" for the apex.
 func RelativeName(name, zone string) (string, error) {
 	if name == zone {
 		return "@", nil

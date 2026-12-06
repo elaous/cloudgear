@@ -12,7 +12,6 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 )
 
-// Grant is one role on one bucket, optionally only for object names under a prefix.
 type Grant struct{ Bucket, Role, Path string }
 
 func (g Grant) id() string { return g.Bucket + "|" + g.Role + "|" + g.Path }
@@ -25,8 +24,7 @@ func parseGrant(id string) Grant {
 	return Grant{Bucket: parts[0], Role: parts[1], Path: strings.Join(parts[2:], "|")}
 }
 
-// rolesFor is the smallest predefined roles that cover the permissions. Viewer includes list, and a delete needs the
-// broader object user role (which also allows overwrites).
+// Viewer includes list; delete needs the broader object user role.
 func rolesFor(actions []string) ([]string, error) {
 	known := map[string]bool{"storage.objects.get": true, "storage.objects.list": true, "storage.objects.create": true, "storage.objects.delete": true}
 	var unknown []string
@@ -62,7 +60,6 @@ func utf16Less(a, b string) bool {
 	return len(x) < len(y)
 }
 
-// desiredGrants is what a function's permissions ask for on GCS buckets; other providers' stores are not granted here.
 func desiredGrants(permissions jsonx.Array) ([]Grant, error) {
 	grants := map[string]Grant{}
 	for _, item := range permissions {
@@ -118,8 +115,6 @@ func expressionOf(c *Condition) string {
 	return c.Expression
 }
 
-// changeGrant adds or removes one member's binding, leaving every other binding as it is.
-// It reports whether the policy changed: false when the member already had (or already lacked) the binding.
 func changeGrant(ctx context.Context, storage Storage, grant Grant, member string, add bool) (bool, error) {
 	bucket := storage.Bucket(grant.Bucket)
 	condition := conditionFor(grant)
@@ -173,7 +168,7 @@ func changeGrant(ctx context.Context, storage Storage, grant Grant, member strin
 		if err == nil {
 			return true, nil
 		}
-		// Someone else changed the policy between the read and the write.
+		// Another writer changed the policy between read and write.
 		status := statusOf(err)
 		if attempt >= 2 || (status != http.StatusConflict && status != http.StatusPreconditionFailed) {
 			return false, err

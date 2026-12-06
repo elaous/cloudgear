@@ -23,10 +23,8 @@ const (
 	operationWait      = 5 * time.Second
 )
 
-// EdgeDeps is what certificates and CDNs need besides the Google APIs.
 type EdgeDeps struct {
-	HTTP HTTP
-	// DNS opens the driver of the zone that holds the records; token is the provider's secret, when the spec names one.
+	HTTP  HTTP
 	DNS   func(ctx context.Context, provider, zone string, token *config.SecretRef) (dns.Driver, error)
 	Sleep func(ctx context.Context, d time.Duration) error
 }
@@ -53,17 +51,15 @@ func trimHyphens(text string) string { return strings.TrimRight(text, "-") }
 
 var nonAlnum = regexp.MustCompile(`[^a-z0-9]+`)
 
-// edgeID is the id of a GCP edge resource for a domain: lowercase letters, digits and hyphens, at most 63 characters,
-// unique per domain.
 func edgeID(domain, suffix string) string {
 	const limit = 63
 	name := "cg-" + domain
 	if strings.HasPrefix(domain, "*.") {
 		name = "cg-wildcard-" + domain[2:]
 	}
-	readable := trimHyphens(nonAlnum.ReplaceAllString(strings.ToLower(name), "-"))
-	// The hash of the raw domain keeps names that sanitize alike apart.
-	sum := sha256.Sum256([]byte(strings.ToLower(domain)))
+	readable := trimHyphens(nonAlnum.ReplaceAllString(jsLower(name), "-"))
+	// Hashing the raw domain keeps names that sanitize alike apart.
+	sum := sha256.Sum256([]byte(jsLower(domain)))
 	hash := hex.EncodeToString(sum[:])[:8]
 	room := max(0, limit-len(suffix)-len(hash)-1)
 	if len(readable) > room {
@@ -74,7 +70,6 @@ func edgeID(domain, suffix string) string {
 
 var inUsePattern = regexp.MustCompile(`(?i)in use|resourceInUse|being used|still referenced`)
 
-// isInUse is a delete refused because something still uses the resource.
 func isInUse(err error) bool {
 	status := statusOf(err)
 	return status == http.StatusConflict || (status == http.StatusBadRequest && inUsePattern.MatchString(err.Error()))
@@ -93,7 +88,6 @@ type certificateOperation struct {
 	} `json:"error"`
 }
 
-// waitCertificateOperation waits for a Certificate Manager operation; one that ended in an error is an error here.
 func (e EdgeDeps) waitCertificateOperation(ctx context.Context, operation certificateOperation) error {
 	current := operation
 	for attempt := 0; !current.Done; attempt++ {
@@ -122,7 +116,6 @@ func (e EdgeDeps) waitCertificateOperation(ctx context.Context, operation certif
 	return nil
 }
 
-// certificateCall sends a Certificate Manager request that starts an operation and waits for it.
 func (e EdgeDeps) certificateCall(ctx context.Context, method, url string, body any) error {
 	var operation certificateOperation
 	if err := e.HTTP.Do(ctx, method, url, body, &operation); err != nil {
@@ -141,7 +134,6 @@ type computeOperation struct {
 	} `json:"error"`
 }
 
-// waitComputeOperation waits for a global Compute operation, which has its own wait call.
 func (e EdgeDeps) waitComputeOperation(ctx context.Context, project string, operation computeOperation) error {
 	current := operation
 	for attempt := 0; current.Status != "DONE"; attempt++ {
@@ -164,7 +156,6 @@ func (e EdgeDeps) waitComputeOperation(ctx context.Context, project string, oper
 	return nil
 }
 
-// computeCall sends a Compute request that starts an operation and waits for it.
 func (e EdgeDeps) computeCall(ctx context.Context, project, method, url string, body any) error {
 	var operation computeOperation
 	if err := e.HTTP.Do(ctx, method, url, body, &operation); err != nil {
@@ -173,7 +164,6 @@ func (e EdgeDeps) computeCall(ctx context.Context, project, method, url string, 
 	return e.waitComputeOperation(ctx, project, operation)
 }
 
-// secretRefOf reads the dns_token member of a spec.
 func secretRefOf(spec jsonx.Object) *config.SecretRef {
 	token := object(spec, "dns_token")
 	if token == nil {

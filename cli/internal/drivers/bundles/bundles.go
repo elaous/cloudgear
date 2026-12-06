@@ -15,16 +15,13 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/config"
 )
 
-// IncludedDir is the directory next to a bundle that holds the files the function includes.
 const IncludedDir = "files"
 
-// File is a file that goes into a function's package.
 type File struct {
 	Name string
 	Data []byte
 }
 
-// Reader reads bundles relative to the config's directory.
 type Reader struct {
 	configDir string
 	mu        sync.Mutex
@@ -35,7 +32,6 @@ func NewReader(configDir string) *Reader {
 	return &Reader{configDir: configDir, verified: map[string][]File{}}
 }
 
-// ReadBundle returns the bundle's code after checking it and its included files against the config's sha256.
 func (r *Reader) ReadBundle(fn *config.Function) ([]byte, error) {
 	file := filepath.Join(r.configDir, fn.Bundle.Path)
 	if filepath.IsAbs(fn.Bundle.Path) {
@@ -70,7 +66,6 @@ func (r *Reader) ReadBundle(fn *config.Function) ([]byte, error) {
 	return index, nil
 }
 
-// ReadIncluded returns the included files ReadBundle verified for the function.
 func (r *Reader) ReadIncluded(fn *config.Function) ([]File, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -100,7 +95,6 @@ func utf16Less(a, b string) bool {
 	return len(x) < len(y)
 }
 
-// hashContents is the hash bundle.HashBundle computes, from content already in memory.
 func hashContents(index []byte, files []File) string {
 	h := sha256.New()
 	h.Write(index)

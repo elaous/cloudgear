@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
@@ -13,7 +14,6 @@ import (
 
 const storageAPI = "https://storage.googleapis.com"
 
-// Condition limits a binding, for example to object names under a prefix.
 type Condition struct {
 	Title       string `json:"title,omitempty"`
 	Description string `json:"description,omitempty"`
@@ -27,7 +27,7 @@ type Binding struct {
 	Condition *Condition `json:"condition,omitempty"`
 }
 
-// Policy is an IAM policy; fields cloudgear does not use (etag, audit configs) are kept as they came.
+// Unknown policy fields (etag, audit configs) are kept as read.
 type Policy struct {
 	Bindings []Binding
 	Version  int
@@ -73,20 +73,17 @@ func (p Policy) MarshalJSON() ([]byte, error) {
 	return json.Marshal(out)
 }
 
-// Storage is the part of the Cloud Storage JSON API the drivers use.
 type Storage interface {
 	CreateBucket(ctx context.Context, name string, metadata map[string]any) error
 	Bucket(name string) Bucket
 }
 
 type Bucket interface {
-	// PutObject uploads with a single request; the object records the sha256 of its content in its metadata.
 	PutObject(ctx context.Context, key string, data []byte, contentType, cacheControl, sha256 string) error
 	DeleteObject(ctx context.Context, key string, ignoreNotFound bool) error
 	GetPolicy(ctx context.Context) (*Policy, error)
 	SetPolicy(ctx context.Context, policy *Policy) error
 	Metadata(ctx context.Context) (map[string]any, error)
-	// SetMetadata patches the bucket; a null value clears a field.
 	SetMetadata(ctx context.Context, patch map[string]any) error
 	Delete(ctx context.Context) error
 }
@@ -96,29 +93,30 @@ const storageRetries = 3
 type restStorage struct {
 	http    HTTP
 	project string
-	sleep   func(time.Duration)
+	sleep   func(ctx context.Context, d time.Duration) error
 }
 
-// NewStorage talks to Cloud Storage for a project; a failed call that can pass is retried a few times.
 func NewStorage(h HTTP, project string) Storage {
-	return &restStorage{http: h, project: project, sleep: time.Sleep}
+	return &restStorage{http: h, project: project, sleep: sleepContext}
 }
 
-func retryable(err error) bool {
-	switch s := statusOf(err); {
-	case s == http.StatusRequestTimeout || s == http.StatusTooManyRequests || s >= 500:
-		return true
+func retryable(ctx context.Context, err error) bool {
+	var api *APIError
+	if !errors.As(err, &api) || ctx.Err() != nil {
+		return false
 	}
-	return false
+	return api.Status == 0 || api.Status == http.StatusRequestTimeout || api.Status == http.StatusTooManyRequests || api.Status >= 500
 }
 
 func (s *restStorage) send(ctx context.Context, method, target, contentType string, data []byte, out any) error {
 	for attempt := 0; ; attempt++ {
 		err := s.http.Send(ctx, method, target, contentType, data, out)
-		if err == nil || attempt >= storageRetries || !retryable(err) {
+		if err == nil || attempt >= storageRetries || !retryable(ctx, err) {
 			return err
 		}
-		s.sleep(time.Duration(1<<attempt) * time.Second)
+		if sleepErr := s.sleep(ctx, time.Duration(1<<attempt)*time.Second); sleepErr != nil {
+			return sleepErr
+		}
 	}
 }
 

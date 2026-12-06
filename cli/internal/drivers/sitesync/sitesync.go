@@ -17,12 +17,10 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/site"
 )
 
-// ManifestKey is the output that records the uploaded files.
 const ManifestKey = "site_manifest"
 
 const uploadConcurrency = 8
 
-// Manifest maps each key cloudgear uploaded to a fingerprint of its content and headers.
 type Manifest map[string]string
 
 func Fingerprint(file site.File) string {
@@ -30,7 +28,6 @@ func Fingerprint(file site.File) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// ReadManifest parses the recorded manifest; an empty text is an empty manifest.
 func ReadManifest(raw string) (Manifest, error) {
 	manifest := Manifest{}
 	if raw == "" {
@@ -55,8 +52,6 @@ func ReadManifest(raw string) (Manifest, error) {
 	return manifest, nil
 }
 
-// Output is the manifest's output value; present is false when there is nothing to record.
-// An empty value clears an earlier manifest.
 func (m Manifest) Output(hadManifest bool) (value string, present bool) {
 	if len(m) == 0 {
 		return "", hadManifest
@@ -83,7 +78,6 @@ func utf16Less(a, b string) bool {
 	return len(x) < len(y)
 }
 
-// Rules reads the site's include, exclude and cache-control options.
 func Rules(options map[string]string) (site.Rules, error) {
 	var rules site.Rules
 	var cache []struct{ Match, Value string }
@@ -103,7 +97,6 @@ func Rules(options map[string]string) (site.Rules, error) {
 	return rules, nil
 }
 
-// ReadFiles lists the site's files, refusing a directory that no longer matches the config's hash.
 func ReadFiles(options map[string]string, root string) ([]site.File, error) {
 	if options["site_dir"] == "" {
 		return nil, nil
@@ -127,8 +120,7 @@ func ReadFiles(options map[string]string, root string) ([]site.File, error) {
 
 type Diff struct {
 	Added, Changed []site.File
-	// Removed are keys cloudgear uploaded earlier that the site no longer holds.
-	Removed []string
+	Removed        []string
 }
 
 func DiffSite(files []site.File, manifest Manifest) Diff {
@@ -153,14 +145,12 @@ func DiffSite(files []site.File, manifest Manifest) Diff {
 	return d
 }
 
-// Target is where a provider stores the files of a site.
 type Target interface {
-	// Put writes one file; body is its verified content.
 	Put(ctx context.Context, file site.File, body []byte) error
 	DeleteKeys(ctx context.Context, keys []string) error
 }
 
-// InBatches runs the function over the items, size at a time; it stops starting items after a failure and returns the first one.
+// Stops starting items after the first failure.
 func InBatches[T any](items []T, size int, run func(T) error) error {
 	var (
 		mu      sync.Mutex
@@ -208,7 +198,6 @@ func upload(ctx context.Context, target Target, file site.File) error {
 	return target.Put(ctx, file, body)
 }
 
-// Sync uploads new and changed files and deletes removed ones when pruning; manifest is updated as it goes, even on failure.
 func Sync(ctx context.Context, target Target, options map[string]string, root string, manifest Manifest) error {
 	files, err := ReadFiles(options, root)
 	if err != nil {
@@ -239,7 +228,6 @@ func Sync(ctx context.Context, target Target, options map[string]string, root st
 	return nil
 }
 
-// Remove deletes what cloudgear uploaded so the bucket can be deleted.
 func Remove(ctx context.Context, target Target, manifest Manifest) error {
 	keys := make([]string, 0, len(manifest))
 	for key := range manifest {
@@ -249,7 +237,6 @@ func Remove(ctx context.Context, target Target, manifest Manifest) error {
 	return target.DeleteKeys(ctx, keys)
 }
 
-// CorsRule is one CORS rule of the site's cors option.
 type CorsRule struct {
 	Origins       []string `json:"origins"`
 	Methods       []string `json:"methods"`
@@ -258,7 +245,6 @@ type CorsRule struct {
 	MaxAgeSeconds *int     `json:"max_age_seconds,omitempty"`
 }
 
-// Settings are the website and CORS settings; unset fields are nil.
 type Settings struct {
 	IndexDocument, ErrorDocument *string
 	Cors                         []CorsRule

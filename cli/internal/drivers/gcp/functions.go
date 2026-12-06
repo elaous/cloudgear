@@ -23,13 +23,11 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/state"
 )
 
-// BundleReader gives a function's verified code and included files.
 type BundleReader interface {
 	ReadBundle(fn *config.Function) ([]byte, error)
 	ReadIncluded(fn *config.Function) ([]bundles.File, error)
 }
 
-// FunctionDeps is what the function driver needs besides the Google APIs.
 type FunctionDeps struct {
 	HTTP    HTTP
 	Region  string
@@ -46,7 +44,6 @@ const (
 	serviceAccountTag  = "cloudgear_service_account"
 )
 
-// grantsFailed means some grants were made and one failed; recorded is what is held so far.
 type grantsFailed struct {
 	original error
 	recorded string
@@ -55,7 +52,6 @@ type grantsFailed struct {
 func (e *grantsFailed) Error() string { return e.original.Error() }
 func (e *grantsFailed) Unwrap() error { return e.original }
 
-// operationFailed is a long-running operation that finished with an error: the work definitely did not happen.
 type operationFailed struct{ message string }
 
 func (e *operationFailed) Error() string { return e.message }
@@ -74,7 +70,6 @@ type operation struct {
 	} `json:"error"`
 }
 
-// fitName shortens a name to max characters, keeping a hash of the whole so shortened names stay apart.
 func fitName(name string, max int) string {
 	runes := []rune(name)
 	if len(runes) <= max {
@@ -90,7 +85,6 @@ var (
 	alreadyExists   = regexp.MustCompile(`(?i)already exists`)
 )
 
-// serviceAccountIdFor is 6 to 30 characters, lowercase letters, digits and hyphens.
 func serviceAccountIdFor(functionID string) string {
 	id := repeatedHyphens.ReplaceAllString(fitName("cg-"+functionID, 30), "-")
 	return strings.TrimRight(id, "-")
@@ -131,7 +125,7 @@ func (d *functionDriver) projectFor(ctx context.Context, spec jsonx.Object, id s
 	return resolveProject(ctx, d.deps, optionsOf(spec)["project"], fmt.Sprintf(`Function "%s"`, id))
 }
 
-// poll reads an operation; a passing server error should not abandon a build that is still running.
+// A passing server error must not abandon a running build.
 func (d *functionDriver) poll(ctx context.Context, operationName string) (operation, error) {
 	for attempt := 0; ; attempt++ {
 		var current operation
@@ -174,7 +168,6 @@ func (d *functionDriver) waitFor(ctx context.Context, op operation, what string)
 	return fmt.Errorf("%s is still running after %d minutes; it is left running, so run apply again", what, int(operationAttempts*operationWait/time.Minute))
 }
 
-// retried runs a call again while a new service account has not become usable yet.
 func retried[T any](ctx context.Context, d *functionDriver, email string, run func() (T, error)) (T, error) {
 	for attempt := 0; ; attempt++ {
 		value, err := run()
@@ -248,7 +241,6 @@ func (d *functionDriver) serviceConfig(spec jsonx.Object, dc apply.DriverContext
 	return cfg, nil
 }
 
-// setInvoker adds or removes allUsers on one resource's invoker role, leaving conditional bindings alone.
 func (d *functionDriver) setInvoker(ctx context.Context, base, resource, role string, open bool) error {
 	for attempt := 0; ; attempt++ {
 		var policy Policy
@@ -290,14 +282,14 @@ func (d *functionDriver) setInvoker(ctx context.Context, base, resource, role st
 		if err == nil {
 			return nil
 		}
-		// Someone else changed the policy between the read and the write.
+		// Another writer changed the policy between read and write.
 		if status := statusOf(err); attempt >= 1 || (status != http.StatusConflict && status != http.StatusPreconditionFailed) {
 			return err
 		}
 	}
 }
 
-// setPublic sets access on both resources, as 2nd gen functions run on Cloud Run.
+// 2nd gen functions run on Cloud Run, so access is set on both.
 func (d *functionDriver) setPublic(ctx context.Context, name, service string, open bool) error {
 	if err := d.setInvoker(ctx, functionsAPI, name, "roles/cloudfunctions.invoker", open); err != nil {
 		return err
@@ -380,7 +372,6 @@ func (d *functionDriver) removeFunction(ctx context.Context, name string) error 
 	return nil
 }
 
-// settled waits out a deploy that is still running; a function that is not ACTIVE afterwards is an error.
 func (d *functionDriver) settled(ctx context.Context, name string) (*inspected, error) {
 	for attempt := 0; attempt < operationAttempts; attempt++ {
 		live, err := d.inspect(ctx, name)
@@ -428,8 +419,6 @@ func previousGrants(raw string) ([]string, error) {
 	return ids, nil
 }
 
-// reconcileGrants gives the function's service account the bucket access its permissions ask for, and takes back what it
-// no longer needs. Only grants cloudgear itself added are recorded, so only those are ever removed.
 func (d *functionDriver) reconcileGrants(ctx context.Context, project, email string, permissions jsonx.Array, previous, id string) (string, error) {
 	want, err := desiredGrants(permissions)
 	if err != nil {
@@ -506,7 +495,6 @@ func (d *functionDriver) Create(ctx context.Context, entry plan.DesiredEntry, dc
 	id := entry.PhysicalName
 	permissions, _ := spec.MustGet("permissions").(jsonx.Array)
 	auth := text(spec, "auth")
-	// Checked first, so a bad permission fails before anything is deployed.
 	if _, err := desiredGrants(permissions); err != nil {
 		return nil, err
 	}
@@ -535,12 +523,10 @@ func (d *functionDriver) Create(ctx context.Context, entry plan.DesiredEntry, dc
 		}
 		serviceAccountCreatedBefore = existing.Labels[serviceAccountTag] == "created"
 		if existing.State == "FAILED" || existing.State == "UNKNOWN" {
-			// A deploy that failed earlier; remove it and start again.
 			if err := d.removeFunction(ctx, name); err != nil {
 				return nil, err
 			}
 		} else {
-			// Left running by an earlier apply that gave up waiting.
 			live, err := d.settled(ctx, name)
 			if err != nil {
 				return nil, err
@@ -608,7 +594,6 @@ func (d *functionDriver) Create(ctx context.Context, entry plan.DesiredEntry, dc
 		if err != nil {
 			return nil, err
 		}
-		// A new function is private; only a public one needs a binding.
 		if auth == "none" {
 			if err := d.setPublic(ctx, name, live.Service, true); err != nil {
 				return nil, err
@@ -617,7 +602,6 @@ func (d *functionDriver) Create(ctx context.Context, entry plan.DesiredEntry, dc
 		created := apply.Out("name", name, "url", live.URL, "project", project, "region", region, "service_account", email, "service_account_created", strconv.FormatBool(serviceAccountCreated))
 		grants, err := d.reconcileGrants(ctx, project, email, permissions, "", id)
 		if err != nil {
-			// The function is deployed; state keeps it and the grants made so far, and the next apply finishes the rest.
 			var failed *grantsFailed
 			if errors.As(err, &failed) {
 				return nil, &apply.PartialError{Cause: failed.original, Outputs: with(created, "bucket_grants", failed.recorded)}
@@ -630,7 +614,7 @@ func (d *functionDriver) Create(ctx context.Context, entry plan.DesiredEntry, dc
 	if err == nil {
 		return out, nil
 	}
-	// Clean up only after a definite failure. A timeout or a passing error leaves the deploy running for the next apply to pick up.
+	// Clean up only after a definite failure.
 	cleanup := context.WithoutCancel(ctx)
 	var failedOp *operationFailed
 	isOpFailure := errors.As(err, &failedOp)
@@ -641,7 +625,6 @@ func (d *functionDriver) Create(ctx context.Context, entry plan.DesiredEntry, dc
 		if started {
 			removed = d.removeFunction(cleanup, name) == nil
 		}
-		// The account is deleted only when nothing uses it any more.
 		if removed && serviceAccountCreated {
 			_ = d.removeServiceAccount(cleanup, project, email)
 		}
@@ -767,7 +750,6 @@ func (d *functionDriver) Update(ctx context.Context, entry plan.DesiredEntry, cu
 			return nil, err
 		}
 	}
-	// Always reconciled: it is idempotent, and after a partial failure the saved spec already holds the permissions that were not all granted.
 	email := live.Email
 	if recorded, ok := current.Outputs.Get("service_account"); ok {
 		email = string(jsonStringOf(recorded))
@@ -807,7 +789,7 @@ func (d *functionDriver) Delete(ctx context.Context, current state.Entry, _ appl
 	if err := d.removeFunction(ctx, name); err != nil {
 		return err
 	}
-	// The bucket access goes before the account, so no binding is left pointing at a deleted account.
+	// Remove bucket access before the account so no binding dangles.
 	email := text(current.Outputs, "service_account")
 	granted, err := previousGrants(text(current.Outputs, "bucket_grants"))
 	if err != nil {
@@ -817,7 +799,6 @@ func (d *functionDriver) Delete(ctx context.Context, current state.Entry, _ appl
 		storage := d.deps.Storage(project)
 		for _, grantText := range granted {
 			if _, err := changeGrant(ctx, storage, parseGrant(grantText), "serviceAccount:"+email, false); err != nil {
-				// The function is already gone; do not leave its account behind for a binding that cannot be edited.
 				d.deps.log(fmt.Sprintf("could not remove %s from %s (%s); remove it by hand", email, parseGrant(grantText).Bucket, err))
 			}
 		}

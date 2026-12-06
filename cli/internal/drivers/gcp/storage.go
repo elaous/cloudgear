@@ -20,7 +20,6 @@ const (
 	deleteConcurrency = 8
 )
 
-// gcsTarget is the bucket as a place for site files.
 type gcsTarget struct{ bucket Bucket }
 
 func (t gcsTarget) Put(ctx context.Context, file site.File, body []byte) error {
@@ -48,7 +47,6 @@ func websiteOf(s sitesync.Settings) map[string]any {
 	return map[string]any{"mainPageSuffix": suffix, "notFoundPage": notFound}
 }
 
-// corsOf has one list for the headers a rule allows and exposes, as GCS does.
 func corsOf(s sitesync.Settings) []map[string]any {
 	if !s.HasCors {
 		return nil
@@ -81,7 +79,7 @@ func sameJSON(a, b any) bool {
 	return string(x) == string(y)
 }
 
-// siteMetadata is the patch from had to wanted; PATCH clears a field only when it is null.
+// PATCH clears a field only when it is null.
 func siteMetadata(wanted, had sitesync.Settings) map[string]any {
 	patch := map[string]any{}
 	if !sameJSON(websiteOf(wanted), websiteOf(had)) {
@@ -93,7 +91,7 @@ func siteMetadata(wanted, had sitesync.Settings) map[string]any {
 	return patch
 }
 
-// withoutNulls drops null fields, which a creation body must not have.
+// A creation body must not contain null fields.
 func withoutNulls(value map[string]any) map[string]any {
 	data, _ := json.Marshal(value)
 	var raw map[string]any
@@ -157,7 +155,7 @@ func (d *gcsDriver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply
 	if _, err := sitesync.ReadFiles(options, d.deps.SiteRoot); err != nil {
 		return nil, err
 	}
-	// Versioning starts after the files so cleanup leaves no versions.
+	// Versioning starts after uploads so cleanup leaves no versions.
 	versioned := options["versioning"] == "true"
 	hasFiles := options["site_dir"] != ""
 	settings, err := sitesync.SettingsOf(options)
@@ -171,9 +169,8 @@ func (d *gcsDriver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply
 	}
 	storage := d.deps.Storage(project)
 	body := map[string]any{
-		"location":   location,
-		"versioning": map[string]any{"enabled": versioned && !hasFiles},
-		// Private unless public_read: no per-object ACLs either way.
+		"location":         location,
+		"versioning":       map[string]any{"enabled": versioned && !hasFiles},
 		"iamConfiguration": map[string]any{"uniformBucketLevelAccess": map[string]any{"enabled": true}, "publicAccessPrevention": accessPrevention(options)},
 		"labels":           labels,
 	}
@@ -224,7 +221,6 @@ func (d *gcsDriver) Update(ctx context.Context, entry plan.DesiredEntry, current
 			return nil, err
 		}
 	}
-	// A bucket cannot move between projects, so a different project is an error, not a silent record.
 	if recorded := text(current.Outputs, "project"); wantedOptions["project"] != "" && recorded != "" && wantedOptions["project"] != recorded {
 		return nil, fmt.Errorf(`Bucket "%s" is in project %s and cannot move to %s`, entry.PhysicalName, recorded, wantedOptions["project"])
 	}

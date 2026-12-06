@@ -27,7 +27,6 @@ func publicRefused(bucket string) string {
 	return fmt.Sprintf(`GCS refused to make bucket "%s" public. An organization policy can forbid it: check constraints/storage.publicAccessPrevention and iam.allowedPolicyMemberDomains (domain-restricted sharing)`, bucket)
 }
 
-// InvalidateCache clears a URL map's cache for the host; the path pattern may end in "*".
 func InvalidateCache(ctx context.Context, edge EdgeDeps, project, urlMap, host string, paths []string) error {
 	for _, path := range paths {
 		url := fmt.Sprintf("%s/projects/%s/global/urlMaps/%s/invalidateCache", compute, project, urlMap)
@@ -88,7 +87,6 @@ type cdnDriver struct {
 	edge EdgeDeps
 }
 
-// insert creates a global Compute resource. One that already exists under our name is ours only if it matches.
 func (d *cdnDriver) insert(ctx context.Context, project, collection string, body map[string]any) error {
 	err := d.edge.computeCall(ctx, project, http.MethodPost, computeURL(project, collection, ""), body)
 	if err == nil || statusOf(err) != http.StatusConflict {
@@ -184,7 +182,7 @@ func (d *cdnDriver) makePublic(ctx context.Context, project, bucket string, out 
 		}
 		return err
 	}
-	// The new bucket is readable before the old one is released, so the site stays up.
+	// New bucket becomes readable before the old one is released.
 	if previous := out.get("public_bucket"); previous != "" && out.get("public_binding") == "added" {
 		if _, err := changeGrant(ctx, storage, Grant{Bucket: previous, Role: publicRole}, allUsers, false); err != nil && statusOf(err) != http.StatusNotFound {
 			return err

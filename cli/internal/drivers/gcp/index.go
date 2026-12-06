@@ -13,25 +13,17 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/apply"
 )
 
-// Tag is one resource tag; the order is the order labels are checked in.
 type Tag struct{ Key, Value string }
 
-// Deps is everything the drivers need from outside, so tests can stand in for Google, DNS and the clock.
 type Deps struct {
-	// Storage is a client for a project, reused for the rest of the run.
-	Storage func(project string) Storage
-	// DefaultProject is the project of the credentials in use, when they name one.
+	Storage        func(project string) Storage
 	DefaultProject func(ctx context.Context) (string, error)
-	// Labels are the tags of the run; GCP label keys and values are more restricted than AWS tags.
-	Labels []Tag
-	Log    func(string)
-	Getenv func(string) string
-	// SiteRoot is the directory the config's relative site paths start from.
-	SiteRoot string
-	// Functions is set when the functions can deploy.
-	Functions *FunctionDeps
-	// Edge is set when certificates and CDNs can deploy.
-	Edge *EdgeDeps
+	Labels         []Tag
+	Log            func(string)
+	Getenv         func(string) string
+	SiteRoot       string
+	Functions      *FunctionDeps
+	Edge           *EdgeDeps
 }
 
 func (d Deps) getenv(key string) string {
@@ -47,7 +39,6 @@ func (d Deps) log(message string) {
 	}
 }
 
-// resolveProject is the project a resource lives in: its own option, then GOOGLE_CLOUD_PROJECT, then the credentials'.
 func resolveProject(ctx context.Context, deps Deps, option, what string) (string, error) {
 	if option != "" {
 		return option, nil
@@ -80,7 +71,6 @@ func jsLower(text string) string {
 	return strings.ToLower(strings.ReplaceAll(text, "İ", "i̇"))
 }
 
-// cleanLabel is lowercase, with every other character replaced by "_" per UTF-16 unit, cut to 63 units.
 func cleanLabel(text string) string {
 	var units []rune
 	for _, r := range jsLower(text) {
@@ -98,8 +88,6 @@ func cleanLabel(text string) string {
 	return string(units)
 }
 
-// labelsFrom makes GCP labels: lowercase letters, digits, "_" and "-", starting with a letter, values up to 63 characters.
-// Two tags that become the same label are an error; silently dropping one would hide a tag.
 func labelsFrom(tags []Tag, resource string) (map[string]string, error) {
 	all := append([]Tag{}, tags...)
 	replaced := false
@@ -151,10 +139,8 @@ func tagValue(value string) string {
 	return string(out)
 }
 
-// ToolVersion is the cloudgear:version tag.
 var ToolVersion = "0.1.0"
 
-// baseTags are the tags a run puts on what it creates; extra tags never override the `cloudgear:` ones.
 func baseTags(project, version, env, author string, extra map[string]string) ([]Tag, error) {
 	keys := make([]string, 0, len(extra))
 	for key := range extra {
@@ -191,7 +177,6 @@ func baseTags(project, version, env, author string, extra map[string]string) ([]
 	return tags, nil
 }
 
-// Drivers builds the drivers the deps allow.
 func Drivers(deps Deps) apply.Drivers {
 	drivers := apply.Drivers{"@gcp.GCS": &gcsDriver{deps: deps}}
 	if deps.Functions != nil {

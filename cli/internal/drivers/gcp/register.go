@@ -21,7 +21,7 @@ const cloudPlatformScope = "https://www.googleapis.com/auth/cloud-platform"
 
 func init() { apply.Register("gcp", factory) }
 
-// credentials are found when the first request is made, so a plan that changes nothing needs none.
+// Credentials are looked up on the first request.
 type credentials struct {
 	ctx   context.Context
 	once  sync.Once
@@ -76,7 +76,7 @@ func factory(ctx context.Context, env apply.Env) (apply.Drivers, error) {
 	if err != nil {
 		return nil, err
 	}
-	creds := &credentials{ctx: context.WithoutCancel(ctx)}
+	creds := &credentials{ctx: ctx}
 	authorized := &http.Client{Transport: lazyTransport{creds}}
 	api := NewHTTP(authorized, &http.Client{})
 	var mu sync.Mutex
@@ -116,7 +116,6 @@ func factory(ctx context.Context, env apply.Env) (apply.Drivers, error) {
 	}), nil
 }
 
-// regionFor is the router option, then --region, then the environment.
 func regionFor(env apply.Env) string {
 	if env.Config != nil && env.Config.Region != "" {
 		return env.Config.Region

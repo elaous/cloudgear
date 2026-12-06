@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-// Zip packs the files deterministically: fixed 1980-01-01 timestamps, deflated entries, mode 0644.
 func Zip(files []File) ([]byte, error) {
 	var buf bytes.Buffer
 	w := zip.NewWriter(&buf)

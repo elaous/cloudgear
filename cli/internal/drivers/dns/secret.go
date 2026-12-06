@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sync"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
@@ -16,12 +17,10 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/config"
 )
 
-// SecretStore reads one secret by its full name; ok is false when it does not exist.
 type SecretStore interface {
 	Get(ctx context.Context, name string) (value string, ok bool, err error)
 }
 
-// StoreFor opens the AWS secret store a reference names; tests replace it.
 var StoreFor = func(ctx context.Context, service, region string) (SecretStore, error) {
 	var loaders []func(*awsconfig.LoadOptions) error
 	if region != "" {
@@ -40,7 +39,26 @@ var StoreFor = func(ctx context.Context, service, region string) (SecretStore, e
 	return nil, fmt.Errorf("Unknown secret service %q", service)
 }
 
-// ReadSecretRef returns the environment variable named like the secret, else the stored value.
+var (
+	secretsMu    sync.Mutex
+	secretValues = map[string]string{}
+)
+
+func SetMemorySecret(name, value string) {
+	secretsMu.Lock()
+	defer secretsMu.Unlock()
+	secretValues[name] = value
+}
+
+type memoryStore struct{}
+
+func (memoryStore) Get(_ context.Context, name string) (string, bool, error) {
+	secretsMu.Lock()
+	defer secretsMu.Unlock()
+	value, ok := secretValues[name]
+	return value, ok, nil
+}
+
 func ReadSecretRef(ctx context.Context, ref config.SecretRef, region string) (string, error) {
 	if local, ok := os.LookupEnv(ref.Name); ok {
 		return local, nil
@@ -48,9 +66,12 @@ func ReadSecretRef(ctx context.Context, ref config.SecretRef, region string) (st
 	if ref.Region != "" {
 		region = ref.Region
 	}
-	store, err := StoreFor(ctx, ref.Service, region)
-	if err != nil {
-		return "", err
+	var store SecretStore = memoryStore{}
+	if os.Getenv("CLOUDGEAR_SECRETS_DRIVER") != "memory" {
+		var err error
+		if store, err = StoreFor(ctx, ref.Service, region); err != nil {
+			return "", err
+		}
 	}
 	value, ok, err := store.Get(ctx, ref.Path+"/"+ref.Name)
 	if err != nil {

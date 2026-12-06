@@ -2,6 +2,7 @@ package gcp
 
 import (
 	"context"
+	"errors"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -118,7 +119,7 @@ func TestRESTStorageRetriesPassingErrors(t *testing.T) {
 	})
 	rest := NewStorage(h, "p").(*restStorage)
 	var slept []time.Duration
-	rest.sleep = func(d time.Duration) { slept = append(slept, d) }
+	rest.sleep = func(_ context.Context, d time.Duration) error { slept = append(slept, d); return nil }
 	if _, err := rest.Bucket("b").Metadata(context.Background()); err != nil || attempts != 3 {
 		t.Fatalf("%d %v", attempts, err)
 	}
@@ -128,7 +129,7 @@ func TestRESTStorageRetriesPassingErrors(t *testing.T) {
 	attempts = 0
 	_, h = newFake(t, func(call) reply { attempts++; return failure(404, "missing") })
 	rest = NewStorage(h, "p").(*restStorage)
-	rest.sleep = func(time.Duration) { t.Fatal("a 404 must not be retried") }
+	rest.sleep = func(context.Context, time.Duration) error { t.Fatal("a 404 must not be retried"); return nil }
 	if _, err := rest.Bucket("b").Metadata(context.Background()); statusOf(err) != 404 || attempts != 1 {
 		t.Fatalf("%d %v", attempts, err)
 	}
@@ -140,4 +141,35 @@ func TestAPIErrorKeepsStatusAndMessage(t *testing.T) {
 	if statusOf(err) != 403 || err.Error() != "Permission denied (HTTP 403)" {
 		t.Fatalf("got %v", err)
 	}
+}
+
+func TestRESTStorageRetriesTransportErrorsUntilCancelled(t *testing.T) {
+	calls := 0
+	rest := &restStorage{http: failingHTTP{func() error { calls++; return &APIError{Message: "connection reset"} }}, project: "p"}
+	ctx, cancel := context.WithCancel(context.Background())
+	rest.sleep = func(c context.Context, d time.Duration) error {
+		if calls == 2 {
+			cancel()
+		}
+		return c.Err()
+	}
+	err := rest.Bucket("b").Delete(ctx)
+	if calls != 2 || !errors.Is(err, context.Canceled) {
+		t.Fatalf("calls %d err %v", calls, err)
+	}
+	calls = 0
+	rest.sleep = func(context.Context, time.Duration) error { return nil }
+	if err := rest.Bucket("b").Delete(context.Background()); calls != storageRetries+1 || err == nil {
+		t.Fatalf("calls %d err %v", calls, err)
+	}
+}
+
+type failingHTTP struct{ fail func() error }
+
+func (f failingHTTP) Do(context.Context, string, string, any, any) error { return f.fail() }
+func (f failingHTTP) Send(context.Context, string, string, string, []byte, any) error {
+	return f.fail()
+}
+func (f failingHTTP) Upload(context.Context, string, []byte, map[string]string) error {
+	return f.fail()
 }

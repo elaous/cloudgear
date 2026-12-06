@@ -1,6 +1,7 @@
 package gcp
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -34,10 +35,8 @@ func stringMap(o jsonx.Object) map[string]string {
 	return out
 }
 
-// optionsOf is the spec's options, all strings.
 func optionsOf(spec jsonx.Object) map[string]string { return stringMap(object(spec, "options")) }
 
-// outputs is an ordered set of string outputs that a driver builds up and records step by step.
 type outputs struct{ o jsonx.Object }
 
 func newOutputs(from jsonx.Object) *outputs {
@@ -62,7 +61,6 @@ func (o *outputs) len() int { return len(o.o) }
 
 func (o *outputs) object() apply.Outputs { return append(jsonx.Object{}, o.o...) }
 
-// with is base with the pairs set, keeping the base's order.
 func with(base jsonx.Object, pairs ...string) apply.Outputs {
 	out := append(jsonx.Object{}, base...)
 	for i := 0; i+1 < len(pairs); i += 2 {
@@ -73,7 +71,6 @@ func with(base jsonx.Object, pairs ...string) apply.Outputs {
 
 const outputReference = "@output:"
 
-// resolveOutputReferences fills in the env values that point at another resource's output.
 func resolveOutputReferences(env jsonx.Object, dc apply.DriverContext) (map[string]string, error) {
 	out := map[string]string{}
 	for _, m := range env {
@@ -84,6 +81,9 @@ func resolveOutputReferences(env jsonx.Object, dc apply.DriverContext) (map[stri
 			continue
 		}
 		at := strings.LastIndex(v, "#")
+		if at < len(outputReference) {
+			return nil, fmt.Errorf("%s: %q is not an output reference like @output:<entry>#<output>", m.Key, v)
+		}
 		entryKey := v[len(outputReference):at]
 		field := v[at+1:]
 		var found string

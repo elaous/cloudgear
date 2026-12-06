@@ -187,3 +187,51 @@ func TestLambdaTrustedRequestWithEmptyPathRoutesToRoot(t *testing.T) {
 		t.Fatalf("%+v", res)
 	}
 }
+
+func TestBinaryResponses(t *testing.T) {
+	r := newRouter(t)
+	must(t, r.URL("GET", "/img", func(context.Context, *Request) (any, error) {
+		return RespondBytes([]byte{0, 1, 2, 255}, "image/png"), nil
+	}))
+	res := invokeEvent(t, r, httpEvent("GET", "/img", "", "", nil))
+	decoded, _ := base64.StdEncoding.DecodeString(res.Body)
+	if !res.IsBase64 || string(decoded) != "\x00\x01\x02\xff" || res.Headers["content-type"] != "image/png" {
+		t.Fatalf("%+v", res)
+	}
+	rec := do(r, "GET", "/img", "", "")
+	if rec.Body.String() != "\x00\x01\x02\xff" || rec.Header().Get("content-type") != "image/png" {
+		t.Fatalf("%q %v", rec.Body.String(), rec.Header())
+	}
+}
+
+func TestPrepareRunsOnceAndRetriesAfterFailure(t *testing.T) {
+	r := newRouter(t)
+	must(t, r.URL("GET", "/x", echo))
+	calls, fail := 0, true
+	handler := r.LambdaHandler(Prepare(func(context.Context) error {
+		calls++
+		if fail {
+			return http.ErrAbortHandler
+		}
+		return nil
+	}))
+	call := func(event string) *LambdaResponse {
+		res, err := handler(context.Background(), json.RawMessage(event))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	event, _ := json.Marshal(httpEvent("GET", "/x", "", "", nil))
+	if res := call(string(event)); res.StatusCode != 500 || !strings.Contains(res.Body, "Function initialization failed") {
+		t.Fatalf("%+v", res)
+	}
+	fail = false
+	if res := call(string(event)); res.StatusCode != 200 {
+		t.Fatalf("%+v", res)
+	}
+	call(string(event))
+	if calls != 2 {
+		t.Fatalf("prepare ran %d times", calls)
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"sync"
 )
 
 // InvokeContentType marks a router-to-function call that carries the already-parsed input.
@@ -22,6 +23,7 @@ type LambdaResponse struct {
 	Headers    map[string]string `json:"headers"`
 	Cookies    []string          `json:"cookies,omitempty"`
 	Body       string            `json:"body"`
+	IsBase64   bool              `json:"isBase64Encoded,omitempty"`
 }
 
 type functionURLEvent struct {
@@ -61,6 +63,33 @@ type forwardedRequest struct {
 type lambdaConfig struct {
 	trustContext bool
 	routeName    string
+	prepare      func(context.Context) error
+}
+
+// Prepare runs once before the first event; a failure is retried on the next event.
+func Prepare(prepare func(context.Context) error) LambdaOption {
+	return func(c *lambdaConfig) { c.prepare = prepare }
+}
+
+type preparation struct {
+	mu   sync.Mutex
+	done bool
+}
+
+func (p *preparation) run(ctx context.Context, prepare func(context.Context) error) error {
+	if prepare == nil {
+		return nil
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.done {
+		return nil
+	}
+	if err := prepare(ctx); err != nil {
+		return err
+	}
+	p.done = true
+	return nil
 }
 
 // LambdaRoute names the route that scheduled and bus events run; by default the only route
@@ -81,10 +110,18 @@ func (rt *Router) LambdaHandler(options ...LambdaOption) func(context.Context, j
 	for _, option := range options {
 		option(&config)
 	}
+	var prepared preparation
 	return func(ctx context.Context, raw json.RawMessage) (*LambdaResponse, error) {
 		var event functionURLEvent
 		if err := json.Unmarshal(raw, &event); err != nil || event.RequestContext.HTTP.Method == "" {
+			if err := prepared.run(ctx, config.prepare); err != nil {
+				return nil, err
+			}
 			return rt.serveAsync(ctx, raw, config)
+		}
+		if err := prepared.run(ctx, config.prepare); err != nil {
+			log.Printf("cloudgear: preparation failed: %v", err)
+			return toLambda(errorResult(500, "Function initialization failed")), nil
 		}
 		return toLambda(rt.serveEvent(ctx, &event, config)), nil
 	}
@@ -95,7 +132,11 @@ func toLambda(result Result) *LambdaResponse {
 	if headers == nil {
 		headers = map[string]string{}
 	}
-	return &LambdaResponse{StatusCode: result.Status, Headers: headers, Cookies: result.Cookies, Body: result.Body}
+	response := &LambdaResponse{StatusCode: result.Status, Headers: headers, Cookies: result.Cookies, Body: result.Body}
+	if result.Binary {
+		response.Body, response.IsBase64 = base64.StdEncoding.EncodeToString([]byte(result.Body)), true
+	}
+	return response
 }
 
 func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, config lambdaConfig) Result {

@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"log"
 	"net/http"
 	"strings"
@@ -59,7 +58,14 @@ type forwardedRequest struct {
 	Body    string            `json:"body"`
 }
 
-type lambdaConfig struct{ trustContext bool }
+type lambdaConfig struct {
+	trustContext bool
+	routeName    string
+}
+
+// LambdaRoute names the route that scheduled and bus events run; by default the only route
+// declaring a schedule, or the first declaring the event's type.
+func LambdaRoute(name string) LambdaOption { return func(c *lambdaConfig) { c.routeName = name } }
 
 // LambdaOption configures LambdaHandler.
 type LambdaOption func(*lambdaConfig)
@@ -78,7 +84,7 @@ func (rt *Router) LambdaHandler(options ...LambdaOption) func(context.Context, j
 	return func(ctx context.Context, raw json.RawMessage) (*LambdaResponse, error) {
 		var event functionURLEvent
 		if err := json.Unmarshal(raw, &event); err != nil || event.RequestContext.HTTP.Method == "" {
-			return nil, errors.New("unsupported event: expected a Lambda function URL request")
+			return rt.serveAsync(ctx, raw, config)
 		}
 		return toLambda(rt.serveEvent(ctx, &event, config)), nil
 	}

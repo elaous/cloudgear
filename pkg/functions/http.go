@@ -30,10 +30,20 @@ type Request struct {
 	Params map[string]string
 	// Auth is set when the router authenticated the caller.
 	Auth *Principal
+	// Event describes the bus event that triggered the handler; nil for HTTP and scheduled runs.
+	Event *EventInfo
 	// HTTP is the original request when the route was declared with WithRequest; its body is already read.
 	HTTP *http.Request
 	// Body is the raw request body, set with HTTP.
 	Body []byte
+}
+
+// EventInfo identifies a bus event.
+type EventInfo struct {
+	ID     string
+	Type   string
+	Source string
+	Time   string
 }
 
 // Response is a handler result with a status and headers of its own.

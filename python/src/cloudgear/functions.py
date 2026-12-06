@@ -380,6 +380,7 @@ class Router:
         credentials: Callable[[], Any] | None = None,
         region: str | None = None,
         token_header: str | None = None,
+        timeout: float = 60,
     ):
         if provider not in ("aws", "gcp", "azure"):
             raise ValueError(f'Provider must be "aws", "gcp" or "azure", got "{provider}"')
@@ -389,7 +390,7 @@ class Router:
         self._routes: list[_Route] = []
         if mode not in (None, "local", "remote"):
             raise ValueError('mode must be "local" or "remote"')
-        self._remote = _RemoteConfig(mode, endpoints, endpoints_file, authentication, credentials, region, token_header)
+        self._remote = _RemoteConfig(mode, endpoints, endpoints_file, authentication, credentials, region, token_header, timeout)
 
     def mode(self) -> str:
         """"remote" when deployed endpoints exist (or mode="remote"), else "local"."""
@@ -788,9 +789,22 @@ class _RemoteConfig:
     credentials: Callable[[], Any] | None
     region: str | None
     token_header: str | None
+    timeout: float = 60
     _loaded: Any = None
+    _default_credentials: Any = None
     _done: bool = False
     _lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def default_credentials(self) -> Any:
+        """boto3's refreshable credentials, resolved once."""
+        with self._lock:
+            if self._default_credentials is None:
+                import boto3
+
+                self._default_credentials = boto3.Session().get_credentials()
+                if self._default_credentials is None:
+                    raise RuntimeError("No AWS credentials found")
+            return self._default_credentials
 
     def endpoints_for(self, provider: str):
         from .endpoints import Endpoints, load_endpoints

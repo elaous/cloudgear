@@ -292,3 +292,75 @@ def test_mode_follows_endpoints(monkeypatch, tmp_path):
     monkeypatch.setenv("CLOUDGEAR_ENDPOINTS", '{"GET /a":"http://x"}')
     assert Router("aws").mode() == "remote"
     assert Router("aws", mode="local").mode() == "local"
+
+
+def test_remote_call_times_out(servers):
+    class Slow(BaseHTTPRequestHandler):
+        def do_POST(self):
+            time.sleep(1.5)
+
+        def log_message(self, *args):
+            pass
+
+    server = servers(Slow)
+    router = Router("aws", endpoints={"POST /x": server.url}, authentication="none", timeout=0.2)
+    router.url("POST", "/x", lambda d, c: None, name="x")
+    start = time.monotonic()
+    assert router.handle("POST", "/x").status == 502
+    assert time.monotonic() - start < 1.2
+
+
+def test_default_credentials_are_resolved_once(monkeypatch):
+    import boto3
+
+    calls = []
+
+    class Session:
+        def get_credentials(self):
+            calls.append(1)
+            return type("C", (), {"get_frozen_credentials": lambda self: Credentials})()
+
+    monkeypatch.setattr(boto3, "Session", Session)
+    router = Router("aws", endpoints={"POST /x": "http://127.0.0.1:1"}, region="eu-west-1", timeout=0.2)
+    router.url("POST", "/x", lambda d, c: None, name="x")
+    router.handle("POST", "/x")
+    router.handle("POST", "/x")
+    assert len(calls) == 1
+
+
+def test_jwt_kidless_token_uses_the_only_key(servers):
+    private, jwk = make_key("k1")
+    server = servers(jwks_handler({"keys": [jwk]}))
+    auth = jwt_auth(server.url)
+    kidless = pyjwt.encode({"iss": server.url, "sub": "u1"}, private, algorithm="ES256")
+    assert auth(request("authorization", f"Bearer {kidless}")) is not None
+    _, other = make_key("k2")
+    many = jwt_auth(servers(jwks_handler({"keys": [jwk, other]})).url)
+    assert many(request("authorization", f"Bearer {kidless}")) is None
+
+
+def test_jwt_malformed_jwks_is_an_error_not_a_401(servers):
+    private, jwk = make_key("k1")
+
+    class Broken(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = b"[]"
+            self.send_response(200)
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = servers(Broken)
+    auth = jwt_auth(server.url)
+    with pytest.raises(Exception):
+        auth(request("authorization", "Bearer " + token(private, "k1", server.url)))
+
+
+def test_endpoints_routes_must_be_an_object(tmp_path):
+    file = tmp_path / "e.json"
+    file.write_text('{"provider":"aws","routes":["x"]}')
+    with pytest.raises(ValueError, match="routes must be an object"):
+        load_endpoints("aws", str(file))

@@ -42,6 +42,8 @@ def load_endpoints(provider: str, file: str | None = None) -> Endpoints | None:
     if parsed.get("provider") != provider:
         raise ValueError(f'{resolved} was deployed for provider "{parsed.get("provider")}", router uses "{provider}"')
     routes = parsed.get("routes") or {}
+    if not isinstance(routes, dict):
+        raise ValueError(f"{resolved}: routes must be an object")
     if not routes:
         return None
     api = parsed.get("api")

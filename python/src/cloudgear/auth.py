@@ -60,10 +60,16 @@ class JwtAuthenticator:
         except jwt.PyJWTError:
             return None
         try:
-            key = self._client.get_signing_key_from_jwt(token)
+            key = self._signing_key(token)
         except jwt.PyJWKClientConnectionError:
             raise
+        except jwt.PyJWKClientError as error:
+            if str(error).startswith("Unable to find a signing key"):
+                return None
+            raise
         except jwt.PyJWTError:
+            return None
+        if key is None:
             return None
         options: dict[str, Any] = {"verify_iat": False, "require": [], "verify_aud": self.audience is not None}
         try:
@@ -82,6 +88,14 @@ class JwtAuthenticator:
         if not isinstance(subject, str) or not subject:
             return None
         return Principal(subject, claims)
+
+
+    def _signing_key(self, token: str) -> Any:
+        """The key for the token's kid; a kid-less token uses the only key of the set."""
+        if self._jwt.get_unverified_header(token).get("kid") is not None:
+            return self._client.get_signing_key_from_jwt(token)
+        keys = self._client.get_signing_keys()
+        return keys[0] if len(keys) == 1 else None
 
 
 def jwt_auth(issuer: str, **options: Any) -> JwtAuthenticator:

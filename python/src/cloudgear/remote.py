@@ -68,7 +68,7 @@ def call_function(router: Any, config: Any, route: Any, data: dict[str, Any], co
     try:
         if _auth_mode(router, config, endpoints) == "iam":
             headers = _sign(config, target, body, headers)
-        status, reply_headers, reply_cookies, text = _post(target, body, headers)
+        status, reply_headers, reply_cookies, text = _post(target, body, headers, config.timeout)
     except Exception:  # noqa: BLE001
         logger.exception("cloudgear: remote call to %s failed", route.key)
         return _error(502, "Function unreachable")
@@ -86,21 +86,16 @@ def _sign(config: Any, url: str, body: bytes, headers: dict[str, str]) -> dict[s
     if config.credentials is not None:
         credentials = config.credentials()
     else:
-        import boto3
-
-        credentials = boto3.Session().get_credentials()
-        if credentials is None:
-            raise RuntimeError("No AWS credentials found")
-        credentials = credentials.get_frozen_credentials()
+        credentials = config.default_credentials().get_frozen_credentials()
     aws_request = AWSRequest(method="POST", url=url, data=body, headers=dict(headers))
     SigV4Auth(credentials, "lambda", region).add_auth(aws_request)
     return {str(k): str(v) for k, v in aws_request.headers.items()}
 
 
-def _post(url: str, body: bytes, headers: dict[str, str]) -> tuple[int, dict[str, str], list[str], str]:
+def _post(url: str, body: bytes, headers: dict[str, str], timeout: float) -> tuple[int, dict[str, str], list[str], str]:
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
-        response = _opener.open(request)
+        response = _opener.open(request, timeout=timeout)
     except urllib.error.HTTPError as error:
         response = error
     with response:
@@ -111,7 +106,10 @@ def _post(url: str, body: bytes, headers: dict[str, str]) -> tuple[int, dict[str
     if encoding == "gzip":
         raw = gzip.decompress(raw)
     elif encoding == "deflate":
-        raw = zlib.decompress(raw)
+        try:
+            raw = zlib.decompress(raw)
+        except zlib.error:
+            raw = zlib.decompress(raw, -15)
     out: dict[str, str] = {}
     for name in set(k.lower() for k in message.keys()):
         if name in _HOP_BY_HOP or name in ("content-encoding", "set-cookie"):

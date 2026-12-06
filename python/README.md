@@ -123,3 +123,20 @@ lambda_handler = router.lambda_handler()
 ```
 cd python && pip install -e ".[test]" && pytest
 ```
+
+## dns
+
+```python
+from cloudgear.dns import DNS, Record
+
+d = DNS("aws", "www.example.com")  # zone defaults to the registrable domain
+d.upsert(Record("www.example.com", "CNAME", ["x.net"], 300))
+d.get("www.example.com", "CNAME")
+d.remove("www.example.com", "CNAME")
+```
+
+- Providers: `aws` (Route 53, public zones only, `us-east-1` when no region is set) and `gandi` (LiveDNS v5, TTL clamped to 300..2592000). `register_dns_driver` adds others.
+- `token` is a string, a callable or an object with `get()`; it is resolved once, on first use.
+- Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
+- `CLOUDGEAR_DNS_DRIVER=memory` selects a process-wide in-memory driver; `reset_memory()` clears it.
+- Names are normalised like the TypeScript package; a record outside the zone raises `ValueError`.

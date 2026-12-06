@@ -21,7 +21,7 @@ describe("dns conformance", () => {
   });
   test("relativeName", () => {
     for (const c of cases.relativeName) {
-      if (c.error) expect(() => relativeName(c.name, c.zone)).toThrow(c.error);
+      if ("error" in c) expect(() => relativeName(c.name, c.zone)).toThrow(c.error);
       else expect(relativeName(c.name, c.zone)).toBe(c.out);
     }
   });

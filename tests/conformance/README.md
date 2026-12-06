@@ -9,9 +9,12 @@ The TypeScript package is the oracle: a case MUST pass `bun test` before it is a
 | `cdn.json` | `tests/conformance-cdn-secrets.test.ts` | `pkg/cdn/conformance_test.go` | `python/tests/test_conformance_cdn_secrets.py` |
 | `secrets.json` | `tests/conformance-cdn-secrets.test.ts` | `pkg/secrets/conformance_test.go` | `python/tests/test_conformance_cdn_secrets.py` |
 | `functions.json` | `tests/conformance-functions.test.ts` | `pkg/functions/conformance_test.go` | `python/tests/test_conformance_functions.py` |
+| `declarations.json` | `tests/conformance-declarations.test.ts` | `pkg/declarations_conformance_test.go` | `python/tests/test_conformance_declarations.py` |
 
 An `error` value is a substring of the expected message. New fixtures SHOULD cover behaviour the three implementations could drift on: input normalisation, validation and error texts.
 
 A lone `%` in a CDN object path is left out of `cdn.json`: TypeScript keeps it raw, while Go and Python escape it to `%25` because their HTTP clients reject a malformed escape.
 
 JSON cannot carry a lone surrogate, so `cdn.json` omits it; Python replaces it with U+FFFD like TypeScript, and a Python unit test covers it. `error` is a substring of the message, so only that part of an error text is contractual.
+
+`declarations.json` covers the declaration half of `instance`, `network`, `registry`, `stream`, `database` and `iam`, plus `redact` of `debug`. Name validators map `in` to `out` (the name itself). A constructor case holds `{provider, name, options}` (`{provider, options}` for `network`, `{provider, name, document}` for `policy`) with camelCase options as in TypeScript, and `out` is `true` when construction succeeds. Go builds the options with `With...` functions and Python passes snake_case keyword arguments. Whole-number options are integers in the fixture, and the size limits of `userData` and a policy document are covered by each language's own tests.

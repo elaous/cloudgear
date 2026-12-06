@@ -16,8 +16,19 @@ including a wait that fails after the resource was created.
 to run `cloudgear import`. This covers tables, hosted zones, mail identities, database instances and DB subnet groups.
 `Update` works on resources already in state and does not check tags, so an imported resource stays manageable.
 
-`apply.Adopter` is not on main yet, so the four drivers have no `Adopt` method. It SHOULD be added once the interface
-lands, for the import path.
+All four drivers implement `apply.Adopter` for `cloudgear import` (`extra_data_adopt.go`). `Adopt` MUST only read: it
+returns nothing when the resource is missing (or a table or database is being deleted), and it MUST NOT check tags,
+because an explicit import is the owner's decision. It returns the same outputs as `Create`, using the live state. When
+the live resource matches the config, the recorded spec is the entry's spec without `allow_destroy`. When it differs,
+the recorded spec holds only the physical name and a note says what `apply` will change, so the next plan shows the
+difference.
+
+- `@aws.DynamoDB` notes key differences (which `apply` refuses), billing mode, deletion protection and TTL.
+- `@aws.RDS` notes engine, major version, VPC and security group differences (which `apply` refuses), class, deletion
+  protection and a status other than `available`.
+- `@aws.Route53Zone` adopts the first public zone of the name.
+- `@aws.SES` notes missing Easy DKIM tokens, a different mail-from domain and, with a `dns_provider`, an identity not yet
+  verified. It does not read DNS records.
 
 ## @aws.DynamoDB
 

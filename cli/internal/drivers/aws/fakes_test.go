@@ -313,7 +313,7 @@ func newHarness(t interface{ Helper() }, dir string) *harness {
 		sleepFor:   func(context.Context, time.Duration) error { return nil },
 		dnsFactory: func(context.Context, string, string, *config.SecretRef) (DNSDriver, error) { return h.dns, nil },
 		bundles:    fakeBundles{FunctionBundle{Index: []byte("export const handler = 1")}}, siteRoot: dir,
-		fakes: map[string]any{"s3": S3API(cloud), "lambda": LambdaAPI(cloud), "iam": IAMAPI(cloud), "events": EventsAPI(cloud), "apigateway": APIGatewayAPI(cloud)},
+		fakes: map[string]any{"s3": S3API(cloud), "lambda": LambdaAPI(cloud), "iam": IAMAPI(fakeIAM{cloud}), "events": EventsAPI(cloud), "apigateway": APIGatewayAPI(cloud)},
 	}
 	return h
 }

@@ -1,3 +1,5 @@
+cloud.google.com/go/compute/metadata v0.3.0 h1:Tz+eQXMEqDIKRsmY3cHTL6FVaynIjX2QxYC4trgAKZc=
+cloud.google.com/go/compute/metadata v0.3.0/go.mod h1:zFmK7XCadkQkj6TtorcaGlCW1hT1fIilQDwofLpJ20k=
 github.com/aws/aws-sdk-go-v2 v1.49.0 h1:nfIScsXPSCz+vXIKz49IjNPHmC4oT72SLPVc8P0OBbU=
 github.com/aws/aws-sdk-go-v2 v1.49.0/go.mod h1:XwfdWCjuiyYPbYF4ObLoa5I25KjV0ry6d105smVjNKY=
 github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.29 h1:LfdRwpJ0Dfh+vpqHevmmnFnMoc3/lfB4pdHOfWpLfH4=
@@ -30,10 +32,16 @@ github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.14 h1:CWUq3u37DMC2z
 github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.14/go.mod h1:LVGrFyfnwjZAySQFrjb+RcFomBHFgzwR+b5FVrPpcnI=
 github.com/aws/aws-sdk-go-v2/service/lambda v1.118.3 h1:fM3LkWj64odqajWXgUhusQwr/g3yQRYMMwmo0PZ4r48=
 github.com/aws/aws-sdk-go-v2/service/lambda v1.118.3/go.mod h1:xSb89mhkz1Rm9ryvDfjiAwHE1xZENyiGLWY1wJLXxaY=
+github.com/aws/aws-sdk-go-v2/service/route53 v1.73.3 h1:Y8qDPkYt9KuytX9ENGOF2aAQWOSkkG+dCUFte3IlVfQ=
+github.com/aws/aws-sdk-go-v2/service/route53 v1.73.3/go.mod h1:T262VnlWvuAhq/HJ4g+1GkfK9hAJmY3bG07Zcq+s6x4=
 github.com/aws/aws-sdk-go-v2/service/s3 v1.116.2 h1:ueJDp7iBzU4PPo+kRHdkgAXWQ0MNELoebDHSnPinVWg=
 github.com/aws/aws-sdk-go-v2/service/s3 v1.116.2/go.mod h1:AJxrBhiUkirKaX6X4SwyQQYcYy66zrcpAKrhvevekWY=
+github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.51.3 h1:zJDr+godzS+nvDpFihlsNcHdQWxw5cxhixIM1ncRuy4=
+github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.51.3/go.mod h1:w55U116XSkpBrwQuwI+jyQMHOmRsubnL9M4QAoW7MJA=
 github.com/aws/aws-sdk-go-v2/service/signin v1.14.2 h1:jY6/9VqXDU4CBpd4RkG12VvbOWKEP3jNo5wZnz1rFSE=
 github.com/aws/aws-sdk-go-v2/service/signin v1.14.2/go.mod h1:InhTMDzNCNRSILLyYU2jepaIzKRK/Oj0QaKwJeCVWcA=
+github.com/aws/aws-sdk-go-v2/service/ssm v1.84.3 h1:UYw99lmbA+7lgD8vYobuNDIHmr9RK1bMl6MquoS2VYY=
+github.com/aws/aws-sdk-go-v2/service/ssm v1.84.3/go.mod h1:ASW5cEW13M7ndEsud2M/TTygwSBi3oJNh7MJT39Pyd4=
 github.com/aws/aws-sdk-go-v2/service/sso v1.39.7 h1:M+J+44edhVK8f9Y0U9owjPOfGjBmH9lrY4xHoLbK22g=
 github.com/aws/aws-sdk-go-v2/service/sso v1.39.7/go.mod h1:VBU8OTm/LoMUUV2OG02Zs6p/SAUg8jYBjsqJ0mRjg+E=
 github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.7 h1:ZqLoBJ9CBOmzDCBR1SyOdzgVARtATujw2YK3Qezzzg0=
@@ -48,6 +56,8 @@ github.com/cgofree/tree-sitter-typescript v0.1.0 h1:/EytL78NX4Gcb82hkV0tVe7quxcv
 github.com/cgofree/tree-sitter-typescript v0.1.0/go.mod h1:gOcwLWrsmJtnHaZ1amcCVnLRRmhEuyALuSD3Dn/bwkM=
 github.com/google/go-cmp v0.5.5 h1:Khx7svrCpmxxtHBq5j2mp/xVjsi8hQMfNLvJFAlrGgU=
 github.com/google/go-cmp v0.5.5/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/gNBxE=
+golang.org/x/oauth2 v0.38.0 h1:uW7XQbcu1eoiQS7uMJvLOjPMl04bTbmY1VeRPxvbspI=
+golang.org/x/oauth2 v0.38.0/go.mod h1:IxwZNxUULJmpBFf9K/9NTMSIfZZuvuTy1gGxhigP/58=
 golang.org/x/xerrors v0.0.0-20191204190536-9bdfabe68543 h1:E7g+9GITq07hpfrRu66IVDexMakfv52eLZ2CXBWiKr4=
 golang.org/x/xerrors v0.0.0-20191204190536-9bdfabe68543/go.mod h1:I/5z698sn9Ka8TeJc9MKroUUfqBBauWjQqLJ2OPfmY0=
 google.golang.org/protobuf v1.36.5 h1:tPhr+woSbjfYvY6/GPufUoYizxw1cF/yFoxJ2fmpwlM=

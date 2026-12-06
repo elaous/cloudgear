@@ -193,11 +193,11 @@ func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]
 			return errorResult(400, "Malformed request body")
 		}
 	}
-	body, err := parseBody(string(raw), r.Header.Get("Content-Type"))
+	body, hasBody, err := parseBody(string(raw), r.Header.Get("Content-Type"))
 	if err != nil {
 		return errorResult(400, "Malformed request body")
 	}
-	request.Input = buildInput(body, r.URL.Query(), params)
+	request.Input = buildInput(body, hasBody, parseQuery(r.URL.RawQuery), params)
 	if candidate.wantRequest {
 		request.HTTP, request.Body = r, raw
 	}
@@ -215,6 +215,9 @@ func invoke(ctx context.Context, handler Handler, request *Request) (result Resu
 	if err != nil {
 		var failure *Error
 		if errors.As(err, &failure) {
+			if failure.Status < 100 || failure.Status > 999 {
+				return errorResult(500, "Internal Server Error")
+			}
 			return errorResult(failure.Status, failure.Message)
 		}
 		log.Printf("cloudgear: handler error: %v", err)

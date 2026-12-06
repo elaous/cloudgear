@@ -2,11 +2,13 @@ package functions
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 // Methods a route may name.
@@ -119,6 +121,9 @@ func (c compiledPath) matchPath(pathname string) (params map[string]string, ok b
 	params = make(map[string]string, len(c.params))
 	for i, name := range c.params {
 		value, err := url.PathUnescape(match[i+1])
+		if err == nil && !utf8.ValidString(value) {
+			err = errors.New("invalid UTF-8 in path")
+		}
 		if err != nil {
 			return nil, true, err
 		}
@@ -143,39 +148,76 @@ func checkRouteMethod(method string) (string, error) {
 }
 
 // parseBody reads a request body by its content type: JSON, a form, or text.
-func parseBody(text, contentType string) (any, error) {
+func parseBody(text, contentType string) (value any, present bool, err error) {
 	if text == "" {
-		return nil, nil
+		return nil, false, nil
 	}
 	switch {
 	case strings.Contains(contentType, "json"):
-		var value any
 		if err := json.Unmarshal([]byte(text), &value); err != nil {
-			return nil, err
+			return nil, false, err
 		}
-		return value, nil
+		return value, true, nil
 	case strings.Contains(contentType, "application/x-www-form-urlencoded"):
-		values, err := url.ParseQuery(text)
-		if err != nil {
-			return nil, err
-		}
 		form := map[string]any{}
-		for key, all := range values {
-			form[key] = all[0]
+		for key, all := range parseQuery(text) {
+			form[key] = all[len(all)-1]
 		}
-		return form, nil
+		return form, true, nil
 	}
-	return text, nil
+	return text, true, nil
+}
+
+// parseQuery splits on "&" and decodes leniently, as URLSearchParams does.
+func parseQuery(raw string) url.Values {
+	values := url.Values{}
+	for _, pair := range strings.Split(raw, "&") {
+		if pair == "" {
+			continue
+		}
+		key, value, _ := strings.Cut(pair, "=")
+		key, value = unescapeLenient(key), unescapeLenient(value)
+		values[key] = append(values[key], value)
+	}
+	return values
+}
+
+func unescapeLenient(s string) string {
+	s = strings.ReplaceAll(s, "+", " ")
+	var out []byte
+	for i := 0; i < len(s); i++ {
+		if s[i] == '%' && i+2 < len(s) && isHex(s[i+1]) && isHex(s[i+2]) {
+			out = append(out, unhex(s[i+1])<<4|unhex(s[i+2]))
+			i += 2
+			continue
+		}
+		out = append(out, s[i])
+	}
+	return strings.ToValidUTF8(string(out), "\uFFFD")
+}
+
+func isHex(c byte) bool {
+	return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
+}
+
+func unhex(c byte) byte {
+	switch {
+	case c >= 'a':
+		return c - 'a' + 10
+	case c >= 'A':
+		return c - 'A' + 10
+	}
+	return c - '0'
 }
 
 // buildInput merges body fields, query parameters and path parameters, the later ones winning.
-func buildInput(body any, query url.Values, params map[string]string) map[string]any {
+func buildInput(body any, hasBody bool, query url.Values, params map[string]string) map[string]any {
 	input := map[string]any{}
 	if object, ok := body.(map[string]any); ok {
 		for key, value := range object {
 			input[key] = value
 		}
-	} else if body != nil {
+	} else if hasBody {
 		input["body"] = body
 	}
 	for key, values := range query {
@@ -200,20 +242,32 @@ func marshalJSON(value any) (string, error) {
 	return string(data), err
 }
 
+// toResult maps a handler output to a wire result; nil means no body, as undefined does in TypeScript.
 func toResult(output any) Result {
-	res, ok := output.(*Response)
-	if !ok {
+	var res *Response
+	switch v := output.(type) {
+	case *Response:
+		res = v
+	case Response:
+		res = &v
+	default:
 		res = Respond(output)
+	}
+	if res == nil {
+		res = Respond(nil)
 	}
 	if res.Status == 0 {
 		copied := *res
 		copied.Status = 200
 		res = &copied
 	}
+	if res.Status < 100 || res.Status > 999 {
+		return errorResult(500, "Internal Server Error")
+	}
 	headers := map[string]string{}
 	if res.Body == nil || res.Status == 204 {
 		for k, v := range res.Headers {
-			headers[k] = v
+			headers[strings.ToLower(k)] = v
 		}
 		return Result{Status: res.Status, Headers: headers}
 	}

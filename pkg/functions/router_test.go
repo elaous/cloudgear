@@ -220,3 +220,25 @@ func TestRoutesListsNames(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestLenientParsingAndEdgeCases(t *testing.T) {
+	r := newRouter(t)
+	must(t, r.URL("POST", "/x", echo))
+	must(t, r.URL("GET", "/s/{v}", echo))
+	must(t, r.URL("GET", "/bad", func(context.Context, *Request) (any, error) { return Respond("x", WithStatus(42)), nil }))
+	must(t, r.URL("GET", "/fail0", func(context.Context, *Request) (any, error) { return nil, Fail(0, "x") }))
+	if got := do(r, "POST", "/x?a=1;b=2&c=%zz", "d=1&d=2&e=%zz", "application/x-www-form-urlencoded").Body.String(); got != `{"a":"1;b=2","c":"%zz","d":"2","e":"%zz"}` {
+		t.Fatal(got)
+	}
+	if got := do(r, "POST", "/x", "null", "application/json").Body.String(); got != `{"body":null}` {
+		t.Fatal(got)
+	}
+	if rec := do(r, "GET", "/s/%FF", "", ""); rec.Code != 400 {
+		t.Fatal(rec.Code)
+	}
+	for _, path := range []string{"/bad", "/fail0"} {
+		if rec := do(r, "GET", path, "", ""); rec.Code != 500 {
+			t.Fatalf("%s %d", path, rec.Code)
+		}
+	}
+}

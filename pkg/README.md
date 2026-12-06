@@ -103,3 +103,5 @@ http.ListenAndServe(":3000", router)
 - An unmatched path answers 404; a matched path with no accepting method answers 405; a `*` route yields to a specific-method route on the same path.
 - `WithAuthenticator` runs before every route not marked `Public()`: no principal answers 401, an error answers 503.
 - Deployed-mode calls, JWT verification, rate limiting and the Lambda adapter are not part of this package yet.
+- A `nil` handler result answers with no body, as `undefined` does in TypeScript; JSON encoding is Go's (`encoding/json`): sorted map keys, `null` for a nil slice, base64 for `[]byte`, and an error for NaN or Inf.
+- Paths are matched as received; the router does not clean dot segments, so mount it behind `http.ServeMux` (which does) when that matters.

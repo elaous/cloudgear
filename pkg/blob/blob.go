@@ -3,6 +3,7 @@
 package blob
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -205,8 +206,10 @@ func (s *Store) Get(ctx context.Context, key string) ([]byte, bool, error) {
 // GetText reads an object as text.
 func (s *Store) GetText(ctx context.Context, key string) (string, bool, error) {
 	data, ok, err := s.Get(ctx, key)
-	return string(data), ok, err
+	return string(bytes.TrimPrefix(data, byteOrderMark)), ok, err
 }
+
+var byteOrderMark = []byte("\xef\xbb\xbf")
 
 // GetJSON reads an object into v; the bool is false when there is none.
 func (s *Store) GetJSON(ctx context.Context, key string, v any) (bool, error) {
@@ -214,7 +217,7 @@ func (s *Store) GetJSON(ctx context.Context, key string, v any) (bool, error) {
 	if err != nil || !ok {
 		return false, err
 	}
-	return true, json.Unmarshal(data, v)
+	return true, json.Unmarshal(bytes.TrimPrefix(data, byteOrderMark), v)
 }
 
 // Exists reports whether an object is there.

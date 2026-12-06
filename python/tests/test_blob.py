@@ -116,6 +116,10 @@ def test_s3_driver():
         s.get("denied")
 
 
+class NotFoundError(Exception):
+    code = 404
+
+
 class FakeBlob:
     def __init__(self, store, name):
         self.store, self.name = store, name
@@ -124,12 +128,16 @@ class FakeBlob:
         return self.name in self.store
 
     def download_as_bytes(self):
+        if self.name not in self.store:
+            raise NotFoundError()
         return self.store[self.name]
 
     def upload_from_string(self, data, content_type):
         self.store[self.name] = data
 
     def delete(self):
+        if self.name not in self.store:
+            raise NotFoundError()
         del self.store[self.name]
 
 
@@ -159,3 +167,18 @@ def test_gcs_driver():
     s.delete("a")
     s.delete("a")
     assert not s.exists("a")
+
+
+def test_reset_keeps_open_stores_shared():
+    first = BlobStore("aws", "s3://my-bucket")
+    first.put("a", "1")
+    reset_memory_blobs()
+    assert first.get("a") is None
+    first.put("b", "2")
+    assert BlobStore("aws", "s3://my-bucket").get_text("b") == "2"
+
+
+def test_text_drops_a_byte_order_mark():
+    s = BlobStore("aws", "s3://my-bucket")
+    s.put("j.json", b"\xef\xbb\xbf{\"a\":1}")
+    assert s.get_json("j.json") == {"a": 1}

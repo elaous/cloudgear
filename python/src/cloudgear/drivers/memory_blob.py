@@ -8,7 +8,8 @@ _lock = threading.Lock()
 
 def reset_memory_blobs() -> None:
     with _lock:
-        _stores.clear()
+        for objects in _stores.values():
+            objects.clear()
 
 
 class MemoryBlobDriver:

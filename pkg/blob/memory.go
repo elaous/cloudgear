@@ -71,5 +71,7 @@ func (d memoryDriver) Exists(_ context.Context, key string) (bool, error) {
 func ResetMemory() {
 	memoryMu.Lock()
 	defer memoryMu.Unlock()
-	memoryStores = map[string]map[string][]byte{}
+	for _, objects := range memoryStores {
+		clear(objects)
+	}
 }

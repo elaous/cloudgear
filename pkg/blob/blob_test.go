@@ -169,3 +169,28 @@ func TestS3Driver(t *testing.T) {
 		t.Fatal(client, err)
 	}
 }
+
+func TestResetKeepsOpenStoresShared(t *testing.T) {
+	ctx := context.Background()
+	first := memoryStore(t, "s3://my-bucket")
+	_ = first.PutText(ctx, "a", "1", "")
+	ResetMemory()
+	if _, ok, _ := first.Get(ctx, "a"); ok {
+		t.Fatal("reset empties the store")
+	}
+	_ = first.PutText(ctx, "b", "2", "")
+	second, _ := New("aws", "s3://my-bucket")
+	if text, ok, _ := second.GetText(ctx, "b"); !ok || text != "2" {
+		t.Fatal(text, ok)
+	}
+}
+
+func TestTextDropsAByteOrderMark(t *testing.T) {
+	ctx := context.Background()
+	s := memoryStore(t, "s3://my-bucket")
+	_ = s.Put(ctx, "j.json", []byte("\xef\xbb\xbf{\"a\":1}"), "")
+	var out map[string]int
+	if ok, err := s.GetJSON(ctx, "j.json", &out); err != nil || !ok || out["a"] != 1 {
+		t.Fatal(out, ok, err)
+	}
+}

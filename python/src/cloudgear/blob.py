@@ -92,7 +92,7 @@ class BlobStore:
 
     def get_text(self, key: str) -> str | None:
         data = self.get(key)
-        return None if data is None else data.decode("utf-8", "replace")
+        return None if data is None else data.decode("utf-8-sig", "replace")
 
     def get_json(self, key: str) -> Any:
         text = self.get_text(key)

@@ -43,6 +43,20 @@ func policyDocument(spec functionSpec, ctx *secretContext) (string, error) {
 			statements = append(statements, statement{Effect: "Allow", Action: p.Actions, Resource: fmt.Sprintf("arn:aws:events:%s:%s:event-bus/%s", ctx.Region, ctx.Account, p.PhysicalName)})
 			continue
 		}
+		if p.Type == "@aws.DynamoDB" {
+			if ctx == nil {
+				return "", errors.New("The account and region are needed to grant a function its tables")
+			}
+			statements = append(statements, statement{Effect: "Allow", Action: p.Actions, Resource: fmt.Sprintf("arn:aws:dynamodb:%s:%s:table/%s", ctx.Region, ctx.Account, p.PhysicalName)})
+			continue
+		}
+		if p.Type == "@aws.SES" {
+			if ctx == nil {
+				return "", errors.New("The account and region are needed to grant a function its mail identities")
+			}
+			statements = append(statements, statement{Effect: "Allow", Action: p.Actions, Resource: fmt.Sprintf("arn:aws:ses:%s:%s:identity/%s", ctx.Region, ctx.Account, p.PhysicalName)})
+			continue
+		}
 		if p.Type != "@aws.S3" {
 			return "", fmt.Errorf("No IAM mapping for permissions on %s", p.Type)
 		}

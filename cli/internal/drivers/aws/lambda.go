@@ -184,7 +184,7 @@ func (d lambdaDriver) putPermissions(ctx context.Context, roleName string, spec 
 		var sc *secretContext
 		needsAccount := len(spec.Secrets) > 0
 		for _, p := range spec.Permissions {
-			needsAccount = needsAccount || p.Type == "@aws.EventBus"
+			needsAccount = needsAccount || p.Type == "@aws.EventBus" || p.Type == "@aws.DynamoDB" || p.Type == "@aws.SES"
 		}
 		if needsAccount {
 			account, err := accountOf(roleArn)

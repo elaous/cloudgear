@@ -3,7 +3,8 @@ from __future__ import annotations
 import os
 import re
 import threading
-from typing import Protocol
+from dataclasses import dataclass
+from typing import Callable, Protocol
 
 PROVIDERS = ("aws",)
 SERVICES = ("ssm", "secretsmanager")
@@ -55,6 +56,20 @@ def check_env_name(name: str) -> str:
     if not _ENV_NAME.fullmatch(name):
         raise ValueError(f'Invalid environment variable name "{name}"')
     return name
+
+
+@dataclass
+class SecretBinding:
+    provider: str
+    service: str
+    region: str | None
+    path: str
+    name: str
+    env: str
+    all: bool = False
+
+
+_hydrated: dict[str, str] = {}
 
 
 class SecretStore:
@@ -112,13 +127,72 @@ class SecretPath:
     def full_name(self, name: str) -> str:
         return f"{self.prefix}/{name}"
 
+    def env(self, names: "list[str] | dict[str, str]") -> list[SecretBinding]:
+        """Names the environment variables this path fills: variable name to secret name."""
+        pairs = [(n, n) for n in names] if isinstance(names, (list, tuple)) else list(names.items())
+        for env, name in pairs:
+            check_env_name(env)
+            check_secret_name(name)
+        return [
+            SecretBinding(self.store.provider, self.store.service, self.store.region, self.prefix, name,
+                          env, self.all)
+            for env, name in pairs
+        ]
+
     def get(self, name: str) -> str:
         """An environment variable of that name first, then the store."""
         check_secret_name(name)
         local = os.environ.get(name)
-        if local is not None:
+        if local is not None and _hydrated.get(name, self.full_name(name)) == self.full_name(name):
             return local
         value = self.store.driver().get(self.full_name(name))
         if value is None:
             raise LookupError(f"Secret {self.full_name(name)} was not found; set it with `cloudgear secrets set`")
         return value
+
+
+def _create_driver(provider: str, service: str, region: str | None) -> SecretDriver:
+    return SecretStore(provider, service=service, region=region).driver()
+
+
+def secrets_loader(bindings: list[SecretBinding], factories: "dict[str, Callable[[str, str | None], SecretDriver]] | None" = None) -> Callable[[], None]:
+    """Fills os.environ from the bindings without overwriting; runs once, and a failure is retried."""
+    lock = threading.Lock()
+    done = False
+
+    def load() -> None:
+        nonlocal done
+        with lock:
+            if not done:
+                _hydrate(bindings, factories or {})
+                done = True
+
+    return load
+
+
+def _hydrate(bindings: list[SecretBinding], factories: "dict[str, Callable[[str, str | None], SecretDriver]]") -> None:
+    groups: dict[tuple[str, str, str], list[SecretBinding]] = {}
+    for binding in bindings:
+        groups.setdefault((binding.provider, binding.service, binding.region or ""), []).append(binding)
+    missing: list[str] = []
+    for group in groups.values():
+        first = group[0]
+        factory = factories.get(first.service)
+        driver = factory(first.service, first.region) if factory else _create_driver(first.provider, first.service, first.region)
+        wanted = [b for b in group if not b.all and b.env not in os.environ]
+        found = driver.get_many(list(dict.fromkeys(f"{b.path}/{b.name}" for b in wanted))) if wanted else {}
+        for binding in wanted:
+            full = f"{binding.path}/{binding.name}"
+            if full not in found:
+                missing.append(full)
+            else:
+                _hydrated[binding.env] = full
+                os.environ[binding.env] = found[full]
+        for path in dict.fromkeys(b.path for b in group if b.all):
+            for name, value in driver.list(path).items():
+                env = name[len(path) + 1 :]
+                if _ENV_NAME.fullmatch(env) and env not in os.environ:
+                    _hydrated[env] = name
+                    os.environ[env] = value
+    if missing:
+        raise LookupError(f"Secrets not found: {', '.join(missing)}; set them with `cloudgear secrets set`")

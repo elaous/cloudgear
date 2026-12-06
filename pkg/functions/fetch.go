@@ -17,12 +17,14 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 )
 
 const placeholderOrigin = "http://router.invalid"
 
 var (
 	absoluteInput = regexp.MustCompile(`(?i)^(?:[a-z][a-z\d+.-]*://|//|\\\\)`)
+	dotSegments   = regexp.MustCompile(`(?i)%2e`)
 	cloudfrontRe  = regexp.MustCompile(`(?i)\.cloudfront\.net$`)
 )
 
@@ -131,6 +133,7 @@ func (rt *Router) routeURL(name string, params map[string]any, cdnBase string) (
 	for _, r := range rt.routes {
 		if r.name == name {
 			found = r
+			break
 		}
 	}
 	if found == nil {
@@ -248,6 +251,7 @@ func (rt *Router) fetchRoute(ctx context.Context, name string, options FetchOpti
 	for _, r := range rt.routes {
 		if r.name == name {
 			routeMethod = r.method
+			break
 		}
 	}
 	method := options.Method
@@ -268,6 +272,12 @@ func (rt *Router) fetchRoute(ctx context.Context, name string, options FetchOpti
 		values := url.Values{}
 		for k, v := range q {
 			values.Add(k, v)
+		}
+		appendQuery(target, values)
+	case map[string]any:
+		values := url.Values{}
+		for k, v := range q {
+			values.Add(k, fmt.Sprint(v))
 		}
 		appendQuery(target, values)
 	case string:
@@ -359,11 +369,14 @@ func (rt *Router) parseClientPath(input string) (*url.URL, error) {
 		return nil, fmt.Errorf("fetch takes a path and query without a host, got %q; the router owns the host", input)
 	}
 	base, _ := url.Parse(placeholderOrigin)
-	parsed, err := url.Parse(input)
+	parsed, err := url.Parse(dotSegments.ReplaceAllString(input, "."))
 	if err != nil {
 		return nil, fmt.Errorf("Malformed path %q", input)
 	}
 	resolved := base.ResolveReference(parsed)
+	if resolved.Path == "" {
+		resolved.Path = "/"
+	}
 	if resolved.Host != base.Host {
 		return nil, fmt.Errorf("fetch takes a path and query without a host, got %q; the router owns the host", input)
 	}
@@ -564,12 +577,18 @@ func (rt *Router) Listen(addr string) (map[string]string, error) {
 		}
 		addr = ":" + port
 	}
+	rt.serving.mu.Lock()
+	running := rt.serving.server != nil
+	rt.serving.mu.Unlock()
+	if running {
+		return nil, errors.New("The router is already listening; call Close first")
+	}
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		return nil, err
 	}
 	_, port, _ := net.SplitHostPort(listener.Addr().String())
-	server := &http.Server{Handler: rt}
+	server := &http.Server{Handler: rt, ReadHeaderTimeout: 30 * time.Second}
 	rt.serving.mu.Lock()
 	rt.serving.server = server
 	rt.serving.origin = "http://localhost:" + port

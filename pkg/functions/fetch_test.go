@@ -193,3 +193,30 @@ func TestFetchViaCDNSetsPayloadDigest(t *testing.T) {
 	}
 	_ = url.Values{}
 }
+
+func TestFetchPathNormalizesEncodedDotSegmentsAndEmptyPaths(t *testing.T) {
+	r, _ := listening(t)
+	must(t, r.URL("GET", "/", echo, WithName("root")))
+	res, err := r.FetchPath(context.Background(), "/items/%2e%2e/items/5", FetchOptions{})
+	if err != nil || body(t, res) != `{"id":"5"}` {
+		t.Fatalf("%v", err)
+	}
+	if res, err := r.FetchPath(context.Background(), "?a=1", FetchOptions{}); err != nil || body(t, res) != `{"a":"1"}` {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestListenTwiceFails(t *testing.T) {
+	r, _ := listening(t)
+	if _, err := r.Listen("127.0.0.1:0"); err == nil || !strings.Contains(err.Error(), "already listening") {
+		t.Fatal(err)
+	}
+}
+
+func TestQueryAcceptsAnyValues(t *testing.T) {
+	r, _ := listening(t)
+	res, err := r.Fetch(context.Background(), "item", FetchOptions{Params: map[string]any{"id": 1}, Query: map[string]any{"n": 5, "ok": true}})
+	if err != nil || body(t, res) != `{"id":"1","n":"5","ok":"true"}` {
+		t.Fatalf("%v", err)
+	}
+}

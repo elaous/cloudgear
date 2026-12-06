@@ -36,6 +36,7 @@ type Router struct {
 
 	authenticate Authenticator
 	limiter      *limiter
+	remote       remoteConfig
 	limitErr     error
 	routes       []*route
 }
@@ -215,6 +216,14 @@ func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]
 	request.Input = buildInput(body, hasBody, parseQuery(r.URL.RawQuery), params)
 	if candidate.wantRequest {
 		request.HTTP, request.Body = r, raw
+	}
+	mode, err := rt.Mode()
+	if err != nil {
+		log.Printf("cloudgear: %v", err)
+		return errorResult(502, "Function unreachable")
+	}
+	if mode == Remote {
+		return rt.callFunction(r.Context(), candidate, request, r, raw)
 	}
 	return invoke(r.Context(), candidate.handler, request)
 }

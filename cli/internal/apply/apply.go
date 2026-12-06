@@ -1,4 +1,4 @@
-// Package apply runs a plan against a provider's drivers and records each step in the state.
+// Package apply runs a plan against provider drivers, saving state after each step.
 package apply
 
 import (
@@ -13,7 +13,7 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/state"
 )
 
-// Outputs are the values a driver reports for a resource, in the order they were set.
+// Outputs are a driver's reported values, in order.
 type Outputs = jsonx.Object
 
 // Out builds Outputs from alternating keys and values.
@@ -25,10 +25,10 @@ func Out(pairs ...string) Outputs {
 	return o
 }
 
-// DriverContext gives a driver a view of the state while it works.
+// DriverContext is a driver's view of the state.
 type DriverContext interface {
 	Entry(key string) (state.Entry, bool)
-	// Entries is everything in state now, for a driver that must know what else uses a shared thing.
+	// Entries lets a driver see what else uses a shared resource.
 	Entries() []state.Entry
 }
 
@@ -38,15 +38,15 @@ type Driver interface {
 	Delete(ctx context.Context, current state.Entry, dc DriverContext) error
 }
 
-// Protector is implemented by a driver that refuses some deletes; it is checked for every delete before any step runs.
+// Protector refuses deletes; checked for every delete before any step runs.
 type Protector interface {
 	Protect(current state.Entry) string
 }
 
-// Drivers maps a resource type such as "@aws.S3Bucket" to its driver.
+// Drivers maps a resource type to its driver.
 type Drivers map[string]Driver
 
-// PartialError is returned by Create or Update after some of the work was done; the next apply uses Update.
+// PartialError reports work done before a failure; the next apply updates.
 type PartialError struct {
 	Cause   error
 	Outputs Outputs
@@ -55,7 +55,7 @@ type PartialError struct {
 func (e *PartialError) Error() string { return e.Cause.Error() }
 func (e *PartialError) Unwrap() error { return e.Cause }
 
-// ErrInterrupted is returned when the context ends between steps; the steps that finished are saved.
+// ErrInterrupted means the context ended between steps.
 var ErrInterrupted = errors.New("Interrupted; the steps that finished are saved")
 
 type Options struct {
@@ -63,7 +63,7 @@ type Options struct {
 	Log  func(string)
 }
 
-// IncompleteSpec keeps the attempted spec, marked incomplete, so the next plan sees the difference.
+// IncompleteSpec marks the attempted spec so the next plan sees it.
 func IncompleteSpec(spec, before jsonx.Object) jsonx.Object {
 	previous := jsonx.Value(before)
 	if before == nil {
@@ -90,7 +90,7 @@ func (v view) Entry(key string) (state.Entry, bool) {
 }
 func (v view) Entries() []state.Entry { return append([]state.Entry(nil), v.st.Entries...) }
 
-// Run executes the actions in order and saves the state after each one.
+// Run executes the actions in order; ctx is checked only between steps.
 func Run(ctx context.Context, actions []plan.Action, st *state.State, drivers Drivers, options Options) error {
 	logf := options.Log
 	if logf == nil {
@@ -124,6 +124,7 @@ func Run(ctx context.Context, actions []plan.Action, st *state.State, drivers Dr
 		return fmt.Errorf("Nothing was changed. %s", strings.Join(refusals, "\n"))
 	}
 
+	driverCtx := context.WithoutCancel(ctx)
 	dc := view{st}
 	save := func() error { return options.Save(st) }
 	record := func(d plan.DesiredEntry, out Outputs, previous *state.Entry) error {
@@ -139,7 +140,7 @@ func Run(ctx context.Context, actions []plan.Action, st *state.State, drivers Dr
 	}
 	create := func(a plan.Action) error {
 		d := *a.Desired
-		out, err := drivers[a.Type].Create(ctx, d, dc)
+		out, err := drivers[a.Type].Create(driverCtx, d, dc)
 		var partial *PartialError
 		if errors.As(err, &partial) {
 			st.Put(state.Entry{Key: state.Key(d.Type, d.Name), Kind: d.Kind, Type: d.Type, Name: d.Name, PhysicalName: d.PhysicalName, Spec: IncompleteSpec(d.Spec, nil), Outputs: partial.Outputs, Deps: d.Deps})
@@ -164,7 +165,7 @@ func Run(ctx context.Context, actions []plan.Action, st *state.State, drivers Dr
 			return create(a)
 		case plan.Update:
 			logf(fmt.Sprintf("updating %s %s (%s)", a.Type, a.Name, strings.Join(a.Changes, ", ")))
-			out, err := drivers[a.Type].Update(ctx, *a.Desired, *a.Current, a.Changes, dc)
+			out, err := drivers[a.Type].Update(driverCtx, *a.Desired, *a.Current, a.Changes, dc)
 			var partial *PartialError
 			if errors.As(err, &partial) {
 				kept := *a.Current
@@ -181,7 +182,7 @@ func Run(ctx context.Context, actions []plan.Action, st *state.State, drivers Dr
 			return record(*a.Desired, out, a.Current)
 		case plan.Replace:
 			logf("replacing " + a.Type + " " + a.Name)
-			if err := drivers[a.Type].Delete(ctx, *a.Current, dc); err != nil {
+			if err := drivers[a.Type].Delete(driverCtx, *a.Current, dc); err != nil {
 				return err
 			}
 			if err := forget(a.Key); err != nil {
@@ -190,7 +191,7 @@ func Run(ctx context.Context, actions []plan.Action, st *state.State, drivers Dr
 			return create(a)
 		case plan.Delete:
 			logf("deleting " + a.Type + " " + a.Name)
-			if err := drivers[a.Type].Delete(ctx, *a.Current, dc); err != nil {
+			if err := drivers[a.Type].Delete(driverCtx, *a.Current, dc); err != nil {
 				return err
 			}
 			return forget(a.Key)
@@ -214,7 +215,7 @@ func Run(ctx context.Context, actions []plan.Action, st *state.State, drivers Dr
 	return nil
 }
 
-// ProvidersNeeded lists, sorted, the providers of the types that change.
+// ProvidersNeeded lists, sorted, the providers of changing types.
 func ProvidersNeeded(actions []plan.Action, providerOf func(typ string) (string, error)) ([]string, error) {
 	set := map[string]bool{}
 	for _, a := range actions {

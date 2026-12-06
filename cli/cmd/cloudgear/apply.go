@@ -66,7 +66,7 @@ func uniqueUnsavedFile(dir string) string {
 	}
 }
 
-// saver writes the state after every step; when the remote store fails it keeps what the run recorded in a local file.
+// saver falls back to a local unsaved file when the remote save fails.
 func saver(ctx context.Context, remote *statestore.S3Store, local statestore.LocalStore, dir string) func(*state.State) error {
 	return func(st *state.State) error {
 		if remote == nil {
@@ -84,11 +84,13 @@ func saver(ctx context.Context, remote *statestore.S3Store, local statestore.Loc
 	}
 }
 
-func ask(question string) bool {
+func ask(ctx context.Context, question string) bool {
+	if ctx.Err() != nil {
+		return false
+	}
 	fmt.Print(question)
 	line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
-	answer := strings.ToLower(strings.TrimSpace(line))
-	return answer == "y" || answer == "yes"
+	return ctx.Err() == nil && strings.HasPrefix(strings.ToLower(strings.TrimSpace(line)), "y")
 }
 
 func gitUserName(dir string) string {
@@ -113,7 +115,7 @@ func parseExtraTags(pairs []string) (map[string]string, error) {
 	return extra, nil
 }
 
-func writeEndpoints(cfg *config.Config, st *state.State, workDir string, remote *statestore.S3Store) {
+func writeEndpoints(cfg *config.Config, st *state.State, workDir string, remote *statestore.S3Store) error {
 	file := filepath.Join(workDir, "endpoints.json")
 	doc := apply.Endpoints(cfg, st)
 	var text *string
@@ -121,9 +123,10 @@ func writeEndpoints(cfg *config.Config, st *state.State, workDir string, remote 
 		s := jsonx.Marshal(doc) + "\n"
 		text = &s
 		if err := os.MkdirAll(workDir, 0o755); err != nil {
-			fmt.Fprintf(os.Stderr, "warning: %s\n", err)
-		} else if err := os.WriteFile(file, []byte(s), 0o644); err != nil {
-			fmt.Fprintf(os.Stderr, "warning: %s\n", err)
+			return err
+		}
+		if err := os.WriteFile(file, []byte(s), 0o644); err != nil {
+			return err
 		}
 		fmt.Printf("cloudgear: endpoints -> %s\n", shown(file))
 	} else {
@@ -135,6 +138,7 @@ func writeEndpoints(cfg *config.Config, st *state.State, workDir string, remote 
 			fmt.Fprintf(os.Stderr, "warning: endpoints were not stored at %s: %s\n", remote.Describe(), err)
 		}
 	}
+	return nil
 }
 
 func printDeployed(st *state.State) {
@@ -155,7 +159,7 @@ func printDeployed(st *state.State) {
 	}
 }
 
-func runApply(opts options, command string) error {
+func runApply(opts options, command string) (err error) {
 	configPath, err := filepath.Abs(opts.config)
 	if err != nil {
 		return err
@@ -236,14 +240,17 @@ func runApply(opts options, command string) error {
 	}
 	if !changes {
 		fmt.Println("\nNo changes.")
-		writeEndpoints(cfg, st, workDir, remote)
-		return nil
+		return writeEndpoints(cfg, st, workDir, remote)
 	}
-	if !opts.autoApprove && !ask(fmt.Sprintf("\nDo you want to %s? [y/N] ", command)) {
+	if !opts.autoApprove && !ask(handle.Context, fmt.Sprintf("\nDo you want to %s? [y/N] ", command)) {
 		fmt.Println("Cancelled.")
 		return nil
 	}
-	defer writeEndpoints(cfg, st, workDir, remote)
+	defer func() {
+		if werr := writeEndpoints(cfg, st, workDir, remote); err == nil {
+			err = werr
+		}
+	}()
 	needed, err := apply.ProvidersNeeded(actions, providers.ProviderOfType)
 	if err != nil {
 		return err

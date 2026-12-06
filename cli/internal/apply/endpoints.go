@@ -23,7 +23,7 @@ func site(domain, url, id string) jsonx.Object {
 	return o
 }
 
-// Endpoints builds the document written to .cloudgear/endpoints.json; it is nil when nothing is deployed.
+// Endpoints builds endpoints.json; nil when nothing is deployed.
 func Endpoints(cfg *config.Config, st *state.State) jsonx.Object {
 	routes := jsonx.Object{}
 	for _, fn := range cfg.Function {

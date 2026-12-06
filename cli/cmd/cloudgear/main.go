@@ -38,7 +38,7 @@ Options:
   --from <file>          Push this state file instead of .cloudgear/state.json (state push)
   --auto-approve         Apply or destroy without asking (apply, destroy)
   --skip-dns-check       Deploy without checking that the DNS is ready (apply)
-  --skip-env-check       Deploy without checking that the secrets the functions need are stored (apply)
+  --skip-env-check       Accepted; the stored-secrets check is not in the Go CLI yet (apply)
   --region <region>      Region for the resources (default: the router's region option, then the environment)
   --env <name>           Environment name for the cloudgear:env tag
   --author <name>        Author for the cloudgear:author tag (default: git user.name, then $USER)

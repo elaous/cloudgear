@@ -156,8 +156,11 @@ class _GoogleRequester:
     def _open(self) -> Any:
         with self._lock:
             if self._session is None:
-                import google.auth
-                from google.auth.transport.requests import AuthorizedSession
+                try:
+                    import google.auth
+                    from google.auth.transport.requests import AuthorizedSession
+                except ImportError:
+                    raise ImportError("The gcp CDN provider needs google-auth: pip install cloudgear[gcp]") from None
 
                 credentials, project = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
                 self._session, self._project = AuthorizedSession(credentials), project
@@ -173,12 +176,15 @@ class _GoogleRequester:
         return self._project
 
     def get(self, url: str) -> Any | None:
-        response = self._open().get(url)
+        response = self._open().get(url, timeout=30)
         if response.status_code == 404:
             return None
         if response.status_code >= 400:
             raise RuntimeError(f"GET {url} failed: {response.status_code} {response.text[:300]}")
-        return response.json()
+        try:
+            return response.json()
+        except ValueError:
+            raise RuntimeError(f"GET {url} returned a body that is not JSON") from None
 
 
 class GcpCdnDriver:
@@ -292,7 +298,7 @@ class CDN:
         if provider == "gcp":
             if router is not None:
                 raise ValueError("A gcp CDN serves a bucket only: a router origin is not supported")
-            only = [name for name, value in (("price_class", price_class), ("web_acl", web_acl), ("method_routing", method_routing)) if value]
+            only = [name for name, value in (("price_class", price_class), ("web_acl", web_acl), ("method_routing", method_routing)) if value is not None]
             if only:
                 raise ValueError(f"{', '.join(only)} only apply to a CloudFront CDN")
         if method_routing and router is None:
@@ -336,15 +342,20 @@ class CDN:
     def fetch(self, target: str, *, method: str | None = None, headers: dict[str, str] | None = None, body: Any = None,
               **options: Any) -> FetchResponse:
         """A route name or path for a router; an object path for a bucket."""
-        base = self.url()
         if self.router is not None:
-            return self.router.fetch_via(base, target, method=method, headers=headers, body=body, **options)
+            if not callable(getattr(self.router, "fetch_via", None)):
+                raise ValueError("The CDN's router has no fetch_via; pass a Router")
+            return self.router.fetch_via(self.url(), target, method=method, headers=headers, body=body, **options)
+        if options:
+            raise ValueError(f"A CDN serving a bucket takes no {', '.join(sorted(options))}")
         verb = (method or "GET").upper()
         if verb not in ("GET", "HEAD"):
             raise ValueError(f"A CDN serving a bucket is read-only: {verb} is not allowed, use GET or HEAD")
         if body is not None:
             raise ValueError(f"A {verb} request cannot have a body")
-        return _send(verb, base.rstrip("/") + _object_path(target), dict(headers or {}), None, 30)
+        path = _object_path(target)
+        base = self.url()
+        return _send(verb, base.rstrip("/") + path, dict(headers or {}), None, 30)
 
 
 _ABSOLUTE = re.compile(r"^(?:[a-z][a-z\d+.-]*://|//|\\\\)", re.IGNORECASE)
@@ -352,6 +363,7 @@ _PARENT = re.compile(r"^(?:\.|%2e){2}$", re.IGNORECASE)
 _CURRENT = re.compile(r"^(?:\.|%2e)$", re.IGNORECASE)
 _BAD_PERCENT = re.compile(r"%(?![0-9A-Fa-f]{2})")
 _SAFE = "/%:@!$&'()*+,;=-._~"
+_QUERY_SAFE = "/%:@!$&()*+,;=-._~?\\"
 
 
 def _object_path(given: str) -> str:
@@ -371,7 +383,7 @@ def _object_path(given: str) -> str:
     path, question, query = rooted.split("#", 1)[0].partition("?")
     segments = [".." if _PARENT.match(s) else "." if _CURRENT.match(s) else s for s in path.replace("\\", "/").split("/")]
     path = quote(_BAD_PERCENT.sub("%25", "/".join(segments)), safe=_SAFE)
-    query = quote(_BAD_PERCENT.sub("%25", query), safe=_SAFE + "?")
+    query = quote(_BAD_PERCENT.sub("%25", query), safe=_QUERY_SAFE)
     resolved = urlsplit(urljoin_origin(path + question + query))
     if resolved.netloc != "cdn.invalid":
         raise ValueError(message)
@@ -405,11 +417,12 @@ def _read_deployed(domain: str) -> str | None:
         return None
     try:
         parsed = json.loads(file.read_text(encoding="utf-8"))
-        own = (parsed.get("cdns") or {}).get(domain) or {}
-        if own.get("url"):
+        cdns = parsed.get("cdns")
+        own = cdns.get(domain) if isinstance(cdns, dict) else None
+        if isinstance(own, dict) and own.get("url"):
             return own["url"]
-        legacy = parsed.get("cdn") or {}
-        if legacy.get("domain") == domain and legacy.get("url"):
+        legacy = parsed.get("cdn")
+        if isinstance(legacy, dict) and legacy.get("domain") == domain and legacy.get("url"):
             return legacy["url"]
         return f"https://{domain}" if _serves_router(parsed.get("api"), domain) else None
     except (OSError, ValueError, AttributeError, TypeError):

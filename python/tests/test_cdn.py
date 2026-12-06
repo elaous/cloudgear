@@ -88,7 +88,7 @@ def test_deployed_endpoints_file(monkeypatch, tmp_path):
 def test_object_path():
     good = {
         "a/b.txt": "/a/b.txt", "/a b": "/a%20b", "/é": "/%C3%A9", "/a/../b": "/b", "/x?q=1 2": "/x?q=1%202",
-        "/a/.%2e/b": "/b", "/a/%2e./b": "/b", "/100%": "/100%25", "/%zz": "/%25zz", "/x?y=\\z": "/x?y=%5Cz",
+        "/a/.%2e/b": "/b", "/a/%2e./b": "/b", "/100%": "/100%25", "/%zz": "/%25zz", "/x?y=\\z": "/x?y=\\z", "/x?a='": "/x?a=%27", "/a|b": "/a%7Cb",
         "/a#frag": "/a", "/a/%2e/b": "/a/b", "/a\t/b": "/a/b", "/a%2eb": "/a%2eb",
     }
     for given, want in good.items():
@@ -224,3 +224,57 @@ def test_unknown_and_registered_drivers(monkeypatch):
         assert CDN("aws", cert(), bucket=BlobStore("aws", "s3://my-bucket", driver=object())).status().state == "none"
     finally:
         cdn.register_cdn_driver("aws", lambda: CloudFrontCdnDriver())
+
+
+def test_deployed_file_shape_errors_fall_through(monkeypatch, tmp_path):
+    file = tmp_path / "e.json"
+    monkeypatch.setenv("CLOUDGEAR_ENDPOINTS_FILE", str(file))
+    file.write_text(json.dumps({"cdns": [], "cdn": "x", "api": {"domain": "x.com", "via": "cloudfront"}}))
+    assert cdn._read_deployed("x.com") == "https://x.com"
+
+
+def test_fetch_option_and_router_checks():
+    bucket = BlobStore("aws", "s3://my-bucket", driver=object())
+    site = CDN("aws", cert(), bucket=bucket)
+    with pytest.raises(ValueError, match="takes no query"):
+        site.fetch("x", query={"v": 1})
+
+    class NoVia:
+        provider = "aws"
+
+    with pytest.raises(ValueError, match="no fetch_via"):
+        CDN("aws", cert(), router=NoVia()).fetch("x")
+    with pytest.raises(ValueError, match="only apply to a CloudFront CDN"):
+        CDN("gcp", cert("gcp"), bucket=BlobStore("gcp", "gs://my-bucket", driver=object()), web_acl=False)
+    with pytest.raises(ValueError, match="Certificate provider"):
+        Cert("azure", DNS("aws", "www.example.com"))
+
+
+def test_google_requester_paths(monkeypatch):
+    requester = cdn._GoogleRequester()
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "p1")
+    assert requester.project() == "p1"
+
+    class Response:
+        def __init__(self, status, body=None):
+            self.status_code, self.text, self._body = status, "boom", body
+
+        def json(self):
+            if self._body is None:
+                raise ValueError("no json")
+            return self._body
+
+    class Session:
+        def __init__(self):
+            self.codes = iter([Response(404), Response(500), Response(200), Response(200, {"a": 1})])
+
+        def get(self, url, timeout):
+            return next(self.codes)
+
+    requester._session = Session()
+    assert requester.get("u") is None
+    with pytest.raises(RuntimeError, match="failed: 500"):
+        requester.get("u")
+    with pytest.raises(RuntimeError, match="not JSON"):
+        requester.get("u")
+    assert requester.get("u") == {"a": 1}

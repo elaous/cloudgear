@@ -9,7 +9,6 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/plan"
 )
 
-// Adopt is read only; a cache that differs is recorded without its spec.
 func (d elastiCacheDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext, _ apply.AdoptHint) (*apply.Adopted, error) {
 	found, err := d.find(ctx, entry.PhysicalName)
 	if err != nil || found == nil {

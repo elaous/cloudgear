@@ -1,4 +1,4 @@
-// Package attached keeps the origins found on imported distributions in the config, so later plans keep them.
+// Package attached writes imported distributions' extra origins into the config.
 package attached
 
 import (
@@ -14,8 +14,7 @@ import (
 
 // Result says what was written into the config.
 type Result struct {
-	Written []string
-	// Problems are origins that could not be written into the config; apply would drop them.
+	Written  []string
 	Problems []string
 }
 
@@ -79,7 +78,6 @@ func block(items []origin) []string {
 	return lines
 }
 
-// insert adds the attached blocks at the end of the cdn or api block of the domain.
 func insert(lines []string, kind, domain string, items []origin) ([]string, bool) {
 	wanted := "  domain: " + prototxt.Quote(domain)
 	for start := 0; start < len(lines); start++ {
@@ -104,7 +102,6 @@ func insert(lines []string, kind, domain string, items []origin) ([]string, bool
 	return lines, false
 }
 
-// Sync writes the attached origins of imported distributions into the config file.
 func Sync(configPath string, st *state.State) (Result, error) {
 	var result Result
 	raw, err := os.ReadFile(configPath)

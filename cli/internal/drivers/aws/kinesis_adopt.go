@@ -40,7 +40,6 @@ func countText(n *int32) string {
 	return strconv.Itoa(int(*n))
 }
 
-// Adopt is read only; a stream that differs is recorded without its spec.
 func (d kinesisDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext, _ apply.AdoptHint) (*apply.Adopted, error) {
 	summary, err := d.describe(ctx, entry.PhysicalName)
 	if err != nil || summary == nil || summary.StreamStatus == types.StreamStatusDeleting {

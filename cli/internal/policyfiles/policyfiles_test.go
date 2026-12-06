@@ -51,6 +51,39 @@ func TestWriteReportsNewChangedAndUnchanged(t *testing.T) {
 	}
 }
 
+func TestPlanRefusesAPlantedSymlinkOutOfTheDirectory(t *testing.T) {
+	dir, outside := t.TempDir(), t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(dir, "link")); err != nil {
+		t.Skip(err)
+	}
+	if _, err := Plan(dir, []File{{"link/role.json", "x"}}); err == nil {
+		t.Fatal("followed the symlink")
+	}
+	if err := Write(dir, []File{{"link/role.json", "x"}}, func(string) {}); err == nil {
+		t.Fatal("wrote through the symlink")
+	}
+	if _, err := os.Stat(filepath.Join(outside, "role.json")); err == nil {
+		t.Fatal("file landed outside")
+	}
+}
+
+func TestWriteRefusesAFileSymlinkOutOfTheDirectory(t *testing.T) {
+	dir, outside := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "role.json"), []byte("keep"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "role.json"), filepath.Join(dir, "role.json")); err != nil {
+		t.Skip(err)
+	}
+	if err := Write(dir, []File{{"role.json", "x"}}, func(string) {}); err == nil {
+		t.Fatal("wrote through a file symlink")
+	}
+	got, _ := os.ReadFile(filepath.Join(outside, "role.json"))
+	if string(got) != "keep" {
+		t.Fatal(string(got))
+	}
+}
+
 func TestWriteWithoutDirectoryWritesNothing(t *testing.T) {
 	if err := Write("", []File{{"a", "b"}}, func(string) { t.Fatal("logged") }); err != nil {
 		t.Fatal(err)

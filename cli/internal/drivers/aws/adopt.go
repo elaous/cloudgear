@@ -17,7 +17,6 @@ var (
 	_ apply.Adopter = elastiCacheDriver{}
 )
 
-// withoutAllowDestroy keeps adoption from granting deletion; the next apply records allow_destroy.
 func withoutAllowDestroy(spec jsonx.Object) jsonx.Object {
 	var kept, rest jsonx.Object
 	for _, m := range specOptions(spec) {
@@ -36,7 +35,6 @@ func withoutAllowDestroy(spec jsonx.Object) jsonx.Object {
 	return rest
 }
 
-// differing records the lookup without a spec, so the next plan shows the change.
 func differing(name string, outputs apply.Outputs, note string) *apply.Adopted {
 	return &apply.Adopted{Outputs: outputs, Spec: jsonx.Object{}.Set("physical_name", jsonx.String(name)), Notes: []string{note}}
 }

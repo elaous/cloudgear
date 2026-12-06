@@ -16,7 +16,6 @@ import (
 
 const cdnStatementPrefix = "cloudgear-cdn-"
 
-// httpStatus is the HTTP status of an SDK error, 0 when it has none.
 func httpStatus(err error) int {
 	var response *awshttp.ResponseError
 	if errors.As(err, &response) {
@@ -73,7 +72,6 @@ func (d s3Driver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.Dr
 	return adopted, nil
 }
 
-// exportBucketPolicy returns the policy without cloudgear's own CDN statements, or only a note why there is none.
 func exportBucketPolicy(ctx context.Context, client S3API, bucket string) (*apply.AdoptFile, string) {
 	got, err := client.GetBucketPolicy(ctx, &s3.GetBucketPolicyInput{Bucket: &bucket})
 	if err != nil {

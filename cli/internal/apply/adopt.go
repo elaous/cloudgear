@@ -13,12 +13,10 @@ import (
 
 // AdoptHint narrows a lookup.
 type AdoptHint struct {
-	ARN string
-	// ExportPolicies also reads the policies of an imported function's role, to be written out as files.
+	ARN            string
 	ExportPolicies bool
 }
 
-// AdoptFile is a file for the user to keep, with a path relative to the directory they chose.
 type AdoptFile struct{ Path, Content string }
 
 // Adopted is what a lookup found.
@@ -30,7 +28,6 @@ type Adopted struct {
 	Notes []string
 }
 
-// Adopter is a Driver that can find an existing resource and record it. Read only: nil, nil means not found.
 type Adopter interface {
 	Adopt(ctx context.Context, entry plan.DesiredEntry, dc DriverContext, hint AdoptHint) (*Adopted, error)
 }
@@ -48,7 +45,6 @@ var arnTypes = map[string]bool{"@aws.Certificate": true, "@aws.CloudFront": true
 
 var typeOfService = map[string]string{"acm": "@aws.Certificate", "cloudfront": "@aws.CloudFront", "lambda": "@aws.Lambda", "events": "@aws.Schedule", "s3": "@aws.S3"}
 
-// ARN is an Amazon Resource Name; the resource part may hold colons and slashes.
 type ARN struct{ Partition, Service, Region, Account, Resource string }
 
 var arnPattern = regexp.MustCompile(`^arn:(aws(?:-[a-z]+)*):([a-z0-9-]+):([a-z0-9-]*):(\d*):(.+)$`)
@@ -139,7 +135,6 @@ func AdoptEntries(ctx context.Context, actions []plan.Action, st *state.State, d
 	return result
 }
 
-// nameInARN is the name an ARN carries; only for types told apart by name.
 func nameInARN(typ, arn string) (string, bool) {
 	parsed, ok := ParseARN(arn)
 	if !ok {
@@ -168,7 +163,6 @@ const maxReasons = 5
 
 var reasonPrefix = regexp.MustCompile(`^[^:]*: `)
 
-// AdoptByARN looks only at the entries of one type and records the one that fits the ARN, if exactly one does.
 func AdoptByARN(ctx context.Context, actions []plan.Action, st *state.State, drivers Drivers, typ, arn string, exportPolicies bool) AdoptResult {
 	total := AdoptResult{}
 	var typed, candidates []plan.Action

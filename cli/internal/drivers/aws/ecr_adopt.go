@@ -9,7 +9,6 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/plan"
 )
 
-// Adopt is read only; a repository that differs is recorded without its spec.
 func (d ecrDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext, _ apply.AdoptHint) (*apply.Adopted, error) {
 	repo, err := d.describe(ctx, entry.PhysicalName)
 	if err != nil || repo == nil {

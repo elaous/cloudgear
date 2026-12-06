@@ -11,7 +11,6 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/plan"
 )
 
-// Adopt records a rule on the default bus; its targets are rewritten by the next apply.
 func (d scheduleDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext, hint apply.AdoptHint) (*apply.Adopted, error) {
 	if hint.ARN != "" {
 		parsed, err := expectArn(hint.ARN, "events", "an EventBridge rule")

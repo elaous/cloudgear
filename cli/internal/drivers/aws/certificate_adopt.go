@@ -29,7 +29,6 @@ func foundFromDetail(arn string, detail *types.CertificateDetail) foundCertifica
 	return foundCertificate{arn: arn, domain: awssdk.ToString(detail.DomainName), status: detail.Status, kind: detail.Type, keyAlgorithm: detail.KeyAlgorithm, notAfter: awssdk.ToTime(detail.NotAfter)}
 }
 
-// Adopt picks the issued certificate for the domain that expires last, or one waiting for validation.
 func (d certificateDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext, hint apply.AdoptHint) (*apply.Adopted, error) {
 	spec := parseCertificateSpec(entry.Spec)
 	var matches []foundCertificate

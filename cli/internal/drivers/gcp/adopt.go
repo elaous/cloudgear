@@ -15,7 +15,6 @@ var (
 	_ apply.Adopter = (*functionDriver)(nil)
 )
 
-// Adopt is read only; the function is recorded without its spec, so the next plan updates it to match the config.
 func (d *functionDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext, _ apply.AdoptHint) (*apply.Adopted, error) {
 	id := entry.PhysicalName
 	project, err := d.projectFor(ctx, entry.Spec, id)

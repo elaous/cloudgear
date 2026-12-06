@@ -40,7 +40,6 @@ type overwrite struct {
 	outputs apply.Outputs
 }
 
-// Adopt finds the distribution that answers to the domain, by ARN or by listing them.
 func (d cloudFrontDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, dc apply.DriverContext, hint apply.AdoptHint) (*apply.Adopted, error) {
 	spec := parseCDNSpec(entry.Spec)
 	api := d.c.cloudfront()
@@ -116,7 +115,6 @@ func (d cloudFrontDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, dc
 	}
 }
 
-// overwritten reports the existing settings that apply drops when it rebuilds the config.
 func (d cloudFrontDriver) overwritten(ctx context.Context, id string, spec cdnSpec, entry plan.DesiredEntry, dc apply.DriverContext) (overwrite, error) {
 	got, err := d.c.cloudfront().GetDistributionConfig(ctx, &cloudfront.GetDistributionConfigInput{Id: &id})
 	if err != nil {
@@ -254,7 +252,6 @@ func attachedSpec(items []attachedOrigin) jsonx.Array {
 	return out
 }
 
-// distributionMap is the config as the API names its members; unset ones are left out.
 func distributionMap(config *types.DistributionConfig) (jsonMap, error) {
 	data, err := json.Marshal(config)
 	if err != nil {
@@ -337,7 +334,6 @@ func mapStrings(m jsonMap, key string) []string {
 	return out
 }
 
-// isSiteOrigin is the origin cloudgear builds for the bucket; the console names it the same way.
 func isSiteOrigin(origin jsonMap, spec cdnSpec) bool {
 	if spec.Bucket == "" {
 		return false
@@ -349,7 +345,6 @@ func isSiteOrigin(origin jsonMap, spec cdnSpec) bool {
 	return !strings.HasPrefix(rest[1:], "website")
 }
 
-// attachedOf lists every origin cloudgear does not build, with the path behaviors that reach it.
 func attachedOf(config jsonMap, spec cdnSpec) []attachedOrigin {
 	ownPatterns := map[string]bool{}
 	for _, b := range spec.Behaviors {
@@ -405,7 +400,6 @@ func viewText(view any) string {
 	return string(data)
 }
 
-// managedView is what cloudgear decides about a distribution; the comment and HTTP version are left out.
 func managedView(config jsonMap, siteID string) jsonMap {
 	behavior := func(b jsonMap) jsonMap {
 		target := mapString(b, "TargetOriginId")

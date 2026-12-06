@@ -52,7 +52,6 @@ func lastSegment(text string) string {
 	return parts[len(parts)-1]
 }
 
-// Adopt is read only; the function is recorded and the next apply brings it in line with the config.
 func (d lambdaDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext, hint apply.AdoptHint) (*apply.Adopted, error) {
 	spec := parseFunctionSpec(entry.Spec)
 	if hint.ARN != "" {
@@ -174,7 +173,6 @@ func (d lambdaDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ appl
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9_+=,.@-]`)
 var onlyDots = regexp.MustCompile(`^\.+$`)
 
-// safeName replaces each UTF-16 unit outside the allowed set, as the TypeScript does.
 func safeName(name string) string {
 	var out strings.Builder
 	for _, r := range name {
@@ -199,7 +197,6 @@ func decodePolicyDocument(document string) (jsonx.Value, error) {
 
 func jsonFile(value jsonx.Value) string { return jsonx.Marshal(value) + "\n" }
 
-// exportRolePolicies reads every policy of a role except the skipped ones, as files.
 func (d lambdaDriver) exportRolePolicies(ctx context.Context, roleName string, skip []string, notes *[]string) ([]apply.AdoptFile, error) {
 	client := d.c.iam()
 	var files []apply.AdoptFile

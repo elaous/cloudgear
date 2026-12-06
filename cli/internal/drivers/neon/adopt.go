@@ -12,7 +12,6 @@ import (
 
 var _ apply.Adopter = (*database)(nil)
 
-// withoutAllowDestroy keeps adoption from granting deletion; the next apply records allow_destroy.
 func withoutAllowDestroy(spec jsonx.Object) jsonx.Object {
 	var kept, rest jsonx.Object
 	options, _ := spec.MustGet("options").(jsonx.Object)
@@ -32,7 +31,6 @@ func withoutAllowDestroy(spec jsonx.Object) jsonx.Object {
 	return rest
 }
 
-// Adopt is read only; a project that differs is recorded without its spec.
 func (d *database) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext, _ apply.AdoptHint) (*apply.Adopted, error) {
 	found, err := d.api.findByName(ctx, entry.PhysicalName)
 	if err != nil || found == nil {

@@ -9,7 +9,6 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/plan"
 )
 
-// Adopt is read only; an instance that differs is recorded without its spec.
 func (d instanceDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext, _ apply.AdoptHint) (*apply.Adopted, error) {
 	live, err := d.findByName(ctx, entry.PhysicalName)
 	if err != nil || live == nil {

@@ -24,7 +24,6 @@ const importUsage = "Usage: cloudgear import <name> [physical-id] | cloudgear im
 
 var bucketOfResource = regexp.MustCompile(`^([^/]+)`)
 
-// bucketOfARN is the bucket an S3 ARN names; bucketOnly refuses an object's ARN.
 func bucketOfARN(arn string, bucketOnly bool) (string, error) {
 	parsed, ok := apply.ParseARN(arn)
 	isBucketArn := ok && parsed.Service == "s3" && parsed.Region == ""
@@ -144,7 +143,6 @@ func importThings(ctx context.Context, opts options, args []string, configPath s
 		return errors.New("--write-policies needs a directory")
 	}
 	var policyErrors []string
-	// Written after the import is saved and reported: a file that cannot be written must not hide that the import worked.
 	writePoliciesAfter := func(files []apply.AdoptFile) {
 		list := make([]policyfiles.File, len(files))
 		for i, f := range files {
@@ -193,7 +191,6 @@ func importThings(ctx context.Context, opts options, args []string, configPath s
 			blobs = append(blobs, r)
 		}
 	}
-	// The ARN names the physical bucket; the config name only when nothing matches.
 	var byARN []config.Resource
 	if arnBucket != "" {
 		for _, r := range blobs {
@@ -371,7 +368,6 @@ func importThings(ctx context.Context, opts options, args []string, configPath s
 	return nil
 }
 
-// importBucket records a bucket from the config's resources as imported; it asks the cloud for nothing.
 func importBucket(ctx context.Context, opts options, cfg *config.Config, st *state.State, save func(*state.State) error, buildDrivers func([]plan.Action) (apply.Drivers, error), bucket config.Resource, first, arnType, second, third, policyDir string, writePoliciesAfter func([]apply.AdoptFile), policyFailure func() error) error {
 	key := state.Key(bucket.Type, bucket.Name)
 	if existing, ok := st.Lookup(key); ok && !existing.Imported {
@@ -410,7 +406,6 @@ func importBucket(ctx context.Context, opts options, cfg *config.Config, st *sta
 	if policyDir == "" {
 		return nil
 	}
-	// The bucket policy is read from the bucket that was named, under its physical name.
 	planned, err := plan.Plan(cfg, state.New(st.Project, st.Provider))
 	if err != nil {
 		return planFailure(err)

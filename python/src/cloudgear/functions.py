@@ -12,7 +12,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Any, Callable
-from urllib.parse import unquote_to_bytes, urlsplit
+from urllib.parse import quote, unquote_to_bytes, urlencode, urlsplit
 
 logger = logging.getLogger("cloudgear")
 
@@ -103,7 +103,27 @@ def _error(status: int, message: str, headers: dict[str, str] | None = None) -> 
 
 
 def _dumps(value: Any) -> str:
-    return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def _reject_constant(name: str) -> Any:
+    raise ValueError(f"Invalid JSON constant {name}")
+
+
+def _loads(text: str) -> Any:
+    return json.loads(text, parse_constant=_reject_constant)
+
+
+def _split_target(target: str) -> tuple[str, str]:
+    path, _, query = target.partition("?")
+    return path.partition("#")[0] or "/", query.partition("#")[0]
+
+
+def _origin_path(url: str) -> str:
+    """The path of an absolute URL, or of an origin-form target."""
+    if "://" in url:
+        return urlsplit(url).path or "/"
+    return _split_target(url)[0]
 
 
 def _is_js_space(ch: str) -> bool:
@@ -218,7 +238,7 @@ def parse_body(text: str, content_type: str) -> Any:
     if not text:
         return _NO_BODY
     if "json" in content_type:
-        return json.loads(text)
+        return _loads(text)
     if "application/x-www-form-urlencoded" in content_type:
         return {key: values[-1] for key, values in parse_query(text).items()}
     return text
@@ -436,7 +456,7 @@ class Router:
     def handle(self, method: str, target: str, headers: dict[str, str] | None = None, body: bytes = b"") -> Result:
         """Serve one request; `target` is the path with its query string."""
         headers = {k.lower(): v for k, v in (headers or {}).items()}
-        split = urlsplit(target)
+        path, query_string = _split_target(target)
         request = Request(method.upper(), target, headers, body)
         if self._limiter:
             limited = self._limiter.check(request)
@@ -445,7 +465,7 @@ class Router:
         path_matched = False
         for route in self._routes:
             try:
-                params = route.matcher.match(split.path)
+                params = route.matcher.match(path)
             except ValueError:
                 return _error(400, "Malformed path")
             if params is None:
@@ -460,14 +480,21 @@ class Router:
                 parsed = parse_body(body.decode("utf-8", errors="replace"), headers.get("content-type", ""))
             except ValueError:
                 return _error(400, "Malformed request body")
-            data = build_input(parsed, parse_query(split.query), params)
+            data = build_input(parsed, parse_query(query_string), params)
             context = Context(auth=principal, request=request if route.want_request else None)
             return _invoke(route.handler, data, context)
         return _error(405 if path_matched else 404, "Not found")
 
     def __call__(self, environ: dict[str, Any], start_response: Callable[..., Any]) -> list[bytes]:
         """WSGI entry point."""
-        length = int(environ.get("CONTENT_LENGTH") or 0)
+        try:
+            length = int(environ.get("CONTENT_LENGTH") or 0)
+        except ValueError:
+            length = -1
+        if length < 0:
+            rejected = _error(400, "Malformed request body")
+            start_response("400 Bad Request", list(rejected.headers.items()))
+            return [rejected.body.encode("utf-8")]
         body = environ["wsgi.input"].read(length) if length else b""
         headers = {
             key[5:].replace("_", "-").lower(): value for key, value in environ.items() if key.startswith("HTTP_")
@@ -476,8 +503,6 @@ class Router:
             headers["content-type"] = environ["CONTENT_TYPE"]
         raw_path = environ.get("RAW_URI") or environ.get("REQUEST_URI")
         if raw_path is None:
-            from urllib.parse import quote
-
             raw_path = quote(environ.get("PATH_INFO", "/")) + (f"?{environ['QUERY_STRING']}" if environ.get("QUERY_STRING") else "")
         result = self.handle(environ["REQUEST_METHOD"], raw_path, headers, body)
         out = list(result.headers.items()) + [("set-cookie", c) for c in result.cookies]
@@ -515,25 +540,29 @@ class Router:
         return None, None, False
 
     def _serve_event(self, event: dict[str, Any], trust_context: bool) -> Result:
-        headers = {str(k).lower(): v for k, v in (event.get("headers") or {}).items() if v is not None}
+        raw_headers = event.get("headers")
+        headers = (
+            {str(k).lower(): v for k, v in raw_headers.items() if isinstance(v, str)} if isinstance(raw_headers, dict) else {}
+        )
         method = _method(event).upper()
         content_type = headers.get("content-type", "")
         invoked = content_type.startswith(INVOKE_CONTENT_TYPE)
-        raw_body = event.get("body") or ""
+        raw_body = event.get("body") if isinstance(event.get("body"), str) else ""
         early: Result | None = None
         body_bytes = b""
         if event.get("isBase64Encoded") and raw_body:
             try:
-                body_bytes = base64.b64decode(raw_body, validate=False)
+                body_bytes = base64.b64decode(raw_body, validate=True)
             except ValueError:
                 early = _error(400, "Malformed request body")
         else:
             body_bytes = raw_body.encode("utf-8")
         text = body_bytes.decode("utf-8", errors="replace")
 
-        raw_path = event.get("rawPath") or "/"
-        query = event.get("rawQueryString") or ""
-        cookies = event.get("cookies") or []
+        raw_path = event["rawPath"] if isinstance(event.get("rawPath"), str) and event["rawPath"] else "/"
+        query = event["rawQueryString"] if isinstance(event.get("rawQueryString"), str) else ""
+        raw_cookies = event.get("cookies")
+        cookies = [c for c in raw_cookies if isinstance(c, str)] if isinstance(raw_cookies, list) else []
         if cookies:
             headers = {**headers, "cookie": "; ".join(cookies)}
         host = headers.get("host") or "function.invalid"
@@ -545,7 +574,7 @@ class Router:
         route_method, route_path = method, raw_path
         if invoked and early is None:
             try:
-                payload = json.loads(text or "{}")
+                payload = _loads(text or "{}")
                 if not isinstance(payload, dict) or not isinstance(payload.get("input"), dict):
                     raise ValueError
             except ValueError:
@@ -566,7 +595,11 @@ class Router:
                     ):
                         original = candidate
                         route_method = candidate["method"].upper()
-                        route_path = urlsplit(candidate["url"]).path or "/"
+                        try:
+                            route_path = _origin_path(candidate["url"])
+                        except ValueError:
+                            original = None
+                            early = _error(400, "Malformed invoke payload: expected { input, context }")
 
         try:
             route, params, head_only = self._lookup(route_method, route_path)
@@ -591,7 +624,7 @@ class Router:
                 context.request = http_request
                 if original is not None:
                     try:
-                        raw = base64.b64decode(original["body"]) if original.get("body") else b""
+                        raw = base64.b64decode(original["body"], validate=True) if original.get("body") else b""
                     except ValueError:
                         return _error(400, "Malformed invoke payload: expected { input, context }")
                     context.request = Request(
@@ -652,8 +685,6 @@ class Router:
         if target.want_request:
             headers = {"content-type": "application/json"}
             if isinstance(query, dict):
-                from urllib.parse import urlencode
-
                 headers["user-agent"] = "vercel-cron/1.0"
                 if os.environ.get("CRON_SECRET"):
                     headers["authorization"] = f"Bearer {os.environ['CRON_SECRET']}"

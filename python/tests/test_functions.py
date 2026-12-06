@@ -365,3 +365,43 @@ def test_unknown_events_rejected():
     for event in ({}, {"source": "other"}, {"source": "aws.events", "detail-type": None}, []):
         with pytest.raises(ValueError, match="unsupported event"):
             r.lambda_handler()(event)
+
+
+def test_invalid_base64_is_rejected_and_odd_events_do_not_crash():
+    r = router()
+    r.url("POST", "/x", echo)
+    handler = r.lambda_handler()
+    assert handler(http_event("POST", "/x", "", "!!!", {}, True))["statusCode"] == 400
+    odd = {"rawPath": 5, "rawQueryString": None, "headers": ["x"], "body": 7, "cookies": "a", "requestContext": {"http": {"method": "POST"}}}
+    assert handler(odd)["statusCode"] == 404
+
+
+def test_bad_forwarded_url_and_base64_are_400_after_auth():
+    r = router()
+    r.url("POST", "/x", echo)
+    handler = r.lambda_handler(trust_context=True)
+    request = {"method": "POST", "url": "http://[bad", "headers": {}}
+    assert handler(invoke_event("/x", {"input": {}, "request": request}))["statusCode"] == 400
+    request = {"method": "POST", "url": "https://h/x", "headers": {}, "body": "!!!"}
+    r.url("POST", "/y", echo, request=True, name="y")
+    assert handler(invoke_event("/y", {"input": {}, "request": {**request, "url": "https://h/y"}}))["statusCode"] == 400
+
+
+def test_nan_is_rejected_both_ways():
+    r = router()
+    r.url("POST", "/x", lambda d, c: {"v": float("nan")}, name="x")
+    r.url("POST", "/y", echo, name="y")
+    assert call(r, "POST", "/x").status == 500
+    assert call(r, "POST", "/y", '{"a":NaN}', "application/json").status == 400
+
+
+def test_wsgi_rejects_bad_content_length_and_ignores_double_slash_host():
+    import io
+
+    r = router()
+    r.url("GET", "/n", echo)
+    seen = {}
+    environ = {"REQUEST_METHOD": "GET", "PATH_INFO": "/n", "CONTENT_LENGTH": "abc", "wsgi.input": io.BytesIO()}
+    r(environ, lambda status, headers: seen.update(status=status))
+    assert seen["status"].startswith("400")
+    assert call(r, "GET", "//evil.com/n").status == 404

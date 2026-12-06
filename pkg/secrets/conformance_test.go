@@ -50,9 +50,9 @@ func TestConformance(t *testing.T) {
 		}
 	}
 	for _, c := range cases["secretName"] {
-		expectError(t, c, CheckName(c.In))
+		t.Run("name "+c.In, func(t *testing.T) { expectError(t, c, CheckName(c.In)) })
 	}
 	for _, c := range cases["envName"] {
-		expectError(t, c, CheckEnvName(c.In))
+		t.Run("env "+c.In, func(t *testing.T) { expectError(t, c, CheckEnvName(c.In)) })
 	}
 }

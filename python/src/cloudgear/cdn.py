@@ -367,7 +367,7 @@ _QUERY_SAFE = "/%:@!$&()*+,;=-._~?\\"
 
 
 def _object_path(given: str) -> str:
-    text = re.sub(r"[\t\r\n]", "", given)
+    text = re.sub(r"[\t\r\n]", "", re.sub("[\ud800-\udfff]", "\ufffd", given))
     message = f'fetch takes an object path, got "{given}"; the CDN owns the host'
     if _ABSOLUTE.match(text):
         raise ValueError(message)

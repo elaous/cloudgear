@@ -28,7 +28,20 @@ func jsTrim(s string) string {
 
 // Parse reads KEY=value lines. Errors name the file and line, never a value.
 func Parse(text, file string) (map[string]string, error) {
+	values, _, err := ParseOrdered(text, file)
+	return values, err
+}
+
+// ParseOrdered is Parse plus the keys in first-seen order, as a JavaScript object lists them.
+func ParseOrdered(text, file string) (map[string]string, []string, error) {
 	values := map[string]string{}
+	var keys []string
+	set := func(key, value string) {
+		if _, seen := values[key]; !seen {
+			keys = append(keys, key)
+		}
+		values[key] = value
+	}
 	lines := strings.Split(strings.ReplaceAll(strings.TrimPrefix(text, "\ufeff"), "\r\n", "\n"), "\n")
 	for index := 0; index < len(lines); index++ {
 		line := jsTrim(lines[index])
@@ -37,7 +50,7 @@ func Parse(text, file string) (map[string]string, error) {
 		}
 		match := assignment.FindStringSubmatch(line)
 		if match == nil {
-			return nil, fmt.Errorf("%s:%d: expected KEY=value", file, index+1)
+			return nil, nil, fmt.Errorf("%s:%d: expected KEY=value", file, index+1)
 		}
 		key, rest := match[1], match[2]
 		if rest != "" && (rest[0] == '"' || rest[0] == '\'') {
@@ -51,22 +64,22 @@ func Parse(text, file string) (map[string]string, error) {
 				end = closingQuote(body, quote)
 			}
 			if end == -1 {
-				return nil, fmt.Errorf("%s:%d: the quoted value of %s is never closed", file, start+1, key)
+				return nil, nil, fmt.Errorf("%s:%d: the quoted value of %s is never closed", file, start+1, key)
 			}
 			tail := jsTrim(body[end+1:])
 			if tail != "" && !strings.HasPrefix(tail, "#") {
-				return nil, fmt.Errorf("%s:%d: unexpected text after the quoted value of %s", file, start+1, key)
+				return nil, nil, fmt.Errorf("%s:%d: unexpected text after the quoted value of %s", file, start+1, key)
 			}
 			quoted := body[:end]
 			if quote == '"' {
 				quoted = unescape(quoted)
 			}
-			values[key] = quoted
+			set(key, quoted)
 		} else {
-			values[key] = jsTrim(comment.ReplaceAllString(rest, ""))
+			set(key, jsTrim(comment.ReplaceAllString(rest, "")))
 		}
 	}
-	return values, nil
+	return values, keys, nil
 }
 
 func closingQuote(body string, quote byte) int {

@@ -44,6 +44,11 @@ func (t lazyTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return (&oauth2.Transport{Source: creds.TokenSource, Base: http.DefaultTransport}).RoundTrip(req)
 }
 
+// DefaultHTTP is a REST client signed with the application default credentials, found on the first request.
+func DefaultHTTP(ctx context.Context) HTTP {
+	return NewHTTP(&http.Client{Transport: lazyTransport{&credentials{ctx: ctx}}}, &http.Client{})
+}
+
 func (c *credentials) defaultProject(ctx context.Context) (string, error) {
 	if project := getenv("GCLOUD_PROJECT"); project != "" {
 		return project, nil

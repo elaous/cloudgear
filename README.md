@@ -39,6 +39,7 @@ cloudgear plan               # diff the config against .cloudgear/state.json
 cloudgear apply              # create/update/delete cloud resources
 cloudgear import <name> [id] # adopt an existing resource instead of creating it
 cloudgear invalidate [path]  # clear the CDN's cache
+cloudgear dump-distributions # write each CloudFront distribution's live config as JSON
 cloudgear destroy            # tear down everything cloudgear created
 cloudgear secrets set|list   # store and check the secrets the app declares
 ```

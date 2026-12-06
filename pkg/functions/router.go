@@ -35,6 +35,8 @@ type Router struct {
 	Provider string
 
 	authenticate Authenticator
+	limiter      *limiter
+	limitErr     error
 	routes       []*route
 }
 
@@ -44,6 +46,11 @@ type RouterOption func(*Router)
 // WithAuthenticator sets the hook every non-public route runs before its handler.
 func WithAuthenticator(authenticate Authenticator) RouterOption {
 	return func(r *Router) { r.authenticate = authenticate }
+}
+
+// WithRateLimit limits requests per client before routing; see RateLimit.
+func WithRateLimit(limit RateLimit) RouterOption {
+	return func(r *Router) { r.limiter, r.limitErr = newLimiter(limit) }
 }
 
 // New creates a Router for a provider: "aws", "gcp" or "azure".
@@ -56,6 +63,9 @@ func New(provider string, options ...RouterOption) (*Router, error) {
 	r := &Router{Provider: provider}
 	for _, option := range options {
 		option(r)
+	}
+	if r.limitErr != nil {
+		return nil, r.limitErr
 	}
 	return r, nil
 }
@@ -150,6 +160,11 @@ func write(w http.ResponseWriter, result Result) {
 }
 
 func (rt *Router) handle(r *http.Request) Result {
+	if rt.limiter != nil {
+		if limited := rt.limiter.check(r); limited != nil {
+			return *limited
+		}
+	}
 	pathMatched := false
 	for _, candidate := range rt.routes {
 		params, ok, err := candidate.matcher.matchPath(r.URL.EscapedPath())

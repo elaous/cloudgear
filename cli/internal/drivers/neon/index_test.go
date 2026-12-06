@@ -332,3 +332,19 @@ func TestAPIKey(t *testing.T) {
 		t.Fatalf("key = %q, err = %v", key, err)
 	}
 }
+
+func TestCreateRejectsUnreadableBody(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			_, _ = w.Write([]byte(`{"projects":[]}`))
+			return
+		}
+		_, _ = w.Write([]byte("<html>"))
+	}))
+	defer server.Close()
+	drivers := NewDrivers(Deps{APIKey: "k", BaseURL: server.URL, HTTPClient: server.Client(), Log: func(string) {}})
+	_, err := drivers["@neon.Database"].Create(context.Background(), desired(nil), nil)
+	if err == nil || !strings.Contains(err.Error(), "unreadable body") {
+		t.Fatalf("err = %v", err)
+	}
+}

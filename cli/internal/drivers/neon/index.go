@@ -35,7 +35,7 @@ func init() {
 	})
 }
 
-// Deps configures the drivers; HTTPClient and BaseURL default to the real API.
+// Deps configures the drivers; empty fields use the real API.
 type Deps struct {
 	APIKey     string
 	HTTPClient *http.Client
@@ -73,7 +73,7 @@ type client struct {
 	http *http.Client
 }
 
-// Responses can carry connection URIs with passwords; only the project fields are ever read.
+// Only project fields are decoded; connection URIs stay unread.
 func (c *client) request(ctx context.Context, method, path string, body any, out any) error {
 	base := c.deps.BaseURL
 	if base == "" {
@@ -118,7 +118,9 @@ func (c *client) request(ctx context.Context, method, path string, body any, out
 		return &apiError{res.StatusCode, fmt.Sprintf("Neon API %s %s failed: %d %s", method, shown, res.StatusCode, detail)}
 	}
 	if out != nil && len(text) > 0 {
-		_ = json.Unmarshal(text, out)
+		if err := json.Unmarshal(text, out); err != nil {
+			return fmt.Errorf("Neon API %s %s returned an unreadable body: %w", method, path, err)
+		}
 	}
 	return nil
 }
@@ -250,7 +252,7 @@ func NewDrivers(deps Deps) apply.Drivers {
 	return apply.Drivers{"@neon.Database": &database{api: &client{deps: deps, http: httpClient}, log: log}}
 }
 
-// Create adopts a project that already has the name, so a second one is never created.
+// Create adopts a same-named project instead of creating another.
 func (d *database) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext) (apply.Outputs, error) {
 	want := wantedOf(entry)
 	existing, err := d.api.findByName(ctx, entry.PhysicalName)
@@ -300,7 +302,7 @@ func (d *database) Update(ctx context.Context, entry plan.DesiredEntry, current 
 	return outputsOf(*live), nil
 }
 
-// Protect refuses to delete a project unless it was declared with allow_destroy.
+// Protect refuses deletes unless allow_destroy is set.
 func (d *database) Protect(current state.Entry) string {
 	if optionString(current.Spec, "allow_destroy") == "true" {
 		return ""

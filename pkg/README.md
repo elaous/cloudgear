@@ -112,3 +112,18 @@ http.ListenAndServe(":3000", router)
 - A `nil` handler result answers with no body, as `undefined` does in TypeScript; JSON encoding is Go's (`encoding/json`): sorted map keys, `null` for a nil slice, base64 for `[]byte`, and an error for NaN or Inf.
 - Paths are matched as received; the router does not clean dot segments, so mount it behind `http.ServeMux` (which does) when that matters.
 - `Listen(addr)` serves the routes (nothing inside Lambda) and returns `URLs()`; `URLFrom(name, params)` fills a route's path parameters; `Fetch(ctx, name, FetchOptions{...})` calls a route by name, `FetchPath(ctx, "/items/1?x=1", ...)` by path and query (hosts are refused), and `FetchVia(ctx, cdnBase, input, ...)` through a CDN, adding the payload digest header. In `Remote` mode with function URLs, `FetchPath` posts the invoke payload to the function. `WithCert(domain)` serves a Cert's domain through API Gateway.
+
+## dns
+
+```go
+d, _ := dns.New("aws", "www.example.com") // zone defaults to the registrable domain
+_ = d.Upsert(ctx, dns.Record{Name: "www.example.com", Type: dns.CNAME, Values: []string{"x.net"}, TTL: 300})
+record, _ := d.Get(ctx, "www.example.com", dns.CNAME)
+_ = d.Remove(ctx, "www.example.com", dns.CNAME)
+```
+
+- Providers: `aws` (Route 53, public zones only) and `gandi` (LiveDNS v5, TTL clamped to 300..2592000). `RegisterDriver` adds others.
+- Options: `WithZone`, `WithToken`, `WithTokenSource`, `WithManageZone` (aws only), `WithDriver`.
+- Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
+- `CLOUDGEAR_DNS_DRIVER=memory` selects a process-wide in-memory driver for tests; `ResetMemory` clears it.
+- Names are normalised like the TypeScript package; a record outside the zone is an error.

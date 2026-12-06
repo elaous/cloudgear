@@ -1,6 +1,6 @@
 module github.com/elaous/cloudgear/cli
 
-go 1.26
+go 1.26.0
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.49.0
@@ -23,10 +23,12 @@ require (
 	github.com/aws/smithy-go v1.28.11
 	github.com/cgofree/tree-sitter v0.1.0
 	github.com/cgofree/tree-sitter-typescript v0.1.0
+	golang.org/x/oauth2 v0.38.0
 	google.golang.org/protobuf v1.36.5
 )
 
 require (
+	cloud.google.com/go/compute/metadata v0.3.0 // indirect
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.29 // indirect
 	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.11 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.15 // indirect

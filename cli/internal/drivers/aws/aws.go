@@ -1,5 +1,4 @@
-// Package aws holds the deploy drivers of the aws provider: one driver per resource type, registered with the apply
-// loop. Each file mirrors a file of src/deploy/aws.
+// Package aws holds the aws deploy drivers, one per resource type.
 package aws
 
 import (

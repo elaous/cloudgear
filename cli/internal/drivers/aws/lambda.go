@@ -49,8 +49,7 @@ type ResolvedNetwork struct {
 	SubnetIDs, SecurityGroupIDs []string
 }
 
-// networkResolver looks up the network a function's options name. The network driver file sets it from init; while it
-// is nil, a function with a vpc option cannot be deployed.
+// networkResolver is set by the network driver; nil blocks vpc functions.
 var networkResolver func(ctx context.Context, c *clients, options []config.KV) (*ResolvedNetwork, error)
 
 func (c *clients) resolveNetwork(ctx context.Context, options []config.KV) (*ResolvedNetwork, error) {
@@ -320,6 +319,9 @@ func (d lambdaDriver) environment(spec functionSpec, dc apply.DriverContext) (*t
 		value := kv.Value
 		if dc != nil && strings.HasPrefix(value, plan.OutputReference) {
 			at := strings.LastIndex(value, "#")
+			if at < len(plan.OutputReference) {
+				return nil, fmt.Errorf("malformed output reference %q", value)
+			}
 			key, output := value[len(plan.OutputReference):at], value[at+1:]
 			entry, ok := dc.Entry(key)
 			found := ""

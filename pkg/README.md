@@ -147,6 +147,51 @@ info, _ := site.Status(ctx)
 - Drivers: ACM, CloudFront and GCP (Certificate Manager and forwarding rules). `RegisterCertDriver` and `RegisterDriver` add others.
 - `CLOUDGEAR_CERT_DRIVER=memory` and `CLOUDGEAR_CDN_DRIVER=memory` select in-memory drivers; `ResetMemory` clears them.
 
+## instance, network, registry, stream, database, iam
+
+Declarations only: each constructor validates what the TypeScript class validates, in the same order and with the same messages, and records it. Constructing does nothing else.
+
+```go
+vpc, err := network.New("aws", network.WithVPC("vpc-0123456789abcdef0"), network.WithSubnets([]string{"subnet-0123456789abcdef0"}))
+box, err := instance.New("aws", "web", instance.WithSize("small"), instance.WithNetwork(vpc))
+repo, err := registry.New("aws", "team/web", registry.WithKeepUntaggedDays(30))
+events, err := stream.New("aws", "events", stream.WithMode(stream.OnDemand))
+db, err := database.New("neon", "app", database.WithRegion("aws-us-east-1"), database.WithPostgres(16))
+policy, err := iam.New("aws", iam.Options{Name: "reader", Document: iam.Document{"Version": "2012-10-17", "Statement": ...}})
+```
+
+- The recorded options are in the `Options` field; a nil pointer means unset. An empty, non-nil `WithSubnets` or `WithSecurityGroups` list is declared and rejected, as in TypeScript.
+- `registry.WithKeepUntaggedForever()` is the TypeScript `keepUntaggedDays: false`.
+- Constants: `instance.Sizes`, `instance.MaxUserDataBytes`, `network.MaxSubnets`, `network.MaxSecurityGroups`, `registry.DefaultKeepUntaggedDays`, `stream.DefaultShards`, `stream.DefaultRetentionHours`, `database.Providers`, `database.Sizes`, `database.PostgresVersions`, `iam.MaxPolicyChars`.
+- Validators return an error: `registry.AssertRepositoryName`, `stream.AssertStreamName`, `database.AssertDatabaseName`, `database.AssertRegionID`, `iam.AssertPolicyName`, `iam.AssertPolicyDocument(document, name)` and `iam.BroadStatements(document)`.
+- The generated `NETWORK_FIELDS`, `POLICY_FIELDS` and `POLICY_PROVIDERS` lists are not ported. Whole-number options are `int`, so a fractional `diskGb` cannot be expressed.
+
+## debug
+
+Writes `[cg:debug HH:MM:SS.mmm] scope: message {data}` lines while `CG_DEBUG` is `1`, `true`, `yes` or `on` (any case); it is read on every call.
+
+```go
+debug.Debug("blob", "get", map[string]any{"key": key, "token": token}) // token is written as "[redacted]"
+debug.DebugLazy("blob", "list", func() map[string]any { return map[string]any{"n": expensive()} })
+debug.SetSink(func(line string) { ... }) // nil restores stderr
+```
+
+- `debug.Redact` hides values under sensitive keys, shortens strings past 160 UTF-16 units, keeps 10 list items and 3 levels, like the TypeScript `redact`.
+- `debug.ErrorSummary` never quotes a JSON parse error. `timed` is not ported.
+
+## core
+
+`pkg/functions` has `JWTAuth` but no authorization combinators; `pkg/core` adds them for `functions.Handler`.
+
+```go
+admin := core.AllOf(core.Authenticated(), core.ClaimEquals("role", "admin"))
+err = router.URL("DELETE", "/items/{id}", core.Guard(admin)(deleteItem))
+```
+
+- `Authenticated`, `Claim` (presence), `ClaimEquals`, `ClaimMatches`, `AllOf`, `AnyOf` and `Not` return a `core.Check`, which may return an error that `Guard` passes on.
+- `ClaimEquals` is strict like `===`: numbers compare by value, a string never equals a number, and `nil` matches a JSON null.
+- `Guard` answers 403 for an authenticated caller and 401 with `www-authenticate: Bearer` otherwise.
+
 ## declaration options
 
 - `table.Schema.TTLAttribute` is checked like the TypeScript `ttlAttribute`: a valid attribute name that is not a key. An empty string means unset; TypeScript rejects `""`.

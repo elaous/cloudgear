@@ -13,8 +13,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
-// clients is what every driver of this package shares. Edge drivers in other files add their own accessors with
-// clientOf and read the same tagger, log, sleep, dns and bundles.
+// clients holds what the drivers of this package share.
 type clients struct {
 	// region is the region the functions deploy to.
 	region string

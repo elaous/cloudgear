@@ -59,14 +59,8 @@ func TestApplyThenDestroyWithFakeDriver(t *testing.T) {
 	}
 }
 
-func TestApplyWithoutDriversSaysSo(t *testing.T) {
-	dir := t.TempDir()
-	config := filepath.Join(dir, "cloudgear.prototxt")
-	text := "project: \"p\"\nprovider: \"gcp\"\nresource { name: \"r\" type: \"@gcp.GCS\" physical_name: \"good-name\" source: \"x:1\" }\n"
-	if err := os.WriteFile(config, []byte(text), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	err := runApply(options{config: config, autoApprove: true}, "apply")
+func TestBuildDriversForUnknownProviderSaysSo(t *testing.T) {
+	_, err := apply.BuildDrivers(context.Background(), []string{"nosuch"}, apply.Env{})
 	if err == nil || !strings.Contains(err.Error(), "no deploy drivers yet") {
 		t.Fatalf("err = %v", err)
 	}

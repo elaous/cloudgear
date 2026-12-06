@@ -159,6 +159,22 @@ func printDeployed(st *state.State) {
 	}
 }
 
+// driverEnv is what providers need to build drivers: the tags, region and logging of a run.
+func driverEnv(opts options, cfg *config.Config, configPath string) (apply.Env, error) {
+	extra, err := parseExtraTags(opts.tags)
+	if err != nil {
+		return apply.Env{}, err
+	}
+	author := opts.author
+	if author == "" {
+		if author = gitUserName(filepath.Dir(configPath)); author == "" {
+			author = os.Getenv("USER")
+		}
+	}
+	logf := func(message string) { fmt.Printf("cloudgear: %s\n", message) }
+	return apply.Env{Config: cfg, ConfigDir: filepath.Dir(configPath), Region: opts.region, Environment: opts.envName, Author: author, ExtraTags: extra, Log: logf}, nil
+}
+
 func runApply(opts options, command string) (err error) {
 	configPath, err := filepath.Abs(opts.config)
 	if err != nil {
@@ -255,22 +271,15 @@ func runApply(opts options, command string) (err error) {
 	if err != nil {
 		return err
 	}
-	extra, err := parseExtraTags(opts.tags)
+	env, err := driverEnv(opts, cfg, configPath)
 	if err != nil {
 		return err
 	}
-	author := opts.author
-	if author == "" {
-		if author = gitUserName(filepath.Dir(configPath)); author == "" {
-			author = os.Getenv("USER")
-		}
-	}
-	logf := func(message string) { fmt.Printf("cloudgear: %s\n", message) }
-	drivers, err := apply.BuildDrivers(handle.Context, needed, apply.Env{Config: cfg, ConfigDir: filepath.Dir(configPath), Region: opts.region, Environment: opts.envName, Author: author, ExtraTags: extra, Log: logf})
+	drivers, err := apply.BuildDrivers(handle.Context, needed, env)
 	if err != nil {
 		return err
 	}
-	if err := apply.Run(handle.Context, actions, st, drivers, apply.Options{Save: saver(handle.Context, remote, local, workDir), Log: logf}); err != nil {
+	if err := apply.Run(handle.Context, actions, st, drivers, apply.Options{Save: saver(handle.Context, remote, local, workDir), Log: env.Log}); err != nil {
 		return err
 	}
 	fmt.Printf("cloudgear: %s complete\n", command)

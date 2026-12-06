@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/lestrrat-go/jwx/v2/jwa"
@@ -57,8 +58,18 @@ func JWTAuth(options JWTOptions) (Authenticator, error) {
 		return nil, fmt.Errorf("invalid JWKS URI %q: %w", jwksURI, err)
 	}
 	cache := jwk.NewCache(context.Background())
-	if err := cache.Register(jwksURI); err != nil {
+	if err := cache.Register(jwksURI, jwk.WithHTTPClient(&http.Client{Timeout: jwksTimeout})); err != nil {
 		return nil, err
+	}
+	var refresh refreshGate
+
+	verify := func(ctx context.Context, token string) (parsed jwt.Token, invalid, unavailable error) {
+		keys, err := cache.Get(ctx, jwksURI)
+		if err != nil {
+			return nil, nil, err
+		}
+		parsed, invalid = jwt.ParseString(token, jwt.WithKeySet(keys, jws.WithInferAlgorithmFromKey(true)), jwt.WithValidate(false))
+		return parsed, invalid, nil
 	}
 
 	return func(r *http.Request) (*Principal, error) {
@@ -75,23 +86,24 @@ func JWTAuth(options JWTOptions) (Authenticator, error) {
 		if !algorithmAllowed(token) {
 			return nil, nil
 		}
-		keys, err := cache.Get(r.Context(), jwksURI)
-		if err != nil {
-			return nil, err
+		parsed, invalid, unavailable := verify(r.Context(), token)
+		if unavailable != nil {
+			return nil, unavailable
 		}
-		parsed, err := jwt.ParseString(token,
-			jwt.WithKeySet(keys, jws.WithInferAlgorithmFromKey(true)),
-			jwt.WithValidate(true),
-			jwt.WithIssuer(options.Issuer),
-			jwt.WithAcceptableSkew(options.ClockTolerance),
-		)
-		if err != nil {
-			return nil, nil
+		if invalid != nil {
+			if !refresh.allow(time.Now()) {
+				return nil, nil
+			}
+			if _, err := cache.Refresh(r.Context(), jwksURI); err != nil {
+				return nil, err
+			}
+			if parsed, invalid, unavailable = verify(r.Context(), token); unavailable != nil {
+				return nil, unavailable
+			} else if invalid != nil {
+				return nil, nil
+			}
 		}
-		if len(options.Audience) > 0 && !slices.ContainsFunc(parsed.Audience(), func(a string) bool { return slices.Contains(options.Audience, a) }) {
-			return nil, nil
-		}
-		if parsed.Subject() == "" {
+		if !validClaims(parsed, options, time.Now()) {
 			return nil, nil
 		}
 		claims, err := parsed.AsMap(r.Context())
@@ -103,9 +115,50 @@ func JWTAuth(options JWTOptions) (Authenticator, error) {
 }
 
 func algorithmAllowed(token string) bool {
+	if strings.Count(token, ".") != 2 {
+		return false
+	}
 	message, err := jws.Parse([]byte(token))
 	if err != nil || len(message.Signatures()) != 1 {
 		return false
 	}
 	return slices.Contains(jwtAlgorithms, message.Signatures()[0].ProtectedHeaders().Algorithm())
+}
+
+// validClaims checks issuer, audience, sub, exp and nbf; iat is not checked.
+func validClaims(token jwt.Token, options JWTOptions, now time.Time) bool {
+	if token.Issuer() != options.Issuer || token.Subject() == "" {
+		return false
+	}
+	if len(options.Audience) > 0 && !slices.ContainsFunc(token.Audience(), func(a string) bool { return slices.Contains(options.Audience, a) }) {
+		return false
+	}
+	if exp := token.Expiration(); !exp.IsZero() && !now.Before(exp.Add(options.ClockTolerance)) {
+		return false
+	}
+	if nbf := token.NotBefore(); !nbf.IsZero() && now.Add(options.ClockTolerance).Before(nbf) {
+		return false
+	}
+	return true
+}
+
+const (
+	jwksTimeout         = 5 * time.Second
+	jwksRefreshCooldown = 30 * time.Second
+)
+
+// refreshGate lets one forced JWKS refresh through per cooldown.
+type refreshGate struct {
+	mu   sync.Mutex
+	last time.Time
+}
+
+func (g *refreshGate) allow(now time.Time) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if !g.last.IsZero() && now.Sub(g.last) < jwksRefreshCooldown {
+		return false
+	}
+	g.last = now
+	return true
 }

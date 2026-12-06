@@ -5,6 +5,7 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -130,5 +131,46 @@ func TestJWTAuthUnreachableJWKSIsAnError(t *testing.T) {
 func TestJWTAuthNeedsIssuer(t *testing.T) {
 	if _, err := JWTAuth(JWTOptions{}); err == nil {
 		t.Fatal("empty issuer accepted")
+	}
+}
+
+func TestJWTAuthRefreshesKeysOnUnknownKid(t *testing.T) {
+	old := newIssuer(t)
+	rotated := newIssuer(t)
+	var current = old
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		resp, err := http.Get(current.server.URL + r.URL.Path)
+		if err != nil {
+			w.WriteHeader(502)
+			return
+		}
+		defer resp.Body.Close()
+		_, _ = io.Copy(w, resp.Body)
+	}))
+	t.Cleanup(proxy.Close)
+	auth, _ := JWTAuth(JWTOptions{Issuer: old.server.URL, JWKSURI: proxy.URL + "/.well-known/jwks.json"})
+	if p, err := call(auth, "Authorization", "Bearer "+old.token(nil)); p == nil || err != nil {
+		t.Fatalf("%+v %v", p, err)
+	}
+	current = rotated
+	token := rotated.token(func(k jwt.Token) { _ = k.Set(jwt.IssuerKey, old.server.URL) })
+	if p, err := call(auth, "Authorization", "Bearer "+token); p == nil || err != nil {
+		t.Fatalf("rotated key not picked up: %+v %v", p, err)
+	}
+}
+
+func TestJWTAuthIgnoresIssuedAtAndAcceptsOnlyCompactTokens(t *testing.T) {
+	iss := newIssuer(t)
+	auth, _ := JWTAuth(JWTOptions{Issuer: iss.server.URL})
+	future := iss.token(func(k jwt.Token) { _ = k.Set(jwt.IssuedAtKey, time.Now().Add(time.Hour)) })
+	if p, err := call(auth, "Authorization", "Bearer "+future); p == nil || err != nil {
+		t.Fatalf("%+v %v", p, err)
+	}
+	notYet := iss.token(func(k jwt.Token) { _ = k.Set(jwt.NotBeforeKey, time.Now().Add(time.Hour)) })
+	if p, err := call(auth, "Authorization", "Bearer "+notYet); p != nil || err != nil {
+		t.Fatalf("%+v %v", p, err)
+	}
+	if algorithmAllowed(`{"payload":"e30","signatures":[{"protected":"eyJhbGciOiJFUzI1NiJ9","signature":"x"}]}`) {
+		t.Fatal("JSON serialization accepted")
 	}
 }

@@ -1,0 +1,2653 @@
+{
+  "repositoryName": [
+    {
+      "in": "app",
+      "out": "app"
+    },
+    {
+      "in": "ab",
+      "out": "ab"
+    },
+    {
+      "in": "a/b",
+      "out": "a/b"
+    },
+    {
+      "in": "my-app/api.v2",
+      "out": "my-app/api.v2"
+    },
+    {
+      "in": "a_b.c",
+      "out": "a_b.c"
+    },
+    {
+      "in": "team/service/web",
+      "out": "team/service/web"
+    },
+    {
+      "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "in": "0a",
+      "out": "0a"
+    },
+    {
+      "in": "a",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "A",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "ab/",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "/ab",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "a//b",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "a--b",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "a-",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "ab\n",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "é",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "a b",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "error": "Invalid repository name"
+    },
+    {
+      "in": "App/web",
+      "error": "Invalid repository name"
+    }
+  ],
+  "streamName": [
+    {
+      "in": "events",
+      "out": "events"
+    },
+    {
+      "in": "a.b_c-d",
+      "out": "a.b_c-d"
+    },
+    {
+      "in": "A",
+      "out": "A"
+    },
+    {
+      "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "in": "",
+      "error": "Invalid stream name"
+    },
+    {
+      "in": "a b",
+      "error": "Invalid stream name"
+    },
+    {
+      "in": "a/b",
+      "error": "Invalid stream name"
+    },
+    {
+      "in": "x\n",
+      "error": "Invalid stream name \"x\n\""
+    },
+    {
+      "in": "a\"b",
+      "error": "Invalid stream name \"a\"b\""
+    },
+    {
+      "in": "a\\b",
+      "error": "Invalid stream name \"a\\b\""
+    },
+    {
+      "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "error": "Invalid stream name"
+    },
+    {
+      "in": "é",
+      "error": "Invalid stream name"
+    }
+  ],
+  "databaseName": [
+    {
+      "in": "a",
+      "out": "a"
+    },
+    {
+      "in": "my db",
+      "out": "my db"
+    },
+    {
+      "in": "My Project 1",
+      "out": "My Project 1"
+    },
+    {
+      "in": "a.b",
+      "out": "a.b"
+    },
+    {
+      "in": "a_b",
+      "out": "a_b"
+    },
+    {
+      "in": "ab",
+      "out": "ab"
+    },
+    {
+      "in": "Abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbc",
+      "out": "Abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbc"
+    },
+    {
+      "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "in": "-a",
+      "error": "Invalid database name"
+    },
+    {
+      "in": "a ",
+      "error": "Invalid database name"
+    },
+    {
+      "in": "ab ",
+      "error": "Invalid database name"
+    },
+    {
+      "in": "",
+      "error": "Invalid database name"
+    },
+    {
+      "in": "a_",
+      "error": "Invalid database name"
+    },
+    {
+      "in": "a-",
+      "error": "Invalid database name"
+    },
+    {
+      "in": " a",
+      "error": "Invalid database name"
+    },
+    {
+      "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "error": "Invalid database name"
+    },
+    {
+      "in": "a\n",
+      "error": "Invalid database name"
+    },
+    {
+      "in": "é",
+      "error": "Invalid database name"
+    }
+  ],
+  "regionId": [
+    {
+      "in": "aws-us-east-1",
+      "out": "aws-us-east-1"
+    },
+    {
+      "in": "azure-east-us",
+      "out": "azure-east-us"
+    },
+    {
+      "in": "aws-eu-central-1",
+      "out": "aws-eu-central-1"
+    },
+    {
+      "in": "azure-eastus2",
+      "error": "Invalid Neon region"
+    },
+    {
+      "in": "gcp-us-east-1",
+      "error": "Invalid Neon region"
+    },
+    {
+      "in": "aws-us",
+      "error": "Invalid Neon region"
+    },
+    {
+      "in": "AWS-us-east-1",
+      "error": "Invalid Neon region"
+    },
+    {
+      "in": "us-east-1",
+      "error": "Invalid Neon region"
+    },
+    {
+      "in": "",
+      "error": "Invalid Neon region"
+    },
+    {
+      "in": "aws-us-east-1\n",
+      "error": "Invalid Neon region"
+    },
+    {
+      "in": "aws--us-east",
+      "error": "Invalid Neon region"
+    }
+  ],
+  "policyName": [
+    {
+      "in": "Reader",
+      "out": "Reader"
+    },
+    {
+      "in": "a.b@c=d,e+f_g-h",
+      "out": "a.b@c=d,e+f_g-h"
+    },
+    {
+      "in": "mycloudgear",
+      "out": "mycloudgear"
+    },
+    {
+      "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "in": "",
+      "error": "Invalid policy name"
+    },
+    {
+      "in": "a b",
+      "error": "Invalid policy name"
+    },
+    {
+      "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "error": "Invalid policy name"
+    },
+    {
+      "in": "a/b",
+      "error": "Invalid policy name"
+    },
+    {
+      "in": "x\n",
+      "error": "Invalid policy name"
+    },
+    {
+      "in": "é",
+      "error": "Invalid policy name"
+    },
+    {
+      "in": "cloudgear",
+      "error": "is reserved"
+    },
+    {
+      "in": "CloudGear-x",
+      "error": "is reserved"
+    },
+    {
+      "in": "cloudgearx",
+      "error": "is reserved"
+    }
+  ],
+  "policyDocument": [
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*"
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "*"
+          },
+          {
+            "Effect": "Deny",
+            "Action": [
+              "s3:*"
+            ],
+            "Resource": [
+              "arn:aws:s3:::b/*"
+            ],
+            "Sid": "b",
+            "Condition": {
+              "Bool": {
+                "aws:SecureTransport": "false"
+              }
+            }
+          }
+        ],
+        "Id": "p1"
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "*",
+            "Sid": "a"
+          },
+          {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "*",
+            "Sid": "b"
+          }
+        ]
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Resource": "*",
+          "NotAction": "iam:*"
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "NotResource": "arn:aws:s3:::x"
+        }
+      },
+      "out": true
+    },
+    {
+      "in": null,
+      "error": "The document of policy must be an object"
+    },
+    {
+      "in": [],
+      "error": "The document of policy must be an object"
+    },
+    {
+      "in": "x",
+      "error": "The document of policy must be an object"
+    },
+    {
+      "in": 3,
+      "error": "The document of policy must be an object"
+    },
+    {
+      "in": {},
+      "error": "The document of policy needs Version \"2012-10-17\""
+    },
+    {
+      "in": {
+        "Version": "2008-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*"
+        }
+      },
+      "error": "needs Version \"2012-10-17\""
+    },
+    {
+      "in": {
+        "Version": 2012,
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*"
+        }
+      },
+      "error": "needs Version \"2012-10-17\""
+    },
+    {
+      "in": {
+        "Version": "2012-10-17"
+      },
+      "error": "needs at least one Statement"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": []
+      },
+      "error": "needs at least one Statement"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": ""
+      },
+      "error": "needs at least one Statement"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": 0
+      },
+      "error": "needs at least one Statement"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": null
+      },
+      "error": "needs at least one Statement"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": false
+      },
+      "error": "needs at least one Statement"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": "abc"
+      },
+      "error": "Statement 0 of policy must be an object"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": 5
+      },
+      "error": "Statement 0 of policy must be an object"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": [
+          1
+        ]
+      },
+      "error": "Statement 0 of policy must be an object"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": [
+          null
+        ]
+      },
+      "error": "Statement 0 of policy must be an object"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": [
+          []
+        ]
+      },
+      "error": "Statement 0 of policy must be an object"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "*"
+          },
+          "x"
+        ]
+      },
+      "error": "Statement 1 of policy must be an object"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Action": "s3:GetObject",
+          "Resource": "*"
+        }
+      },
+      "error": "Statement 0 of policy needs Effect \"Allow\" or \"Deny\""
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "allow",
+          "Action": "s3:GetObject",
+          "Resource": "*"
+        }
+      },
+      "error": "needs Effect \"Allow\" or \"Deny\""
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "*"
+          },
+          {
+            "Effect": "Permit",
+            "Action": "s3:GetObject",
+            "Resource": "*"
+          }
+        ]
+      },
+      "error": "Statement 1 of policy needs Effect"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Resource": "*"
+        }
+      },
+      "error": "Statement 0 of policy needs an Action"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": [],
+          "Resource": "*"
+        }
+      },
+      "error": "needs an Action"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "",
+          "Resource": "*"
+        }
+      },
+      "error": "needs an Action"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": null,
+          "Resource": "*"
+        }
+      },
+      "error": "needs an Action"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject"
+        }
+      },
+      "error": "Statement 0 of policy needs a Resource"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": []
+        }
+      },
+      "error": "needs a Resource"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": ""
+        }
+      },
+      "error": "needs a Resource"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": null
+        }
+      },
+      "error": "needs a Resource"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*",
+          "Principal": {
+            "AWS": "*"
+          }
+        }
+      },
+      "error": "has a Principal, which an identity policy cannot have"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*",
+          "Principal": null
+        }
+      },
+      "error": "has a Principal"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*",
+          "NotPrincipal": "x"
+        }
+      },
+      "error": "has a Principal"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*",
+          "Condition": []
+        }
+      },
+      "error": "Condition must be an object of operators"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*",
+          "Condition": null
+        }
+      },
+      "error": "Condition must be an object of operators"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*",
+          "Condition": "x"
+        }
+      },
+      "error": "Condition must be an object of operators"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "*",
+            "Sid": "a"
+          },
+          {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "*",
+            "Sid": "a"
+          }
+        ]
+      },
+      "error": "Statement 1 of policy: Sid \"a\" is not a string, or is used twice"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*",
+          "Sid": 5
+        }
+      },
+      "error": "Statement 0 of policy: Sid 5 is not a string, or is used twice"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*",
+          "Sid": null
+        }
+      },
+      "error": "Sid null is not a string"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "*",
+          "Sid": [
+            "a"
+          ]
+        }
+      },
+      "error": "Sid [\"a\"] is not a string"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Resource": "*"
+        }
+      },
+      "error": "needs Effect"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Principal": "*"
+        }
+      },
+      "error": "needs an Action"
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Principal": "*"
+        }
+      },
+      "error": "needs a Resource"
+    }
+  ],
+  "broadStatements": [
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "*",
+          "Resource": "*"
+        }
+      },
+      "out": [
+        "statement 0 allows every action (\"Action\": \"*\")",
+        "statement 0 applies to every resource (\"Resource\": \"*\")"
+      ]
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Deny",
+          "Action": "*",
+          "Resource": "*"
+        }
+      },
+      "out": []
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": [
+            "s3:Get*",
+            "*"
+          ],
+          "Resource": "arn:aws:s3:::b/k"
+        }
+      },
+      "out": [
+        "statement 0 allows every action (\"Action\": \"*\")"
+      ]
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "arn:aws:s3:::*"
+        }
+      },
+      "out": [
+        "statement 0 names a wildcard bucket in \"arn:aws:s3:::*\""
+      ]
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "arn:aws:s3:::my-*/key"
+        }
+      },
+      "out": [
+        "statement 0 names a wildcard bucket in \"arn:aws:s3:::my-*/key\""
+      ]
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "arn:aws:s3:::b?cket"
+        }
+      },
+      "out": [
+        "statement 0 names a wildcard bucket in \"arn:aws:s3:::b?cket\""
+      ]
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "arn:aws:s3:::bucket/*"
+        }
+      },
+      "out": []
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "arn:aws:dynamodb:*:*:table/x"
+        }
+      },
+      "out": []
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "arn:aws:s3:::bucket"
+        }
+      },
+      "out": []
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "arn:aws:s3:::b/k"
+          },
+          {
+            "Effect": "Allow",
+            "Action": "*",
+            "Resource": "arn:aws:s3:::b/k"
+          }
+        ]
+      },
+      "out": [
+        "statement 1 allows every action (\"Action\": \"*\")"
+      ]
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": [
+            "*",
+            "arn:aws:s3:::*"
+          ]
+        }
+      },
+      "out": [
+        "statement 0 applies to every resource (\"Resource\": \"*\")",
+        "statement 0 names a wildcard bucket in \"arn:aws:s3:::*\""
+      ]
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": {
+          "Effect": "Allow",
+          "Action": "s3:GetObject",
+          "Resource": "arn:aws:s3:::b/k"
+        }
+      },
+      "out": []
+    },
+    {
+      "in": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Deny",
+            "Action": "s3:GetObject",
+            "Resource": "*"
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "*"
+            ],
+            "Resource": [
+              "arn:aws:s3:::a*",
+              "arn:aws:s3:::ok/*"
+            ]
+          }
+        ]
+      },
+      "out": [
+        "statement 1 allows every action (\"Action\": \"*\")",
+        "statement 1 names a wildcard bucket in \"arn:aws:s3:::a*\""
+      ]
+    }
+  ],
+  "instance": [
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web"
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {}
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web 1.a_b-c",
+        "options": {
+          "size": "small",
+          "image": "ami-0123456789abcdef0",
+          "diskGb": 30,
+          "keyName": "my key",
+          "profile": "p@x.y",
+          "userData": "#!/bin/sh\necho hi",
+          "allowDestroy": true,
+          "network": {
+            "provider": "aws"
+          }
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "diskGb": 1
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "diskGb": 16384
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "image": "ami-01234567"
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "userData": ""
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "gcp",
+        "name": "web"
+      },
+      "error": "Instance provider \"gcp\" is not supported yet (supported: aws)"
+    },
+    {
+      "in": {
+        "provider": "",
+        "name": "web"
+      },
+      "error": "Instance provider \"\" is not supported yet"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": ""
+      },
+      "error": "Invalid instance name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": " web"
+      },
+      "error": "Invalid instance name \" web\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "a/b"
+      },
+      "error": "Invalid instance name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "a\"b\\c"
+      },
+      "error": "Invalid instance name \"a\"b\\c\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "keyName": "é\\\""
+        }
+      },
+      "error": "Invalid keyName \"é\\\"\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web\n"
+      },
+      "error": "Invalid instance name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "error": "Invalid instance name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "size": "large"
+        }
+      },
+      "error": "Unsupported instance size \"large\" (supported: micro, small, medium)"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "image": "ami-123"
+        }
+      },
+      "error": "Invalid image \"ami-123\"; expected an AMI id such as \"ami-0123456789abcdef0\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "image": "AMI-0123456789abcdef0"
+        }
+      },
+      "error": "Invalid image"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "image": "ami-000000000000000000"
+        }
+      },
+      "error": "Invalid image"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "diskGb": 0
+        }
+      },
+      "error": "diskGb must be a whole number from 1 to 16384; got 0"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "diskGb": -1
+        }
+      },
+      "error": "got -1"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "diskGb": 16385
+        }
+      },
+      "error": "diskGb must be a whole number from 1 to 16384; got 16385"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "keyName": ""
+        }
+      },
+      "error": "Invalid keyName \"\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "keyName": "é"
+        }
+      },
+      "error": "Invalid keyName"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "keyName": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+        }
+      },
+      "error": "Invalid keyName"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "keyName": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "profile": "a b"
+        }
+      },
+      "error": "Invalid profile \"a b\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "profile": ""
+        }
+      },
+      "error": "Invalid profile"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "profile": "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
+        }
+      },
+      "error": "Invalid profile"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "",
+        "options": {
+          "size": "large"
+        }
+      },
+      "error": "Invalid instance name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "size": "large",
+          "image": "x"
+        }
+      },
+      "error": "Unsupported instance size"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "image": "x",
+          "diskGb": 0
+        }
+      },
+      "error": "Invalid image"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "diskGb": 0,
+          "keyName": ""
+        }
+      },
+      "error": "diskGb must be"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "web",
+        "options": {
+          "keyName": "",
+          "profile": ""
+        }
+      },
+      "error": "Invalid keyName"
+    },
+    {
+      "in": {
+        "provider": "gcp",
+        "name": "",
+        "options": {
+          "size": "large"
+        }
+      },
+      "error": "Instance provider"
+    }
+  ],
+  "network": [
+    {
+      "in": {
+        "provider": "aws"
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {}
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0"
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-01234567",
+          "subnets": [
+            "subnet-00000000",
+            "subnet-00000001"
+          ],
+          "securityGroups": [
+            "sg-00000000"
+          ]
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "subnets": [
+            "subnet-00000000",
+            "subnet-00000001",
+            "subnet-00000002",
+            "subnet-00000003",
+            "subnet-00000004",
+            "subnet-00000005",
+            "subnet-00000006",
+            "subnet-00000007",
+            "subnet-00000008",
+            "subnet-00000009",
+            "subnet-0000000a",
+            "subnet-0000000b",
+            "subnet-0000000c",
+            "subnet-0000000d",
+            "subnet-0000000e",
+            "subnet-0000000f"
+          ]
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "securityGroups": [
+            "sg-00000000",
+            "sg-00000001",
+            "sg-00000002",
+            "sg-00000003",
+            "sg-00000004"
+          ]
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "gcp"
+      },
+      "error": "Network provider \"gcp\" is not supported yet (supported: aws)"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-123"
+        }
+      },
+      "error": "Invalid VPC id \"vpc-123\"; expected an id such as \"vpc-0123456789abcdef0\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "VPC-0123456789abcdef0"
+        }
+      },
+      "error": "Invalid VPC id"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "subnets": [
+            "subnet-00000000"
+          ]
+        }
+      },
+      "error": "subnets and securityGroups need a vpc; omit all three to use the default VPC"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "securityGroups": [
+            "sg-00000000"
+          ]
+        }
+      },
+      "error": "need a vpc"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "subnets": []
+        }
+      },
+      "error": "need a vpc"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "bad",
+          "subnets": [
+            "subnet-00000000"
+          ]
+        }
+      },
+      "error": "Invalid VPC id"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "subnets": []
+        }
+      },
+      "error": "subnets must not be empty; omit it to use the default"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "securityGroups": []
+        }
+      },
+      "error": "securityGroups must not be empty; omit it to use the default"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "subnets": [
+            "subnet-00000000",
+            "subnet-00000001",
+            "subnet-00000002",
+            "subnet-00000003",
+            "subnet-00000004",
+            "subnet-00000005",
+            "subnet-00000006",
+            "subnet-00000007",
+            "subnet-00000008",
+            "subnet-00000009",
+            "subnet-0000000a",
+            "subnet-0000000b",
+            "subnet-0000000c",
+            "subnet-0000000d",
+            "subnet-0000000e",
+            "subnet-0000000f",
+            "subnet-00000010"
+          ]
+        }
+      },
+      "error": "subnets accepts at most 16 ids; got 17"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "securityGroups": [
+            "sg-00000000",
+            "sg-00000001",
+            "sg-00000002",
+            "sg-00000003",
+            "sg-00000004",
+            "sg-00000005"
+          ]
+        }
+      },
+      "error": "securityGroups accepts at most 5 ids; got 6"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "subnets": [
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x"
+          ]
+        }
+      },
+      "error": "accepts at most 16 ids"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "subnets": [
+            "sub-1"
+          ]
+        }
+      },
+      "error": "Invalid subnet id \"sub-1\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "securityGroups": [
+            "x"
+          ]
+        }
+      },
+      "error": "Invalid securityGroup id \"x\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "subnets": [
+            "subnet-00000000",
+            "subnet-00000000"
+          ]
+        }
+      },
+      "error": "subnets lists an id twice"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "securityGroups": [
+            "sg-00000000",
+            "sg-00000000"
+          ]
+        }
+      },
+      "error": "securityGroups lists an id twice"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "subnets": [
+            "bad",
+            "bad"
+          ]
+        }
+      },
+      "error": "Invalid subnet id \"bad\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "subnets": [
+            "subnet-00000000",
+            "subnet-00000000"
+          ],
+          "securityGroups": [
+            "x"
+          ]
+        }
+      },
+      "error": "subnets lists an id twice"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "options": {
+          "vpc": "vpc-0123456789abcdef0",
+          "subnets": [
+            "x"
+          ],
+          "securityGroups": []
+        }
+      },
+      "error": "Invalid subnet id"
+    }
+  ],
+  "registry": [
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app"
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "team/web",
+        "options": {
+          "scanOnPush": false,
+          "immutableTags": true,
+          "keepUntaggedDays": 30,
+          "allowDestroy": true
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app",
+        "options": {
+          "keepUntaggedDays": false
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app",
+        "options": {
+          "keepUntaggedDays": 1
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app",
+        "options": {
+          "keepUntaggedDays": 365
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "gcp",
+        "name": "app"
+      },
+      "error": "Registry provider \"gcp\" is not supported yet (supported: aws)"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "A"
+      },
+      "error": "Invalid repository name \"A\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "App"
+      },
+      "error": "Invalid repository name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app",
+        "options": {
+          "keepUntaggedDays": 0
+        }
+      },
+      "error": "keepUntaggedDays must be a whole number from 1 to 365, or false; got 0"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app",
+        "options": {
+          "keepUntaggedDays": 366
+        }
+      },
+      "error": "got 366"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app",
+        "options": {
+          "keepUntaggedDays": -5
+        }
+      },
+      "error": "got -5"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "A",
+        "options": {
+          "keepUntaggedDays": 0
+        }
+      },
+      "error": "Invalid repository name"
+    },
+    {
+      "in": {
+        "provider": "gcp",
+        "name": "A"
+      },
+      "error": "Registry provider"
+    }
+  ],
+  "stream": [
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events"
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "mode": "provisioned",
+          "shards": 5,
+          "retentionHours": 48,
+          "allowDestroy": false
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "mode": "on-demand"
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "shards": 10000
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "shards": 1
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "retentionHours": 24
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "retentionHours": 8760
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "gcp",
+        "name": "events"
+      },
+      "error": "Stream provider \"gcp\" is not supported yet (supported: aws)"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "a b"
+      },
+      "error": "Invalid stream name \"a b\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "mode": "fast"
+        }
+      },
+      "error": "Unsupported stream mode \"fast\" (supported: provisioned, on-demand)"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "shards": 0
+        }
+      },
+      "error": "shards must be a whole number from 1 to 10000; got 0"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "shards": 10001
+        }
+      },
+      "error": "got 10001"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "mode": "on-demand",
+          "shards": 2
+        }
+      },
+      "error": "shards only applies to provisioned mode"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "mode": "on-demand",
+          "shards": 0
+        }
+      },
+      "error": "shards must be a whole number"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "mode": "fast",
+          "shards": 0
+        }
+      },
+      "error": "Unsupported stream mode"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "retentionHours": 23
+        }
+      },
+      "error": "retentionHours must be a whole number from 24 to 8760; got 23"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "retentionHours": 8761
+        }
+      },
+      "error": "got 8761"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "events",
+        "options": {
+          "mode": "on-demand",
+          "shards": 2,
+          "retentionHours": 1
+        }
+      },
+      "error": "shards only applies"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "",
+        "options": {
+          "mode": "fast"
+        }
+      },
+      "error": "Invalid stream name"
+    }
+  ],
+  "database": [
+    {
+      "in": {
+        "provider": "neon",
+        "name": "My Project"
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "neon",
+        "name": "app",
+        "options": {
+          "region": "aws-us-east-1",
+          "postgres": 16,
+          "allowDestroy": true
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app-db"
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app-db",
+        "options": {
+          "size": "small",
+          "network": {
+            "provider": "aws"
+          },
+          "postgres": 17
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "a1-b2-c3"
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "neon",
+        "name": "app",
+        "options": {
+          "postgres": 14
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "mysql",
+        "name": "app"
+      },
+      "error": "Database provider \"mysql\" is not supported yet (supported: neon, aws)"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "App"
+      },
+      "error": "Invalid database name \"App\"; start with a lower case letter and use up to 40 lower case letters, digits or single \"-\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "error": "Invalid database name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": ""
+      },
+      "error": "Invalid database name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "a-"
+      },
+      "error": "Invalid database name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "a--b"
+      },
+      "error": "Invalid database name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "1a"
+      },
+      "error": "Invalid database name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "a\n"
+      },
+      "error": "Invalid database name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app",
+        "options": {
+          "region": "aws-us-east-1"
+        }
+      },
+      "error": "The region option is for neon databases; an aws database uses the router's region"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app",
+        "options": {
+          "region": "bad"
+        }
+      },
+      "error": "The region option is for neon databases"
+    },
+    {
+      "in": {
+        "provider": "neon",
+        "name": "app",
+        "options": {
+          "size": "small"
+        }
+      },
+      "error": "The size and network options are for aws databases, not \"neon\""
+    },
+    {
+      "in": {
+        "provider": "neon",
+        "name": "app",
+        "options": {
+          "network": {
+            "provider": "aws"
+          }
+        }
+      },
+      "error": "The size and network options are for aws databases, not \"neon\""
+    },
+    {
+      "in": {
+        "provider": "neon",
+        "name": ""
+      },
+      "error": "Invalid database name \"\"; use 1-64 letters, digits, spaces, \".\", \"_\" or \"-\""
+    },
+    {
+      "in": {
+        "provider": "neon",
+        "name": "-a"
+      },
+      "error": "Invalid database name"
+    },
+    {
+      "in": {
+        "provider": "neon",
+        "name": "",
+        "options": {
+          "size": "small"
+        }
+      },
+      "error": "Invalid database name"
+    },
+    {
+      "in": {
+        "provider": "neon",
+        "name": "app",
+        "options": {
+          "size": "small",
+          "region": "bad"
+        }
+      },
+      "error": "The size and network options"
+    },
+    {
+      "in": {
+        "provider": "neon",
+        "name": "app",
+        "options": {
+          "region": "us-east-1"
+        }
+      },
+      "error": "Invalid Neon region \"us-east-1\"; expected an id such as \"aws-us-east-1\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app",
+        "options": {
+          "size": "huge"
+        }
+      },
+      "error": "Unsupported database size \"huge\" (supported: micro, small, medium)"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app",
+        "options": {
+          "size": "huge",
+          "postgres": 13
+        }
+      },
+      "error": "Unsupported database size"
+    },
+    {
+      "in": {
+        "provider": "neon",
+        "name": "app",
+        "options": {
+          "postgres": 13
+        }
+      },
+      "error": "Unsupported Postgres version 13 (supported: 14, 15, 16, 17)"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "app",
+        "options": {
+          "postgres": 18
+        }
+      },
+      "error": "Unsupported Postgres version 18"
+    },
+    {
+      "in": {
+        "provider": "neon",
+        "name": "app",
+        "options": {
+          "region": "bad",
+          "postgres": 13
+        }
+      },
+      "error": "Invalid Neon region"
+    }
+  ],
+  "policy": [
+    {
+      "in": {
+        "provider": "aws",
+        "name": "reader",
+        "document": {
+          "Version": "2012-10-17",
+          "Statement": {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "*"
+          }
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "a.b@c",
+        "document": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": "s3:GetObject",
+              "Resource": "*"
+            },
+            {
+              "Effect": "Deny",
+              "Action": "s3:GetObject",
+              "Resource": "*",
+              "Sid": "x"
+            }
+          ]
+        }
+      },
+      "out": true
+    },
+    {
+      "in": {
+        "provider": "gcp",
+        "name": "reader",
+        "document": {
+          "Version": "2012-10-17",
+          "Statement": {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "*"
+          }
+        }
+      },
+      "error": "Policy provider \"gcp\" is not supported yet (supported: aws)"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "",
+        "document": {
+          "Version": "2012-10-17",
+          "Statement": {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "*"
+          }
+        }
+      },
+      "error": "Invalid policy name"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "cloudgear-x",
+        "document": {
+          "Version": "2012-10-17",
+          "Statement": {
+            "Effect": "Allow",
+            "Action": "s3:GetObject",
+            "Resource": "*"
+          }
+        }
+      },
+      "error": "is reserved"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "reader",
+        "document": {}
+      },
+      "error": "The document of reader needs Version \"2012-10-17\""
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "reader",
+        "document": null
+      },
+      "error": "The document of reader must be an object"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "reader",
+        "document": {
+          "Version": "2012-10-17",
+          "Statement": {
+            "Action": "s3:GetObject",
+            "Resource": "*"
+          }
+        }
+      },
+      "error": "Statement 0 of reader needs Effect"
+    },
+    {
+      "in": {
+        "provider": "aws",
+        "name": "cloudgear",
+        "document": {}
+      },
+      "error": "is reserved"
+    },
+    {
+      "in": {
+        "provider": "gcp",
+        "name": "",
+        "document": {}
+      },
+      "error": "Policy provider"
+    }
+  ],
+  "redact": [
+    {
+      "in": null,
+      "out": null
+    },
+    {
+      "in": true,
+      "out": true
+    },
+    {
+      "in": 1.5,
+      "out": 1.5
+    },
+    {
+      "in": "text",
+      "out": "text"
+    },
+    {
+      "in": {
+        "token": "abc",
+        "name": "x"
+      },
+      "out": {
+        "token": "[redacted]",
+        "name": "x"
+      }
+    },
+    {
+      "in": {
+        "Authorization": "Bearer x",
+        "Cookie": "a=b",
+        "X-Api-Key": "k",
+        "my_password": "p",
+        "sessionId": "s",
+        "pwd": "p",
+        "apiKey": "k",
+        "private-key": "k",
+        "secretName": "s"
+      },
+      "out": {
+        "Authorization": "[redacted]",
+        "Cookie": "[redacted]",
+        "X-Api-Key": "[redacted]",
+        "my_password": "[redacted]",
+        "sessionId": "[redacted]",
+        "pwd": "[redacted]",
+        "apiKey": "[redacted]",
+        "private-key": "[redacted]",
+        "secretName": "[redacted]"
+      }
+    },
+    {
+      "in": {
+        "value": 1,
+        "values": 2,
+        "body": {
+          "a": 1
+        },
+        "bodyText": "t",
+        "input": [
+          1
+        ],
+        "context": {},
+        "contextual": 1,
+        "headers": [
+          1,
+          2
+        ],
+        "pwdx": 1,
+        "xpwd": 1
+      },
+      "out": {
+        "value": "[redacted]",
+        "values": 2,
+        "body": "[redacted]",
+        "bodyText": "t",
+        "input": "[redacted]",
+        "context": "[redacted]",
+        "contextual": 1,
+        "headers": "[redacted]",
+        "pwdx": 1,
+        "xpwd": 1
+      }
+    },
+    {
+      "in": {
+        "a": {
+          "b": {
+            "c": {
+              "d": 1
+            }
+          }
+        }
+      },
+      "out": {
+        "a": {
+          "b": {
+            "c": "[object]"
+          }
+        }
+      }
+    },
+    {
+      "in": {
+        "a": [
+          [
+            [
+              [
+                1
+              ]
+            ]
+          ]
+        ]
+      },
+      "out": {
+        "a": [
+          [
+            "[1 items]"
+          ]
+        ]
+      }
+    },
+    {
+      "in": {
+        "list": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      },
+      "out": {
+        "list": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          "…2 more"
+        ]
+      }
+    },
+    {
+      "in": {
+        "list": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      "out": {
+        "list": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
+    },
+    {
+      "in": {
+        "s": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "out": {
+        "s": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "in": {
+        "s": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "out": {
+        "s": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…(170 chars)"
+      }
+    },
+    {
+      "in": {
+        "s": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "out": {
+        "s": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé…(161 chars)"
+      }
+    },
+    {
+      "in": {
+        "s": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      },
+      "out": {
+        "s": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…(200 chars)"
+      }
+    },
+    {
+      "in": {
+        "n": null,
+        "t": true,
+        "x": 0
+      },
+      "out": {
+        "n": null,
+        "t": true,
+        "x": 0
+      }
+    },
+    {
+      "in": {
+        "tokens": [
+          "a"
+        ],
+        "list": [
+          {
+            "token": "t",
+            "ok": 1
+          }
+        ]
+      },
+      "out": {
+        "tokens": "[redacted]",
+        "list": [
+          {
+            "token": "[redacted]",
+            "ok": 1
+          }
+        ]
+      }
+    }
+  ]
+}

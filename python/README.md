@@ -159,3 +159,8 @@ site.status()
 - A bucket origin is read-only (GET and HEAD, redirects not followed); a router origin goes through `Router.fetch_via`.
 - Drivers: ACM, CloudFront (boto3) and GCP (Certificate Manager and forwarding rules, through `google-auth`). `register_cert_driver` and `register_cdn_driver` add others.
 - `CLOUDGEAR_CERT_DRIVER=memory` and `CLOUDGEAR_CDN_DRIVER=memory` select in-memory drivers; `reset_memory()` clears them.
+
+## driver registries
+
+- `register_table_driver`, `register_mail_driver`, `register_event_driver` and `register_blob_driver` set the driver of a provider; the factories take `(table_name, schema, region)`, `(region)`, `(region)` and `(location, region)`.
+- `Cache(provider, name, engine=..., size=...)` validates the engine (valkey, redis, memcached) and size (micro, small, medium); defaults are `valkey` and `micro`.

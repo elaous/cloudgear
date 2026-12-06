@@ -5,7 +5,7 @@ import os
 import re
 import threading
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Callable, Protocol
 
 PROVIDERS = ("aws",)
 DEFAULT_SOURCE = "cloudgear"
@@ -13,6 +13,14 @@ _MAX_DETAIL_BYTES = 250_000
 
 _BUS_NAME = re.compile(r"[A-Za-z0-9._-]{1,200}")
 _TYPE = re.compile(r"[A-Za-z0-9._:/ -]{1,128}")
+
+
+_factories: "dict[str, Callable[[str | None], EventDriver]]" = {}
+
+
+def register_event_driver(provider: str, factory: "Callable[[str | None], EventDriver]") -> None:
+    """factory(region) makes the driver of a provider."""
+    _factories[provider] = factory
 
 
 @dataclass(frozen=True)
@@ -100,6 +108,8 @@ class EventBus:
                     from .drivers.memory_events import MemoryEventDriver
 
                     self._driver = MemoryEventDriver()
+                elif self.provider in _factories:
+                    self._driver = _factories[self.provider](self.region)
                 else:
                     from .drivers.eventbridge import EventBridgeDriver
 

@@ -4,7 +4,7 @@ import os
 import re
 import threading
 from dataclasses import dataclass, field
-from typing import Any, Protocol, Sequence, Union
+from typing import Any, Callable, Protocol, Sequence, Union
 
 PROVIDERS = ("aws",)
 DMARC_POLICIES = ("none", "quarantine", "reject")
@@ -20,6 +20,14 @@ _CONFIGURATION_SET = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _SUBDOMAIN = re.compile(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?")
 
 Recipients = Union[str, Sequence[str]]
+
+
+_factories: "dict[str, Callable[[str | None], MailDriver]]" = {}
+
+
+def register_mail_driver(provider: str, factory: "Callable[[str | None], MailDriver]") -> None:
+    """factory(region) makes the driver of a provider."""
+    _factories[provider] = factory
 
 
 @dataclass
@@ -173,6 +181,8 @@ class Mailer:
                     from .drivers.memory_mail import MemoryMailDriver
 
                     self._driver = MemoryMailDriver()
+                elif self.provider in _factories:
+                    self._driver = _factories[self.provider](self.region)
                 else:
                     from .drivers.ses import SesMailDriver
 

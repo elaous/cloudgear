@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 import re
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Protocol, Union
+from typing import Any, Callable, Mapping, Protocol, Union
 
 KeyValue = Union[str, int, float, bytes]
 Item = dict[str, Any]
@@ -11,6 +11,14 @@ Item = dict[str, Any]
 PROVIDERS = ("aws",)
 KEY_TYPES = ("string", "number", "binary")
 MAX_ITEM_BYTES = 400 * 1024
+
+_factories: dict[str, Callable[[str, "TableSchema", "str | None"], "TableDriver"]] = {}
+
+
+def register_table_driver(provider: str, factory: Callable[[str, "TableSchema", "str | None"], "TableDriver"]) -> None:
+    """factory(table_name, schema, region) makes the driver of a provider."""
+    _factories[provider] = factory
+
 
 _TABLE_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,254}$")
 _ATTRIBUTE = re.compile(r"^[^\s.#:\[\]]{1,255}$")
@@ -207,6 +215,8 @@ class Table:
                 from .drivers.memory import MemoryTableDriver
 
                 self._driver = MemoryTableDriver(self.table_name, schema)
+            elif self.provider in _factories:
+                self._driver = _factories[self.provider](self.table_name, schema, self.region)
             else:
                 from .drivers.dynamodb import DynamoDbTableDriver
 

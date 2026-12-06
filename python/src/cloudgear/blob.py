@@ -4,7 +4,7 @@ import json
 import os
 import re
 import threading
-from typing import Any, Protocol, Union
+from typing import Any, Callable, Protocol, Union
 
 PROVIDERS = ("aws", "gcp", "azure")
 URI_SCHEMES = {"aws": "s3", "gcp": "gs", "azure": "az"}
@@ -14,6 +14,14 @@ _URI = re.compile(r"([a-z0-9]*)://([^/]+)")
 _WILDCARDS = re.compile(r"[*?$]")
 
 BlobData = Union[str, bytes, bytearray, memoryview, dict, list, int, float, bool, None]
+
+
+_factories: "dict[str, Callable[[str, str | None], BlobDriver]]" = {}
+
+
+def register_blob_driver(provider: str, factory: "Callable[[str, str | None], BlobDriver]") -> None:
+    """factory(location, region) makes the driver of a provider."""
+    _factories[provider] = factory
 
 
 class BlobDriver(Protocol):
@@ -131,6 +139,8 @@ class BlobStore:
                     from .drivers.memory_blob import MemoryBlobDriver
 
                     self._driver = MemoryBlobDriver(self.location)
+                elif self.provider in _factories:
+                    self._driver = _factories[self.provider](self.location, self.region)
                 elif self.provider == "aws":
                     from .drivers.s3 import S3BlobDriver
 
@@ -140,5 +150,5 @@ class BlobStore:
 
                     self._driver = GcsBlobDriver(self.location)
                 else:
-                    raise ValueError(f'No blob driver for provider "{self.provider}"; pass one with driver=')
+                    raise ValueError(f'No blob driver for provider "{self.provider}"; register one with register_blob_driver()')
             return self._driver

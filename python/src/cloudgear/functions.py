@@ -1,0 +1,756 @@
+"""HTTP functions: declare routes, serve them in process or from AWS Lambda."""
+
+from __future__ import annotations
+
+import base64
+import json
+import logging
+import os
+import re
+import threading
+import time
+from collections import OrderedDict
+from dataclasses import dataclass, field
+from typing import Any, Callable
+from urllib.parse import quote, unquote_to_bytes, urlencode, urlsplit
+
+logger = logging.getLogger("cloudgear")
+
+METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
+ANY_METHOD = "*"
+INVOKE_CONTENT_TYPE = "application/vnd.cloudgear.invoke+json"
+ROUTE_HEADER = "x-cloudgear-route"
+MAX_TRACKED_CLIENTS = 10_000
+
+_PARAM = re.compile(r"\{([A-Za-z_$][A-Za-z0-9_$]*)\}")
+_SCHEME_URL = re.compile(r"^[a-z][a-z\d+.-]*://", re.IGNORECASE)
+
+
+@dataclass
+class Principal:
+    subject: str
+    claims: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class EventInfo:
+    id: str
+    type: str
+    source: str
+    time: str | None = None
+
+
+@dataclass
+class Request:
+    """The original HTTP request, for routes declared with request=True."""
+
+    method: str
+    url: str
+    headers: dict[str, str]
+    body: bytes = b""
+
+
+@dataclass
+class Context:
+    auth: Principal | None = None
+    event: EventInfo | None = None
+    request: Request | None = None
+
+
+@dataclass
+class Response:
+    """A handler result with a status, headers and cookies of its own."""
+
+    body: Any = None
+    status: int = 200
+    headers: dict[str, str] = field(default_factory=dict)
+    cookies: list[str] = field(default_factory=list)
+
+
+class Error(Exception):
+    """Raised by a handler to answer with a status and a message."""
+
+    def __init__(self, status: int, message: str):
+        super().__init__(f"{status} {message}")
+        self.status = status
+        self.message = message
+
+
+@dataclass
+class Result:
+    status: int
+    headers: dict[str, str] = field(default_factory=dict)
+    body: str = ""
+    cookies: list[str] = field(default_factory=list)
+
+
+@dataclass
+class RateLimit:
+    """Allow `limit` requests per key in each `window` seconds, counted per process."""
+
+    limit: int
+    window: float
+    key: Callable[[Request], str] | None = None
+    trust_proxy: bool = False
+
+
+Handler = Callable[[dict[str, Any], Context], Any]
+Authenticator = Callable[[Request], "Principal | None"]
+
+
+def _error(status: int, message: str, headers: dict[str, str] | None = None) -> Result:
+    return Result(status, {"content-type": "application/json", **(headers or {})}, _dumps({"error": message}))
+
+
+def _dumps(value: Any) -> str:
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def _reject_constant(name: str) -> Any:
+    raise ValueError(f"Invalid JSON constant {name}")
+
+
+def _loads(text: str) -> Any:
+    return json.loads(text, parse_constant=_reject_constant)
+
+
+def _split_target(target: str) -> tuple[str, str]:
+    path, _, query = target.partition("?")
+    return path.partition("#")[0] or "/", query.partition("#")[0]
+
+
+def _origin_path(url: str) -> str:
+    """The path of an absolute URL, or of an origin-form target."""
+    if "://" in url:
+        return urlsplit(url).path or "/"
+    return _split_target(url)[0]
+
+
+def _is_js_space(ch: str) -> bool:
+    return ch != "\x85" and (ch.isspace() or ch == "﻿")
+
+
+def _js_strip(text: str) -> str:
+    start, end = 0, len(text)
+    while start < end and _is_js_space(text[start]):
+        start += 1
+    while end > start and _is_js_space(text[end - 1]):
+        end -= 1
+    return text[start:end]
+
+
+def _js_fields(text: str) -> list[str]:
+    fields: list[str] = []
+    current: list[str] = []
+    for ch in text:
+        if _is_js_space(ch):
+            if current:
+                fields.append("".join(current))
+                current = []
+        else:
+            current.append(ch)
+    if current:
+        fields.append("".join(current))
+    return fields
+
+
+# --- cron ------------------------------------------------------------------
+
+_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+_DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
+_CRON_FIELDS = [
+    ("minute", 0, 59, None),
+    ("hour", 0, 23, None),
+    ("day-of-month", 1, 31, None),
+    ("month", 1, 12, _MONTHS),
+    ("day-of-week", 0, 7, _DAYS),
+]
+_CRON_PART = re.compile(r"(\*|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?)(?:/(\d+))?")
+
+
+def normalize_cron(expression: str) -> str:
+    """Validate a five-field UTC cron expression and return it with single spaces."""
+    trimmed = _js_strip(expression)
+    fields = _js_fields(trimmed) or [""]
+    if len(fields) != 5:
+        raise ValueError(
+            f'Invalid cron "{trimmed}": expected 5 fields (minute hour day-of-month month day-of-week), '
+            f"got {len(fields)}; seconds are not supported"
+        )
+    for field_text, spec in zip(fields, _CRON_FIELDS):
+        _parse_cron_field(field_text, spec)
+    if re.fullmatch(r"(?i)2|FEB", fields[3]) and re.fullmatch(r"[0-9]+", fields[2]) and int(fields[2]) > 29:
+        raise ValueError(f'Invalid cron "{trimmed}": February never has day {fields[2]}')
+    return " ".join(fields)
+
+
+def _parse_cron_field(text: str, spec: tuple[str, int, int, list[str] | None]) -> None:
+    name, low_limit, high_limit, names = spec
+    for part in text.split(","):
+        match = _CRON_PART.fullmatch(part)
+        if not match:
+            raise ValueError(f'Invalid cron {name} "{text}"')
+        if match.group(2) is not None and not 1 <= int(match.group(2)) <= high_limit:
+            raise ValueError(f'Invalid cron {name} step in "{text}": expected 1-{high_limit}')
+        if match.group(1) == "*":
+            continue
+        values = [_cron_value(token, spec, text) for token in match.group(1).split("-")]
+        if len(values) == 2 and values[0] > values[1]:
+            raise ValueError(f'Invalid cron {name} range "{text}"')
+
+
+def _cron_value(token: str, spec: tuple[str, int, int, list[str] | None], text: str) -> int:
+    name, low_limit, high_limit, names = spec
+    value = -1
+    if names and token.upper() in names:
+        value = names.index(token.upper()) + (1 if name == "month" else 0)
+    elif re.fullmatch(r"[0-9]+", token):
+        value = int(token)
+    if not low_limit <= value <= high_limit:
+        raise ValueError(f'Invalid cron {name} "{text}": {token} is outside {low_limit}-{high_limit}')
+    return value
+
+
+# --- request parsing -------------------------------------------------------
+
+
+def _unescape(text: str) -> str:
+    raw = text.replace("+", " ")
+    return unquote_to_bytes(raw).decode("utf-8", errors="replace")
+
+
+def parse_query(raw: str) -> dict[str, list[str]]:
+    """Split on "&" and decode leniently, as URLSearchParams does."""
+    values: dict[str, list[str]] = {}
+    for pair in raw.split("&"):
+        if not pair:
+            continue
+        key, _, value = pair.partition("=")
+        values.setdefault(_unescape(key), []).append(_unescape(value))
+    return values
+
+
+_NO_BODY = object()
+
+
+def parse_body(text: str, content_type: str) -> Any:
+    """Read a body by content type; returns the _NO_BODY marker for an empty one."""
+    if not text:
+        return _NO_BODY
+    if "json" in content_type:
+        return _loads(text)
+    if "application/x-www-form-urlencoded" in content_type:
+        return {key: values[-1] for key, values in parse_query(text).items()}
+    return text
+
+
+def build_input(body: Any, query: dict[str, list[str]], params: dict[str, str]) -> dict[str, Any]:
+    """Body fields, then query parameters, then path parameters; later ones win."""
+    merged: dict[str, Any] = {}
+    if isinstance(body, dict):
+        merged.update(body)
+    elif body is not _NO_BODY:
+        merged["body"] = body
+    for key, values in query.items():
+        merged[key] = values if len(values) > 1 else values[0]
+    merged.update(params)
+    return merged
+
+
+class _Path:
+    def __init__(self, path: str):
+        if not path.startswith("/"):
+            raise ValueError(f'Route path "{path}" must start with "/"')
+        self.params: list[str] = []
+        source = ""
+        last = 0
+        for match in _PARAM.finditer(path):
+            source += re.escape(path[last : match.start()]) + "([^/]+)"
+            self.params.append(match.group(1))
+            last = match.end()
+        source += re.escape(path[last:])
+        self.source = f"^{source}/?$"
+        self.regex = re.compile(self.source)
+
+    def match(self, pathname: str) -> dict[str, str] | None:
+        """Decoded path parameters, or None; raises ValueError for a malformed escape."""
+        matched = self.regex.match(pathname)
+        if not matched:
+            return None
+        params: dict[str, str] = {}
+        for name, value in zip(self.params, matched.groups()):
+            try:
+                params[name] = unquote_to_bytes(value).decode("utf-8")
+            except UnicodeDecodeError as exc:
+                raise ValueError("Malformed path") from exc
+        return params
+
+
+@dataclass
+class _Route:
+    method: str
+    path: str
+    key: str
+    name: str
+    public: bool
+    want_request: bool
+    matcher: _Path
+    handler: Handler
+    schedules: list[tuple[str, dict[str, Any] | None]]
+    events: list[str]
+
+
+class _Limiter:
+    def __init__(self, config: RateLimit, clock: Callable[[], float] = time.monotonic):
+        if config.key is None and not config.trust_proxy:
+            raise ValueError("rate_limit needs a key function, or trust_proxy=True to use X-Forwarded-For")
+        if config.limit < 1 or config.window <= 0:
+            raise ValueError("rate_limit needs a positive limit and window")
+        self.config = config
+        self.clock = clock
+        self.lock = threading.Lock()
+        self.windows: OrderedDict[str, list[float]] = OrderedDict()
+
+    def key(self, request: Request) -> str:
+        if self.config.key is not None:
+            return self.config.key(request)
+        first = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        return first or "unknown"
+
+    def check(self, request: Request) -> Result | None:
+        key = self.key(request)
+        now = self.clock()
+        with self.lock:
+            window = self.windows.get(key)
+            if window is not None and now - window[0] >= self.config.window:
+                del self.windows[key]
+                window = None
+            if window is None:
+                if len(self.windows) >= MAX_TRACKED_CLIENTS:
+                    self.windows.popitem(last=False)
+                window = [now, 0]
+                self.windows[key] = window
+            window[1] += 1
+            if window[1] <= self.config.limit:
+                return None
+            remaining = window[0] + self.config.window - now
+        retry_after = max(1, -int(-remaining // 1))
+        return _error(429, "Too many requests", {"retry-after": str(retry_after)})
+
+
+def _to_result(output: Any) -> Result:
+    response = output if isinstance(output, Response) else Response(output)
+    if not 100 <= response.status <= 999:
+        return _error(500, "Internal Server Error")
+    headers = {k.lower(): v for k, v in response.headers.items()}
+    if response.body is None or response.status == 204:
+        return Result(response.status, headers, "", list(response.cookies))
+    try:
+        text = _dumps(response.body)
+    except (TypeError, ValueError):
+        return _error(500, "Internal Server Error")
+    return Result(response.status, {"content-type": "application/json", **headers}, text, list(response.cookies))
+
+
+def _invoke(handler: Handler, data: dict[str, Any], context: Context) -> Result:
+    try:
+        return _to_result(handler(data, context))
+    except Error as failure:
+        if not 100 <= failure.status <= 999:
+            return _error(500, "Internal Server Error")
+        return _error(failure.status, failure.message)
+    except Exception:  # noqa: BLE001 - every handler failure answers 500
+        logger.exception("cloudgear: handler error")
+        return _error(500, "Internal Server Error")
+
+
+class Router:
+    """Declares HTTP routes and serves them in process (WSGI) or from Lambda."""
+
+    def __init__(
+        self,
+        provider: str,
+        *,
+        authenticate: Authenticator | None = None,
+        rate_limit: RateLimit | None = None,
+    ):
+        if provider not in ("aws", "gcp", "azure"):
+            raise ValueError(f'Provider must be "aws", "gcp" or "azure", got "{provider}"')
+        self.provider = provider
+        self.authenticate = authenticate
+        self._limiter = _Limiter(rate_limit) if rate_limit else None
+        self._routes: list[_Route] = []
+
+    def url(
+        self,
+        method: str,
+        path: str,
+        handler: Handler | None = None,
+        *,
+        name: str | None = None,
+        public: bool = False,
+        request: bool = False,
+        schedule: str | tuple[str, dict[str, Any]] | list[Any] | None = None,
+        on: str | list[str] | None = None,
+    ):
+        """Register a route; without a handler it returns a decorator."""
+        if handler is None:
+            def decorator(fn: Handler) -> Handler:
+                self.url(method, path, fn, name=name, public=public, request=request, schedule=schedule, on=on)
+                return fn
+
+            return decorator
+
+        verb = ANY_METHOD if method == ANY_METHOD else method.upper()
+        if verb != ANY_METHOD and verb not in METHODS:
+            raise ValueError(f'Unsupported HTTP method "{method}", expected one of {", ".join(METHODS)} or "{ANY_METHOD}"')
+        key = f"{verb} {path}"
+        if any(r.key == key for r in self._routes):
+            raise ValueError(f'Route "{key}" is already registered')
+        function_name = getattr(handler, "__name__", "")
+        route_name = name if name is not None else (function_name if function_name != "<lambda>" else "") or key
+        if not route_name:
+            raise ValueError(f'Route "{key}": name must not be empty')
+        if route_name.startswith("/") or route_name.startswith("\\") or _SCHEME_URL.match(route_name):
+            raise ValueError(
+                f'Route "{key}": name "{route_name}" must not start with "/" or "\\" or look like a URL; fetch would read it as a path'
+            )
+        if any(r.name == route_name for r in self._routes):
+            raise ValueError(f'Route name "{route_name}" is already used; pass name= to tell routes apart')
+        schedules = _schedules(schedule)
+        events = [on] if isinstance(on, str) else list(on or [])
+        if any(not e for e in events):
+            raise ValueError(f'Route "{key}": event type must not be empty')
+        self._routes.append(
+            _Route(verb, path, key, route_name, public, request, _Path(path), handler, schedules, events)
+        )
+        return self
+
+    @property
+    def routes(self) -> list[str]:
+        return [r.name for r in self._routes]
+
+    # -- matching --
+
+    def _accepts(self, route: _Route, method: str) -> bool:
+        if route.method == method:
+            return True
+        if route.method != ANY_METHOD:
+            return False
+        return not any(o.method == method and o.matcher.source == route.matcher.source for o in self._routes)
+
+    def _authenticate(self, request: Request, route: _Route | None) -> tuple[Principal | None, Result | None]:
+        if self.authenticate is None or (route is not None and route.public):
+            return None, None
+        try:
+            principal = self.authenticate(request)
+        except Exception:  # noqa: BLE001
+            logger.exception("cloudgear: authentication failed")
+            return None, _error(503, "Authentication unavailable")
+        if principal is None:
+            return None, _error(401, "Unauthorized", {"www-authenticate": "Bearer"})
+        return principal, None
+
+    # -- serving --
+
+    def handle(self, method: str, target: str, headers: dict[str, str] | None = None, body: bytes = b"") -> Result:
+        """Serve one request; `target` is the path with its query string."""
+        headers = {k.lower(): v for k, v in (headers or {}).items()}
+        path, query_string = _split_target(target)
+        request = Request(method.upper(), target, headers, body)
+        if self._limiter:
+            limited = self._limiter.check(request)
+            if limited:
+                return limited
+        path_matched = False
+        for route in self._routes:
+            try:
+                params = route.matcher.match(path)
+            except ValueError:
+                return _error(400, "Malformed path")
+            if params is None:
+                continue
+            path_matched = True
+            if not self._accepts(route, request.method):
+                continue
+            principal, rejected = self._authenticate(request, route)
+            if rejected:
+                return rejected
+            try:
+                parsed = parse_body(body.decode("utf-8", errors="replace"), headers.get("content-type", ""))
+            except ValueError:
+                return _error(400, "Malformed request body")
+            data = build_input(parsed, parse_query(query_string), params)
+            context = Context(auth=principal, request=request if route.want_request else None)
+            return _invoke(route.handler, data, context)
+        return _error(405 if path_matched else 404, "Not found")
+
+    def __call__(self, environ: dict[str, Any], start_response: Callable[..., Any]) -> list[bytes]:
+        """WSGI entry point."""
+        try:
+            length = int(environ.get("CONTENT_LENGTH") or 0)
+        except ValueError:
+            length = -1
+        if length < 0:
+            rejected = _error(400, "Malformed request body")
+            start_response("400 Bad Request", list(rejected.headers.items()))
+            return [rejected.body.encode("utf-8")]
+        body = environ["wsgi.input"].read(length) if length else b""
+        headers = {
+            key[5:].replace("_", "-").lower(): value for key, value in environ.items() if key.startswith("HTTP_")
+        }
+        if environ.get("CONTENT_TYPE"):
+            headers["content-type"] = environ["CONTENT_TYPE"]
+        raw_path = environ.get("RAW_URI") or environ.get("REQUEST_URI")
+        if raw_path is None:
+            raw_path = quote(environ.get("PATH_INFO", "/")) + (f"?{environ['QUERY_STRING']}" if environ.get("QUERY_STRING") else "")
+        result = self.handle(environ["REQUEST_METHOD"], raw_path, headers, body)
+        out = list(result.headers.items()) + [("set-cookie", c) for c in result.cookies]
+        start_response(f"{result.status} {_reason(result.status)}", out)
+        return [result.body.encode("utf-8")] if result.body else []
+
+    # -- lambda --
+
+    def lambda_handler(self, *, trust_context: bool = False, route: str | None = None) -> Callable[[dict[str, Any], Any], Any]:
+        """Return a Lambda handler serving function URL, scheduled and bus events."""
+
+        def handler(event: dict[str, Any], _context: Any = None) -> Any:
+            if isinstance(event, dict) and "requestContext" in event and _method(event):
+                return _lambda_response(self._serve_event(event, trust_context))
+            return self._serve_async(event, route)
+
+        return handler
+
+    def _lookup(self, method: str, path: str) -> tuple[_Route | None, dict[str, str] | None, bool]:
+        def find(accepted: str):
+            for candidate in self._routes:
+                if candidate.method == accepted:
+                    params = candidate.matcher.match(path)
+                    if params is not None:
+                        return candidate, params
+            return None, None
+
+        for accepted in (method, ANY_METHOD):
+            found, params = find(accepted)
+            if found:
+                return found, params, method == "HEAD" and accepted != "HEAD"
+        if method == "HEAD":
+            found, params = find("GET")
+            return found, params, found is not None
+        return None, None, False
+
+    def _serve_event(self, event: dict[str, Any], trust_context: bool) -> Result:
+        raw_headers = event.get("headers")
+        headers = (
+            {str(k).lower(): v for k, v in raw_headers.items() if isinstance(v, str)} if isinstance(raw_headers, dict) else {}
+        )
+        method = _method(event).upper()
+        content_type = headers.get("content-type", "")
+        invoked = content_type.startswith(INVOKE_CONTENT_TYPE)
+        raw_body = event.get("body") if isinstance(event.get("body"), str) else ""
+        early: Result | None = None
+        body_bytes = b""
+        if event.get("isBase64Encoded") and raw_body:
+            try:
+                body_bytes = base64.b64decode(raw_body, validate=True)
+            except ValueError:
+                early = _error(400, "Malformed request body")
+        else:
+            body_bytes = raw_body.encode("utf-8")
+        text = body_bytes.decode("utf-8", errors="replace")
+
+        raw_path = event["rawPath"] if isinstance(event.get("rawPath"), str) and event["rawPath"] else "/"
+        query = event["rawQueryString"] if isinstance(event.get("rawQueryString"), str) else ""
+        raw_cookies = event.get("cookies")
+        cookies = [c for c in raw_cookies if isinstance(c, str)] if isinstance(raw_cookies, list) else []
+        if cookies:
+            headers = {**headers, "cookie": "; ".join(cookies)}
+        host = headers.get("host") or "function.invalid"
+        http_request = Request(method, f"https://{host}{raw_path}" + (f"?{query}" if query else ""), headers, body_bytes)
+
+        payload: dict[str, Any] = {}
+        forwarded_auth: Principal | None = None
+        original: dict[str, Any] | None = None
+        route_method, route_path = method, raw_path
+        if invoked and early is None:
+            try:
+                payload = _loads(text or "{}")
+                if not isinstance(payload, dict) or not isinstance(payload.get("input"), dict):
+                    raise ValueError
+            except ValueError:
+                early = _error(400, "Malformed invoke payload: expected { input, context }")
+            else:
+                if trust_context:
+                    context_field = payload.get("context")
+                    auth = context_field.get("auth") if isinstance(context_field, dict) else None
+                    if isinstance(auth, dict) and isinstance(auth.get("subject"), str):
+                        claims = auth.get("claims")
+                        forwarded_auth = Principal(auth["subject"], claims if isinstance(claims, dict) else {})
+                    candidate = payload.get("request")
+                    if (
+                        isinstance(candidate, dict)
+                        and isinstance(candidate.get("method"), str)
+                        and isinstance(candidate.get("url"), str)
+                        and isinstance(candidate.get("headers"), dict)
+                    ):
+                        original = candidate
+                        route_method = candidate["method"].upper()
+                        try:
+                            route_path = _origin_path(candidate["url"])
+                        except ValueError:
+                            original = None
+                            early = _error(400, "Malformed invoke payload: expected { input, context }")
+
+        try:
+            route, params, head_only = self._lookup(route_method, route_path)
+        except ValueError:
+            route, params, head_only = None, None, False
+            early = early or _error(400, "Malformed path")
+
+        principal, rejected = self._authenticate(http_request, route)
+        if rejected:
+            return rejected
+        if early:
+            return early
+        if route is None:
+            return _error(404, "Not found")
+
+        context = Context(auth=principal)
+        if invoked:
+            data = payload["input"]
+            if context.auth is None:
+                context.auth = forwarded_auth
+            if route.want_request:
+                context.request = http_request
+                if original is not None:
+                    try:
+                        raw = base64.b64decode(original["body"], validate=True) if original.get("body") else b""
+                    except ValueError:
+                        return _error(400, "Malformed invoke payload: expected { input, context }")
+                    context.request = Request(
+                        original["method"].upper(), original["url"], {str(k).lower(): str(v) for k, v in original["headers"].items()}, raw
+                    )
+        else:
+            try:
+                parsed = parse_body(text, content_type)
+            except ValueError:
+                return _error(400, "Malformed request body")
+            data = build_input(parsed, parse_query(query), params or {})
+            if route.want_request:
+                context.request = http_request
+        result = _invoke(route.handler, data, context)
+        if head_only and not invoked:
+            result.body = ""
+        return result
+
+    def _serve_async(self, event: Any, route_name: str | None) -> Any:
+        if not isinstance(event, dict) or "requestContext" in event:
+            raise ValueError("unsupported event: expected a Lambda function URL request, a scheduled event or a bus event")
+        detail_type = event.get("detail-type")
+        source = event.get("source")
+        if source == "aws.events" and ("detail-type" not in event or detail_type == "Scheduled Event"):
+            return self._run_schedule(event, route_name)
+        if isinstance(detail_type, str) and isinstance(source, str):
+            return self._run_bus(event, route_name)
+        raise ValueError("unsupported event: expected a Lambda function URL request, a scheduled event or a bus event")
+
+    def _async_route(self, route_name: str | None, declares: Callable[[_Route], bool], kind: str) -> _Route:
+        if route_name:
+            for candidate in self._routes:
+                if candidate.name == route_name:
+                    if not declares(candidate):
+                        raise ValueError(f'Route "{route_name}" does not declare this {kind}')
+                    return candidate
+            raise ValueError(f'No route named "{route_name}" for the {kind} event')
+        found = [r for r in self._routes if declares(r)]
+        if not found:
+            raise ValueError(f"No route handles the {kind} event")
+        if kind == "schedule" and len(found) > 1:
+            raise ValueError("Several routes declare a schedule; pass route= to pick the one this function runs")
+        return found[0]
+
+    def _run_schedule(self, event: dict[str, Any], route_name: str | None) -> Any:
+        target = self._async_route(route_name, lambda r: bool(r.schedules), "schedule")
+        data: dict[str, Any] = {}
+        if event.get("time") is not None:
+            data["scheduledTime"] = event["time"]
+        resources = event.get("resources")
+        if isinstance(resources, list) and resources and resources[0] is not None:
+            data["rule"] = resources[0]
+        extra = event.get("cloudgear")
+        query = extra.get("query") if isinstance(extra, dict) else None
+        if isinstance(query, dict):
+            data["query"] = query
+        context = Context()
+        if target.want_request:
+            headers = {"content-type": "application/json"}
+            if isinstance(query, dict):
+                headers["user-agent"] = "vercel-cron/1.0"
+                if os.environ.get("CRON_SECRET"):
+                    headers["authorization"] = f"Bearer {os.environ['CRON_SECRET']}"
+                url = "https://schedule.invalid/?" + urlencode({k: str(v) for k, v in query.items()})
+            else:
+                url = "https://schedule.invalid/"
+            context.request = Request("POST", url, headers, _dumps(data).encode())
+        return self._run_async(target, data, context, "Scheduled", 400)
+
+    def _run_bus(self, event: dict[str, Any], route_name: str | None) -> Any:
+        event_type = event["detail-type"]
+        target = self._async_route(route_name, lambda r: event_type in r.events, "event")
+        detail = event.get("detail")
+        data = detail if isinstance(detail, dict) else {"detail": detail}
+        info = EventInfo(
+            id=event["id"] if isinstance(event.get("id"), str) else "",
+            type=event_type,
+            source=event["source"],
+            time=event["time"] if isinstance(event.get("time"), str) else None,
+        )
+        context = Context(event=info)
+        if target.want_request:
+            context.request = Request("POST", "https://event.invalid/", {"content-type": "application/json"}, _dumps(data).encode())
+        return self._run_async(target, data, context, "Event", 500)
+
+    def _run_async(self, target: _Route, data: dict[str, Any], context: Context, label: str, fails_at: int) -> Any:
+        result = _invoke(target.handler, data, context)
+        if result.status >= fails_at:
+            raise RuntimeError(f"{label} run failed with status {result.status}")
+        if result.status >= 400:
+            logger.warning("cloudgear: %s run answered %s; not retried", label, result.status)
+        return _lambda_response(result)
+
+
+def _schedules(schedule: Any) -> list[tuple[str, dict[str, Any] | None]]:
+    if schedule is None:
+        return []
+    items = schedule if isinstance(schedule, list) else [schedule]
+    out: list[tuple[str, dict[str, Any] | None]] = []
+    for item in items:
+        if isinstance(item, tuple):
+            out.append((normalize_cron(item[0]), dict(item[1])))
+        else:
+            out.append((normalize_cron(item), None))
+    return out
+
+
+def _method(event: dict[str, Any]) -> str:
+    context = event.get("requestContext")
+    http = context.get("http") if isinstance(context, dict) else None
+    method = http.get("method") if isinstance(http, dict) else None
+    return method if isinstance(method, str) else ""
+
+
+def _lambda_response(result: Result) -> dict[str, Any]:
+    response: dict[str, Any] = {"statusCode": result.status, "headers": result.headers, "body": result.body}
+    if result.cookies:
+        response["cookies"] = result.cookies
+    return response
+
+
+_REASONS = {200: "OK", 201: "Created", 202: "Accepted", 204: "No Content", 301: "Moved Permanently", 302: "Found",
+            304: "Not Modified", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found",
+            405: "Method Not Allowed", 409: "Conflict", 422: "Unprocessable Entity", 429: "Too Many Requests",
+            500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable"}
+
+
+def _reason(status: int) -> str:
+    return _REASONS.get(status, "Status")

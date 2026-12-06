@@ -90,6 +90,33 @@ uploads.list()
 - The bucket name is in `CLOUDGEAR_BLOB_<NAME>`; keys are relative to the store's path. Install `cloudgear[gcp]` for Google Cloud Storage.
 - `CLOUDGEAR_BLOB_DRIVER=memory` keeps objects in process (`cloudgear.drivers.memory_blob.reset_memory_blobs()`).
 
+## functions
+
+Declares HTTP routes and serves them in process (WSGI) or from AWS Lambda; it behaves like the TypeScript `@cloudgear/functions` `FunctionRouter` and the Go `pkg/functions`.
+
+```python
+from cloudgear.functions import Router, Response, Error
+
+router = Router("aws")
+
+@router.url("POST", "/items/{id}")
+def create(data, context):
+    if "name" not in data:
+        raise Error(400, "name is required")
+    return Response({"id": data["id"]}, status=201, cookies=["seen=1"])
+
+app = router                       # WSGI: gunicorn app:app
+lambda_handler = router.lambda_handler()
+```
+
+- `data` merges body fields, query parameters and path parameters; later ones win. `context` carries `auth`, `event` and, with `request=True`, the original `request`.
+- A handler returns a value (JSON, 200), a `Response`, or raises `Error(status, message)`; any other exception answers 500 without detail. `None` means no body.
+- 404 for an unmatched path, 405 when only other methods match; a `*` route yields to a specific-method route on the same path.
+- `authenticate=` runs before every route not declared `public=True`: no principal answers 401, an exception 503. On Lambda it runs before parsing and routing.
+- `rate_limit=RateLimit(100, 60, trust_proxy=True)` answers 429 with `retry-after` (per process; WSGI only).
+- `lambda_handler(trust_context=True)` accepts the principal and original request of a router-to-function invoke call; use it only behind IAM. `schedule="0 * * * *"` and `on="order.created"` mark a route as a scheduled or bus-event target; `route=` picks one explicitly. A scheduled run answering 400 or more, or a bus run answering 500 or more, raises so Lambda retries.
+- Not part of this module yet: JWT verification, the endpoints file, and calling deployed functions from a router.
+
 ```
 cd python && pip install -e ".[test]" && pytest
 ```

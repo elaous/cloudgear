@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -242,3 +243,5 @@ func TestLenientParsingAndEdgeCases(t *testing.T) {
 		}
 	}
 }
+
+func writeFileErr(path, content string) error { return os.WriteFile(path, []byte(content), 0o644) }

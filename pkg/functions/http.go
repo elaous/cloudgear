@@ -53,6 +53,8 @@ type Response struct {
 	// Cookies are Set-Cookie values, which cannot share one header.
 	Cookies []string
 	Body    any
+	// Bytes, when set, is sent as is instead of Body encoded as JSON.
+	Bytes []byte
 }
 
 // Respond builds a Response; the status is 200 unless an option changes it.
@@ -61,6 +63,16 @@ func Respond(body any, options ...ResponseOption) *Response {
 	for _, option := range options {
 		option(r)
 	}
+	return r
+}
+
+// RespondBytes builds a Response sent as raw bytes with a content type; Lambda returns it base64-encoded.
+func RespondBytes(data []byte, contentType string, options ...ResponseOption) *Response {
+	r := Respond(nil, append([]ResponseOption{WithHeader("content-type", contentType)}, options...)...)
+	if data == nil {
+		data = []byte{}
+	}
+	r.Bytes = data
 	return r
 }
 
@@ -102,6 +114,8 @@ type Result struct {
 	Headers map[string]string
 	Cookies []string
 	Body    string
+	// Binary marks Body as raw bytes rather than text.
+	Binary bool
 }
 
 var paramPattern = regexp.MustCompile(`\{([A-Za-z_$][A-Za-z0-9_$]*)\}`)
@@ -283,6 +297,12 @@ func toResult(output any) Result {
 		return errorResult(500, "Internal Server Error")
 	}
 	headers := map[string]string{}
+	if res.Bytes != nil && res.Status != 204 {
+		for k, v := range res.Headers {
+			headers[strings.ToLower(k)] = v
+		}
+		return Result{Status: res.Status, Headers: headers, Cookies: res.Cookies, Body: string(res.Bytes), Binary: true}
+	}
 	if res.Body == nil || res.Status == 204 {
 		for k, v := range res.Headers {
 			headers[strings.ToLower(k)] = v

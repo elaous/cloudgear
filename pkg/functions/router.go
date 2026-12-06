@@ -39,6 +39,8 @@ type Router struct {
 	authenticate Authenticator
 	limiter      *limiter
 	remote       remoteConfig
+	certDomain   string
+	serving      serving
 	limitErr     error
 	routes       []*route
 }

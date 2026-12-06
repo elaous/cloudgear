@@ -85,3 +85,21 @@ keys, err := uploads.List(ctx, "")
 - The bucket name is in `CLOUDGEAR_BLOB_<NAME>`; keys are relative to the store's path.
 - `CLOUDGEAR_BLOB_DRIVER=memory` keeps objects in memory for tests (`blob.ResetMemory()`).
 - `ProviderClient` returns the provider's own client (an `*s3.Client`); calls through it are not analyzed.
+
+## functions
+
+Declares HTTP routes and serves them in process; it behaves like the local mode of the TypeScript `@cloudgear/functions` `FunctionRouter`.
+
+```go
+router, err := functions.New("aws")
+err = router.URL("POST", "/items/{id}", func(ctx context.Context, req *functions.Request) (any, error) {
+	return functions.Respond(map[string]any{"id": req.Params["id"]}, functions.WithStatus(201)), nil
+})
+http.ListenAndServe(":3000", router)
+```
+
+- `Request.Input` merges body fields, query parameters and path parameters; later ones win.
+- A handler returns a value (JSON, 200), `Respond(...)`, or `Fail(status, message)`; any other error answers 500 without detail.
+- An unmatched path answers 404; a matched path with no accepting method answers 405; a `*` route yields to a specific-method route on the same path.
+- `WithAuthenticator` runs before every route not marked `Public()`: no principal answers 401, an error answers 503.
+- Deployed-mode calls, JWT verification, rate limiting and the Lambda adapter are not part of this package yet.

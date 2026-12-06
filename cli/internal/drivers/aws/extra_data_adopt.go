@@ -37,12 +37,20 @@ func (d dynamoDBDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ ap
 	if awssdk.ToBool(table.DeletionProtectionEnabled) == want.allowDestroy {
 		changes = append(changes, fmt.Sprintf("deletion protection is %s (config: %s)", onOff(want.allowDestroy), onOff(!want.allowDestroy)))
 	}
+	if table.TableStatus == types.TableStatusArchived || table.TableStatus == types.TableStatusInaccessibleEncryptionCredentials {
+		problems = append(problems, fmt.Sprintf("it is %s and cannot be used", table.TableStatus))
+	}
 	status, attribute, err := d.ttlOf(ctx, entry.PhysicalName)
 	if err != nil {
 		return nil, err
 	}
 	on := status == types.TimeToLiveStatusEnabled || status == types.TimeToLiveStatusEnabling
-	if (on && attribute != want.ttlAttribute) || (!on && want.ttlAttribute != "") {
+	switch {
+	case on && want.ttlAttribute != "" && attribute != want.ttlAttribute:
+		problems = append(problems, fmt.Sprintf("TTL is on %s (config: on %s); AWS allows one TTL change per hour, so apply refuses to switch it", attribute, want.ttlAttribute))
+	case !on && status == types.TimeToLiveStatusDisabling && want.ttlAttribute != "":
+		problems = append(problems, fmt.Sprintf("TTL is being disabled (config: on %s); apply refuses until AWS allows another change", want.ttlAttribute))
+	case on && want.ttlAttribute == "", !on && want.ttlAttribute != "":
 		changes = append(changes, fmt.Sprintf("TTL is %s (config: %s)", ttlText(on, attribute), ttlText(want.ttlAttribute != "", want.ttlAttribute)))
 	}
 	if len(changes) > 0 {
@@ -91,7 +99,9 @@ func (d rdsDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.D
 	if awssdk.ToBool(db.DeletionProtection) == want.allowDestroy {
 		problems = append(problems, fmt.Sprintf("deletion protection is %s (config: %s)", onOff(want.allowDestroy), onOff(!want.allowDestroy)))
 	}
-	if status := awssdk.ToString(db.DBInstanceStatus); status != "available" {
+	if status := awssdk.ToString(db.DBInstanceStatus); rdsFailedStates[status] {
+		problems = append(problems, fmt.Sprintf("it ended up %s; apply cannot use it until it is fixed or deleted", status))
+	} else if status != "available" {
 		problems = append(problems, fmt.Sprintf("it is %s; apply will wait for it", status))
 	}
 	outputs := rdsOutputs(id, db, network)

@@ -197,3 +197,153 @@ func TestSESAdoptRefusesAWildcardDomain(t *testing.T) {
 		t.Fatal("wildcard accepted")
 	}
 }
+
+func noTagCalls(t *testing.T, h *harness) {
+	t.Helper()
+	for _, call := range strings.Split(h.cloud.callList(), ",") {
+		if strings.Contains(call, "Tag") {
+			t.Fatalf("adopt made a tag call: %s", call)
+		}
+	}
+}
+
+func ttlStatus(status ddbtypes.TimeToLiveStatus, attribute string) func(any) (any, error) {
+	return func(any) (any, error) {
+		return &dynamodb.DescribeTimeToLiveOutput{TimeToLiveDescription: &ddbtypes.TimeToLiveDescription{TimeToLiveStatus: status, AttributeName: &attribute}}, nil
+	}
+}
+
+func TestDynamoDBAdoptStripsAllowDestroyOnACleanMatch(t *testing.T) {
+	h := dataHarness(t)
+	h.cloud.on["DescribeTable"] = func(any) (any, error) { return tableDescription(ddbtypes.TableStatusActive, false, true), nil }
+	h.cloud.on["DescribeTimeToLive"] = ttlStatus(ddbtypes.TimeToLiveStatusEnabled, "expires")
+	got, err := dynamoDBDriver{h.c}.Adopt(context.Background(), ordersEntry("allow_destroy", "true", "ttl_attribute", "expires"), fakeContext{}, apply.AdoptHint{})
+	if err != nil || got == nil || len(got.Notes) != 0 {
+		t.Fatal(got, err)
+	}
+	if spec := jsonx.MarshalCompact(got.Spec); strings.Contains(spec, "allow_destroy") || !strings.Contains(spec, "expires") {
+		t.Fatal(spec)
+	}
+	noTagCalls(t, h)
+}
+
+func TestDynamoDBAdoptTTLMismatchCannotChangeInPlace(t *testing.T) {
+	h := dataHarness(t)
+	h.cloud.on["DescribeTable"] = func(any) (any, error) { return tableDescription(ddbtypes.TableStatusActive, true, true), nil }
+	h.cloud.on["DescribeTimeToLive"] = ttlStatus(ddbtypes.TimeToLiveStatusEnabled, "old")
+	got, err := dynamoDBDriver{h.c}.Adopt(context.Background(), ordersEntry("ttl_attribute", "expires"), fakeContext{}, apply.AdoptHint{})
+	if err != nil || got == nil || !strings.Contains(got.Notes[0], "TTL is on old (config: on expires)") || strings.Contains(got.Notes[0], "apply will change") {
+		t.Fatal(got, err)
+	}
+	h.cloud.on["DescribeTimeToLive"] = ttlStatus(ddbtypes.TimeToLiveStatusDisabling, "old")
+	got, err = dynamoDBDriver{h.c}.Adopt(context.Background(), ordersEntry("ttl_attribute", "expires"), fakeContext{}, apply.AdoptHint{})
+	if err != nil || got == nil || !strings.Contains(got.Notes[0], "being disabled") || strings.Contains(got.Notes[0], "apply will change") {
+		t.Fatal(got, err)
+	}
+}
+
+func TestDynamoDBAdoptNotesAnUnusableTable(t *testing.T) {
+	h := dataHarness(t)
+	h.cloud.on["DescribeTable"] = func(any) (any, error) { return tableDescription(ddbtypes.TableStatusArchived, true, true), nil }
+	h.cloud.on["DescribeTimeToLive"] = noTTL
+	got, err := dynamoDBDriver{h.c}.Adopt(context.Background(), ordersEntry(), fakeContext{}, apply.AdoptHint{})
+	if err != nil || got == nil || !strings.Contains(got.Notes[0], "ARCHIVED and cannot be used") {
+		t.Fatal(got, err)
+	}
+}
+
+func TestRDSAdoptStripsAllowDestroyOnACleanMatch(t *testing.T) {
+	h := dataHarness(t)
+	h.cloud.on["DescribeDBInstances"] = func(any) (any, error) { return dbInstance("available", "db.t4g.micro", "16.4", false), nil }
+	got, err := rdsDriver{h.c}.Adopt(context.Background(), mainDB("allow_destroy", "true", "pg_version", "16"), fakeContext{}, apply.AdoptHint{})
+	if err != nil || got == nil || len(got.Notes) != 0 {
+		t.Fatal(got, err)
+	}
+	if spec := jsonx.MarshalCompact(got.Spec); strings.Contains(spec, "allow_destroy") || !strings.Contains(spec, "pg_version") {
+		t.Fatal(spec)
+	}
+	noTagCalls(t, h)
+}
+
+func TestRDSAdoptIsNilWhenDeleting(t *testing.T) {
+	h := dataHarness(t)
+	h.cloud.on["DescribeDBInstances"] = func(any) (any, error) { return dbInstance("deleting", "db.t4g.micro", "16.4", true), nil }
+	if got, err := (rdsDriver{h.c}).Adopt(context.Background(), mainDB(), fakeContext{}, apply.AdoptHint{}); err != nil || got != nil {
+		t.Fatal(got, err)
+	}
+}
+
+func TestRDSAdoptNotesStatusAccurately(t *testing.T) {
+	h := dataHarness(t)
+	h.cloud.on["DescribeDBInstances"] = func(any) (any, error) { return dbInstance("modifying", "db.t4g.micro", "16.4", true), nil }
+	got, err := rdsDriver{h.c}.Adopt(context.Background(), mainDB(), fakeContext{}, apply.AdoptHint{})
+	if err != nil || got == nil || !strings.Contains(got.Notes[0], "it is modifying; apply will wait for it") {
+		t.Fatal(got, err)
+	}
+	h.cloud.on["DescribeDBInstances"] = func(any) (any, error) { return dbInstance("incompatible-network", "db.t4g.micro", "16.4", true), nil }
+	got, err = rdsDriver{h.c}.Adopt(context.Background(), mainDB(), fakeContext{}, apply.AdoptHint{})
+	if err != nil || got == nil || !strings.Contains(got.Notes[0], "ended up incompatible-network") || strings.Contains(got.Notes[0], "apply will wait") {
+		t.Fatal(got, err)
+	}
+}
+
+func TestRDSAdoptNotesEngineAndMajorMismatch(t *testing.T) {
+	h := dataHarness(t)
+	h.cloud.on["DescribeDBInstances"] = func(any) (any, error) {
+		out := dbInstance("available", "db.t4g.micro", "15.4", true)
+		out.DBInstances[0].Engine = s("mysql")
+		return out, nil
+	}
+	got, err := rdsDriver{h.c}.Adopt(context.Background(), mainDB("pg_version", "16"), fakeContext{}, apply.AdoptHint{})
+	if err != nil || got == nil {
+		t.Fatal(got, err)
+	}
+	for _, part := range []string{"it runs mysql (config: postgres)", "it runs Postgres 15 (config: 16)"} {
+		if !strings.Contains(got.Notes[0], part) {
+			t.Fatalf("%q lacks %q", got.Notes[0], part)
+		}
+	}
+}
+
+func TestRoute53ZoneAdoptAcceptsATrailingDotName(t *testing.T) {
+	h := dataHarness(t)
+	h.cloud.on["ListHostedZonesByName"] = func(in any) (any, error) {
+		if got := *in.(*route53.ListHostedZonesByNameInput).DNSName; got != "example.com." {
+			t.Fatal(got)
+		}
+		return &route53.ListHostedZonesByNameOutput{HostedZones: []r53types.HostedZone{{Id: s("/hostedzone/Z9"), Name: s("example.com.")}}}, nil
+	}
+	h.cloud.on["GetHostedZone"] = func(any) (any, error) { return &route53.GetHostedZoneOutput{}, nil }
+	entry := zoneEntry()
+	entry.PhysicalName = "example.com."
+	got, err := route53ZoneDriver{h.c}.Adopt(context.Background(), entry, fakeContext{}, apply.AdoptHint{})
+	if err != nil || got == nil || outputsMap(got.Outputs)["zone_id"] != "Z9" {
+		t.Fatal(got, err)
+	}
+	noTagCalls(t, h)
+}
+
+func TestSESAdoptStripsAllowDestroyOnACleanMatch(t *testing.T) {
+	h := dataHarness(t)
+	h.cloud.on["GetEmailIdentity"] = func(any) (any, error) { return identity(true, sestypes.DkimStatusSuccess, "bounce.example.com"), nil }
+	entry := mailerEntry(jsonx.Member{Key: "mail_from_subdomain", Value: jsonx.String("bounce")}, jsonx.Member{Key: "allow_destroy", Value: jsonx.String("true")})
+	got, err := sesDriver{h.c}.Adopt(context.Background(), entry, fakeContext{}, apply.AdoptHint{})
+	if err != nil || got == nil || len(got.Notes) != 0 {
+		t.Fatal(got, err)
+	}
+	if outputsMap(got.Outputs)["mail_from_domain"] != "bounce.example.com" {
+		t.Fatalf("%+v", got.Outputs)
+	}
+	noTagCalls(t, h)
+}
+
+func TestSESAdoptWithoutDNSProviderIsPendingWithoutANote(t *testing.T) {
+	h := dataHarness(t)
+	h.cloud.on["GetEmailIdentity"] = func(any) (any, error) { return identity(false, sestypes.DkimStatusPending, ""), nil }
+	entry := mailerEntry()
+	entry.Spec = entry.Spec.Set("dns_provider", jsonx.String(""))
+	got, err := sesDriver{h.c}.Adopt(context.Background(), entry, fakeContext{}, apply.AdoptHint{})
+	if err != nil || got == nil || len(got.Notes) != 0 || outputsMap(got.Outputs)["status"] != "pending" {
+		t.Fatal(got, err)
+	}
+}

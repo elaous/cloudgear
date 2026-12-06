@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -100,6 +102,7 @@ func TestMemoryDriverThroughDNS(t *testing.T) {
 func TestTokenSourceIsReadOnceAndRetriedAfterFailure(t *testing.T) {
 	t.Setenv("CLOUDGEAR_DNS_DRIVER", "")
 	var seen string
+	t.Cleanup(func() { RegisterDriver("gandi", newGandiDriver) })
 	RegisterDriver("gandi", func(_ context.Context, zone string, o DriverOptions) (Driver, error) {
 		seen = o.Token
 		return NewMemoryDriver("token-test"), nil
@@ -121,7 +124,43 @@ func TestTokenSourceIsReadOnceAndRetriedAfterFailure(t *testing.T) {
 	if calls != 2 || seen != "tok" {
 		t.Fatalf("%d %q", calls, seen)
 	}
-	RegisterDriver("gandi", newGandiDriver)
+}
+
+func TestConcurrentFirstUseOpensOnce(t *testing.T) {
+	t.Setenv("CLOUDGEAR_DNS_DRIVER", "")
+	var tokens, opens atomic.Int32
+	t.Cleanup(func() { RegisterDriver("gandi", newGandiDriver) })
+	RegisterDriver("gandi", func(context.Context, string, DriverOptions) (Driver, error) {
+		opens.Add(1)
+		return NewMemoryDriver("concurrent-test"), nil
+	})
+	d, _ := New("gandi", "x.example.com", WithTokenSource(func(context.Context) (string, error) {
+		tokens.Add(1)
+		return "tok", nil
+	}))
+	var wg sync.WaitGroup
+	for i := 0; i < 50; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _ = d.Get(context.Background(), "x.example.com", A)
+		}()
+	}
+	wg.Wait()
+	if tokens.Load() != 1 || opens.Load() != 1 {
+		t.Fatalf("tokens %d opens %d", tokens.Load(), opens.Load())
+	}
+}
+
+func TestOutsideZoneGetAndRemove(t *testing.T) {
+	t.Setenv("CLOUDGEAR_DNS_DRIVER", "memory")
+	d, _ := New("aws", "www.example.com")
+	if _, err := d.Get(context.Background(), "x.other.org", A); err == nil {
+		t.Fatal("get accepted")
+	}
+	if err := d.Remove(context.Background(), "x.other.org", A); err == nil {
+		t.Fatal("remove accepted")
+	}
 }
 
 func TestUnknownProvider(t *testing.T) {

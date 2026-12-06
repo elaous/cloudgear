@@ -30,6 +30,9 @@ func newRoute53Driver(ctx context.Context, zone string, _ DriverOptions) (Driver
 	if err != nil {
 		return nil, err
 	}
+	if cfg.Region == "" {
+		cfg.Region = "us-east-1"
+	}
 	return &route53Driver{zone: zone, client: route53.NewFromConfig(cfg)}, nil
 }
 

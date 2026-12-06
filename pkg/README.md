@@ -127,3 +127,4 @@ _ = d.Remove(ctx, "www.example.com", dns.CNAME)
 - Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
 - `CLOUDGEAR_DNS_DRIVER=memory` selects a process-wide in-memory driver for tests; `ResetMemory` clears it.
 - Names are normalised like the TypeScript package; a record outside the zone is an error.
+- `Record.TTL` 0 means the default of 300 seconds; Route 53 uses `us-east-1` when no region is configured.

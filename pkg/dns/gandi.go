@@ -44,6 +44,7 @@ func (g *gandiDriver) Upsert(ctx context.Context, record Record) error {
 	if err != nil {
 		return err
 	}
+	_, _ = io.Copy(io.Discard, res.Body)
 	return res.Body.Close()
 }
 
@@ -52,6 +53,7 @@ func (g *gandiDriver) Remove(ctx context.Context, name string, recordType Record
 	if err != nil {
 		return err
 	}
+	_, _ = io.Copy(io.Discard, res.Body)
 	return res.Body.Close()
 }
 

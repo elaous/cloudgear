@@ -358,11 +358,20 @@ func CheckEnvFileIgnored(file string, allowUnignored bool) error {
 		cmd.Dir = dir
 		return cmd
 	}
-	if git("ls-files", "--error-unmatch", name).Run() == nil {
+	var exit *exec.ExitError
+	err = git("ls-files", "--error-unmatch", name).Run()
+	if err == nil {
 		return fmt.Errorf("%s is tracked by git; remove it from the repository (git rm --cached) before loading secrets from it", file)
 	}
-	var exit *exec.ExitError
-	if err := git("check-ignore", "-q", name).Run(); errors.As(err, &exit) && exit.ExitCode() == 1 && !allowUnignored {
+	if !errors.As(err, &exit) {
+		return fmt.Errorf("could not ask git about %s: %w", file, err)
+	}
+	exit = nil
+	err = git("check-ignore", "-q", name).Run()
+	if err != nil && !errors.As(err, &exit) {
+		return fmt.Errorf("could not ask git about %s: %w", file, err)
+	}
+	if exit != nil && exit.ExitCode() == 1 && !allowUnignored {
 		return fmt.Errorf("%s is not ignored by git; add it to .gitignore (for example `.env*`), or pass --allow-unignored", file)
 	}
 	return nil

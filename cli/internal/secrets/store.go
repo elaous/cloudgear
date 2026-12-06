@@ -1,4 +1,4 @@
-// Package secrets stores and checks the secrets a config declares (src/secrets/index.ts, src/envcheck.ts).
+// Package secrets stores and checks the secrets a config declares.
 package secrets
 
 import (

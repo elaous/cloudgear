@@ -59,7 +59,7 @@ type DumpResult struct {
 	Missing []string
 }
 
-// Redact blanks, in place, the values of custom origin headers, which are often secrets; the names stay.
+// Redact blanks custom origin header values in place.
 func Redact(distributionConfig jsonx.Value) {
 	root, ok := distributionConfig.(jsonx.Object)
 	if !ok {
@@ -116,7 +116,7 @@ func toJSON(v any) (jsonx.Value, error) {
 	return withoutNulls(parsed), nil
 }
 
-// FileName is the dump file of a domain; anything but letters, digits, "_", "." and "-" becomes "_".
+// FileName replaces characters outside [A-Za-z0-9_.-] with "_".
 func FileName(domain string) string {
 	var b strings.Builder
 	for _, r := range domain {
@@ -132,7 +132,7 @@ func FileName(domain string) string {
 	return b.String() + ".json"
 }
 
-// Dump writes each distribution's live config as JSON, found by its alias. all dumps every aliased distribution.
+// Dump writes live configs as JSON, found by alias.
 func Dump(ctx context.Context, api API, domains []string, all bool, dir string) (DumpResult, error) {
 	byAlias := map[string]string{}
 	var marker *string

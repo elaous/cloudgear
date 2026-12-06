@@ -1,5 +1,4 @@
-// Package distributions picks, invalidates and dumps the CDNs a project has deployed (src/cdnselect.ts,
-// src/dumpdistributions.ts, invalidateDistribution in src/deploy/aws/cloudfront.ts).
+// Package distributions picks, invalidates and dumps deployed CDNs.
 package distributions
 
 import (

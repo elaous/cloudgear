@@ -16,7 +16,6 @@ import (
 
 var trailingNewline = regexp.MustCompile(`\r?\n$`)
 
-// runSecrets is the `secrets` case of src/cli.ts.
 func runSecrets(ctx context.Context, opts options, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	var sub, name string
 	if len(args) > 0 {

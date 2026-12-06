@@ -44,7 +44,7 @@ func (t lazyTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return (&oauth2.Transport{Source: creds.TokenSource, Base: http.DefaultTransport}).RoundTrip(req)
 }
 
-// DefaultHTTP is a REST client signed with the application default credentials, found on the first request.
+// DefaultHTTP signs requests with application default credentials.
 func DefaultHTTP(ctx context.Context) HTTP {
 	return NewHTTP(&http.Client{Transport: lazyTransport{&credentials{ctx: ctx}}}, &http.Client{})
 }

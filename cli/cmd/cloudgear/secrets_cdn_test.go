@@ -281,7 +281,7 @@ func TestDumpDistributionsUsesTheConfigsCDNs(t *testing.T) {
 	}
 	useCloudFront(t, &fakeCDN{dump: []types.DistributionSummary{alias("E1", "www.example.com")}})
 	var out, errOut bytes.Buffer
-	opts.dir = filepath.Join(dir, "dumps")
+	opts.dir, opts.hasDir = filepath.Join(dir, "dumps"), true
 	err := runDumpDistributions(context.Background(), opts, nil, &out, &errOut)
 	if err == nil || err.Error() != "Some domains have no distribution" {
 		t.Fatalf("%v", err)
@@ -296,7 +296,7 @@ func TestDumpDistributionsUsesTheConfigsCDNs(t *testing.T) {
 
 func TestDumpDistributionsErrors(t *testing.T) {
 	dir, opts := project(t, bareConfig)
-	opts.dir = filepath.Join(dir, "dumps")
+	opts.dir, opts.hasDir = filepath.Join(dir, "dumps"), true
 	run := func(args ...string) error {
 		return runDumpDistributions(context.Background(), opts, args, &bytes.Buffer{}, &bytes.Buffer{})
 	}

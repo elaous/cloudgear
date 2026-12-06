@@ -22,7 +22,6 @@ var (
 	}
 )
 
-// runInvalidate is the `invalidate` case of src/cli.ts.
 func runInvalidate(ctx context.Context, opts options, args []string, stdout io.Writer) error {
 	configPath, err := filepath.Abs(opts.config)
 	if err != nil {
@@ -69,7 +68,6 @@ func runInvalidate(ctx context.Context, opts options, args []string, stdout io.W
 	return nil
 }
 
-// runDumpDistributions is the `dump-distributions` case of src/cli.ts.
 func runDumpDistributions(ctx context.Context, opts options, args []string, stdout, stderr io.Writer) error {
 	if opts.all && len(args) > 0 {
 		return errors.New("cloudgear dump-distributions --all takes no domain")
@@ -95,7 +93,7 @@ func runDumpDistributions(ctx context.Context, opts options, args []string, stdo
 		}
 	}
 	dir := opts.dir
-	if dir == "" {
+	if !opts.hasDir {
 		dir = filepath.Join(filepath.Dir(configPath), ".cloudgear", "distributions")
 	}
 	if dir, err = filepath.Abs(dir); err != nil {

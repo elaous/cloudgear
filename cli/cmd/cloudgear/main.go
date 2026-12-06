@@ -86,6 +86,7 @@ type options struct {
 	allowEmptyRemote, ignoreUnsaved                      bool
 	dnsServer, from                                      string
 	dir, domain, fromEnvfile, path                       string
+	hasDir                                               bool
 	allowUnignored, all                                  bool
 	force                                                bool
 	permissions                                          bool
@@ -166,7 +167,7 @@ func parse(args []string) (opts options, positionals []string, err error) {
 			opts.all = true
 		case "dir":
 			if v, err = need(); err == nil {
-				opts.dir = v
+				opts.dir, opts.hasDir = v, true
 			}
 		case "domain":
 			if v, err = need(); err == nil {

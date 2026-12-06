@@ -385,3 +385,14 @@ func TestEnvFileGuard(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestEnvFileGuardFailsClosedWhenGitCannotRun(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	file := filepath.Join(t.TempDir(), "prod.env")
+	if err := os.WriteFile(file, []byte("A=1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckEnvFileIgnored(file, true); err == nil || !strings.Contains(err.Error(), "could not ask git") {
+		t.Fatalf("%v", err)
+	}
+}

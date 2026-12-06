@@ -32,7 +32,7 @@ func Parse(text, file string) (map[string]string, error) {
 	return values, err
 }
 
-// ParseOrdered is Parse plus the keys in first-seen order, as a JavaScript object lists them.
+// ParseOrdered is Parse plus the keys in first-seen order.
 func ParseOrdered(text, file string) (map[string]string, []string, error) {
 	values := map[string]string{}
 	var keys []string

@@ -373,6 +373,13 @@ class Router:
         *,
         authenticate: Authenticator | None = None,
         rate_limit: RateLimit | None = None,
+        mode: str | None = None,
+        endpoints: dict[str, str] | None = None,
+        endpoints_file: str | None = None,
+        authentication: str | None = None,
+        credentials: Callable[[], Any] | None = None,
+        region: str | None = None,
+        token_header: str | None = None,
     ):
         if provider not in ("aws", "gcp", "azure"):
             raise ValueError(f'Provider must be "aws", "gcp" or "azure", got "{provider}"')
@@ -380,6 +387,15 @@ class Router:
         self.authenticate = authenticate
         self._limiter = _Limiter(rate_limit) if rate_limit else None
         self._routes: list[_Route] = []
+        if mode not in (None, "local", "remote"):
+            raise ValueError('mode must be "local" or "remote"')
+        self._remote = _RemoteConfig(mode, endpoints, endpoints_file, authentication, credentials, region, token_header)
+
+    def mode(self) -> str:
+        """"remote" when deployed endpoints exist (or mode="remote"), else "local"."""
+        if self._remote.mode:
+            return self._remote.mode
+        return "remote" if self._remote.endpoints_for(self.provider) else "local"
 
     def url(
         self,
@@ -482,6 +498,13 @@ class Router:
                 return _error(400, "Malformed request body")
             data = build_input(parsed, parse_query(query_string), params)
             context = Context(auth=principal, request=request if route.want_request else None)
+            try:
+                remote = self.mode() == "remote"
+            except Exception:  # noqa: BLE001
+                logger.exception("cloudgear: endpoints")
+                return _error(502, "Function unreachable")
+            if remote:
+                return _remote_call(self, route, data, context, request)
             return _invoke(route.handler, data, context)
         return _error(405 if path_matched else 404, "Not found")
 
@@ -754,3 +777,34 @@ _REASONS = {200: "OK", 201: "Created", 202: "Accepted", 204: "No Content", 301: 
 
 def _reason(status: int) -> str:
     return _REASONS.get(status, "Status")
+
+
+@dataclass
+class _RemoteConfig:
+    mode: str | None
+    endpoints: dict[str, str] | None
+    file: str | None
+    authentication: str | None
+    credentials: Callable[[], Any] | None
+    region: str | None
+    token_header: str | None
+    _loaded: Any = None
+    _done: bool = False
+    _lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def endpoints_for(self, provider: str):
+        from .endpoints import Endpoints, load_endpoints
+
+        if self.endpoints is not None:
+            return Endpoints(dict(self.endpoints))
+        with self._lock:
+            if not self._done:
+                self._loaded = load_endpoints(provider, self.file)
+                self._done = True
+            return self._loaded
+
+
+def _remote_call(router: Router, route: _Route, data: dict[str, Any], context: Context, request: Request) -> Result:
+    from .remote import call_function
+
+    return call_function(router, router._remote, route, data, context, request)

@@ -5,6 +5,13 @@ import (
 	"testing"
 )
 
+func TestParseOrderedListsKeysInFirstSeenOrder(t *testing.T) {
+	values, keys, err := ParseOrdered("Z=1\nA=2\nZ=3\nM=4\n", ".env")
+	if err != nil || !reflect.DeepEqual(keys, []string{"Z", "A", "M"}) || values["Z"] != "3" {
+		t.Fatalf("%v %v %v", values, keys, err)
+	}
+}
+
 func TestParse(t *testing.T) {
 	text := "\ufeff# comment\nA=1\nexport B = two words # note\nC=\"line\\none\"\nD='raw \\n'\nE=\"multi\nline\" # tail\nF=\n"
 	got, err := Parse(text, ".env")

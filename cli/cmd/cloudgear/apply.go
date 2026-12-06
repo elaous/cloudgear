@@ -19,6 +19,7 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/permissions"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/providers"
+	"github.com/elaous/cloudgear/cli/internal/secrets"
 	"github.com/elaous/cloudgear/cli/internal/state"
 	"github.com/elaous/cloudgear/cli/internal/statestore"
 )
@@ -238,6 +239,11 @@ func runApply(opts options, command string) (err error) {
 		}
 		if text != "" {
 			fmt.Printf("\n%s\n", text)
+		}
+	}
+	if command == "apply" && len(cfg.Function) > 0 && !opts.skipEnvCheck {
+		if err := secrets.CheckEnvironment(ctx, cfg, opts.region); err != nil {
+			return err
 		}
 	}
 	changes := plan.HasChanges(actions)

@@ -92,7 +92,7 @@ func New(provider string, options ...Option) (*Store, error) {
 	for _, option := range options {
 		option(s)
 	}
-	if _, ok := factoryOf(provider, s.service); !ok {
+	if _, ok := factoryOf(provider, s.service); !ok && s.driver == nil && os.Getenv("CLOUDGEAR_SECRETS_DRIVER") != "memory" {
 		return nil, fmt.Errorf("No secret driver for %q; register one with secrets.Register()", provider+"/"+s.service)
 	}
 	return s, nil

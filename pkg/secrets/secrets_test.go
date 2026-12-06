@@ -191,3 +191,12 @@ func TestSecretsManagerDriver(t *testing.T) {
 		t.Fatal(err, f.created)
 	}
 }
+
+func TestAnInjectedDriverNeedsNoRegisteredService(t *testing.T) {
+	if _, err := New("aws", WithService("vault"), WithDriver(NewMemoryDriver())); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := New("aws", WithService("vault")); err == nil {
+		t.Fatal("an unknown service without a driver is refused")
+	}
+}

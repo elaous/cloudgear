@@ -177,3 +177,47 @@ def test_route53():
     empty.zones = []
     with pytest.raises(RuntimeError, match='No public Route 53 hosted zone named "example.com"'):
         Route53DnsDriver("example.com", empty).upsert(Record("a.example.com", "A", ["1.1.1.1"]))
+
+
+def test_gandi_api_key_argument_and_token_precedence(monkeypatch):
+    monkeypatch.delenv("GANDI_TOKEN", raising=False)
+    monkeypatch.setenv("GANDI_API_KEY", "env")
+    fake = FakeGandi()
+    GandiDnsDriver("example.com", api_key="arg", opener=fake).remove("a.example.com", "A")
+    assert fake.last.get_header("Authorization") == "Apikey arg"
+    monkeypatch.setenv("GANDI_TOKEN", "t")
+    GandiDnsDriver("example.com", opener=fake).remove("a.example.com", "A")
+    assert fake.last.get_header("Authorization") == "Bearer t"
+
+
+def test_gandi_status_from_injected_opener_fails():
+    class Bad:
+        status = 500
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b"x" * 400
+
+    g = GandiDnsDriver("example.com", token="secret", opener=lambda r, timeout: Bad())
+    with pytest.raises(RuntimeError) as info:
+        g.upsert(Record("a.example.com", "A", ["1.1.1.1"]))
+    assert "500" in str(info.value) and "secret" not in str(info.value) and len(str(info.value)) < 400
+
+
+def test_js_trim_and_limits():
+    assert dns.normalize_hostname("\u3000\ufeffa.example.com\u00a0") == "a.example.com"
+    with pytest.raises(ValueError):
+        dns.normalize_hostname("\x85a.example.com")
+    for bad in ["a.example.com..", "_abc.example.com", ("a" * 63 + ".") * 4 + "com"]:
+        with pytest.raises(ValueError):
+            dns.normalize_hostname(bad)
+    assert DNS("aws", "www.example.com.au").zone == "example.com.au"
+    assert DNS("aws", "*.app.example.co.uk").zone == "example.co.uk"
+    assert dns.wildcard_covers("a.com", "a.com") and not dns.wildcard_covers("a.com", "b.com")
+    with pytest.raises(ValueError, match="is not inside zone"):
+        DNS("aws", "*.example.com", zone="other.com")

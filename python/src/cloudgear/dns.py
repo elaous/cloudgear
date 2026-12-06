@@ -110,7 +110,7 @@ _memory_lock = threading.Lock()
 class MemoryDnsDriver:
     def __init__(self, records: dict[str, Record] | None = None) -> None:
         self._records = {} if records is None else records
-        self._lock = threading.Lock()
+        self._lock = _memory_lock
 
     def upsert(self, record: Record) -> None:
         with self._lock:
@@ -169,18 +169,19 @@ class GandiDnsDriver:
         request = urllib.request.Request(_GANDI_API + path, data=data, headers=headers, method=method)
         try:
             with self._open(request, timeout=self._timeout) as response:
-                return response.status, response.read()
+                status, payload = response.status, response.read()
         except urllib.error.HTTPError as error:
-            payload = error.read()
-            if error.code in tolerate:
-                return error.code, payload
-            raise RuntimeError(f"Gandi {method} {path} failed: {error.code} {payload.decode('utf-8', 'replace')[:300]}") from None
+            status, payload = error.code, error.read()
+            error.close()
+        if status >= 400 and status not in tolerate:
+            raise RuntimeError(f"Gandi {method} {path} failed: {status} {payload.decode('utf-8', 'replace')[:300]}")
+        return status, payload
 
     def _auth(self) -> dict[str, str]:
         token = self._token if self._token is not None else os.environ.get("GANDI_TOKEN")
         if token:
             return {"authorization": f"Bearer {token}"}
-        key = os.environ.get("GANDI_API_KEY")
+        key = self._api_key if self._api_key is not None else os.environ.get("GANDI_API_KEY")
         if key:
             return {"authorization": f"Apikey {key}"}
         raise RuntimeError("Gandi credentials missing: set GANDI_TOKEN (personal access token) or GANDI_API_KEY")
@@ -203,7 +204,10 @@ class Route53DnsDriver:
 
     def _api(self) -> Any:
         if self._client is None:
-            import boto3
+            try:
+                import boto3
+            except ImportError:
+                raise ImportError("The aws DNS provider needs boto3: pip install cloudgear[aws]") from None
 
             self._client = boto3.client("route53", **({} if os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") else {"region_name": "us-east-1"}))
         return self._client

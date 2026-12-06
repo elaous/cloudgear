@@ -11,6 +11,7 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/analyze"
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 	"github.com/elaous/cloudgear/cli/internal/bundle"
+	_ "github.com/elaous/cloudgear/cli/internal/drivers/neon"
 	"github.com/elaous/cloudgear/cli/internal/envfile"
 	"github.com/elaous/cloudgear/cli/internal/generate"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"

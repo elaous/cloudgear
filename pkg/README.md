@@ -105,6 +105,7 @@ http.ListenAndServe(":3000", router)
 - `JWTAuth(JWTOptions{Issuer: ..., Audience: ...})` verifies bearer tokens against the issuer's JWKS with asymmetric algorithms only and requires `sub`; a bad token is a 401, an unreachable JWKS a 503.
 - `WithRateLimit(RateLimit{Limit: 100, Window: time.Minute, TrustProxy: true})` answers 429 with `retry-after`; counters are per process and bounded to 10,000 clients.
 - `LoadEndpoints(provider, file)` reads `CLOUDGEAR_ENDPOINTS`, `CLOUDGEAR_ENDPOINTS_FILE` or the nearest `.cloudgear/endpoints.json`, stopping at the project root.
-- Deployed-mode calls and the Lambda adapter are not part of this package yet.
+- `lambda.Start(router.LambdaHandler())` (from `aws-lambda-go`) serves function URL events through the router's routes, including the router-to-function invoke protocol (`InvokeContentType`); `TrustContext()` accepts the principal and original request such a call carries and is safe only behind IAM. HEAD falls back to a GET route without a body.
+- Routes are resolved before the authenticator runs, so an unknown path answers 404 rather than 401. Scheduled and bus events, base64 and cookie responses, and calls from a router to deployed functions are not part of this package yet.
 - A `nil` handler result answers with no body, as `undefined` does in TypeScript; JSON encoding is Go's (`encoding/json`): sorted map keys, `null` for a nil slice, base64 for `[]byte`, and an error for NaN or Inf.
 - Paths are matched as received; the router does not clean dot segments, so mount it behind `http.ServeMux` (which does) when that matters.

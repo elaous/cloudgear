@@ -130,9 +130,12 @@ class SecretPath:
     def env(self, names: "list[str] | dict[str, str]") -> list[SecretBinding]:
         """Names the environment variables this path fills: variable name to secret name."""
         pairs = [(n, n) for n in names] if isinstance(names, (list, tuple)) else list(names.items())
+        for env, name in pairs:
+            check_env_name(env)
+            check_secret_name(name)
         return [
-            SecretBinding(self.store.provider, self.store.service, self.store.region, self.prefix, check_secret_name(name),
-                          check_env_name(env), self.all)
+            SecretBinding(self.store.provider, self.store.service, self.store.region, self.prefix, name,
+                          env, self.all)
             for env, name in pairs
         ]
 
@@ -183,13 +186,13 @@ def _hydrate(bindings: list[SecretBinding], factories: "dict[str, Callable[[str,
             if full not in found:
                 missing.append(full)
             else:
-                os.environ[binding.env] = found[full]
                 _hydrated[binding.env] = full
+                os.environ[binding.env] = found[full]
         for path in dict.fromkeys(b.path for b in group if b.all):
             for name, value in driver.list(path).items():
                 env = name[len(path) + 1 :]
                 if _ENV_NAME.fullmatch(env) and env not in os.environ:
-                    os.environ[env] = value
                     _hydrated[env] = name
+                    os.environ[env] = value
     if missing:
         raise LookupError(f"Secrets not found: {', '.join(missing)}; set them with `cloudgear secrets set`")

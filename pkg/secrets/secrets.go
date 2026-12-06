@@ -213,7 +213,7 @@ func createDriver(ctx context.Context, provider string, options DriverOptions) (
 	}
 	factory, ok := factoryOf(provider, options.Service)
 	if !ok {
-		return nil, fmt.Errorf("No secret driver for provider %q and service %q", provider, options.Service)
+		return nil, fmt.Errorf("No secret driver for %q; register one with secrets.Register()", provider+"/"+options.Service)
 	}
 	return factory(ctx, options)
 }

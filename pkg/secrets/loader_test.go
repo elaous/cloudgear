@@ -95,3 +95,51 @@ func TestPathEnvValidatesNames(t *testing.T) {
 		t.Fatal("bad name accepted")
 	}
 }
+
+type countingDriver struct {
+	Driver
+	getMany [][]string
+}
+
+func (c *countingDriver) GetMany(ctx context.Context, names []string) (map[string]string, error) {
+	c.getMany = append(c.getMany, names)
+	return c.Driver.GetMany(ctx, names)
+}
+
+func TestLoaderKeepsEmptyEnvAndDedupes(t *testing.T) {
+	ctx := context.Background()
+	inner := NewMemoryDriver()
+	_ = inner.Put(ctx, "/app/shared", "v")
+	driver := &countingDriver{Driver: inner}
+	t.Setenv("LD_EMPTY", "")
+	os.Unsetenv("LD_ONE")
+	os.Unsetenv("LD_TWO")
+	defer os.Unsetenv("LD_ONE")
+	defer os.Unsetenv("LD_TWO")
+	load := Loader([]Binding{
+		{Provider: "aws", Service: SSM, Path: "/app", Name: "shared", Env: "LD_EMPTY"},
+		{Provider: "aws", Service: SSM, Path: "/app", Name: "shared", Env: "LD_ONE"},
+		{Provider: "aws", Service: SSM, Path: "/app", Name: "shared", Env: "LD_TWO"},
+	}, map[string]DriverFactory{SSM: func(context.Context, DriverOptions) (Driver, error) { return driver, nil }})
+	if err := load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if v, set := os.LookupEnv("LD_EMPTY"); !set || v != "" {
+		t.Fatal("empty variable overwritten")
+	}
+	if len(driver.getMany) != 1 || len(driver.getMany[0]) != 1 || os.Getenv("LD_ONE") != "v" || os.Getenv("LD_TWO") != "v" {
+		t.Fatalf("%v", driver.getMany)
+	}
+}
+
+func TestLoaderUnknownServiceAndFactoryError(t *testing.T) {
+	t.Setenv("CLOUDGEAR_SECRETS_DRIVER", "")
+	ctx := context.Background()
+	if err := Loader([]Binding{{Provider: "aws", Service: "nope", Path: "/a", Name: "n", Env: "LD_NOPE"}}, nil)(ctx); err == nil || !strings.Contains(err.Error(), `No secret driver for "aws/nope"`) {
+		t.Fatal(err)
+	}
+	boom := func(context.Context, DriverOptions) (Driver, error) { return nil, os.ErrPermission }
+	if err := Loader([]Binding{{Provider: "aws", Service: SSM, Path: "/a", Name: "n", Env: "LD_NOPE"}}, map[string]DriverFactory{SSM: boom})(ctx); err == nil {
+		t.Fatal("factory error swallowed")
+	}
+}

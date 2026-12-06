@@ -134,10 +134,10 @@ func hydrate(ctx context.Context, bindings []Binding, factories map[string]Drive
 				missing = append(missing, full)
 				continue
 			}
+			markHydrated(binding.Env, full)
 			if err := os.Setenv(binding.Env, value); err != nil {
 				return err
 			}
-			markHydrated(binding.Env, full)
 		}
 		listed := map[string]bool{}
 		for _, binding := range group {
@@ -152,10 +152,10 @@ func hydrate(ctx context.Context, bindings []Binding, factories map[string]Drive
 			for name, value := range values {
 				env := strings.TrimPrefix(name, binding.Path+"/")
 				if _, set := os.LookupEnv(env); envName.MatchString(env) && !set {
+					markHydrated(env, name)
 					if err := os.Setenv(env, value); err != nil {
 						return err
 					}
-					markHydrated(env, name)
 				}
 			}
 		}

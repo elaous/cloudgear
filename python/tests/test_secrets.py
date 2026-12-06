@@ -189,3 +189,38 @@ def test_path_env_validates_names():
         SecretStore("aws").path("/app").env({"1X": "a"})
     with pytest.raises(ValueError):
         SecretStore("aws").path("/app").env({"X": "a/b"})
+
+
+def test_loader_keeps_empty_env_and_dedupes(monkeypatch):
+    import os
+
+    from cloudgear.secrets import SecretBinding, secrets_loader
+    from cloudgear.drivers.memory_secrets import MemorySecretDriver
+
+    monkeypatch.setenv("LD_EMPTY", "")
+    monkeypatch.delenv("LD_ONE", raising=False)
+    inner = MemorySecretDriver()
+    inner.put("/app/shared", "v")
+    calls = []
+
+    class Counting:
+        def get_many(self, names):
+            calls.append(names)
+            return inner.get_many(names)
+
+        def list(self, prefix):
+            return inner.list(prefix)
+
+    secrets_loader(
+        [SecretBinding("aws", "ssm", None, "/app", "shared", env) for env in ("LD_EMPTY", "LD_ONE")], {"ssm": lambda s, r: Counting()}
+    )()
+    assert os.environ["LD_EMPTY"] == "" and os.environ["LD_ONE"] == "v"
+    assert calls == [["/app/shared"]]
+    monkeypatch.delenv("LD_ONE")
+
+
+def test_loader_unknown_service():
+    from cloudgear.secrets import SecretBinding, secrets_loader
+
+    with pytest.raises(ValueError, match="No secret driver"):
+        secrets_loader([SecretBinding("aws", "nope", None, "/a", "n", "LD_NOPE")])()

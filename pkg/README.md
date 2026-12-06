@@ -102,6 +102,9 @@ http.ListenAndServe(":3000", router)
 - A handler returns a value (JSON, 200), `Respond(...)`, or `Fail(status, message)`; any other error answers 500 without detail.
 - An unmatched path answers 404; a matched path with no accepting method answers 405; a `*` route yields to a specific-method route on the same path.
 - `WithAuthenticator` runs before every route not marked `Public()`: no principal answers 401, an error answers 503.
-- Deployed-mode calls, JWT verification, rate limiting and the Lambda adapter are not part of this package yet.
+- `JWTAuth(JWTOptions{Issuer: ..., Audience: ...})` verifies bearer tokens against the issuer's JWKS with asymmetric algorithms only and requires `sub`; a bad token is a 401, an unreachable JWKS a 503.
+- `WithRateLimit(RateLimit{Limit: 100, Window: time.Minute, TrustProxy: true})` answers 429 with `retry-after`; counters are per process and bounded to 10,000 clients.
+- `LoadEndpoints(provider, file)` reads `CLOUDGEAR_ENDPOINTS`, `CLOUDGEAR_ENDPOINTS_FILE` or the nearest `.cloudgear/endpoints.json`, stopping at the project root.
+- Deployed-mode calls and the Lambda adapter are not part of this package yet.
 - A `nil` handler result answers with no body, as `undefined` does in TypeScript; JSON encoding is Go's (`encoding/json`): sorted map keys, `null` for a nil slice, base64 for `[]byte`, and an error for NaN or Inf.
 - Paths are matched as received; the router does not clean dot segments, so mount it behind `http.ServeMux` (which does) when that matters.

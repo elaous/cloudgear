@@ -1,4 +1,4 @@
-// Package envfile reads dotenv files the way src/secrets/envfile.ts does.
+// Package envfile reads dotenv files.
 package envfile
 
 import (

@@ -2,6 +2,7 @@ package generate
 
 import (
 	"encoding/json"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
@@ -49,24 +50,21 @@ func bundleHashes(config prototxt.Message) []string {
 	return out
 }
 
-func TestGoBundlerMatchesTheTypeScriptBundleHashes(t *testing.T) {
-	bun, err := exec.LookPath("bun")
-	if err != nil {
+func TestGoBundlerMatchesTheRecordedBundleHashes(t *testing.T) {
+	if _, err := exec.LookPath("bun"); err != nil {
 		t.Skip("bun is not installed")
 	}
 	root, err := filepath.Abs("../../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command(bun, append([]string{"scripts/bundle-hashes.ts"}, bundleSetups...)...)
-	cmd.Dir = root
-	raw, err := cmd.Output()
+	raw, err := os.ReadFile("testdata/bundle-hashes.json")
 	if err != nil {
-		t.Fatalf("the TypeScript hashes: %v", err)
+		t.Fatal(err)
 	}
 	want := map[string][]string{}
 	if err := json.Unmarshal(raw, &want); err != nil {
-		t.Fatalf("%v: %s", err, raw)
+		t.Fatal(err)
 	}
 	project := "oracle"
 	for _, rel := range bundleSetups {
@@ -89,7 +87,7 @@ func TestGoBundlerMatchesTheTypeScriptBundleHashes(t *testing.T) {
 		}
 		for i := range got {
 			if got[i] != want[rel][i] {
-				t.Errorf("%s: bundle hash %s, the TypeScript wrote %s", rel, got[i], want[rel][i])
+				t.Errorf("%s: bundle hash %s, recorded %s", rel, got[i], want[rel][i])
 			}
 		}
 	}

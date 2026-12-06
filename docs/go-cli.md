@@ -1,8 +1,32 @@
 # A Go cloudgear CLI, with a library per language
 
-Status: proposal. Nothing in this document is built. It records what the owner decided, turns it into an
-architecture and a port plan, states what the port MUST match, and lists what is still open. It replaces
-earlier versions. The first had the CLI read a `.polymorph` file; the owner rejected that, because a second
+Status: the Go CLI is built (`cli/`) and the TypeScript CLI and analyzer are removed from this repository. The
+TypeScript libraries under `packages/` stay. This document records what the owner decided, the architecture and the
+port plan, states what the port MUST match, and lists what is still open. It replaces earlier versions; sections
+written before the port describe the plan and the TypeScript behavior as it was.
+
+## Where the port stands
+
+The Go CLI reached parity with the TypeScript CLI for `generate`, `plan` (with `--permissions`), `apply`,
+`destroy`, `check-dns` and `state`, for the drivers it ports (AWS core, GCP, Neon and DNS) and for TypeScript
+setups. Parity was checked against outputs the TypeScript CLI recorded: the corpus under `tests/oracle*/`, and the
+command-line goldens in `cli/cmd/cloudgear/testdata/` and `cli/internal/generate/testdata/bundle-hashes.json`.
+The recorders (`scripts/oracle-*.ts`, `scripts/bundle-hashes.ts`) were removed with the TypeScript CLI; they remain
+in git history. Anyone who changes an oracle MUST edit the golden by hand and say why in the pull request.
+
+What the TypeScript CLI did and the Go CLI does not yet do. Each item MUST be ported, or dropped by a decision of
+the owner, before the Go CLI is called complete:
+
+- the commands `import` (with `--arn`, `--all` and `--write-policies`), `secrets`, `invalidate` and
+  `dump-distributions`;
+- the stored-secrets check that `apply` ran before deploying (`checkEnvironment`); `--skip-env-check` is accepted
+  and does nothing;
+- apply drivers for `@aws.Certificate`, `@aws.CloudFront`, `@aws.Kinesis`, `@aws.ECR`, `@aws.EC2` and
+  `@aws.ElastiCache`, which the TypeScript CLI had (the edge drivers are in a separate pull request), and for
+  `@aws.RDS`, `@aws.SES`, `@aws.DynamoDB` and `@aws.Route53Zone`, which only the Go analyzer produces;
+- the `CG_DEBUG` output of the CLI (the library packages still honor it);
+- the Python and Go analyzer front ends: `generate` reads TypeScript setups only.
+ The first had the CLI read a `.polymorph` file; the owner rejected that, because a second
 schema language defeats the purpose of writing infrastructure in real code. The second had Go and Python
 setups dump their declarations by running them; this version replaces that with one static analyzer in Go,
 after a measurement (below) showed that, for the test corpus, the TypeScript analyzer needs name resolution and
@@ -32,7 +56,8 @@ this is adopted.
   the declarations a setup uses (`new BlobStore("aws", ...)`) and the clients that handler code calls.
 - The state format stays compatible: a state last applied by the TypeScript CLI, from equivalent inputs, MUST
   plan as no change in the Go CLI, and a Go `apply` MUST leave a state the TypeScript CLI reads for as long as
-  both exist. The TypeScript CLI MUST NOT be removed before the Go CLI reaches parity.
+  both exist. The TypeScript CLI MUST NOT be removed before the Go CLI reaches parity; parity was recorded as
+  above, and the TypeScript CLI is removed.
 - The user MUST build the handler artifacts for Go and Python before `apply` (a binary zip, a Python zip); the
   CLI hashes, checks and uploads them. A TypeScript handler is bundled as it is today (see below).
 
@@ -513,7 +538,8 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    a per-language mapping in `scripts/changed-tests.ts`, CONTRIBUTING). Publishing needs the owner's registry
    accounts and decision and MUST NOT be done without them. The CLI resolves `@cloudgear/secrets` with
    `Bun.resolveSync` when bundling; that MUST keep working from a user project.
-7. **Removal of the TypeScript CLI and analyzer,** keeping the TypeScript library. `tests/polymorph.test.ts` and
+7. **Removal of the TypeScript CLI and analyzer,** keeping the TypeScript library. Done; the gaps are listed in
+   "Where the port stands". `tests/polymorph.test.ts` and
    `tests/fixtures/polymorph/` are retired with polymorph.
 
 Size, from the TypeScript line counts at a ratio of about 1.3 to 1.5, as estimates and not measurements. The TypeScript
@@ -571,8 +597,8 @@ TypeScript as well as Python and Go. The rest MUST be decided before the step th
 5. **A third-party parser at 0.1.0.** Decided: the owner accepted `cgofree/tree-sitter`; the dependency is
    handled the Go way: pinned in `go.mod`, with `go mod vendor` if vendoring is needed (MIT permits it); no
    bespoke upgrade tooling.
-6. **The TypeScript CLI is deprecated** once the Go CLI replaces it; it stays as the specification and oracle
-   until then.
+6. **The TypeScript CLI is removed.** Its recorded outputs stay as the oracle (see "Where the port stands" for what
+   the Go CLI still lacks).
 7. **Release.** Decided: the module path `github.com/elaous/cloudgear/cli` is final; binaries are built and
    released with GoReleaser. Publishing to any registry still waits for the owner's accounts.
 8. **Verification against real clouds.** The owner is arranging test accounts; credentials MUST reach the

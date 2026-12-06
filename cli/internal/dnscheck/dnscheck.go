@@ -1,4 +1,4 @@
-// Package dnscheck looks at the DNS a plan is about to need, as src/dnscheck.ts does.
+// Package dnscheck looks at the DNS a plan is about to need.
 package dnscheck
 
 import (

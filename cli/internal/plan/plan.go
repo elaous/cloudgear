@@ -178,7 +178,6 @@ func orderByDependencies(items []keyed) ([]keyed, error) {
 	return ordered, nil
 }
 
-// Plan is plan in src/deploy/plan.ts.
 func Plan(cfg *config.Config, st *state.State) ([]Action, error) {
 	entries, err := DesiredEntries(cfg, st)
 	if err != nil {

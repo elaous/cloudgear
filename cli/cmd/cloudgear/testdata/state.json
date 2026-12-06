@@ -1,0 +1,34 @@
+{
+  "state": {
+    "failed": true,
+    "stderr": "cloudgear: Usage: cloudgear state pull | push [--force] | unlock --force | show\n"
+  },
+  "state nope": {
+    "failed": true,
+    "stderr": "cloudgear: Usage: cloudgear state pull | push [--force] | unlock --force | show\n"
+  },
+  "state pull": {
+    "failed": true,
+    "stderr": "cloudgear: No remote state is configured; pass --state s3://\u003cbucket\u003e/\u003cprefix\u003e or set CLOUDGEAR_STATE\n"
+  },
+  "state push": {
+    "failed": true,
+    "stderr": "cloudgear: No remote state is configured; pass --state s3://\u003cbucket\u003e/\u003cprefix\u003e or set CLOUDGEAR_STATE\n"
+  },
+  "state push (no config)": {
+    "failed": true,
+    "stderr": "cloudgear: \u003cdir\u003e/cloudgear.prototxt not found; run `cloudgear generate \u003centry.ts\u003e` first\n"
+  },
+  "state show": {
+    "failed": true,
+    "stderr": "cloudgear: No remote state is configured; pass --state s3://\u003cbucket\u003e/\u003cprefix\u003e or set CLOUDGEAR_STATE\n"
+  },
+  "state show --state nonsense": {
+    "failed": true,
+    "stderr": "cloudgear: State location \"nonsense\" must look like s3://\u003cbucket\u003e/\u003cprefix\u003e\n"
+  },
+  "state unlock --force": {
+    "failed": true,
+    "stderr": "cloudgear: No remote state is configured; pass --state s3://\u003cbucket\u003e/\u003cprefix\u003e or set CLOUDGEAR_STATE\n"
+  }
+}

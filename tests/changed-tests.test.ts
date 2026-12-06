@@ -13,17 +13,13 @@ describe("planTests", () => {
   });
 
   test("a changed test runs itself", () => {
-    expect(planTests(["tests/tags.test.ts"])).toMatchObject({ mode: "targeted", tests: ["tests/tags.test.ts"] });
+    expect(planTests(["tests/table.test.ts"])).toMatchObject({ mode: "targeted", tests: ["tests/table.test.ts"] });
   });
 
   test("a leaf module runs the tests that import it", () => {
-    const plan = planTests(["src/secrets/envfile.ts"]);
+    const plan = planTests(["packages/table/index.ts"]);
     expect(plan.mode).toBe("targeted");
-    expect(plan.tests).toContain("tests/secrets-app.test.ts");
-  });
-
-  test("a CLI change runs the tests that spawn it", () => {
-    expect(planTests(["src/cli.ts"]).tests).toContain("tests/cli.test.ts");
+    expect(plan.tests).toContain("tests/table.test.ts");
   });
 
   test("a widely imported module runs everything", () => {
@@ -31,7 +27,7 @@ describe("planTests", () => {
   });
 
   test("an unknown or deleted source file runs everything", () => {
-    expect(planTests(["src/does-not-exist.ts"]).mode).toBe("all");
+    expect(planTests(["packages/does-not-exist.ts"]).mode).toBe("all");
   });
 
   test("a deleted file runs everything", () => {

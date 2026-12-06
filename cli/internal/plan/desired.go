@@ -1,5 +1,4 @@
-// Package plan decides what to change: the entries a config wants, and the actions that bring a state to them, as
-// src/deploy/plan.ts does.
+// Package plan decides what to change: the entries a config wants, and the actions that bring a state to them.
 package plan
 
 import (
@@ -229,7 +228,6 @@ func capability(provider, name string) (providers.Cap, error) {
 
 func providerOfType(typ string) (string, error) { return providers.ProviderOfType(typ) }
 
-// DesiredEntries is desiredEntries in src/deploy/plan.ts.
 func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error) {
 	if err := validateOptions(cfg); err != nil {
 		return nil, err

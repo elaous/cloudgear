@@ -1,4 +1,4 @@
-// Package config decodes cloudgear.prototxt the way src/config/schema.ts does.
+// Package config decodes cloudgear.prototxt.
 package config
 
 // KV is an ordered option entry; a later duplicate key replaces the value in place.

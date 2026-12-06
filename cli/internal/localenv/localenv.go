@@ -1,4 +1,4 @@
-// Package localenv adds the variables the functions read to a dotenv file, as src/localenv.ts does.
+// Package localenv adds the variables the functions read to a dotenv file.
 package localenv
 
 import (

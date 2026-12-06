@@ -310,7 +310,7 @@ func hasProperty(options *tsfront.Node, name string) bool {
 	return false
 }
 
-// analyzeEdge reads the Cert, CDN and router-domain declarations, as analyzeEdge does in src/analyze/app.ts.
+// analyzeEdge reads the Cert, CDN and router-domain declarations.
 func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, routerOptions *tsfront.Node) error {
 	var dnsExprs, certExprs, cdnExprs []*tsfront.Node
 	for _, n := range news {

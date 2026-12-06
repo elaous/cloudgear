@@ -59,7 +59,7 @@ func BlobStoreOf(provider string) (BlobStore, error) {
 
 var providerNames = []string{"aws", "gcp"}
 
-// CheckProvider is providerProfile in src/providers.ts: it fails for a provider cloudgear does not know.
+// CheckProvider fails for a provider cloudgear does not know.
 func CheckProvider(provider string) error {
 	if _, ok := capabilities[provider]; !ok {
 		return fmt.Errorf(`Provider "%s" is not supported yet (supported: %s)`, provider, strings.Join(providerNames, ", "))
@@ -69,7 +69,6 @@ func CheckProvider(provider string) error {
 
 var capabilityWords = map[string]string{"cdn": "a CDN", "api": "an API domain", "events": "an event bus", "registry": "an image registry", "stream": "a stream", "cache": "a cache", "instance": "an instance", "schedule": "schedules", "mail": "mail"}
 
-// Capability is capability in src/providers.ts.
 func Capability(provider, name string) (Cap, error) {
 	if err := CheckProvider(provider); err != nil {
 		return Cap{}, err
@@ -83,7 +82,6 @@ func Capability(provider, name string) (Cap, error) {
 
 var typeProvider = regexp.MustCompile(`^@([a-z0-9]+)\.`)
 
-// ProviderOfType is providerOfType in src/providers.ts.
 func ProviderOfType(typ string) (string, error) {
 	m := typeProvider.FindStringSubmatch(typ)
 	if m == nil {
@@ -100,7 +98,7 @@ func toKV(options []config.KV) []KV {
 	return out
 }
 
-// validate is validateOptions in src/providers.ts for a type with its provider: nothing is looked up for no options.
+// validate checks options for a type with its provider: nothing is looked up for no options.
 func validate(typ, name string, options []config.KV) error {
 	provider, err := ProviderOfType(typ)
 	if err != nil {
@@ -114,7 +112,6 @@ func validate(typ, name string, options []config.KV) error {
 	return ValidateOne(typ, toKV(options), fmt.Sprintf(`%s "%s"`, typ, name))
 }
 
-// ValidateConfig is validateConfigOptions in src/providers.ts.
 func ValidateConfig(cfg *config.Config) error {
 	for _, r := range cfg.Resource {
 		if err := validate(r.Type, r.Name, r.Options); err != nil {

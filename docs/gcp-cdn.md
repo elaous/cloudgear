@@ -141,13 +141,13 @@ first for owners who refuse a public bucket. The owner decides whether it become
 - **Physical names.** Compute names are at most 63 lowercase letters, digits and hyphens. A name is the
   project, the logical name and a short hash of the domain, cut to fit, so two CDNs in a project do
   not collide.
-- **Drivers.** A driver under `src/deploy/gcp/` using the `http` client for the Compute (and, with
+- **Drivers.** A driver under `cli/internal/drivers/gcp/` using the `http` client for the Compute (and, with
   decision 2, Certificate Manager) APIs and the Storage client for the bucket binding; a `describe`
   driver in `packages/cdn/drivers/` and a certificate status driver for `CDN.status()`.
 - **Other commands.** `invalidate` can be implemented (`urlMaps.invalidateCache`). `check-dns` needs the
   new address in its endpoint table. `import` and adoption of an existing load balancer are out of
   scope and MUST say so.
-- **`@gcp.GCS` options.** `public_read` needs a rule in `src/providers.ts`, and the bucket driver
+- **`@gcp.GCS` options.** `public_read` needs a rule in `cli/internal/providers`, and the bucket driver
   MUST apply and clear `publicAccessPrevention` and the binding on `update`, not only on `create`.
 - **Multiple CDNs.** The analyzer allows several site CDNs. Each gets its own address, load balancer and
   forwarding rule in this proposal, so global forwarding rules, static addresses, certificates, URL

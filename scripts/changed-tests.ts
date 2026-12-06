@@ -33,7 +33,7 @@ const RUN_NOTHING: RegExp[] = [
 
 const IMPORT = /(?:import|export)\s[^'"]*?from\s*["']([^"']+)["']|import\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g;
 const TEST_FILE = /^tests\/.+\.test\.ts$/;
-const SOURCE_DIRS = ["src", "packages", "tests"];
+const SOURCE_DIRS = ["packages", "tests"];
 
 function walk(root: string, dir: string, out: string[]): void {
   for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
@@ -87,9 +87,6 @@ export function planTests(changed: string[], root: string = path.resolve(import.
       if (target) link(file, target);
     }
   }
-  const bundlers = ["src/build/bundle.ts", "src/analyze/app.ts"].filter((file) => known.has(file));
-  for (const file of files.filter((f) => f.startsWith("packages/"))) for (const bundler of bundlers) link(bundler, file);
-  for (const test of tests) if (sources.get(test)?.includes('"cli.ts"') && known.has("src/cli.ts")) link(test, "src/cli.ts");
   const readExamples = tests.filter((file) => sources.get(file)?.includes('"examples"'));
 
   const affected = new Set<string>();

@@ -7,7 +7,7 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/providers"
 )
 
-// profile is the part of providerProfile in src/providers.ts that generate reads.
+// profile is the part of a provider profile that generate reads.
 type profile struct {
 	functionType string
 	runtime      string
@@ -60,7 +60,6 @@ var (
 	gcpIDDashes = regexp.MustCompile(`-{2,}`)
 )
 
-// gcpFunctionID is gcpFunctionIdFor in src/names.ts.
 func gcpFunctionID(project, name string) string {
 	id := strings.ToLower(strings.ReplaceAll(project+"-"+name, "İ", "i̇"))
 	id = strings.Trim(gcpIDChars.ReplaceAllString(id, "-"), "-")

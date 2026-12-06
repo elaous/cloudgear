@@ -1,4 +1,4 @@
-// Package generate turns an analyzed setup into cloudgear.prototxt, as src/generate.ts does.
+// Package generate turns an analyzed setup into cloudgear.prototxt.
 package generate
 
 import (
@@ -914,7 +914,7 @@ func secretWithAll(f prototxt.Field) prototxt.Field {
 
 var secretish = regexp.MustCompile(`(?i)SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE|CREDENTIAL|API_?KEY`)
 
-// checkSecrets is checkSecrets in src/generate.ts: the environment must be unambiguous and secrets stay out of options.
+// checkSecrets requires the environment must be unambiguous and secrets stay out of options.
 func checkSecrets(fn *analyze.Function, options []analyze.Option, provider string, reserved *regexp.Regexp, warnings *[]string) error {
 	targets := map[string]string{}
 	for _, b := range fn.Secrets {
@@ -1012,7 +1012,6 @@ var (
 	startsLetter = regexp.MustCompile(`^[a-z]`)
 )
 
-// cacheID is cacheIdFor in src/names.ts.
 // databaseID is the RDS instance identifier: lower case letters, digits and single hyphens, up to 63 characters.
 func databaseID(project, name string) string {
 	id := cacheIDRuns.ReplaceAllString(strings.ToLower(project+"-"+name), "-")

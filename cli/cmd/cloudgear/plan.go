@@ -16,7 +16,6 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/statestore"
 )
 
-// readConfig is readConfig in src/cli.ts.
 func readConfig(configPath string) (*config.Config, error) {
 	raw, err := os.ReadFile(configPath)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -88,7 +87,7 @@ func runPlan(opts options) error {
 	}
 	var unsupported *plan.Unsupported
 	if errors.As(err, &unsupported) {
-		return fmt.Errorf("this config needs something the Go CLI's planner does not support yet (%s); use the TypeScript CLI", unsupported.What)
+		return fmt.Errorf("this config needs something the Go CLI's planner does not support yet (%s)", unsupported.What)
 	}
 	if err != nil {
 		return err
@@ -98,7 +97,7 @@ func runPlan(opts options) error {
 		text, err := permissions.Format(actions)
 		var cannot *permissions.Unsupported
 		if errors.As(err, &cannot) {
-			return fmt.Errorf("the permissions need something the Go CLI does not support yet (%s); use the TypeScript CLI", cannot.What)
+			return fmt.Errorf("the permissions need something the Go CLI does not support yet (%s)", cannot.What)
 		}
 		if err != nil {
 			return err
@@ -141,7 +140,7 @@ func runCheckDNS(opts options) error {
 	actions, err := plan.Plan(cfg, st)
 	var unsupported *plan.Unsupported
 	if errors.As(err, &unsupported) {
-		return fmt.Errorf("this config needs something the Go CLI's planner does not support yet (%s); use the TypeScript CLI", unsupported.What)
+		return fmt.Errorf("this config needs something the Go CLI's planner does not support yet (%s)", unsupported.What)
 	}
 	if err != nil {
 		return err

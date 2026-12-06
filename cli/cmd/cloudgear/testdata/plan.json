@@ -1,0 +1,74 @@
+{
+  "examples/cdn-app/main.ts ": {
+    "failed": false,
+    "stdout": "    + @aws.S3 mybucket\n    + @aws.Lambda Local-getObjects\n    + @aws.Certificate www.example.com\n    + @aws.Certificate api.example.com\n    + @aws.CloudFront www.example.com\n    + @aws.ApiGateway api.example.com\n\nPlan: 6 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n  + @aws.Lambda Local-getObjects\n    + @aws.S3 mybucket under \"img-cache/\": s3:GetObject, s3:ListBucket, s3:PutObject  [read, write, list]\n"
+  },
+  "examples/cdn-app/main.ts changed-code": {
+    "failed": false,
+    "stdout": "      @aws.S3 mybucket\n    ~ @aws.Lambda Local-getObjects (code)\n      @aws.Certificate www.example.com\n      @aws.Certificate api.example.com\n      @aws.CloudFront www.example.com\n      @aws.ApiGateway api.example.com\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n  ~ @aws.Lambda Local-getObjects\n      @aws.S3 mybucket under \"img-cache/\": s3:GetObject, s3:ListBucket, s3:PutObject  [read, write, list]\n"
+  },
+  "examples/cdn-app/main.ts drifted": {
+    "failed": false,
+    "stdout": "  -/+ @aws.S3 mybucket (physical_name)\n    ~ @aws.Lambda Local-getObjects (config)\n      @aws.Certificate www.example.com\n      @aws.Certificate api.example.com\n      @aws.CloudFront www.example.com\n    + @aws.ApiGateway api.example.com\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.\n\nPermissions (+ granted, - revoked):\n  ~ @aws.Lambda Local-getObjects\n      @aws.S3 mybucket under \"img-cache/\": s3:GetObject, s3:ListBucket, s3:PutObject  [read, write, list]\n"
+  },
+  "examples/cdn-app/main.ts imported": {
+    "failed": false,
+    "stdout": "      @aws.S3 mybucket\n      @aws.Lambda Local-getObjects\n      @aws.Certificate www.example.com\n      @aws.Certificate api.example.com\n      @aws.CloudFront www.example.com\n      @aws.ApiGateway api.example.com\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n    @aws.Lambda Local-getObjects\n      imported: its access is not managed by cloudgear\n"
+  },
+  "examples/cdn-app/main.ts incomplete": {
+    "failed": false,
+    "stdout": "      @aws.S3 mybucket\n    ~ @aws.Lambda Local-getObjects (incomplete)\n      @aws.Certificate www.example.com\n      @aws.Certificate api.example.com\n      @aws.CloudFront www.example.com\n      @aws.ApiGateway api.example.com\n\nPlan: 0 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n  ~ @aws.Lambda Local-getObjects\n    + @aws.S3 mybucket under \"img-cache/\": s3:GetObject, s3:ListBucket, s3:PutObject  [read, write, list]\n"
+  },
+  "examples/cdn-app/main.ts missing-functions": {
+    "failed": false,
+    "stdout": "      @aws.S3 mybucket\n    + @aws.Lambda Local-getObjects\n      @aws.Certificate www.example.com\n      @aws.Certificate api.example.com\n      @aws.CloudFront www.example.com\n    ~ @aws.ApiGateway api.example.com (dependencies)\n\nPlan: 1 to create, 1 to update, 0 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n  + @aws.Lambda Local-getObjects\n    + @aws.S3 mybucket under \"img-cache/\": s3:GetObject, s3:ListBucket, s3:PutObject  [read, write, list]\n"
+  },
+  "examples/cdn-app/main.ts replaced-resources": {
+    "failed": false,
+    "stdout": "  -/+ @aws.S3 mybucket (physical_name)\n      @aws.Lambda Local-getObjects\n  -/+ @aws.Certificate www.example.com (physical_name)\n  -/+ @aws.Certificate api.example.com (physical_name)\n  -/+ @aws.CloudFront www.example.com (physical_name)\n  -/+ @aws.ApiGateway api.example.com (physical_name)\n\nPlan: 0 to create, 0 to update, 5 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n    @aws.Lambda Local-getObjects\n      @aws.S3 mybucket under \"img-cache/\": s3:GetObject, s3:ListBucket, s3:PutObject  [read, write, list]\n"
+  },
+  "examples/router-app/main.ts ": {
+    "failed": false,
+    "stdout": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n    + @aws.S3 cloudgear-example-archive\n    + @aws.Lambda foo\n    + @aws.Lambda getFoo\n    + @aws.Lambda health\n\nPlan: 4 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n  + @aws.Lambda foo\n    + @aws.S3 cloudgear-example-archive: s3:PutObject  [write]\n    + @aws.S3 myblob: s3:PutObject  [write]\n  + @aws.Lambda getFoo\n    + @aws.S3 myblob: s3:GetObject, s3:ListBucket  [read, list]\n  + @aws.Lambda health\n      no permissions\n"
+  },
+  "examples/router-app/main.ts changed-code": {
+    "failed": false,
+    "stdout": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n      @aws.S3 cloudgear-example-archive\n    ~ @aws.Lambda foo (code)\n    ~ @aws.Lambda getFoo (code)\n    ~ @aws.Lambda health (code)\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n  ~ @aws.Lambda foo\n      @aws.S3 cloudgear-example-archive: s3:PutObject  [write]\n      @aws.S3 myblob: s3:PutObject  [write]\n  ~ @aws.Lambda getFoo\n      @aws.S3 myblob: s3:GetObject, s3:ListBucket  [read, list]\n  ~ @aws.Lambda health\n      no permissions\n"
+  },
+  "examples/router-app/main.ts drifted": {
+    "failed": false,
+    "stdout": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n  -/+ @aws.S3 cloudgear-example-archive (physical_name)\n    ~ @aws.Lambda foo (config)\n      @aws.Lambda getFoo\n    + @aws.Lambda health\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.\n\nPermissions (+ granted, - revoked):\n  ~ @aws.Lambda foo\n      @aws.S3 cloudgear-example-archive: s3:PutObject  [write]\n      @aws.S3 myblob: s3:PutObject  [write]\n    @aws.Lambda getFoo\n      @aws.S3 myblob: s3:GetObject, s3:ListBucket  [read, list]\n  + @aws.Lambda health\n      no permissions\n"
+  },
+  "examples/router-app/main.ts imported": {
+    "failed": false,
+    "stdout": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n      @aws.S3 cloudgear-example-archive\n      @aws.Lambda foo\n      @aws.Lambda getFoo\n      @aws.Lambda health\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n    @aws.Lambda foo\n      imported: its access is not managed by cloudgear\n    @aws.Lambda getFoo\n      imported: its access is not managed by cloudgear\n    @aws.Lambda health\n      imported: its access is not managed by cloudgear\n"
+  },
+  "examples/router-app/main.ts incomplete": {
+    "failed": false,
+    "stdout": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n      @aws.S3 cloudgear-example-archive\n    ~ @aws.Lambda foo (incomplete)\n    ~ @aws.Lambda getFoo (incomplete)\n    ~ @aws.Lambda health (incomplete)\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n  ~ @aws.Lambda foo\n    + @aws.S3 cloudgear-example-archive: s3:PutObject  [write]\n    + @aws.S3 myblob: s3:PutObject  [write]\n  ~ @aws.Lambda getFoo\n    + @aws.S3 myblob: s3:GetObject, s3:ListBucket  [read, list]\n  ~ @aws.Lambda health\n      no permissions\n"
+  },
+  "examples/router-app/main.ts missing-functions": {
+    "failed": false,
+    "stdout": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n      @aws.S3 cloudgear-example-archive\n    + @aws.Lambda foo\n    + @aws.Lambda getFoo\n    + @aws.Lambda health\n\nPlan: 3 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n  + @aws.Lambda foo\n    + @aws.S3 cloudgear-example-archive: s3:PutObject  [write]\n    + @aws.S3 myblob: s3:PutObject  [write]\n  + @aws.Lambda getFoo\n    + @aws.S3 myblob: s3:GetObject, s3:ListBucket  [read, list]\n  + @aws.Lambda health\n      no permissions\n"
+  },
+  "examples/router-app/main.ts replaced-resources": {
+    "failed": false,
+    "stdout": "    = @aws.S3 myblob (dry: assumed to exist, not managed)\n  -/+ @aws.S3 cloudgear-example-archive (physical_name)\n      @aws.Lambda foo\n      @aws.Lambda getFoo\n      @aws.Lambda health\n\nPlan: 0 to create, 0 to update, 1 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n    @aws.Lambda foo\n      @aws.S3 cloudgear-example-archive: s3:PutObject  [write]\n      @aws.S3 myblob: s3:PutObject  [write]\n    @aws.Lambda getFoo\n      @aws.S3 myblob: s3:GetObject, s3:ListBucket  [read, list]\n    @aws.Lambda health\n      no permissions\n"
+  },
+  "tests/fixtures/router/gcpflow/cdn-ok.ts ": {
+    "failed": false,
+    "stdout": "    + @gcp.GCS my-site\n    + @aws.Lambda f\n    + @gcp.Certificate www.example.org\n    + @gcp.CloudCdn www.example.org\n\nPlan: 4 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.\n\nPermissions (+ granted, - revoked):\n  + @aws.Lambda f\n      no permissions\n"
+  },
+  "tests/fixtures/router/gcpflow/cdn-ok.ts drifted": {
+    "failed": false,
+    "stdout": "  -/+ @gcp.GCS my-site (physical_name)\n    ~ @aws.Lambda f (config)\n      @gcp.Certificate www.example.org\n    + @gcp.CloudCdn www.example.org\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 1 to update, 1 to replace, 1 to delete, 1 to forget.\n\nPermissions (+ granted, - revoked):\n  ~ @aws.Lambda f\n      no permissions\n"
+  },
+  "tests/fixtures/router/siteflow/files-include.ts ": {
+    "failed": true,
+    "stderr": "cloudgear: site directory <tmp>/tests/fixtures/router/siteflow/dist is outside \u003cdir\u003e\n"
+  },
+  "tests/fixtures/router/siteflow/files-include.ts drifted": {
+    "failed": false,
+    "stdout": "  -/+ @aws.S3 siteflow-bucket (physical_name)\n    + @aws.Lambda items\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 0 to update, 1 to replace, 1 to delete, 1 to forget.\n\nPermissions (+ granted, - revoked):\n  + @aws.Lambda items\n      no permissions\n"
+  }
+}

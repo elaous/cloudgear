@@ -225,23 +225,5 @@ func TestGenerateMatchesTheTypeScriptOutput(t *testing.T) {
 	}
 }
 
-// The environments the test gives setups must be the ones the recorder gave them.
-func TestEnvironmentsMatchTheRecorder(t *testing.T) {
-	script, err := os.ReadFile("../../../scripts/oracle-corpus.ts")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for rel, env := range environments {
-		if !strings.Contains(string(script), `"`+rel+`"`) {
-			t.Errorf("%s is not in scripts/oracle-corpus.ts", rel)
-		}
-		for key, value := range env {
-			if !strings.Contains(string(script), key+`: "`+value+`"`) {
-				t.Errorf("%s: %s=%s is not in scripts/oracle-corpus.ts", rel, key, value)
-			}
-		}
-	}
-}
-
 // siteHash masks a site's files hash the way the recorder does.
 var siteHash = regexp.MustCompile(`(key: "site_files_hash"\n\s+value: ")[0-9a-f]{64}"`)

@@ -1,4 +1,4 @@
-// Package routes groups function routes by path shape for CloudFront, as src/routes.ts does.
+// Package routes groups function routes by path shape for CloudFront.
 package routes
 
 import (

@@ -104,7 +104,7 @@ type options struct {
 	arn, writePolicies                                   string
 }
 
-// parse reads the command line; options and positionals may be mixed, as in the TypeScript CLI.
+// parse reads the command line; options and positionals may be mixed.
 func parse(args []string) (opts options, positionals []string, err error) {
 	opts.config = "cloudgear.prototxt"
 	value := func(i *int, name string) (string, error) {
@@ -315,7 +315,7 @@ func run(args []string) error {
 	case "import":
 		return runImport(opts, positionals[1:])
 	}
-	return fmt.Errorf("%q is not in the Go CLI yet; use the TypeScript CLI", command)
+	return fmt.Errorf("%q is not in the Go CLI yet", command)
 }
 
 func runGenerate(opts options, args []string) error {
@@ -368,7 +368,7 @@ func runGenerate(opts options, args []string) error {
 	res, err := generate.Generate(p, root, gen)
 	var unsupported *analyze.Unsupported
 	if errors.As(err, &unsupported) {
-		return fmt.Errorf("this setup uses something the Go CLI does not support yet (%s); use the TypeScript CLI", unsupported.What)
+		return fmt.Errorf("this setup uses something the Go CLI does not support yet (%s)", unsupported.What)
 	}
 	if err != nil {
 		return err

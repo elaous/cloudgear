@@ -42,7 +42,7 @@ type HoldOptions struct {
 	Signals        chan os.Signal
 }
 
-// Hold takes the state lock and watches for interrupts, as holdLock in src/deploy/state-store.ts does. A nil store (local
+// Hold takes the state lock and watches for interrupts. A nil store (local
 // state) holds nothing.
 func Hold(store *S3Store, request LockRequest, options HoldOptions) (*Handle, error) {
 	warn := options.Warn

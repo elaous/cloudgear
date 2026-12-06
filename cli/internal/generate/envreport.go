@@ -33,7 +33,7 @@ type EnvFunction struct {
 	Dynamic   []string
 }
 
-// EnvReport is EnvReport in src/envreport.ts. Variables are listed by name.
+// EnvReport says where each variable comes from. Variables are listed by name.
 type EnvReport struct{ Functions []EnvFunction }
 
 // platformEnv is set by the Lambda runtime or every Node program.
@@ -104,7 +104,6 @@ func (r EnvReport) Missing() []MissingEnv {
 	return out
 }
 
-// FormatMissingEnv is formatMissingEnv in src/envreport.ts.
 func FormatMissingEnv(missing []MissingEnv) string {
 	var order []string
 	byFunction := map[string][]MissingEnv{}

@@ -1,5 +1,5 @@
-// Package bundle builds a function's deployable bundle: through a Bun subprocess that runs the same code as the
-// TypeScript CLI, or through a bundler command the project names.
+// Package bundle builds a function's deployable bundle: through a Bun subprocess that runs bundle.ts, or through
+// a bundler command the project names.
 package bundle
 
 import (

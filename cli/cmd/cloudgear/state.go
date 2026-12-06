@@ -10,7 +10,7 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/statestore"
 )
 
-// runState is the `state` case of src/cli.ts: `push` holds the state lock for its length, and reads the project and
+// runState runs the `state` command: `push` holds the state lock for its length, and reads the project and
 // provider from the config.
 func runState(opts options, args []string) error {
 	configPath, err := filepath.Abs(opts.config)

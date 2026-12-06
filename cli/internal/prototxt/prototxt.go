@@ -41,7 +41,7 @@ func (m Message) Get(name string) (Value, bool) {
 	return nil, false
 }
 
-// Encode renders the message exactly as src/config/prototxt.ts does.
+// Encode renders the message in the dialect the package reads.
 func Encode(m Message, header []string) string {
 	var lines []string
 	for _, h := range header {

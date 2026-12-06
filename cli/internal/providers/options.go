@@ -317,7 +317,7 @@ func Schemas() map[string]*optionSchema {
 	}
 }
 
-// validateOne is validateOptions in src/providers.ts for the aws types the Go analyzer can produce.
+// validateOne validates options for the aws types the Go analyzer can produce.
 // KV is one option.
 type KV struct{ Key, Value string }
 
@@ -326,7 +326,7 @@ type Declined struct{ What string }
 
 func (d *Declined) Error() string { return "not supported yet: " + d.What }
 
-// ValidateOne is validateOptions in src/providers.ts: the options of one resource of the given type.
+// ValidateOne validates the options of one resource of the given type.
 func ValidateOne(typ string, options []KV, label string) error {
 	schema := Schemas()[typ]
 	// The TypeScript walks an object's entries: integer-like keys first.

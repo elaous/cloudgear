@@ -2,9 +2,11 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -37,46 +39,60 @@ func runCLI(t *testing.T, name string, argv []string, configPath, root string, e
 	return result{string(config), string(local), stdout.String(), stderr.String(), err}
 }
 
-// The Go CLI writes what the TypeScript CLI writes, and says the same things.
-func TestGenerateMatchesTheTypeScriptCLI(t *testing.T) {
-	bun, err := exec.LookPath("bun")
+// golden is what the recorded reference CLI produced for one invocation, with paths masked.
+type golden struct {
+	Failed   bool   `json:"failed"`
+	Config   string `json:"config,omitempty"`
+	LocalEnv string `json:"localEnv,omitempty"`
+	Stdout   string `json:"stdout,omitempty"`
+	Stderr   string `json:"stderr,omitempty"`
+}
+
+var bundleHash = regexp.MustCompile(`sha256: "[0-9a-f]{64}"`)
+
+func (r result) golden(configPath, root string, stderr func(string) string) golden {
+	dir := filepath.Dir(configPath)
+	rel, err := filepath.Rel(root, dir)
 	if err != nil {
-		t.Skip("bun is not installed")
+		rel = dir
 	}
-	root, err := filepath.Abs("../../..")
+	mask := func(s string) string {
+		s = strings.ReplaceAll(strings.ReplaceAll(strings.ReplaceAll(s, rel, "<dir>"), dir, "<dir>"), root, "<repo>")
+		s = strings.ReplaceAll(s, os.TempDir(), "<tmp>")
+		// Bundles embed absolute dependency paths, so their hash varies by checkout.
+		return bundleHash.ReplaceAllString(s, `sha256: "<hash>"`)
+	}
+	return golden{Failed: r.err != nil, Config: mask(r.config), LocalEnv: mask(r.localEnv), Stdout: mask(r.stdout), Stderr: mask(stderr(r.stderr))}
+}
+
+func loadGoldens(t *testing.T, name string) map[string]golden {
+	raw, err := os.ReadFile(filepath.Join("testdata", name+".json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	binary := build(t)
-	dir := t.TempDir()
-	configPath := filepath.Join(dir, "cloudgear.prototxt")
-	for _, setup := range []struct {
-		entry string
-		extra []string
-	}{
-		{"tests/fixtures/router/secretflow/use-helper.ts", nil},
-		{"tests/fixtures/router/routes/jwt-audience-list.ts", []string{"--invoker", "123456789012"}},
-		{"tests/fixtures/router/gcpflow/cdn-ok.ts", []string{"--reserved-concurrency", "3"}},
-		{"tests/fixtures/router/numflow/pol-exp.ts", nil},
-		{"tests/fixtures/router/scheduleflow/dec-routed.ts", nil},
-	} {
-		t.Run(setup.entry, func(t *testing.T) {
-			args := append([]string{"generate", setup.entry, "--config", configPath, "--project", "oracle", "--no-local-env", "--allow-missing-env"}, setup.extra...)
-			want := runCLI(t, bun, append([]string{"src/cli.ts"}, args...), configPath, root, nil)
-			got := runCLI(t, binary, args, configPath, root, nil)
-			if (want.err == nil) != (got.err == nil) {
-				t.Fatalf("exit: TypeScript %v, Go %v\nGo stderr: %s", want.err, got.err, got.stderr)
-			}
-			if got.config != want.config {
-				t.Errorf("config differs:\n%s\nTypeScript:\n%s", got.config, want.config)
-			}
-			if got.stdout != want.stdout {
-				t.Errorf("stdout %q, TypeScript %q", got.stdout, want.stdout)
-			}
-			if gw, ww := warnings(got.stderr), warnings(want.stderr); gw != ww {
-				t.Errorf("warnings %q, TypeScript %q", gw, ww)
-			}
-		})
+	out := map[string]golden{}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	return out
+}
+
+func compare(t *testing.T, want, got golden) {
+	t.Helper()
+	if want.Failed != got.Failed {
+		t.Fatalf("failed: want %v, got %v\nstderr: %s", want.Failed, got.Failed, got.Stderr)
+	}
+	if got.Config != want.Config {
+		t.Errorf("config differs:\n%s\nwant:\n%s", got.Config, want.Config)
+	}
+	if got.LocalEnv != want.LocalEnv {
+		t.Errorf("local.env %q, want %q", got.LocalEnv, want.LocalEnv)
+	}
+	if got.Stdout != want.Stdout {
+		t.Errorf("stdout %q, want %q", got.Stdout, want.Stdout)
+	}
+	if got.Stderr != want.Stderr {
+		t.Errorf("stderr:\n%s\nwant:\n%s", got.Stderr, want.Stderr)
 	}
 }
 
@@ -100,32 +116,59 @@ func withoutNotices(stderr string) string {
 	return strings.Join(out, "\n")
 }
 
-// The local env file and the missing-variable error are the TypeScript CLI's too.
-func TestLocalEnvAndMissingEnvMatchTheTypeScriptCLI(t *testing.T) {
-	bun, err := exec.LookPath("bun")
+func withConfig(t *testing.T, root, configPath string) {
+	text, err := os.ReadFile(filepath.Join(root, "tests/oracle/examples/router-app/main.ts.prototxt"))
 	if err != nil {
-		t.Skip("bun is not installed")
+		t.Fatal(err)
 	}
+	if err := os.WriteFile(configPath, []byte(strings.ReplaceAll(string(text), "<hash>", strings.Repeat("0", 64))), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+var generateCases = []struct {
+	entry string
+	extra []string
+}{
+	{"tests/fixtures/router/secretflow/use-helper.ts", nil},
+	{"tests/fixtures/router/routes/jwt-audience-list.ts", []string{"--invoker", "123456789012"}},
+	{"tests/fixtures/router/gcpflow/cdn-ok.ts", []string{"--reserved-concurrency", "3"}},
+	{"tests/fixtures/router/numflow/pol-exp.ts", nil},
+	{"tests/fixtures/router/scheduleflow/dec-routed.ts", nil},
+}
+
+func TestGenerateMatchesTheRecordedOutput(t *testing.T) {
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	binary := build(t)
+	wants := loadGoldens(t, "generate")
+	configPath := filepath.Join(t.TempDir(), "cloudgear.prototxt")
+	for _, c := range generateCases {
+		t.Run(c.entry, func(t *testing.T) {
+			args := append([]string{"generate", c.entry, "--config", configPath, "--project", "oracle", "--no-local-env", "--allow-missing-env"}, c.extra...)
+			got := runCLI(t, binary, args, configPath, root, nil).golden(configPath, root, warnings)
+			got.LocalEnv = ""
+			compare(t, wants[c.entry], got)
+		})
+	}
+}
+
+var envCaseEntries = []string{"main", "forms", "optional", "secret-bound", "dynamic", "wildcard"}
+
+func TestLocalEnvAndMissingEnvMatchTheRecordedOutput(t *testing.T) {
 	root, _ := filepath.Abs("../../..")
 	binary := build(t)
-	dir := t.TempDir()
-	configPath := filepath.Join(dir, "cloudgear.prototxt")
-	for _, entry := range []string{"main", "forms", "optional", "secret-bound", "dynamic", "wildcard"} {
+	wants := loadGoldens(t, "localenv")
+	configPath := filepath.Join(t.TempDir(), "cloudgear.prototxt")
+	for _, entry := range envCaseEntries {
 		for _, extra := range [][]string{nil, {"--allow-missing-env"}} {
 			name := entry + strings.Join(extra, "")
 			t.Run(name, func(t *testing.T) {
 				args := append([]string{"generate", "tests/fixtures/router/envvars/" + entry + ".ts", "--config", configPath, "--project", "oracle"}, extra...)
-				want := runCLI(t, bun, append([]string{"src/cli.ts"}, args...), configPath, root, nil)
-				got := runCLI(t, binary, args, configPath, root, nil)
-				if (want.err == nil) != (got.err == nil) {
-					t.Fatalf("exit: TypeScript %v, Go %v\n%s", want.err, got.err, got.stderr)
-				}
-				if got.config != want.config || got.localEnv != want.localEnv || got.stdout != want.stdout {
-					t.Errorf("output differs:\nconfig equal %v, local.env %q vs %q, stdout %q vs %q", got.config == want.config, got.localEnv, want.localEnv, got.stdout, want.stdout)
-				}
-				if g, w := withoutNotices(got.stderr), withoutNotices(want.stderr); g != w {
-					t.Errorf("stderr:\n%s\nTypeScript:\n%s", g, w)
-				}
+				got := runCLI(t, binary, args, configPath, root, nil).golden(configPath, root, withoutNotices)
+				compare(t, wants[name], got)
 			})
 		}
 	}
@@ -141,60 +184,53 @@ func TestUnknownCommandsAndOptionsFail(t *testing.T) {
 	}
 }
 
-// Command-line mistakes get the TypeScript CLI's messages, and the reserved concurrency is judged as a JavaScript number.
-func TestCommandLineErrorsMatchTheTypeScriptCLI(t *testing.T) {
-	bun, err := exec.LookPath("bun")
-	if err != nil {
-		t.Skip("bun is not installed")
-	}
+var commandLineErrorExtras = [][]string{
+	{"--config"}, {"--config", "-x"}, {"--no-build=foo"}, {"--nope"}, {"--reserved-concurrency", "Infinity"},
+	{"--reserved-concurrency", "abc"}, {"--reserved-concurrency", "1.5"}, {"--reserved-concurrency=-1"}, {"--reserved-concurrency", "-0"},
+	{"--reserved-concurrency", "0x10", "--no-local-env"}, {"--reserved-concurrency", "1e3", "--no-local-env"}, {"--reserved-concurrency", "017", "--no-local-env"},
+	{"--reserved-concurrency", "1_0"}, {"--reserved-concurrency", " 5 ", "--no-local-env"}, {"--invoker", "bad", "--reserved-concurrency", "x"},
+	{"--env-file", "/does/not/exist"},
+}
+
+// The reserved concurrency is judged as a JavaScript number.
+func TestCommandLineErrorsMatchTheRecordedOutput(t *testing.T) {
 	root, _ := filepath.Abs("../../..")
 	binary := build(t)
+	wants := loadGoldens(t, "cli-errors")
 	entry := "tests/fixtures/router/gcpflow/cdn-ok.ts"
-	for _, extra := range [][]string{
-		{"--config"}, {"--config", "-x"}, {"--no-build=foo"}, {"--nope"}, {"--reserved-concurrency", "Infinity"},
-		{"--reserved-concurrency", "abc"}, {"--reserved-concurrency", "1.5"}, {"--reserved-concurrency=-1"}, {"--reserved-concurrency", "-0"},
-		{"--reserved-concurrency", "0x10", "--no-local-env"}, {"--reserved-concurrency", "1e3", "--no-local-env"}, {"--reserved-concurrency", "017", "--no-local-env"},
-		{"--reserved-concurrency", "1_0"}, {"--reserved-concurrency", " 5 ", "--no-local-env"}, {"--invoker", "bad", "--reserved-concurrency", "x"},
-		{"--env-file", "/does/not/exist"},
-	} {
-		t.Run(strings.Join(extra, " "), func(t *testing.T) {
+	for _, extra := range commandLineErrorExtras {
+		name := strings.Join(extra, " ")
+		t.Run(name, func(t *testing.T) {
 			configPath := filepath.Join(t.TempDir(), "cloudgear.prototxt")
 			args := append([]string{"generate", entry, "--config", configPath, "--project", "oracle"}, extra...)
-			want := runCLI(t, bun, append([]string{"src/cli.ts"}, args...), configPath, root, nil)
-			got := runCLI(t, binary, args, configPath, root, nil)
-			if (want.err == nil) != (got.err == nil) {
-				t.Fatalf("exit: TypeScript %v, Go %v\nGo: %s\nTypeScript: %s", want.err, got.err, got.stderr, want.stderr)
-			}
-			if g, w := withoutNotices(got.stderr), withoutNotices(want.stderr); g != w {
-				t.Errorf("stderr:\n%s\nTypeScript:\n%s", g, w)
-			}
-			if got.config != want.config {
-				t.Errorf("config differs")
-			}
+			got := runCLI(t, binary, args, configPath, root, nil).golden(configPath, root, withoutNotices)
+			got.Stdout, got.LocalEnv = "", ""
+			compare(t, wants[name], got)
 		})
 	}
 }
 
-// plan prints what the TypeScript CLI prints, against configs and states the planner oracle recorded.
-func TestPlanMatchesTheTypeScriptCLI(t *testing.T) {
-	bun, err := exec.LookPath("bun")
-	if err != nil {
-		t.Skip("bun is not installed")
-	}
-	root, _ := filepath.Abs("../../..")
-	binary := build(t)
-	setups := []string{
+var (
+	planSetups = []string{
 		"examples/cdn-app/main.ts", "examples/router-app/main.ts", "tests/fixtures/router/gcpflow/cdn-ok.ts",
 		"tests/fixtures/router/siteflow/files-include.ts", "tests/fixtures/router/eventflow/ok.ts",
 	}
-	scenarios := []string{"", "drifted", "imported", "changed-code", "replaced-resources", "incomplete", "missing-functions"}
-	for _, setup := range setups {
+	planScenarios = []string{"", "drifted", "imported", "changed-code", "replaced-resources", "incomplete", "missing-functions"}
+)
+
+// plan prints the recorded text against the configs and states the planner oracle recorded.
+func TestPlanMatchesTheRecordedOutput(t *testing.T) {
+	root, _ := filepath.Abs("../../..")
+	binary := build(t)
+	wants := loadGoldens(t, "plan")
+	for _, setup := range planSetups {
 		text, err := os.ReadFile(filepath.Join(root, "tests/oracle", setup+".prototxt"))
 		if err != nil {
 			continue
 		}
-		for _, scenario := range scenarios {
-			t.Run(setup+" "+scenario, func(t *testing.T) {
+		for _, scenario := range planScenarios {
+			name := setup + " " + scenario
+			t.Run(name, func(t *testing.T) {
 				dir := t.TempDir()
 				configPath := filepath.Join(dir, "cloudgear.prototxt")
 				var recorded []byte
@@ -204,33 +240,24 @@ func TestPlanMatchesTheTypeScriptCLI(t *testing.T) {
 						t.Skip("no such scenario recorded")
 					}
 				}
-				prepare := func() {
-					if err := os.WriteFile(configPath, []byte(strings.ReplaceAll(string(text), "<hash>", strings.Repeat("0", 64))), 0o644); err != nil {
+				if err := os.WriteFile(configPath, []byte(strings.ReplaceAll(string(text), "<hash>", strings.Repeat("0", 64))), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				if recorded != nil {
+					if err := os.MkdirAll(filepath.Join(dir, ".cloudgear"), 0o755); err != nil {
 						t.Fatal(err)
 					}
-					if recorded != nil {
-						if err := os.MkdirAll(filepath.Join(dir, ".cloudgear"), 0o755); err != nil {
-							t.Fatal(err)
-						}
-						if err := os.WriteFile(filepath.Join(dir, ".cloudgear", "state.json"), recorded, 0o644); err != nil {
-							t.Fatal(err)
-						}
+					if err := os.WriteFile(filepath.Join(dir, ".cloudgear", "state.json"), recorded, 0o644); err != nil {
+						t.Fatal(err)
 					}
 				}
-				args := []string{"plan", "--permissions", "--config", configPath}
-				prepare()
-				want := runCLI(t, bun, append([]string{"src/cli.ts"}, args...), configPath, root, nil)
-				prepare()
-				got := runCLI(t, binary, args, configPath, root, nil)
-				if (want.err == nil) != (got.err == nil) {
-					t.Fatalf("exit: TypeScript %v, Go %v\nGo: %s\nTypeScript: %s", want.err, got.err, got.stderr, want.stderr)
+				want, ok := wants[name]
+				if !ok {
+					t.Fatalf("no recorded output for %q", name)
 				}
-				if got.stdout != want.stdout {
-					t.Errorf("stdout:\n%s\nTypeScript:\n%s", got.stdout, want.stdout)
-				}
-				if g, w := withoutNotices(got.stderr), withoutNotices(want.stderr); g != w {
-					t.Errorf("stderr:\n%s\nTypeScript:\n%s", g, w)
-				}
+				got := runCLI(t, binary, []string{"plan", "--permissions", "--config", configPath}, configPath, root, nil).golden(configPath, root, withoutNotices)
+				got.Config, got.LocalEnv = "", ""
+				compare(t, want, got)
 			})
 		}
 	}
@@ -245,75 +272,58 @@ func TestPlanWithoutAConfigSaysSo(t *testing.T) {
 	}
 }
 
-// check-dns says what the TypeScript CLI says where no lookup is needed: with a fake driver set, and for a config that
-// uses no DNS.
-func TestCheckDNSMatchesTheTypeScriptCLI(t *testing.T) {
-	bun, err := exec.LookPath("bun")
-	if err != nil {
-		t.Skip("bun is not installed")
-	}
+// check-dns says the recorded text where no lookup is needed: with a fake driver set, and for a config that uses no DNS.
+func TestCheckDNSMatchesTheRecordedOutput(t *testing.T) {
 	root, _ := filepath.Abs("../../..")
 	binary := build(t)
-	text, err := os.ReadFile(filepath.Join(root, "tests/oracle/examples/router-app/main.ts.prototxt"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, env := range [][]string{nil, {"CLOUDGEAR_DNS_DRIVER=fake"}} {
-		dir := t.TempDir()
-		configPath := filepath.Join(dir, "cloudgear.prototxt")
-		prepare := func() {
-			if err := os.WriteFile(configPath, []byte(strings.ReplaceAll(string(text), "<hash>", strings.Repeat("0", 64))), 0o644); err != nil {
-				t.Fatal(err)
+	wants := loadGoldens(t, "check-dns")
+	for name, env := range map[string][]string{"default": nil, "fake": {"CLOUDGEAR_DNS_DRIVER=fake"}} {
+		t.Run(name, func(t *testing.T) {
+			configPath := filepath.Join(t.TempDir(), "cloudgear.prototxt")
+			withConfig(t, root, configPath)
+			got := runCLI(t, binary, []string{"check-dns", "--config", configPath}, configPath, root, env).golden(configPath, root, func(string) string { return "" })
+			got.Config, got.LocalEnv = "", ""
+			want := wants[name]
+			if want.Failed != got.Failed || want.Stdout != got.Stdout {
+				t.Errorf("stdout %q (failed %v), want %q (failed %v)", got.Stdout, got.Failed, want.Stdout, want.Failed)
 			}
-		}
-		args := []string{"check-dns", "--config", configPath}
-		prepare()
-		want := runCLI(t, bun, append([]string{"src/cli.ts"}, args...), configPath, root, env)
-		prepare()
-		got := runCLI(t, binary, args, configPath, root, env)
-		if (want.err == nil) != (got.err == nil) || got.stdout != want.stdout {
-			t.Errorf("env %v: stdout %q (exit %v), TypeScript %q (exit %v)", env, got.stdout, got.err, want.stdout, want.err)
-		}
+		})
 	}
 }
 
-// state answers what the TypeScript CLI answers where no remote is reachable.
-func TestStateErrorsMatchTheTypeScriptCLI(t *testing.T) {
-	bun, err := exec.LookPath("bun")
-	if err != nil {
-		t.Skip("bun is not installed")
+var stateCases = []struct {
+	args   []string
+	config bool
+}{
+	{[]string{"state"}, true}, {[]string{"state", "nope"}, true}, {[]string{"state", "show"}, true}, {[]string{"state", "pull"}, true},
+	{[]string{"state", "unlock", "--force"}, true}, {[]string{"state", "push"}, false}, {[]string{"state", "push"}, true},
+	{[]string{"state", "show", "--state", "nonsense"}, true},
+}
+
+func stateCaseName(args []string, config bool) string {
+	name := strings.Join(args, " ")
+	if !config {
+		name += " (no config)"
 	}
+	return name
+}
+
+// state answers the recorded text where no remote is reachable.
+func TestStateErrorsMatchTheRecordedOutput(t *testing.T) {
 	root, _ := filepath.Abs("../../..")
 	binary := build(t)
-	text, err := os.ReadFile(filepath.Join(root, "tests/oracle/examples/router-app/main.ts.prototxt"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range []struct {
-		args   []string
-		config bool
-	}{
-		{[]string{"state"}, true}, {[]string{"state", "nope"}, true}, {[]string{"state", "show"}, true}, {[]string{"state", "pull"}, true},
-		{[]string{"state", "unlock", "--force"}, true}, {[]string{"state", "push"}, false}, {[]string{"state", "push"}, true},
-		{[]string{"state", "show", "--state", "nonsense"}, true},
-	} {
-		t.Run(strings.Join(c.args, " "), func(t *testing.T) {
+	wants := loadGoldens(t, "state")
+	for _, c := range stateCases {
+		name := stateCaseName(c.args, c.config)
+		t.Run(name, func(t *testing.T) {
 			configPath := filepath.Join(t.TempDir(), "cloudgear.prototxt")
-			prepare := func() {
-				if c.config {
-					if err := os.WriteFile(configPath, []byte(strings.ReplaceAll(string(text), "<hash>", strings.Repeat("0", 64))), 0o644); err != nil {
-						t.Fatal(err)
-					}
-				}
+			if c.config {
+				withConfig(t, root, configPath)
 			}
 			args := append(append([]string{}, c.args...), "--config", configPath)
-			prepare()
-			want := runCLI(t, bun, append([]string{"src/cli.ts"}, args...), configPath, root, nil)
-			prepare()
-			got := runCLI(t, binary, args, configPath, root, nil)
-			if (want.err == nil) != (got.err == nil) || got.stdout != want.stdout || withoutNotices(got.stderr) != withoutNotices(want.stderr) {
-				t.Errorf("Go: %v %q %q\nTypeScript: %v %q %q", got.err, got.stdout, got.stderr, want.err, want.stdout, want.stderr)
-			}
+			got := runCLI(t, binary, args, configPath, root, nil).golden(configPath, root, withoutNotices)
+			got.Config, got.LocalEnv = "", ""
+			compare(t, wants[name], got)
 		})
 	}
 }

@@ -1,13 +1,9 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { BlobStore } from "@cloudgear/blob";
 import { debug, errorSummary, isDebug, redact, setDebugSink, timed } from "@cloudgear/debug";
 import { GandiDnsDriver } from "@cloudgear/dns/drivers/gandi";
 import { FunctionRouter } from "@cloudgear/functions";
 import { createHandler } from "@cloudgear/functions/drivers/aws";
-import { applyAll, baseConfig, emptyState, fakeAws } from "./helpers";
 
 setDefaultTimeout(30_000);
 
@@ -134,54 +130,6 @@ describe("redact", () => {
 });
 
 describe("what is logged", () => {
-  test("apply logs each action, state save and SDK call, without secrets or payloads", async () => {
-    enable();
-    await applyAll(baseConfig(), emptyState(), fakeAws());
-    const text = lines.join("\n");
-    expect(text).toMatch(/apply: create @aws\.S3\.data ok \(\d+ms\)/);
-    expect(text).toMatch(/apply: dry @aws\.S3\.legacy/);
-    expect(text).toMatch(/apply: create @aws\.Lambda\.foo ok/);
-    expect(text).toMatch(/state: saved @aws\.S3\.data \{"outputs":\["arn","region"\]\}/);
-    expect(text).toMatch(/aws\.s3: CreateBucketCommand ok \(\d+ms\) \{"request":\{"Bucket":"data"/);
-    expect(text).toMatch(/aws\.lambda: CreateFunctionCommand ok/);
-    expect(text).toMatch(/aws\.iam: CreateRoleCommand ok/);
-    expect(text).not.toContain("--enable-source-maps");
-    expect(text).toContain('"Environment":"[redacted]"');
-    expect(text).toContain('"ZipFile":"[redacted]"');
-  });
-
-  test("IAM and bucket policy documents are never logged", async () => {
-    enable();
-    await applyAll(baseConfig(), emptyState(), fakeAws());
-    const text = lines.join("\n");
-    expect(text).toMatch(/aws\.iam: PutRolePolicyCommand ok/);
-    expect(text).toMatch(/aws\.iam: CreateRoleCommand ok/);
-    expect(text).toContain('"PolicyDocument":"[redacted]"');
-    expect(text).toContain('"AssumeRolePolicyDocument":"[redacted]"');
-    expect(text).not.toContain("s3:PutObject");
-    expect(text).not.toContain("sts:AssumeRole");
-  });
-
-  test("apply logs a failing SDK call and the failing action", async () => {
-    enable();
-    const failing = fakeAws({
-      CreateRoleCommand: () => {
-        throw Object.assign(new Error("not allowed"), { name: "AccessDenied" });
-      },
-    });
-    await expect(applyAll(baseConfig(), emptyState(), failing)).rejects.toThrow("not allowed");
-    const text = lines.join("\n");
-    expect(text).toMatch(/aws\.iam: CreateRoleCommand failed \(\d+ms\): AccessDenied: not allowed/);
-    expect(text).toMatch(/apply: create @aws\.Lambda\.foo failed/);
-  });
-
-  test("nothing is written when CG_DEBUG is off", async () => {
-    lines.length = 0;
-    setDebugSink((line) => void lines.push(line));
-    await applyAll(baseConfig(), emptyState(), fakeAws());
-    expect(lines).toEqual([]);
-  });
-
   test("Gandi requests are logged with status and timing but never the token", async () => {
     enable();
     const sent: string[] = [];
@@ -308,44 +256,5 @@ describe("what is logged", () => {
     const text = lines.join("\n");
     expect(text).toContain("lambda: bad request: SyntaxError: invalid input");
     expect(text).not.toContain("hunter2");
-  });
-});
-
-describe("the CLI", () => {
-  const root = path.join(import.meta.dir, "..");
-  const entry = path.join(root, "examples", "router-app", "main.ts");
-  const run = (dir: string, env: Record<string, string>, ...args: string[]) => {
-    const proc = Bun.spawnSync(["bun", path.join(root, "src", "cli.ts"), ...args, "--config", path.join(dir, "cloudgear.prototxt")], {
-      cwd: dir,
-      env: { ...process.env, AWS_REGION: "eu-west-1", CG_DEBUG: "", ...env },
-    });
-    return { code: proc.exitCode, out: proc.stdout.toString(), err: proc.stderr.toString() };
-  };
-
-  test("CG_DEBUG=true adds debug lines on stderr for generate and plan, and leaves stdout alone", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cg-debug-cli-"));
-    const quiet = run(dir, {}, "generate", entry, "--project", "demo");
-    expect(quiet.err).toBe("");
-    const generated = run(dir, { CG_DEBUG: "true" }, "generate", entry, "--project", "demo");
-    expect(generated.err).toMatch(/\[cg:debug [\d:.]+\] cli: command generate/);
-    expect(generated.err).toMatch(/generate: analyzed \{"provider":"aws"/);
-    expect(generated.err).toMatch(/generate: bundle foo ok/);
-    expect(generated.err).toMatch(/generate: bundled foo \{"file":".*index\.mjs","sha256":"[0-9a-f]{64}","bytes":\d+\}/);
-    expect(generated.err).toMatch(/generate: config written/);
-    expect(generated.out).toBe(quiet.out);
-
-    const planned = run(dir, { CG_DEBUG: "true" }, "plan");
-    expect(planned.err).toMatch(/cli: state loaded \{"entries":0\}/);
-    expect(run(dir, {}, "plan").err).toBe("");
-  });
-
-  test("a failure prints the stack only when debugging", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cg-debug-fail-"));
-    const quiet = run(dir, {}, "plan");
-    expect(quiet.code).toBe(1);
-    expect(quiet.err).not.toContain("    at ");
-    const loud = run(dir, { CG_DEBUG: "true" }, "plan");
-    expect(loud.err).toMatch(/cli: failed: Error: .*not found/);
-    expect(loud.err).toContain("    at ");
   });
 });

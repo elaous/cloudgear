@@ -1,8 +1,26 @@
 # A Go cloudgear CLI, with a library per language
 
-Status: proposal. Nothing in this document is built. It records what the owner decided, turns it into an
-architecture and a port plan, states what the port MUST match, and lists what is still open. It replaces
-earlier versions. The first had the CLI read a `.polymorph` file; the owner rejected that, because a second
+Status: the Go CLI is built (`cli/`) and the TypeScript CLI and analyzer are removed from this repository. The
+TypeScript libraries under `packages/` stay. This document records what the owner decided, the architecture and the
+port plan, states what the port MUST match, and lists what is still open. It replaces earlier versions; sections
+written before the port describe the plan and the TypeScript behavior as it was.
+
+## Where the port stands
+
+The Go CLI reached parity with the TypeScript CLI for `generate`, `plan` (with `--permissions`), `apply`,
+`destroy`, `check-dns`, `state`, `import`, `secrets`, `invalidate` and `dump-distributions`, for its drivers (AWS,
+GCP, Neon and DNS) and for TypeScript setups. Parity was checked against outputs the TypeScript CLI recorded: the corpus under `tests/oracle*/`, and the
+command-line goldens in `cli/cmd/cloudgear/testdata/` and `cli/internal/generate/testdata/bundle-hashes.json`.
+The recorders (`scripts/oracle-*.ts`, `scripts/bundle-hashes.ts`) were removed with the TypeScript CLI; they remain
+in git history. Anyone who changes an oracle MUST edit the golden by hand and say why in the pull request.
+
+What the TypeScript CLI did and the Go CLI does not yet do. Each item MUST be ported, or dropped by a decision of
+the owner, before the Go CLI is called complete. Every command, the stored-secrets check and every apply driver the
+TypeScript CLI had are ported, as are the DynamoDB, SES, RDS and Route 53 zone drivers; what remains is:
+
+- the `CG_DEBUG` output of the CLI (the library packages still honor it);
+- the Python and Go analyzer front ends: `generate` reads TypeScript setups only.
+ The first had the CLI read a `.polymorph` file; the owner rejected that, because a second
 schema language defeats the purpose of writing infrastructure in real code. The second had Go and Python
 setups dump their declarations by running them; this version replaces that with one static analyzer in Go,
 after a measurement (below) showed that, for the test corpus, the TypeScript analyzer needs name resolution and
@@ -32,7 +50,8 @@ this is adopted.
   the declarations a setup uses (`new BlobStore("aws", ...)`) and the clients that handler code calls.
 - The state format stays compatible: a state last applied by the TypeScript CLI, from equivalent inputs, MUST
   plan as no change in the Go CLI, and a Go `apply` MUST leave a state the TypeScript CLI reads for as long as
-  both exist. The TypeScript CLI MUST NOT be removed before the Go CLI reaches parity.
+  both exist. The TypeScript CLI MUST NOT be removed before the Go CLI reaches parity; parity was recorded as
+  above, and the TypeScript CLI is removed.
 - The user MUST build the handler artifacts for Go and Python before `apply` (a binary zip, a Python zip); the
   CLI hashes, checks and uploads them. A TypeScript handler is bundled as it is today (see below).
 
@@ -71,8 +90,8 @@ state, but the commands also use:
 
 ### The prototxt is a dialect
 
-`src/config/prototxt.ts` is a hand-written encoder and parser: strings are quoted as JSON strings and field
-order follows the keys of the object. `decodeConfig` also validates (bucket names, the archive, handler and
+The TypeScript CLI's `src/config/prototxt.ts` (removed; see git history) was a hand-written encoder and parser: strings are quoted as JSON strings and field
+order follows the keys of the object. `decodeConfig` also validated (bucket names, the archive, handler and
 architecture rules, secret references, attached-origin JSON consistency). So:
 
 - The config proto lives at `proto/cloudgear/config/v1/config.proto` (package `cloudgear.config.v1`) under
@@ -173,7 +192,7 @@ resolves every identifier across a handler's whole import graph, where an unreso
 environment variable. An identifier the Go resolver cannot resolve MUST be treated as unknown, never as absent.
 
 **The step 2 spike measured them** (`cli/internal/analyze/tsfront`: a binder, a module resolver, a library-identity
-and member typer, and a port of `scanEnvUse`). `scripts/oracle-binder.ts` records the type-aware analyzer's answers
+and member typer, and a port of `scanEnvUse`). `scripts/oracle-binder.ts` (removed; its recording is in `tests/oracle-binder/`) recorded the type-aware analyzer's answers
 for the 316 fixture and example files and for 21 more files in `tests/binder-fixtures/`, written for the cases the
 first review found missing: `tsconfig` `extends` and `paths`, class inheritance and `super`, static calls, results of
 unannotated factories, `Promise`, unions, arrays and their callbacks, default exports of functions, expressions and
@@ -342,7 +361,12 @@ The Go binary MUST reproduce or read:
 
 ### The oracle
 
-1. **The analyzer against the TypeScript analyzer.** `scripts/oracle-corpus.ts` runs `generate` on every fixture
+The TypeScript CLI and the scripts that recorded these oracles were removed. The recordings under `tests/oracle*/`,
+the goldens in `cli/cmd/cloudgear/testdata/` and `cli/internal/generate/testdata/bundle-hashes.json` are the
+reference now; the text below describes how they were recorded. A change to one MUST be made by hand and explained
+in the pull request. The command-line goldens mask every bundle hash, because a bundle embeds absolute paths.
+
+1. **The analyzer against the TypeScript analyzer.** `scripts/oracle-corpus.ts` (removed) ran `generate` on every fixture
    and example from the repository root, with a fixed project name and, for the four setups that read variables
    (`env-domain`, `env-forms`, `network/env`, `site/ok`), the environment their tests give them, and records
    success or the full error message. The corpus, measured in step 0 (two runs of the same script produced
@@ -388,8 +412,8 @@ The Go binary MUST reproduce or read:
    do not depend on the install location. Every hash also depends on the Bun version and on the source of each
    bundled `@cloudgear/*` file. The oracle MUST record `bundle.sha256` separately and MUST NOT compare it across
    machines or installs, and a Go `generate` MAY run the Bun command line without changing any hash.
-2. **Config to entries.** Hook `plan()` and `desiredEntries` in the TypeScript tests (`tests/helpers.ts` builds
-   `CloudgearConfig` objects directly), record each `(config, state)` pair and its entries, and require the Go
+2. **Config to entries.** Hooked `plan()` and `desiredEntries` in the TypeScript tests (`tests/helpers.ts`, removed, built
+   `CloudgearConfig` objects directly), recorded each `(config, state)` pair and its entries, and require the Go
    planner, given the same prototxt, to produce the same entries after key sorting, array order preserved.
 3. **Cross-language generation.** The same infrastructure written as `setup.ts`, `setup.py` and `setup.go` MUST
    produce the same prototxt after a defined normalization. The normalization list MUST name every
@@ -412,7 +436,7 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
 
 0. **Inventory and checks.** The two checks are done and their results are in the oracle section: the Bun
    command line and the JavaScript API produce the same bundle hash, and the corpus is counted
-   (`scripts/oracle-corpus.ts`). Still to do: the compatibility items above as a checklist with the oracle for
+   (`scripts/oracle-corpus.ts`, removed). Still to do: the compatibility items above as a checklist with the oracle for
    each, and where each shared piece of code lives. The config proto under buf is done (PR 110).
 1. **Module and harness.** The Go module in this repository, `buf generate` for the config types, the
    canonical emitter and the reader with `decodeConfig`'s validation and golden files, the state types and
@@ -420,9 +444,9 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    user value yet; oracles 1 and 2 are set up here.
    Done in PR 1a: `cli/` module, `buf generate` into `cli/internal/configpb` (CI MUST fail when it is stale), the
    `cli/internal/prototxt` emitter and reader, and the recorded configs under `tests/oracle/`
-   (`bun scripts/oracle-corpus.ts out.json "" --record tests/oracle`); Go tests re-encode every golden byte for
+   (recorded by `scripts/oracle-corpus.ts`, removed); Go tests re-encode every golden byte for
    byte. Done in PR 1b: `cli/internal/config` (`Decode`, a port of `decodeConfig` checked against
-   `tests/oracle-decode/`, recorded by `scripts/oracle-decode.ts`), `cli/internal/jsonx` (ordered JSON written like
+   `tests/oracle-decode/`, recorded by `scripts/oracle-decode.ts`, removed), `cli/internal/jsonx` (ordered JSON written like
    `JSON.stringify(v, null, 2)`) and `cli/internal/state` (read, write and atomic save, checked against
    `tests/oracle-state/`). Known divergences, none reachable from a file the TypeScript CLI wrote: the text of a JSON
    syntax error inside an attached origin or behavior comes from Go, not V8; lone UTF-16 surrogates in strings
@@ -434,7 +458,7 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    small `API` interface with an AWS SDK for Go v2 implementation. Known divergences: a lone surrogate cut by the 200-unit limit on the lock command becomes U+FFFD, and `Pull`, like the TypeScript, skips overwriting a differing local `state.json` without an error when its backup fails. It is tested against an in-memory bucket and a
    local HTTP server that checks the `If-Match` and `If-None-Match` headers and the error mapping; there is no
    recorded oracle for it. Still to do: `holdLock`, `preserveOnFailure` and the unsaved-state files, which belong
-   with the commands. PR 1d records `plan` for oracle 2: `scripts/oracle-plan.ts` records `desiredEntries` (every entry with its
+   with the commands. PR 1d records `plan` for oracle 2: `scripts/oracle-plan.ts` (removed) recorded `desiredEntries` (every entry with its
    ordered spec and deps) and `plan` (actions, changes and the plan text) for each recorded config against an empty
    state, the state its apply would leave and a drifted one. On a sample of 25 configs, one per combination of
    entry types, it adds states for imported entries, half-applied functions, a change in each function change
@@ -452,7 +476,7 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    tracked-env-file and `optionalEnv` warnings, the `previousAttached` carry-over and the `.cloudgear/build`
    layout. The Go binary writes `cloudgear.prototxt`; TypeScript handlers are bundled by a Bun subprocess.
    Progress of step 2, measured by `cli/internal/generate`'s oracle test, which runs the Go port on all 345
-   recorded setups and compares the config, the warnings and the error text with the TypeScript output. The
+   recorded setups and compares the config, the warnings and the error text with the recorded TypeScript output. The
    matching setups are listed in `testdata/passing.txt`: a listed setup must keep matching, a newly matching
    one fails the test until it is listed, and a setup whose output differs fails it too (the port declines with
    `*Unsupported` instead). 1011 of 1054 match, none differ, 43 stop at a construct not ported yet. Read that
@@ -505,7 +529,7 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    Ported so far: `secrets set|list` (`internal/secrets`: SSM and Secrets Manager, `CLOUDGEAR_SECRETS_DRIVER=memory`),
    the stored-secrets check that `apply` runs before it deploys functions (`--skip-env-check` skips it), `invalidate`
    for CloudFront and Cloud CDN, and `dump-distributions` (`internal/distributions`). The TypeScript CLI has no GCP
-   secret store, so the Go CLI has none either. Only `import` is still missing from the Go CLI.
+   secret store, so the Go CLI has none either. `import` and the driver adopt hooks are ported too.
 5. **Python and Go:** the front ends over the same model, the declaration half of the Go and Python libraries
    with constants generated from the protos, the cross-language oracle (3), the Go and Python functions runtimes
    and the settings mechanism, then non-TypeScript function deploy (finished-zip), then events, cache and the
@@ -517,7 +541,8 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    a per-language mapping in `scripts/changed-tests.ts`, CONTRIBUTING). Publishing needs the owner's registry
    accounts and decision and MUST NOT be done without them. The CLI resolves `@cloudgear/secrets` with
    `Bun.resolveSync` when bundling; that MUST keep working from a user project.
-7. **Removal of the TypeScript CLI and analyzer,** keeping the TypeScript library. `tests/polymorph.test.ts` and
+7. **Removal of the TypeScript CLI and analyzer,** keeping the TypeScript library. Done; the gaps are listed in
+   "Where the port stands". `tests/polymorph.test.ts` and
    `tests/fixtures/polymorph/` are retired with polymorph.
 
 Size, from the TypeScript line counts at a ratio of about 1.3 to 1.5, as estimates and not measurements. The TypeScript
@@ -575,8 +600,8 @@ TypeScript as well as Python and Go. The rest MUST be decided before the step th
 5. **A third-party parser at 0.1.0.** Decided: the owner accepted `cgofree/tree-sitter`; the dependency is
    handled the Go way: pinned in `go.mod`, with `go mod vendor` if vendoring is needed (MIT permits it); no
    bespoke upgrade tooling.
-6. **The TypeScript CLI is deprecated** once the Go CLI replaces it; it stays as the specification and oracle
-   until then.
+6. **The TypeScript CLI is removed.** Its recorded outputs stay as the oracle (see "Where the port stands" for what
+   the Go CLI still lacks).
 7. **Release.** Decided: the module path `github.com/elaous/cloudgear/cli` is final; binaries are built and
    released with GoReleaser. Publishing to any registry still waits for the owner's accounts.
 8. **Verification against real clouds.** The owner is arranging test accounts; credentials MUST reach the

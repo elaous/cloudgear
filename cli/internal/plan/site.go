@@ -28,7 +28,6 @@ func (m Manifest) lookup(key string) (string, bool) {
 	return "", false
 }
 
-// Fingerprint is fingerprint in src/deploy/site-sync.ts.
 func Fingerprint(f site.File) string {
 	sum := sha256.Sum256([]byte(f.SHA256 + "\x00" + f.ContentType + "\x00" + f.CacheControl))
 	return hex.EncodeToString(sum[:])

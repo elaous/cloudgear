@@ -1,5 +1,5 @@
 // Package analyze reads a TypeScript setup and finds what it declares: the router, its routes and the functions
-// they name. It is the Go port of src/analyze/app.ts, built up one construct at a time; what it cannot read yet is
+// they name. What it cannot read is
 // reported as *Unsupported, never guessed.
 package analyze
 

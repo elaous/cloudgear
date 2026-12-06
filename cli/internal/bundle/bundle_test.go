@@ -43,7 +43,7 @@ func needBun(t *testing.T) {
 
 var importPath = regexp.MustCompile(`from "[^"]*"`)
 
-func TestBunRunnerBundlesAndHashesLikeTheTypeScript(t *testing.T) {
+func TestBunRunnerHashAndEntryMatchTheGoPort(t *testing.T) {
 	needBun(t)
 	req := request(t)
 	res, err := Run(req, Options{Root: repoRoot(t)})

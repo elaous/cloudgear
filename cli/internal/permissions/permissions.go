@@ -1,4 +1,4 @@
-// Package permissions shows the access each function gets, as a change from what the state holds (src/permissions.ts).
+// Package permissions shows the access each function gets, as a change from what the state holds.
 package permissions
 
 import (
@@ -353,7 +353,7 @@ func rolesFor(actions []string) ([]string, error) {
 	return roles, nil
 }
 
-// desiredGrants is desiredGrants in src/deploy/gcp/grants.ts: what a function's permissions ask for on GCS buckets.
+// desiredGrants is what a function's permissions ask for on GCS buckets.
 func desiredGrants(permissions []permission) ([]grant, error) {
 	grants := map[string]grant{}
 	var order []string

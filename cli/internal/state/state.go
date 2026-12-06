@@ -1,4 +1,4 @@
-// Package state reads and writes the state file in the format the TypeScript CLI uses.
+// Package state reads and writes the state file.
 package state
 
 import (
@@ -222,7 +222,7 @@ func entryFrom(key string, o jsonx.Object) Entry {
 	return e
 }
 
-// Serialize renders the state as the TypeScript CLI writes it.
+// Serialize renders the state in the on-disk format.
 func Serialize(s *State) string {
 	entries := jsonx.Object{}
 	for _, e := range s.Entries {

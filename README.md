@@ -9,8 +9,9 @@ between them. Think Terraform, but the config is derived from your code.
 
 ## Requirements
 
-- [Bun](https://bun.sh) 1.x runs the CLI, the router and the tests (the
-  repository is developed against Bun 1.4).
+- [Go](https://go.dev) 1.26 or later builds the CLI, which is a Go program (`cli/`).
+- [Bun](https://bun.sh) 1.x bundles TypeScript handlers and runs the router and
+  the tests (the repository is developed against Bun 1.4).
 - An AWS account and credentials from the standard AWS provider chain, only for
   `apply`, `import`, `destroy`, `invalidate` and `secrets`; `generate`, `plan`
   (which compares the config with the state file and calls no cloud API) and
@@ -19,17 +20,15 @@ between them. Think Terraform, but the config is derived from your code.
 
 ## Install
 
-cloudgear is not published to a package registry yet. Clone the repository and
-link the CLI:
+cloudgear is not published to a package registry yet. Clone the repository,
+install the packages the bundler resolves, and build the CLI:
 
 ```sh
 git clone https://github.com/elaous/cloudgear.git
 cd cloudgear
 bun install
-bun link          # puts `cloudgear` on your PATH (~/.bun/bin)
+cd cli && go install ./cmd/cloudgear   # puts `cloudgear` in $(go env GOPATH)/bin
 ```
-
-Without linking, run `bun src/cli.ts <command>` from the repository root.
 
 ## Usage
 
@@ -44,7 +43,11 @@ cloudgear destroy            # tear down everything cloudgear created
 cloudgear secrets set|list   # store and check the secrets the app declares
 ```
 
-`cloudgear --help` prints the commands and options. `generate` writes the
+`cloudgear --help` prints the commands and options. The Go CLI has `generate`,
+`plan`, `apply`, `destroy`, `check-dns` and `state`; `import`, `invalidate`,
+`secrets` and `dump-distributions` are not in it yet, and neither is the check
+that the secrets the app declares are stored (`apply --skip-env-check` is
+accepted and does nothing). `generate` writes the
 config (`cloudgear.prototxt`), adds the variables the functions read to `local.env`, and writes the function
 bundles under `.cloudgear/build/`; `apply` keeps `.cloudgear/state.json` and
 `.cloudgear/endpoints.json` next to the config. Try it on the example app:
@@ -827,7 +830,7 @@ new FunctionRouter("aws").url("GET", "/report", report, { schedule: cron`*/15 * 
   attempts to 0 for at most one run); so is a 4xx result, which means a guard that refuses the run. Scheduled runs do not happen under `listen()`.
 - Changing an expression or the function's name replaces the rule. The
   provider profile names the deployer type (`schedule.type` in
-  `src/providers.ts`), so another provider's scheduler (Cloud Scheduler on GCP)
+  `cli/internal/providers`), so another provider's scheduler (Cloud Scheduler on GCP)
   is a new deployer, not yet implemented.
 
 ### Events: `@cloudgear/events`
@@ -915,7 +918,7 @@ MUST be a plain identifier (letters, digits and `_`, starting with a letter), MU
 `CLOUDGEAR_` or `LAMBDA_`, and cannot be `NODE_OPTIONS`.
 Declaring a store twice with different options fails. An existing certificate
 cannot change `key_algorithm`. Add a key by extending `options` in
-`src/providers.ts` and handling it in the driver.
+`cli/internal/providers` and handling it in the driver.
 
 ## Hybrid clouds
 
@@ -950,7 +953,7 @@ A function's permissions are written in the vocabulary of the store's provider
 (IAM actions for S3, `storage.objects.*` permissions for GCS). On GCP a function
 runs as a service account, which its deployer creates and grants on the
 function's own buckets, as AWS creates a role for a Lambda. `provider` profiles
-in `src/providers.ts` hold each provider's types, defaults, permission
+in `cli/internal/providers` hold each provider's types, defaults, permission
 mapping, option keys and reserved environment names.
 
 What exists today: the config, `generate` (a Cloud Functions HTTP adapter
@@ -963,7 +966,7 @@ store of another provider is not provisioned yet: `generate` warns, and the
 function gets no credentials for the store. A mechanism (a stored key, workload
 identity federation, a signed URL) registers under
 `"<function provider>-><store provider>"` in `CROSS_PROVIDER_ACCESS`, and a
-deployer per provider is added to `DEPLOYERS` in `src/cli.ts`. `apply` and
+driver set per provider is registered with `apply.Register` in `cli/internal/apply`. `apply` and
 `destroy` use the deployers of the providers in the planned actions, so removing
 the last GCP entry lets `destroy` run with AWS alone. The GCP adapter never
 trusts a caller identity sent in the request, because nothing authenticates
@@ -1206,14 +1209,10 @@ skipped with a warning (`--all` stores them under the only declared path, or
 Set `CG_DEBUG=true` (also `1`, `yes`, `on`) to print debug lines on stderr,
 each tagged `[cg:debug HH:MM:SS.mmm] scope: message {data}`; stdout is
 unchanged and nothing is printed when it is unset. The variable is read on
-every call, so it works for the CLI, a local app and a deployed function alike.
+every call, so it works for a local app and a deployed function alike. The Go CLI does not read it yet.
 
 | Scope | What it logs |
 | --- | --- |
-| `cli` | the command, config and state paths, the drivers selected through `CLOUDGEAR_*`, region resolution, the plan summary, and a stack trace when a command fails |
-| `generate` | the analysis (provider, resources, functions with routes, schedules and accesses, certificates, CDN, API), each bundle's size and sha256, the written config |
-| `apply`, `state` | every action with its duration and result, and each state save with the output names |
-| `aws.<service>` | every SDK call (`CreateBucketCommand`, `PutRuleCommand`, ...) with its duration and outcome |
 | `dns`, `gandi`, `route53` | record operations (provider, zone, name, values) and Gandi's status codes |
 | `blob`, `cert`, `cdn` | store operations (key and size), certificate and CDN status lookups |
 | `router`, `lambda` | route matching, authentication outcome, rate limiting, remote calls (host, signed or not, status) and the Lambda adapter's request, verification and response |
@@ -1276,7 +1275,7 @@ with the same variables for each environment. `--env-file` applies to
 `generate` only.
 
 `BlobStore` methods map to provider-neutral accesses (`read`, `write`,
-`delete`, `list`) in `BLOB_OPERATIONS`; `src/providers.ts` maps those to each
+`delete`, `list`) in `BLOB_OPERATIONS`; `cli/internal/providers` maps those to each
 provider's permissions.
 
 Permissions are traced per function through every local function, method,
@@ -1801,8 +1800,7 @@ new Database("aws", "main", { postgres: 16, size: "small", network: vpc });
 
 - The name starts with a lower case letter and has up to 40 lower case letters, digits or single `-`; the instance is named `<project>-<name>`.
 - It is created in the router's region, so `region` is for Neon only and `size` and `network` for aws only.
-- The Go CLI provisions it (`@aws.RDS`); the TypeScript CLI refuses a Database on aws. Creating the instance needs the
-  Go CLI's apply loop, which is not there yet. As for Neon, cloudgear never reads or stores the connection string.
+- The Go CLI plans it (`@aws.RDS`). Creating the instance needs an RDS driver, which the Go CLI does not have yet. As for Neon, cloudgear never reads or stores the connection string.
 
 The first argument after the provider is the Neon project name, used as is.
 
@@ -2135,8 +2133,8 @@ export async function welcome({ email }: { email: string }) {
 - `CLOUDGEAR_MAIL_DRIVER=memory` records messages in memory for tests
   (`memoryMail()` and `resetMemoryMail()` from `@cloudgear/mail/drivers/memory`).
 - The Go CLI provisions it: `cloudgear generate` (Go build) writes the SES identity for the domain and grants the
-  functions that call `send` `ses:SendEmail`. The TypeScript CLI refuses a setup that declares a `Mailer`. Creating
-  the identity needs the Go CLI's apply loop, which is not there yet; until then verify the domain in SES yourself
+  functions that call `send` `ses:SendEmail`. Creating
+  the identity needs an SES driver, which the Go CLI does not have yet; until then verify the domain in SES yourself
   (DKIM records in the zone, and production access, because a new SES account can only send to verified addresses).
 - Go (`github.com/elaous/cloudgear/pkg/mail`) and Python (`cloudgear.Mailer`) clients send the same messages with the same checks.
 
@@ -2169,8 +2167,7 @@ export async function place({ customer, id }: { customer: string; id: string }) 
   `@cloudgear/table/drivers/memory`).
 - The Go CLI provisions it: `cloudgear generate` (Go build) writes a DynamoDB table named
   `<project>-<name>`, sets `CLOUDGEAR_TABLE_<NAME>` in the functions that use it and grants them
-  `dynamodb:GetItem`, `PutItem`, `DeleteItem` and `Query` on it. The TypeScript CLI refuses a setup that
-  declares a `Table`. Creating the table needs the Go CLI's apply loop, which is not there yet.
+  `dynamodb:GetItem`, `PutItem`, `DeleteItem` and `Query` on it. Creating the table needs a DynamoDB driver, which the Go CLI does not have yet.
   `@cloudgear/table` for Go (`github.com/elaous/cloudgear/pkg/table`) has the same methods; the Python client is in `python/`.
 
 ## Policies: `@cloudgear/iam`
@@ -2398,73 +2395,45 @@ deployed functions. They are private and not published yet.
 
 ## Code map
 
-Where each moving part lives, since several are called across packages:
+Where each moving part lives, since several are called across packages. The CLI is the Go module under `cli/`
+(`cli/cmd/cloudgear` is the command, `cli/internal/` holds the rest); the TypeScript packages hold the declarations
+and the runtime that apps import.
 
 | Name | Defined in | Used by |
 | --- | --- | --- |
-| `BlobStore`, `BLOB_OPERATIONS`, `BlobStore.envVarFor` | `packages/blob/index.ts` | apps; `src/analyze/app.ts` (method to access); `src/generate.ts` (env var) |
-| `registerBlobDriver`, `parseBlobUri` | `packages/blob/driver.ts` | `BlobStore`; custom drivers |
-| `FunctionRouter`, `request` | `packages/functions/router.ts` | apps |
-| `response`, input assembly (`buildInput`, `compilePath`) | `packages/functions/http.ts` | router and Lambda adapter |
-| `createHandler` | `packages/functions/drivers/aws.ts` | bundle entry generated in `src/build/bundle.ts` |
-| `signFunctionUrlRequest` | `packages/functions/sign.ts` | `FunctionRouter` remote calls |
-| `jwtAuth`, `Authenticator` | `packages/functions/auth.ts` | apps (`authenticate` option) |
-| `grant`, `normalizeBlobPath` | `packages/blob/index.ts` | apps; `src/analyze/app.ts` |
-| `analyzeApp` | `src/analyze/app.ts` | `src/generate.ts` |
-| `providerProfile` (service types, permissions) | `src/providers.ts` | `src/generate.ts` |
-| GCP function adapter | `packages/functions/drivers/gcp.ts` | bundles (`src/build/bundle.ts`) |
-| `DNS` | `packages/dns/index.ts` | apps; `src/analyze/app.ts` |
-| `registerDnsDriver`, `createDnsDriver` | `packages/dns/driver.ts` | `DNS`; `src/cli.ts`; custom drivers |
-| Gandi, Route 53 and memory DNS drivers | `packages/dns/drivers/` | `createDnsDriver` |
-| `Cert`, `CDN` | `packages/cdn/index.ts` | apps; `src/analyze/app.ts` |
-| Cert drivers (`acm`, `memory`) | `packages/cdn/cert-driver.ts`, `packages/cdn/drivers/` | `Cert.status()` |
-| CDN drivers (`cloudfront`, `memory-cdn`) | `packages/cdn/cdn-driver.ts`, `packages/cdn/drivers/` | `CDN.status()`, `CDN.url()` |
-| `policy`, `permissions` | `packages/blob/index.ts` | apps; `src/analyze/app.ts` |
-| certificate, CloudFront and API Gateway drivers | `src/deploy/aws/certificate.ts`, `cloudfront.ts`, `apigateway.ts` | `awsDrivers` |
-| schedule driver (EventBridge) | `src/deploy/aws/schedule.ts` | `awsDrivers` |
-| `cron`, `schedule` | `packages/functions/cron.ts` | apps; `src/analyze/app.ts`, `src/deploy/plan.ts` |
-| `guard`, checks, re-exports | `packages/core/index.ts` | apps |
-| `groupRoutes`, `conflictingGroups` (CloudFront paths) | `src/routes.ts` | `src/analyze/app.ts`, `src/deploy/plan.ts` |
-| `routeFunctionCode` (method routing) | `src/deploy/aws/route-function.ts` | `src/deploy/aws/cloudfront.ts` |
-| `debug`, `timed`, `redact` | `packages/debug/index.ts` | every package and `src/` |
-| `encodeConfig` / `decodeConfig`, prototxt codec | `src/config/` | `generate`, `plan`, `apply` |
-| `plan`, `apply`, `endpointsFrom` | `src/deploy/` | `src/cli.ts` |
-| `StateStore`, `LocalStateStore`, `holdLock` | `src/deploy/state-store.ts` | `src/cli.ts` |
-| `S3StateStore`, `parseS3Location` (remote state, lock) | `src/deploy/state-s3.ts` | `createStateStore`; `src/statecmd.ts` (`cloudgear state`) |
-| `awsDrivers` | `src/deploy/aws/index.ts` | `src/cli.ts` |
-| `Database` | `packages/database/index.ts` | apps; `src/analyze/app.ts` |
-| `neonDrivers`, `neonApiKey` (Neon projects) | `src/deploy/neon/index.ts` | `src/cli.ts` |
-| `gcpDrivers`, `resolveProject`, `labelsFrom` | `src/deploy/gcp/index.ts` | `src/cli.ts` |
-| GCS bucket driver | `src/deploy/gcp/storage.ts` | `gcpDrivers` |
-| Bucket access for a function (`desiredGrants`, `changeGrant`) | `src/deploy/gcp/grants.ts` | the Cloud Functions driver |
-| GCS blob driver (runtime) | `packages/blob/drivers/gcs.ts` | `createBlobDriver("gcp", ...)` |
-| Cloud Functions driver | `src/deploy/gcp/functions.ts` | `gcpDrivers` |
-| Certificate Manager certificate driver | `src/deploy/gcp/certificate.ts` | `gcpDrivers` |
-| Cloud CDN driver, `invalidateGcpCdn` | `src/deploy/gcp/cdn.ts` | `gcpDrivers`; `cloudgear invalidate` |
-| Compute and Certificate Manager helpers | `src/deploy/gcp/edge.ts` | the two drivers above |
-| `GcpCdnDriver`, `GcpCertDriver` (status) | `packages/cdn/drivers/gcp-cdn.ts` | `CDN.status()`, `Cert.status()` |
-| `httpFor`, `GcpApiError` (authenticated Google API calls) | `src/deploy/gcp/http.ts` | the GCP deployers |
-| `resolveOutputReferences` | `src/deploy/environment.ts` | the Lambda and Cloud Functions drivers |
-| `Registry` | `packages/registry/index.ts` | apps; `src/analyze/app.ts` |
-| ECR repository driver | `src/deploy/aws/ecr.ts` | `awsDrivers` |
-| `Stream` | `packages/stream/index.ts` | apps; `src/analyze/app.ts` |
-| Kinesis stream driver | `src/deploy/aws/kinesis.ts` | `awsDrivers` |
-| `Network` | `packages/network/index.ts` | apps; `src/analyze/app.ts` (`readNetworkOption`) |
-| VPC lookup (`resolveNetwork`) | `src/deploy/aws/network.ts` | the Lambda and ElastiCache drivers |
-| `Cache` | `packages/cache/index.ts` | apps; `src/analyze/app.ts` |
-| ElastiCache driver | `src/deploy/aws/elasticache.ts` | `awsDrivers` |
-| `Instance` | `packages/instance/index.ts` | apps; `src/analyze/app.ts` |
-| EC2 instance driver | `src/deploy/aws/instance.ts` | `awsDrivers` |
-| `OUTPUT_REFERENCE` (env filled from a resource's output) | `src/deploy/plan.ts` | `environment()` in the Lambda driver |
-| `destroyAllowed`, `withoutAllowDestroy` | `src/deploy/protect.ts` | the Neon, ECR and Kinesis drivers |
-| `EventBus`, `on` | `packages/events/index.ts` | apps; `src/analyze/app.ts` |
-| event driver (`eventbridge`, `memory`), `memoryEvents` | `packages/events/driver.ts`, `packages/events/drivers/` | `EventBus.publish` |
-| EventBridge bus and rule deployers | `src/deploy/aws/eventbus.ts`, `schedule.ts` | `awsDrivers` |
-| `SecretStore` | `packages/secrets/index.ts` | apps; `src/analyze/app.ts` |
-| `cloudgear secrets` (`setSecrets`, `secretStatus`), env file parsing | `src/secrets/` | `src/cli.ts` |
-| environment scan, `local.env`, `checkEnvironment` | `src/analyze/envuse.ts`, `src/envreport.ts`, `src/localenv.ts`, `src/envcheck.ts` | `generate`, `apply` |
-| `adoptEntries`, `adoptByArn` | `src/deploy/adopt.ts` | `cloudgear import` |
-| resource tags (`baseTags`) | `src/deploy/aws/tags.ts` | `src/cli.ts`, the AWS deployers |
+| `BlobStore`, `BLOB_OPERATIONS`, `BlobStore.envVarFor` | `packages/blob/index.ts` | apps; `cli/internal/analyze` (method to access); `cli/internal/generate` (env var) |
+| `createHandler` | `packages/functions/drivers/aws.ts` | bundle entry generated in `cli/internal/bundle` |
+| `grant`, `normalizeBlobPath` | `packages/blob/index.ts` | apps; `cli/internal/analyze` |
+| the analyzer | `cli/internal/analyze`, `cli/internal/analyze/tsfront` | `cli/internal/generate` |
+| provider profiles (service types, permissions, option schemas) | `cli/internal/providers` | `cli/internal/generate`, `cli/internal/plan` |
+| GCP function adapter | `packages/functions/drivers/gcp.ts` | bundles (`cli/internal/bundle`) |
+| `DNS` | `packages/dns/index.ts` | apps; `cli/internal/analyze` |
+| `registerDnsDriver`, `createDnsDriver` | `packages/dns/driver.ts` | `DNS`; custom drivers |
+| DNS drivers (Route 53, Gandi) | `cli/internal/drivers/dns` | `cli/internal/drivers/aws` |
+| `Cert`, `CDN` | `packages/cdn/index.ts` | apps; `cli/internal/analyze` |
+| `policy`, `permissions` | `packages/blob/index.ts` | apps; `cli/internal/analyze` |
+| `cron`, `schedule` | `packages/functions/cron.ts` | apps; `cli/internal/analyze`, `cli/internal/cron` |
+| `groupRoutes`, `conflictingGroups` (CloudFront paths) | `cli/internal/routes` | `cli/internal/analyze`, `cli/internal/plan` |
+| `debug`, `timed`, `redact` | `packages/debug/index.ts` | every package |
+| `encodeConfig` / `decodeConfig`, prototxt codec | `cli/internal/config`, `cli/internal/prototxt` | `generate`, `plan`, `apply` |
+| `plan`, `DesiredEntries`, site changes | `cli/internal/plan` | `cli/cmd/cloudgear` |
+| the apply loop, `apply.Register`, `endpoints.json` | `cli/internal/apply` | `cli/cmd/cloudgear` |
+| state file | `cli/internal/state` | `cli/cmd/cloudgear` |
+| `StateStore`, local and S3 stores, the lock (`Hold`) | `cli/internal/statestore` | `cli/cmd/cloudgear` |
+| `cloudgear state` | `cli/internal/statecmd` | `cli/cmd/cloudgear` |
+| AWS drivers (S3 and sites, Lambda, API Gateway, schedule, event bus and rules) | `cli/internal/drivers/aws` | `apply.Register("aws", ...)` |
+| GCP drivers (GCS, Cloud Functions, Certificate Manager, Cloud CDN) and bucket grants | `cli/internal/drivers/gcp` | `apply.Register("gcp", ...)` |
+| `neonApiKey`, Neon projects | `cli/internal/drivers/neon` | `apply.Register("neon", ...)` |
+| `Database` | `packages/database/index.ts` | apps; `cli/internal/analyze` |
+| `Registry` | `packages/registry/index.ts` | apps; `cli/internal/analyze` |
+| `Stream` | `packages/stream/index.ts` | apps; `cli/internal/analyze` |
+| `Network` | `packages/network/index.ts` | apps; `cli/internal/analyze` |
+| `Cache` | `packages/cache/index.ts` | apps; `cli/internal/analyze` |
+| `Instance` | `packages/instance/index.ts` | apps; `cli/internal/analyze` |
+| `EventBus`, `on` | `packages/events/index.ts` | apps; `cli/internal/analyze` |
+| `SecretStore` | `packages/secrets/index.ts` | apps; `cli/internal/analyze` |
+| environment scan, `local.env` | `cli/internal/analyze`, `cli/internal/generate`, `cli/internal/localenv`, `cli/internal/envfile` | `generate` |
+| resource tags | `cli/internal/drivers/aws/tags.go` | the AWS drivers |
 
 ## Status
 
@@ -2478,14 +2447,17 @@ AWS and GCS buckets; a `CDN` serves an AWS bucket through CloudFront or a public
 ## Testing
 
 ```sh
-bun test                    # the full suite (about 5 minutes)
-bun test tests/tags.test.ts # one file
-bun run typecheck           # tsc --noEmit
+bun test                       # the TypeScript libraries and the conformance tests
+bun test tests/table.test.ts   # one file
+bun run typecheck              # tsc --noEmit
+cd cli && go test ./...        # the CLI; needs Bun for the handler-bundling tests
 ```
 
 Tests run against fakes and in-memory drivers; they need no AWS credentials.
-On a pull request, CI runs only the tests affected by the changed files (see
-`scripts/changed-tests.ts`), and a nightly run covers the full suite.
+The Go tests compare the CLI with recorded outputs under `tests/oracle*/` and
+`cli/**/testdata/`. On a pull request, CI runs only the TypeScript tests
+affected by the changed files (see `scripts/changed-tests.ts`), and a nightly
+run covers the full suite.
 
 ## Linting
 

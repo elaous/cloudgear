@@ -14,7 +14,7 @@ guaranteed.
 
 ## Scope
 
-In scope: the CLI (`src/`), the runtime packages (`packages/`), the code that
+In scope: the CLI (`cli/`), the runtime packages (`packages/`), the code that
 cloudgear bundles into deployed functions, and the IAM policies, function URL
 settings and resource policies it generates.
 

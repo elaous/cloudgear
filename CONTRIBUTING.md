@@ -36,7 +36,7 @@ test for every behavior change; fixtures for the analyzer live in
 ## Continuous integration
 
 A pull request runs only the tests that your change can affect:
-`scripts/changed-tests.ts` maps each changed file under `src/` and `packages/`
+`scripts/changed-tests.ts` maps each changed file under `packages/` and `tests/`
 to its tests and to the tests of the modules that import it. The full suite
 runs instead when a change touches `package.json`, `bun.lock`, `tsconfig*.json`,
 `scripts/`, `.github/workflows/`, `tests/fixtures/` or a shared module, and a

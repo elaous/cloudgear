@@ -15,7 +15,7 @@ type resolved struct {
 var envObjects = map[string]bool{"process.env": true, "Bun.env": true, "import.meta.env": true}
 
 // ConfigString reads a value setup code gives as a string literal, a constant, a template or concatenation of
-// those, or an environment variable (with `??` or `||` defaults), the way src/analyze/configvalue.ts does.
+// those, or an environment variable (with `??` or `||` defaults).
 func (a *Analyzer) ConfigString(n *tsfront.Node, what string) (string, error) {
 	if n != nil {
 		r := a.resolve(n, map[*tsfront.Node]bool{})

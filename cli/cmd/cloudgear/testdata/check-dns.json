@@ -1,0 +1,10 @@
+{
+  "default": {
+    "failed": false,
+    "stdout": "cloudgear: DNS looks ready\n"
+  },
+  "fake": {
+    "failed": false,
+    "stdout": "cloudgear: a CLOUDGEAR_*_DRIVER is set; the DNS check is skipped\n"
+  }
+}

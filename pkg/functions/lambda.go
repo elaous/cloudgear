@@ -21,6 +21,7 @@ const RouteHeader = "x-cloudgear-route"
 type LambdaResponse struct {
 	StatusCode int               `json:"statusCode"`
 	Headers    map[string]string `json:"headers"`
+	Cookies    []string          `json:"cookies,omitempty"`
 	Body       string            `json:"body"`
 }
 
@@ -88,7 +89,7 @@ func toLambda(result Result) *LambdaResponse {
 	if headers == nil {
 		headers = map[string]string{}
 	}
-	return &LambdaResponse{StatusCode: result.Status, Headers: headers, Body: result.Body}
+	return &LambdaResponse{StatusCode: result.Status, Headers: headers, Cookies: result.Cookies, Body: result.Body}
 }
 
 func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, config lambdaConfig) Result {

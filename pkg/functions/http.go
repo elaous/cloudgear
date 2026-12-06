@@ -40,6 +40,8 @@ type Request struct {
 type Response struct {
 	Status  int
 	Headers map[string]string
+	// Cookies are Set-Cookie values, which cannot share one header.
+	Cookies []string
 	Body    any
 }
 
@@ -57,6 +59,11 @@ type ResponseOption func(*Response)
 
 // WithStatus sets the status of a Response.
 func WithStatus(status int) ResponseOption { return func(r *Response) { r.Status = status } }
+
+// WithCookie adds a Set-Cookie value to a Response.
+func WithCookie(value string) ResponseOption {
+	return func(r *Response) { r.Cookies = append(r.Cookies, value) }
+}
 
 // WithHeader sets a header of a Response.
 func WithHeader(name, value string) ResponseOption {
@@ -83,6 +90,7 @@ func Fail(status int, message string) error { return &Error{Status: status, Mess
 type Result struct {
 	Status  int
 	Headers map[string]string
+	Cookies []string
 	Body    string
 }
 
@@ -269,7 +277,7 @@ func toResult(output any) Result {
 		for k, v := range res.Headers {
 			headers[strings.ToLower(k)] = v
 		}
-		return Result{Status: res.Status, Headers: headers}
+		return Result{Status: res.Status, Headers: headers, Cookies: res.Cookies}
 	}
 	headers["content-type"] = "application/json"
 	for k, v := range res.Headers {
@@ -279,7 +287,7 @@ func toResult(output any) Result {
 	if err != nil {
 		return errorResult(500, "Internal Server Error")
 	}
-	return Result{Status: res.Status, Headers: headers, Body: text}
+	return Result{Status: res.Status, Headers: headers, Cookies: res.Cookies, Body: text}
 }
 
 func errorResult(status int, message string) Result {

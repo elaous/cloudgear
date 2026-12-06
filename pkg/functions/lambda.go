@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 )
@@ -38,19 +39,23 @@ type functionURLEvent struct {
 }
 
 type invokePayload struct {
-	Input   map[string]any `json:"input"`
-	Context struct {
-		Auth *struct {
-			Subject string         `json:"subject"`
-			Claims  map[string]any `json:"claims"`
-		} `json:"auth"`
-	} `json:"context"`
-	Request *struct {
-		Method  string            `json:"method"`
-		URL     string            `json:"url"`
-		Headers map[string]string `json:"headers"`
-		Body    string            `json:"body"`
-	} `json:"request"`
+	Input   map[string]any  `json:"input"`
+	Context json.RawMessage `json:"context"`
+	Request json.RawMessage `json:"request"`
+}
+
+type forwardedContext struct {
+	Auth *struct {
+		Subject string         `json:"subject"`
+		Claims  map[string]any `json:"claims"`
+	} `json:"auth"`
+}
+
+type forwardedRequest struct {
+	Method  string            `json:"method"`
+	URL     string            `json:"url"`
+	Headers map[string]string `json:"headers"`
+	Body    string            `json:"body"`
 }
 
 type lambdaConfig struct{ trustContext bool }
@@ -91,48 +96,60 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 	for key, value := range event.Headers {
 		headers[strings.ToLower(key)] = value
 	}
+	method := strings.ToUpper(event.RequestContext.HTTP.Method)
+	contentType := headers["content-type"]
+	invoked := strings.HasPrefix(contentType, InvokeContentType)
+	httpRequest := eventRequest(ctx, event, headers, method)
+
+	// Failures found while reading the request are answered after authentication.
+	var early *Result
+	fail := func(status int, message string) {
+		if early == nil {
+			result := errorResult(status, message)
+			early = &result
+		}
+	}
+
 	text := event.Body
 	if event.IsBase64Encoded {
 		decoded, err := base64.StdEncoding.DecodeString(event.Body)
 		if err != nil {
-			return errorResult(400, "Malformed request body")
+			fail(400, "Malformed request body")
 		}
-		text = string(decoded)
+		text = strings.ToValidUTF8(string(decoded), "\uFFFD")
 	}
-	method := strings.ToUpper(event.RequestContext.HTTP.Method)
-	contentType := headers["content-type"]
-	invoked := strings.HasPrefix(contentType, InvokeContentType)
 
 	var payload invokePayload
-	routePath := event.RawPath
-	routeMethod := method
-	if invoked {
+	var original *forwardedRequest
+	var forwarded forwardedContext
+	routePath, routeMethod := event.RawPath, method
+	if invoked && early == nil {
 		if err := json.Unmarshal([]byte(orEmptyObject(text)), &payload); err != nil || payload.Input == nil {
-			return errorResult(400, "Malformed invoke payload: expected { input, context }")
-		}
-		if config.trustContext && payload.Request != nil {
-			routeMethod = strings.ToUpper(payload.Request.Method)
-			path, err := requestPath(payload.Request.URL)
-			if err != nil {
-				return errorResult(400, "Malformed invoke payload: expected { input, context }")
+			fail(400, "Malformed invoke payload: expected { input, context }")
+		} else if config.trustContext {
+			_ = json.Unmarshal(payload.Context, &forwarded)
+			var candidate forwardedRequest
+			if json.Unmarshal(payload.Request, &candidate) == nil && candidate.Method != "" && candidate.URL != "" {
+				path, err := requestPath(candidate.URL)
+				if err != nil {
+					fail(400, "Malformed invoke payload: expected { input, context }")
+				} else {
+					original, routePath, routeMethod = &candidate, path, strings.ToUpper(candidate.Method)
+				}
 			}
-			routePath = path
 		}
 	}
 
 	candidate, params, headOnly, err := rt.lookup(routeMethod, routePath)
 	if err != nil {
-		return errorResult(400, "Malformed path")
-	}
-	if candidate == nil {
-		return errorResult(404, "Not found")
+		fail(400, "Malformed path")
 	}
 
 	request := &Request{Params: params}
-	httpRequest := eventRequest(ctx, event, headers, method)
-	if rt.authenticate != nil && !candidate.public {
+	if rt.authenticate != nil && (candidate == nil || !candidate.public) {
 		principal, err := rt.authenticate(httpRequest)
 		if err != nil {
+			log.Printf("cloudgear: authentication failed: %v", err)
 			return errorResult(503, "Authentication unavailable")
 		}
 		if principal == nil {
@@ -142,21 +159,26 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 		}
 		request.Auth = principal
 	}
+	if early != nil {
+		return *early
+	}
+	if candidate == nil {
+		return errorResult(404, "Not found")
+	}
 
 	if invoked {
 		request.Input = payload.Input
-		if request.Auth == nil && config.trustContext && payload.Context.Auth != nil {
-			request.Auth = &Principal{Subject: payload.Context.Auth.Subject, Claims: payload.Context.Auth.Claims}
+		if request.Auth == nil && forwarded.Auth != nil {
+			request.Auth = &Principal{Subject: forwarded.Auth.Subject, Claims: forwarded.Auth.Claims}
 		}
 		if candidate.wantRequest {
-			if config.trustContext && payload.Request != nil {
-				original, body, err := originalRequest(ctx, payload.Request.Method, payload.Request.URL, payload.Request.Headers, payload.Request.Body)
+			request.HTTP, request.Body = httpRequest, []byte(text)
+			if original != nil {
+				req, body, err := originalRequest(ctx, original.Method, original.URL, original.Headers, original.Body)
 				if err != nil {
 					return errorResult(400, "Malformed invoke payload: expected { input, context }")
 				}
-				request.HTTP, request.Body = original, body
-			} else {
-				request.HTTP, request.Body = httpRequest, []byte(text)
+				request.HTTP, request.Body = req, body
 			}
 		}
 	} else {
@@ -171,7 +193,7 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 	}
 
 	result := invoke(ctx, candidate.handler, request)
-	if headOnly {
+	if headOnly && !invoked {
 		result.Body = ""
 	}
 	return result
@@ -196,7 +218,7 @@ func (rt *Router) lookup(method, path string) (found *route, params map[string]s
 	}
 	for _, accepted := range []string{method, AnyMethod} {
 		if found, params, err = find(accepted); found != nil || err != nil {
-			return found, params, false, err
+			return found, params, method == "HEAD" && accepted != "HEAD", err
 		}
 	}
 	if method == "HEAD" {
@@ -266,7 +288,10 @@ func requestPath(target string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return req.URL.EscapedPath(), nil
+	if path := req.URL.EscapedPath(); path != "" {
+		return path, nil
+	}
+	return "/", nil
 }
 
 func copyHeaders(in map[string]string) map[string]string {

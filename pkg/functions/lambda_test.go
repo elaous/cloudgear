@@ -143,3 +143,47 @@ func TestLambdaInvokeOriginalRequest(t *testing.T) {
 		t.Fatal(res.Body)
 	}
 }
+
+func TestLambdaAuthenticatesBeforeRoutingAndParsing(t *testing.T) {
+	r := newRouter(t, WithAuthenticator(func(*http.Request) (*Principal, error) { return nil, nil }))
+	must(t, r.URL("POST", "/me", echo))
+	must(t, r.URL("GET", "/open", echo, Public()))
+	for _, event := range []map[string]any{
+		httpEvent("GET", "/nope", "", "", nil),
+		httpEvent("POST", "/me", "", "{", map[string]string{"content-type": "application/json"}),
+		invokePayloadEvent("/me", "not an object"),
+	} {
+		if res := invokeEvent(t, r, event); res.StatusCode != 401 {
+			t.Fatalf("%+v", res)
+		}
+	}
+	if res := invokeEvent(t, r, httpEvent("GET", "/open", "", "", nil)); res.StatusCode != 200 {
+		t.Fatalf("%+v", res)
+	}
+}
+
+func TestLambdaIgnoresMalformedForwardedFieldsWithoutTrust(t *testing.T) {
+	r := newRouter(t)
+	must(t, r.URL("POST", "/x", echo))
+	res := invokeEvent(t, r, invokePayloadEvent("/x", map[string]any{"input": map[string]any{"a": 1}, "context": "x", "request": 5}))
+	if res.StatusCode != 200 || res.Body != `{"a":1}` {
+		t.Fatalf("%+v", res)
+	}
+}
+
+func TestLambdaHeadOnAnyMethodRouteHasNoBody(t *testing.T) {
+	r := newRouter(t)
+	must(t, r.URL("*", "/any", echo))
+	if res := invokeEvent(t, r, httpEvent("HEAD", "/any", "", "", nil)); res.StatusCode != 200 || res.Body != "" {
+		t.Fatalf("%+v", res)
+	}
+}
+
+func TestLambdaTrustedRequestWithEmptyPathRoutesToRoot(t *testing.T) {
+	r := newRouter(t)
+	must(t, r.URL("POST", "/", func(context.Context, *Request) (any, error) { return "root", nil }))
+	payload := map[string]any{"input": map[string]any{}, "request": map[string]any{"method": "POST", "url": "https://app.example.com", "headers": map[string]string{}}}
+	if res := invokeEvent(t, r, invokePayloadEvent("/other", payload), TrustContext()); res.Body != `"root"` {
+		t.Fatalf("%+v", res)
+	}
+}

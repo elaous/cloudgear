@@ -25,6 +25,9 @@ func assertS3BucketName(name string) error {
 	return nil
 }
 
+// AssertS3BucketName is assertS3BucketName in packages/blob.
+func AssertS3BucketName(name string) error { return assertS3BucketName(name) }
+
 func assertSecretName(name string) error {
 	if !validName(name) {
 		return fmt.Errorf("Invalid secret name \"%s\": use letters, digits, \"_\", \".\" and \"-\"", name)

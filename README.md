@@ -1798,7 +1798,7 @@ new Database("aws", "main", { postgres: 16, size: "small", network: vpc });
 | `network` | A `Network` (see `@cloudgear/network`); omit it for the default VPC |
 | `allowDestroy` | As for Neon |
 
-- The name starts with a letter and has up to 40 letters, digits or `-`; the instance is named `<project>-<name>`.
+- The name starts with a lower case letter and has up to 40 lower case letters, digits or single `-`; the instance is named `<project>-<name>`.
 - It is created in the router's region, so `region` is for Neon only and `size` and `network` for aws only.
 - The Go CLI provisions it (`@aws.RDS`); the TypeScript CLI refuses a Database on aws. Creating the instance needs the
   Go CLI's apply loop, which is not there yet. As for Neon, cloudgear never reads or stores the connection string.

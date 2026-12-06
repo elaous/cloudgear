@@ -53,6 +53,8 @@ new Database("aws", "main", { network: vpc });`+databaseFooter)
 func TestAwsDatabaseDeclarationsAreChecked(t *testing.T) {
 	cases := map[string]struct{ body, want string }{
 		"name":         {`new Database("aws", "1main");`, `Invalid database name "1main"`},
+		"upper case":   {`new Database("aws", "Main");`, "Invalid database name"},
+		"double dash":  {`new Database("aws", "a--b");`, "Invalid database name"},
 		"size":         {`new Database("aws", "main", { size: "huge" });`, "Unsupported database size"},
 		"pg version":   {`new Database("aws", "main", { postgres: 12 });`, "Unsupported Postgres version"},
 		"neon region":  {`new Database("aws", "main", { region: "aws-us-east-1" });`, `unknown Database option "region"`},

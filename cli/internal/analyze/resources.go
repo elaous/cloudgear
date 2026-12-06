@@ -44,7 +44,7 @@ type Stream struct {
 
 var (
 	databaseName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._-]{0,62}[A-Za-z0-9]$|^[A-Za-z0-9]$`)
-	rdsName      = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]{0,39}$`)
+	rdsName      = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 	neonRegion   = regexp.MustCompile(`^(aws|azure)-[a-z0-9]+(-[a-z0-9]+)+$`)
 	repository   = regexp.MustCompile(`^(?:[a-z0-9]+(?:[._-][a-z0-9]+)*/)*[a-z0-9]+(?:[._-][a-z0-9]+)*$`)
 	streamName   = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,128}$`)
@@ -251,8 +251,8 @@ func (a *Analyzer) readResourceDecls(model *Model, news []*tsfront.Node) error {
 			if len(network) == 0 {
 				network = []Option{{"vpc", "default"}}
 			}
-			if !rdsName.MatchString(name) {
-				return wrapAt(at, fmt.Errorf(`Invalid database name "%s"; start with a letter and use up to 40 letters, digits or "-"`, name))
+			if len(name) > 40 || !rdsName.MatchString(name) {
+				return wrapAt(at, fmt.Errorf(`Invalid database name "%s"; start with a lower case letter and use up to 40 lower case letters, digits or single "-"`, name))
 			}
 		} else if !databaseName.MatchString(name) {
 			return wrapAt(at, fmt.Errorf(`Invalid database name "%s"; use 1-64 letters, digits, spaces, ".", "_" or "-"`, name))

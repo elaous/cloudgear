@@ -19,7 +19,7 @@ export interface DatabaseOptions {
   allowDestroy?: boolean;
 }
 
-const RDS_NAME = /^[A-Za-z][A-Za-z0-9-]{0,39}$/;
+const RDS_NAME = /^(?=.{1,40}$)[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const PROJECT_NAME = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,62}[A-Za-z0-9]$|^[A-Za-z0-9]$/;
 const REGION_ID = /^(aws|azure)-[a-z0-9]+(-[a-z0-9]+)+$/;
 
@@ -40,7 +40,7 @@ export class Database {
   ) {
     if (!DATABASE_PROVIDERS.includes(provider)) throw new Error(`Database provider "${provider}" is not supported yet (supported: ${DATABASE_PROVIDERS.join(", ")})`);
     if (provider === "aws") {
-      if (!RDS_NAME.test(name)) throw new Error(`Invalid database name "${name}"; start with a letter and use up to 40 letters, digits or "-"`);
+      if (!RDS_NAME.test(name)) throw new Error(`Invalid database name "${name}"; start with a lower case letter and use up to 40 lower case letters, digits or single "-"`);
       if (options.region !== undefined) throw new Error(`The region option is for neon databases; an aws database uses the router's region`);
     } else {
       assertDatabaseName(name);

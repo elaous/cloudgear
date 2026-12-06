@@ -82,10 +82,14 @@ class EventBus:
         check_event_type(type)
         source_ = check_event_source(DEFAULT_SOURCE if source is None else source)
         try:
-            text = json.dumps(detail, separators=(",", ":"), ensure_ascii=False)
+            text = json.dumps(detail, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
         except (TypeError, ValueError) as error:
             raise ValueError(f"The detail of {type} is not JSON: {error}") from error
-        if len(text.encode("utf-8", "replace")) > _MAX_DETAIL_BYTES:
+        try:
+            size = len(text.encode("utf-8"))
+        except UnicodeEncodeError as error:
+            raise ValueError(f"The detail of {type} is not JSON: {error}") from error
+        if size > _MAX_DETAIL_BYTES:
             raise ValueError(f"The detail of {type} is over {_MAX_DETAIL_BYTES} bytes; EventBridge accepts events up to 256 KB")
         return self._driver_().publish(Event(self.location, source_, type, text))
 

@@ -86,3 +86,11 @@ def test_cache_declaration_is_checked():
     with pytest.raises(ValueError, match="not supported yet"):
         Cache("gcp", "c")
     assert Cache.env_var_for("my-cache") == "CLOUDGEAR_CACHE_MY_CACHE"
+
+
+def test_detail_must_be_strict_json():
+    bus = EventBus("aws")
+    with pytest.raises(ValueError, match="not JSON"):
+        bus.publish("t", float("nan"))
+    with pytest.raises(ValueError, match="not JSON"):
+        bus.publish("t", "\ud800")

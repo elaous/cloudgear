@@ -90,3 +90,16 @@ func TestEventBridgeRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDetailIsNotHTMLEscaped(t *testing.T) {
+	b := memoryBus(t)
+	if _, err := b.Publish(context.Background(), "t", map[string]string{"q": "a<b&c>d"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := MemoryPublished()[0].Detail; got != `{"q":"a<b&c>d"}` {
+		t.Fatal(got)
+	}
+	if _, err := b.Publish(context.Background(), "t", strings.Repeat("&", 100_000)); err != nil {
+		t.Fatal(err)
+	}
+}

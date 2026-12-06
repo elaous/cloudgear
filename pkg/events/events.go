@@ -2,6 +2,7 @@
 package events
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -173,7 +174,7 @@ func (b *Bus) Publish(ctx context.Context, eventTypeName string, detail any, opt
 	if err := CheckSource(source); err != nil {
 		return "", err
 	}
-	text, err := json.Marshal(detail)
+	text, err := marshalDetail(detail)
 	if err != nil {
 		return "", fmt.Errorf("The detail of %s is not JSON: %w", eventTypeName, err)
 	}
@@ -185,6 +186,17 @@ func (b *Bus) Publish(ctx context.Context, eventTypeName string, detail any, opt
 		return "", err
 	}
 	return driver.Publish(ctx, Event{Bus: b.Location(), Source: source, Type: eventTypeName, Detail: string(text)})
+}
+
+// marshalDetail is json.Marshal without the HTML escaping, as JSON.stringify writes it.
+func marshalDetail(detail any) ([]byte, error) {
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(detail); err != nil {
+		return nil, err
+	}
+	return bytes.TrimRight(out.Bytes(), "\n"), nil
 }
 
 func (b *Bus) open(ctx context.Context) (Driver, error) {

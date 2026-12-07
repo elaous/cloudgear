@@ -75,6 +75,7 @@ type Package struct {
 type Project struct {
 	Root, Module, ModDir string
 	Mod                  *Module
+	lexRoot, lexEntryDir string
 	Fset                 *token.FileSet
 	fs                   *confine.Root
 	Entry                *Package
@@ -195,6 +196,7 @@ func Load(root, entry, goarch string, fsOptions ...confine.Option) (project *Pro
 	if _, err := within(root, entry); err != nil {
 		return nil, fmt.Errorf("the setup file %s", err)
 	}
+	lexRoot, lexEntryDir := root, filepath.Dir(entry)
 	if root, entry, err = physical(root, entry); err != nil {
 		return nil, err
 	}
@@ -207,7 +209,7 @@ func Load(root, entry, goarch string, fsOptions ...confine.Option) (project *Pro
 	if err != nil {
 		return nil, err
 	}
-	p := &Project{Root: root, Module: mod.Path, ModDir: mod.Dir, Mod: mod, fs: c, Fset: token.NewFileSet(), byDir: map[string]*Package{}, goarch: goarch, funcFields: map[string]bool{}, funcTypes: map[string]bool{}}
+	p := &Project{Root: root, Module: mod.Path, ModDir: mod.Dir, Mod: mod, fs: c, lexRoot: lexRoot, lexEntryDir: lexEntryDir, Fset: token.NewFileSet(), byDir: map[string]*Package{}, goarch: goarch, funcFields: map[string]bool{}, funcTypes: map[string]bool{}}
 	if p.Entry, err = p.load(filepath.Dir(entry)); err != nil {
 		return nil, err
 	}
@@ -262,8 +264,16 @@ func (p *Project) isFuncType(e ast.Expr) bool {
 	return false
 }
 
+// rel is the project-relative path used in messages. A file under the setup directory keeps the path the user typed
+// to reach it, even when that path goes through a link.
 func (p *Project) rel(path string) string {
-	r, err := filepath.Rel(p.Root, path)
+	base := p.Root
+	if p.Entry != nil && p.lexEntryDir != p.Entry.Dir {
+		if r, err := filepath.Rel(p.Entry.Dir, path); err == nil && r != ".." && !strings.HasPrefix(r, ".."+string(filepath.Separator)) {
+			path, base = filepath.Join(p.lexEntryDir, r), p.lexRoot
+		}
+	}
+	r, err := filepath.Rel(base, path)
 	if err != nil || r == "" {
 		return path
 	}

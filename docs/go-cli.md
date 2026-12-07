@@ -377,8 +377,9 @@ be `package main`. The build constraints use the declared architecture (amd64 by
   and a rename) goes through one `os.Root` opened on the project root (`internal/confine`), so a link swapped in
   between a check and the read is refused by the operating system and not followed outside the root.
 - `go.mod` is parsed with `golang.org/x/mod/modfile`; a file that does not parse is an error. A local-path `replace`
-  whose target is outside the root is an error for analysis and for `--build`. The module directory and the build
-  directory are resolved physically first (every link resolved), and `--build` runs `go build` there with `PWD` set to
+  whose target is outside the root, does not exist, or holds (or whose `vendor/` holds) a symbolic link that is
+  absolute, dangling or leaves the root, is an error naming the link, for analysis and for `--build`. The module
+  directory and the build directory are resolved physically first (every link resolved), and `--build` runs `go build` there with `PWD` set to
   it, because the go command resolves relative `replace` targets from its physical working directory. The parser is
   `golang.org/x/mod` v0.43.0, which reads the `ignore`, `tool`, `godebug` and `toolchain` directives. A `vendor`
   directory is allowed and is not used by `--build`, which runs with `-mod=readonly`.
@@ -388,8 +389,8 @@ be `package main`. The build constraints use the declared architecture (amd64 by
   linked directory (`TestGoEmbedCannotReachOutsideTheProject` runs the real toolchain on each), so the analyzer needs no
   check of its own.
 - Only the `go build` subprocess that reads the tree cannot be confined from the CLI's own process: after the checks it
-  opens the module files, sources and replace targets itself, and a local attacker who swaps one of them in that window
-  is out of scope. `--build` MUST only be run on projects the user trusts.
+  opens the module files, sources and replace targets itself, and a local attacker who swaps one of them in that window,
+  or creates a replace target or a link in its tree after the check, is out of scope. `--build` MUST only be run on projects the user trusts.
 - The architecture is read first, from every file of the setup directory whatever its build constraints (the literal
   or same-file constant argument of `functions.WithArchitecture`), and the packages are then loaded with that
   `GOARCH`; declaring the architecture in two places is an error.

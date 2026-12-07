@@ -60,12 +60,21 @@ func readModuleAt(c *confine.Root, dir, file string) (*Module, error) {
 		if !filepath.IsAbs(target) {
 			target = filepath.Join(dir, filepath.FromSlash(target))
 		}
-		if _, err := within(c.Path(), target); err != nil {
-			line := 0
-			if r.Syntax != nil {
-				line = r.Syntax.Start.Line
-			}
+		line := 0
+		if r.Syntax != nil {
+			line = r.Syntax.Start.Line
+		}
+		resolved, err := within(c.Path(), target)
+		if err != nil {
 			return nil, fmt.Errorf("go.mod:%d: replace %s => %s leaves the project root: %w", line, r.Old.Path, r.New.Path, err)
+		}
+		if err := checkTree(c, resolved); err != nil {
+			return nil, fmt.Errorf("go.mod:%d: replace %s => %s: %w", line, r.Old.Path, r.New.Path, err)
+		}
+	}
+	if vendor := filepath.Join(dir, "vendor"); exists(c, vendor) {
+		if err := checkTree(c, vendor); err != nil {
+			return nil, fmt.Errorf("vendor: %w", err)
 		}
 	}
 	m := &Module{Path: parsed.Module.Mod.Path, Dir: dir, GoMod: raw}
@@ -77,6 +86,59 @@ func readModuleAt(c *confine.Root, dir, file string) (*Module, error) {
 		return nil, fmt.Errorf("go.sum: %w", err)
 	}
 	return m, nil
+}
+
+func exists(c *confine.Root, path string) bool {
+	_, err := c.Lstat(path)
+	return err == nil
+}
+
+// maxTreeEntries bounds the walk of a replace target or vendor directory.
+const maxTreeEntries = 200000
+
+// checkTree requires the directory to exist and refuses, without following links, any symbolic link in it that is
+// absolute, dangling or resolves outside the root, naming the link.
+func checkTree(c *confine.Root, dir string) error {
+	info, err := c.Lstat(dir)
+	if err != nil {
+		return fmt.Errorf("the target %s cannot be read: %w", dir, err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("the target %s is not a directory", dir)
+	}
+	entries := 0
+	var walk func(string) error
+	walk = func(d string) error {
+		infos, err := c.ReadDir(d)
+		if err != nil {
+			return err
+		}
+		for _, e := range infos {
+			if entries++; entries > maxTreeEntries {
+				return fmt.Errorf("%s holds more than %d entries", dir, maxTreeEntries)
+			}
+			path := filepath.Join(d, e.Name())
+			switch {
+			case e.Mode()&os.ModeSymlink != 0:
+				target, err := c.Readlink(path)
+				if err != nil {
+					return err
+				}
+				if filepath.IsAbs(target) {
+					return fmt.Errorf("%s is a symbolic link with the absolute target %s; use a relative link inside the project", path, target)
+				}
+				if _, err := c.Stat(path); err != nil {
+					return fmt.Errorf("%s is a symbolic link to %s that leaves the project root or does not resolve: %w", path, target, err)
+				}
+			case e.IsDir():
+				if err := walk(path); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	return walk(dir)
 }
 
 var majorSuffix = regexp.MustCompile(`^v[0-9]+$`)

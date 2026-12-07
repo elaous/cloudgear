@@ -3,12 +3,14 @@ package analyze
 import (
 	"archive/zip"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/elaous/cloudgear/cli/internal/confine"
+	"github.com/elaous/cloudgear/cli/internal/gobuild"
 )
 
 const goHeader = `package main
@@ -496,7 +498,7 @@ func TestGoRejectsALocalReplaceThatLeavesTheRoot(t *testing.T) {
 
 func TestGoAcceptsReplaceTargetsInsideTheRootAndAVendorDirectory(t *testing.T) {
 	gomod := "module example.com/acme/shop/v2\n\ngo 1.26\n\nreplace example.com/dep => ./dep\n\nreplace example.com/up => ./sub/../dep2\n\nreplace example.com/v v1.0.0 => example.com/w v1.0.1\n"
-	root := goProject(t, map[string]string{"go.mod": gomod, "setup.go": goHeader + goHandler, "vendor/modules.txt": "# example.com/dep v0.0.0\n", "vendor/example.com/dep/dep.go": "package dep\n"}, true)
+	root := goProject(t, map[string]string{"go.mod": gomod, "setup.go": goHeader + goHandler, "dep/dep.go": "package dep\n", "dep2/d.go": "package dep2\n", "sub/.keep": "", "vendor/modules.txt": "# example.com/dep v0.0.0\n", "vendor/example.com/dep/dep.go": "package dep\n"}, true)
 	if _, err := analyzeGo(root, Input{}); err != nil {
 		t.Fatalf("error: %v", err)
 	}
@@ -676,5 +678,133 @@ func TestGoRefusesAnAbsoluteLinkInsideTheRootAndNamesIt(t *testing.T) {
 	}
 	if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), "absolute target") || !strings.Contains(err.Error(), link) {
 		t.Fatalf("error: %v", err)
+	}
+}
+
+func replaceProject(t *testing.T, replace string, extra map[string]string) string {
+	t.Helper()
+	files := map[string]string{
+		"go.mod":       "module example.com/acme/shop/v2\n\ngo 1.26\n\n" + replace,
+		"setup.go":     goHeader + goHandler,
+		"dep/go.mod":   "module example.com/dep\n\ngo 1.26\n",
+		"dep/dep.go":   "package dep\n",
+		"dep/sub/x.go": "package sub\n",
+	}
+	for k, v := range extra {
+		files[k] = v
+	}
+	return goProject(t, files, true)
+}
+
+func TestGoRefusesALinkInsideAReplaceTargetOrVendorThatLeavesTheRoot(t *testing.T) {
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "pkg.go"), []byte("package pkg\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name, replace, wantInError string
+		link                       func(root string) (path, target string)
+	}{
+		{"relative link out of a replace target", "replace example.com/dep => ./dep\n", "leaves the project root", func(root string) (string, string) {
+			rel, _ := filepath.Rel(filepath.Join(root, "dep"), outside)
+			return filepath.Join(root, "dep", "leak"), rel
+		}},
+		{"nested link out of a replace target", "replace example.com/dep => ./dep\n", "leaves the project root", func(root string) (string, string) {
+			rel, _ := filepath.Rel(filepath.Join(root, "dep", "sub"), outside)
+			return filepath.Join(root, "dep", "sub", "leak"), rel
+		}},
+		{"absolute link inside a replace target", "replace example.com/dep => ./dep\n", "absolute target", func(root string) (string, string) {
+			return filepath.Join(root, "dep", "abs"), filepath.Join(root, "dep", "sub")
+		}},
+		{"link out of vendor", "", "leaves the project root", func(root string) (string, string) {
+			rel, _ := filepath.Rel(filepath.Join(root, "vendor"), outside)
+			return filepath.Join(root, "vendor", "leak"), rel
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := replaceProject(t, tc.replace, map[string]string{"vendor/modules.txt": "# vendored\n"})
+			path, target := tc.link(root)
+			if err := os.Symlink(target, path); err != nil {
+				t.Skip("symbolic links are not available")
+			}
+			built := false
+			_, err := analyzeGo(root, Input{BuildArtifact: func(ArtifactBuild) error { built = true; return nil }})
+			if err == nil || !strings.Contains(err.Error(), tc.wantInError) || !strings.Contains(err.Error(), path) || built {
+				t.Fatalf("error: %v, built: %v", err, built)
+			}
+		})
+	}
+}
+
+func TestGoDoesNotBuildOutsideSourceReachedThroughAReplaceLink(t *testing.T) {
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("go is not on the PATH")
+	}
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "pkg.go"), []byte("package pkg\n\nconst Leaked = \"outside source\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gomod := "module example.com/acme/shop/v2\n\ngo 1.26\n\nrequire example.com/dep v0.0.0\n\nreplace example.com/dep => ./dep\n"
+	setup := strings.Replace(goHeader, `"os"`, `"os"
+	"example.com/dep/leak"`, 1) + "var _ = leak.Leaked\n" + goHandler
+	root := replaceProject(t, "", map[string]string{"go.mod": gomod, "setup.go": setup})
+	rel, _ := filepath.Rel(filepath.Join(root, "dep"), outside)
+	if err := os.Symlink(rel, filepath.Join(root, "dep", "leak")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	run := gobuild.Exec(os.Stderr)
+	built := false
+	_, err := analyzeGo(root, Input{BuildArtifact: func(b ArtifactBuild) error {
+		built = true
+		return gobuild.Build(run, gobuild.Spec{Root: b.Root, Dir: b.Dir, Architecture: b.Architecture, Zip: b.Zip, GoMod: b.GoMod, GoSum: b.GoSum})
+	}})
+	if err == nil || !strings.Contains(err.Error(), "leaves the project root") || built {
+		t.Fatalf("error: %v, built: %v", err, built)
+	}
+}
+
+func TestGoRefusesAReplaceTargetThatDoesNotExist(t *testing.T) {
+	root := goProject(t, map[string]string{
+		"go.mod":   "module example.com/acme/shop/v2\n\ngo 1.26\n\nreplace example.com/dep => ./missing\n",
+		"setup.go": goHeader + goHandler,
+	}, true)
+	built := false
+	_, err := analyzeGo(root, Input{BuildArtifact: func(ArtifactBuild) error { built = true; return nil }})
+	if err == nil || !strings.Contains(err.Error(), "replace example.com/dep => ./missing") || !strings.Contains(err.Error(), "cannot be read") || built {
+		t.Fatalf("error: %v, built: %v", err, built)
+	}
+}
+
+func TestGoAcceptsALinkInsideAReplaceTargetThatStaysInTheRoot(t *testing.T) {
+	root := replaceProject(t, "replace example.com/dep => ./dep\n", nil)
+	if err := os.Symlink("sub", filepath.Join(root, "dep", "inner")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	if _, err := analyzeGo(root, Input{}); err != nil {
+		t.Fatalf("error: %v", err)
+	}
+}
+
+func TestGoSourceFileStaysRelativeToTheLexicalEntryPath(t *testing.T) {
+	root := goProject(t, map[string]string{"setup.go": goHeader + goHandler}, true)
+	if err := os.MkdirAll(filepath.Join(root, "a", "b", "c"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("../../..", filepath.Join(root, "a", "b", "c", "L")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	in := Input{Root: root, Entry: filepath.Join(root, "a", "b", "c", "L", "setup.go")}
+	model, err := NewGo(root).Analyze(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := model.Functions[0].Source.File; got != "a/b/c/L/setup.go" {
+		t.Fatalf("Source.File = %q", got)
+	}
+	in.Entry = filepath.Join(root, "setup.go")
+	model, err = NewGo(root).Analyze(in)
+	if err != nil || model.Functions[0].Source.File != "setup.go" {
+		t.Fatalf("direct entry: %v %q", err, model.Functions[0].Source.File)
 	}
 }

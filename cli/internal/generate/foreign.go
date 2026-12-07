@@ -29,15 +29,40 @@ func copyForeignZip(foreign *analyze.Foreign, name, buildDir string, fsOptions .
 		return "", "", 0, err
 	}
 	dir := filepath.Join(buildDir, name)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", "", 0, err
-	}
 	file = filepath.Join(dir, "function.zip")
-	if err := os.WriteFile(file, data, 0o644); err != nil {
+	if foreign.Root == "" {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return "", "", 0, err
+		}
+		if err := os.WriteFile(file, data, 0o644); err != nil {
+			return "", "", 0, err
+		}
+	} else if err := writeConfined(foreign.Root, buildDir, file, data, fsOptions); err != nil {
 		return "", "", 0, err
 	}
 	hash := sha256.Sum256(data)
 	return file, hex.EncodeToString(hash[:]), int64(len(data)), nil
+}
+
+// writeConfined writes file through the project root when the build directory is inside it, so a linked build
+// directory cannot lead outside. A build directory elsewhere was chosen by the user with --config; it is confined to
+// itself.
+func writeConfined(projectRoot, buildDir, file string, data []byte, fsOptions []confine.Option) error {
+	root, err := confine.Open(projectRoot, fsOptions...)
+	if err != nil {
+		return err
+	}
+	if _, err := root.Rel(buildDir); err != nil {
+		root.Close()
+		if err := os.MkdirAll(buildDir, 0o755); err != nil {
+			return err
+		}
+		if root, err = confine.Open(buildDir, fsOptions...); err != nil {
+			return err
+		}
+	}
+	defer root.Close()
+	return root.WriteFileAtomic(file, data, 0o644)
 }
 
 // readForeignZip reads the zip, through foreign.Root when it is set.

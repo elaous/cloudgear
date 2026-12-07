@@ -58,3 +58,44 @@ func TestCopyForeignZipRejectsASwapBetweenCheckAndRead(t *testing.T) {
 		t.Fatal("a zip swapped for an outside link was copied")
 	}
 }
+
+func TestCopyForeignZipWritesInsideTheRootNotThroughALinkedBuildDirectory(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	zipPath := filepath.Join(root, "app.zip")
+	if err := os.WriteFile(zipPath, []byte("zip"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, ".cloudgear"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	build := filepath.Join(root, ".cloudgear", "build")
+	if err := os.Symlink(outside, build); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	if _, _, _, err := copyForeignZip(&analyze.Foreign{Zip: zipPath, Root: root}, "fn", build); err == nil {
+		t.Fatal("wrote through a linked build directory")
+	}
+	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
+		t.Fatalf("the outside directory was written: %v", entries)
+	}
+}
+
+func TestCopyForeignZipWritesAnOrdinaryBuildDirectoryInsideTheRoot(t *testing.T) {
+	root := t.TempDir()
+	zipPath := filepath.Join(root, "app.zip")
+	if err := os.WriteFile(zipPath, []byte("zip"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	build := filepath.Join(root, ".cloudgear", "build")
+	file, _, _, err := copyForeignZip(&analyze.Foreign{Zip: zipPath, Root: root}, "fn", build)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(file); string(got) != "zip" {
+		t.Fatalf("copied %q", got)
+	}
+	elsewhere := filepath.Join(t.TempDir(), "build")
+	if _, _, _, err := copyForeignZip(&analyze.Foreign{Zip: zipPath, Root: root}, "fn", elsewhere); err != nil {
+		t.Fatalf("a build directory outside the project was refused: %v", err)
+	}
+}

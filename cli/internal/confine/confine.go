@@ -137,6 +137,15 @@ func (c *Root) Lstat(path string) (fs.FileInfo, error) {
 	return info, c.escape(path, err)
 }
 
+// Readlink returns the target of a symbolic link inside the root.
+func (c *Root) Readlink(path string) (string, error) {
+	rel, err := c.Rel(path)
+	if err != nil {
+		return "", err
+	}
+	return c.r.Readlink(rel)
+}
+
 // ReadFile reads a whole file of at most max bytes.
 func (c *Root) ReadFile(path string, max int64) ([]byte, error) {
 	f, err := c.Open(path)

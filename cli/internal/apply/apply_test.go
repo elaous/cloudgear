@@ -132,3 +132,41 @@ func TestIncompleteSpecKeepsFirstPrevious(t *testing.T) {
 		t.Fatalf("previous: %v", second)
 	}
 }
+
+func TestDebugHookReportsStepTiming(t *testing.T) {
+	var debug, logged []string
+	st := &state.State{}
+	actions := []plan.Action{
+		{Op: plan.Create, Type: "@t.Thing", Name: "a", Key: state.Key("@t.Thing", "a"), Desired: desired("a")},
+		{Op: plan.Noop, Type: "@t.Thing", Name: "b"},
+	}
+	err := Run(context.Background(), actions, st, Drivers{"@t.Thing": &fake{}}, Options{
+		Save:  func(*state.State) error { return nil },
+		Log:   func(m string) { logged = append(logged, m) },
+		Debug: func(m string) { debug = append(debug, m) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(debug, "\n")
+	for _, want := range []string{"plan actions=2 drivers=1", "step driver=@t.Thing action=create name=a duration=", "result=ok", "skip driver=@t.Thing action=noop name=b"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("debug output missing %q:\n%s", want, joined)
+		}
+	}
+	if len(logged) != 1 || logged[0] != "creating @t.Thing a" {
+		t.Errorf("Log changed: %v", logged)
+	}
+}
+
+func TestDebugHookReportsFailure(t *testing.T) {
+	var debug []string
+	actions := []plan.Action{{Op: plan.Create, Type: "@t.Thing", Name: "a", Desired: desired("a")}}
+	err := Run(context.Background(), actions, &state.State{}, Drivers{"@t.Thing": &fake{createErr: errors.New("boom")}}, Options{
+		Save:  func(*state.State) error { return nil },
+		Debug: func(m string) { debug = append(debug, m) },
+	})
+	if err == nil || !strings.Contains(strings.Join(debug, "\n"), "result=failed") {
+		t.Fatalf("err=%v debug=%v", err, debug)
+	}
+}

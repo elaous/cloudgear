@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from cloudgear.functions import _Path, build_input, parse_body, parse_query
+from cloudgear.functions import Request, _Path, build_input, parse_body, parse_query
 
 FIXTURES = json.loads(
     (
@@ -35,3 +35,16 @@ def test_input():
         body = parse_body(case["body"], case["type"])
         got = build_input(body, parse_query(case["query"]), case["params"])
         assert got == case["out"], case
+
+
+def test_request():
+    assert FIXTURES["request"]
+    for case in FIXTURES["request"]:
+        request = Request("POST", case["url"], case["headers"], case["body"].encode("utf-8"))
+        assert request.query == case["query"], case
+        assert request.cookies == case["cookies"], case
+        if case.get("error"):
+            with pytest.raises(ValueError):
+                request.parsed_body
+        else:
+            assert request.parsed_body == case.get("parsed"), case

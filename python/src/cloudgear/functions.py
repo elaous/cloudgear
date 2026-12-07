@@ -49,6 +49,29 @@ class Request:
     headers: dict[str, str]
     body: bytes = b""
 
+    @property
+    def query(self) -> dict[str, str | list[str]]:
+        """Query parameters; a repeated name maps to a list."""
+        values = parse_query(urlsplit(self.url).query)
+        return {key: items if len(items) > 1 else items[0] for key, items in values.items()}
+
+    @property
+    def cookies(self) -> dict[str, str]:
+        """Cookie header pairs, percent-decoded when valid."""
+        return parse_cookies(self._header("cookie"))
+
+    @property
+    def parsed_body(self) -> Any:
+        """The body by content type, or None when empty; raises ValueError if malformed."""
+        parsed = parse_body(self.body.decode("utf-8", errors="replace"), self._header("content-type"))
+        return None if parsed is _NO_BODY else parsed
+
+    def _header(self, name: str) -> str:
+        for key, value in self.headers.items():
+            if key.lower() == name:
+                return value
+        return ""
+
 
 @dataclass
 class Context:
@@ -239,6 +262,23 @@ def parse_query(raw: str) -> dict[str, list[str]]:
 
 
 _NO_BODY = object()
+_BAD_ESCAPE = re.compile(r"%(?![0-9A-Fa-f]{2})")
+
+
+def parse_cookies(header: str) -> dict[str, str]:
+    cookies: dict[str, str] = {}
+    for pair in header.split(";"):
+        at = pair.find("=")
+        if at < 1:
+            continue
+        value = pair[at + 1 :].strip()
+        if not _BAD_ESCAPE.search(value):
+            try:
+                value = unquote_to_bytes(value).decode("utf-8")
+            except UnicodeDecodeError:
+                pass
+        cookies[pair[:at].strip()] = value
+    return cookies
 
 
 def parse_body(text: str, content_type: str) -> Any:

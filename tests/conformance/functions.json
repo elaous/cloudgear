@@ -52,5 +52,27 @@
     { "body": "x", "type": "text/plain", "query": "", "params": { "body": "p" }, "out": { "body": "p" } },
     { "body": "{\"n\":[1]}", "type": "application/json", "query": "n=2&n=3", "params": {}, "out": { "n": ["2", "3"] } },
     { "body": "{bad", "type": "application/json", "query": "", "params": {}, "error": true }
+  ],
+  "request": [
+    { "url": "https://h.test/p", "headers": {}, "body": "", "query": {}, "cookies": {} },
+    { "url": "https://h.test/p?a=1&b=x", "headers": {}, "body": "", "query": { "a": "1", "b": "x" }, "cookies": {} },
+    { "url": "https://h.test/p?a=1&a=2&a=3", "headers": {}, "body": "", "query": { "a": ["1", "2", "3"] }, "cookies": {} },
+    { "url": "https://h.test/p?a=b+c&d=%C3%A9&e=%zz&f", "headers": {}, "body": "", "query": { "a": "b c", "d": "é", "e": "%zz", "f": "" }, "cookies": {} },
+    { "url": "https://h.test/p?a=1#frag", "headers": {}, "body": "", "query": { "a": "1" }, "cookies": {} },
+    { "url": "https://h.test/p?", "headers": {}, "body": "", "query": {}, "cookies": {} },
+    { "url": "https://h.test/p", "headers": { "cookie": "a=1; b=2" }, "body": "", "query": {}, "cookies": { "a": "1", "b": "2" } },
+    { "url": "https://h.test/p", "headers": { "Cookie": "a=1;b=2;  c = 3 " }, "body": "", "query": {}, "cookies": { "a": "1", "b": "2", "c": "3" } },
+    { "url": "https://h.test/p", "headers": { "cookie": "a=b%20c; d=%C3%A9; e=%zz; f=%E0%A4%A" }, "body": "", "query": {}, "cookies": { "a": "b c", "d": "é", "e": "%zz", "f": "%E0%A4%A" } },
+    { "url": "https://h.test/p", "headers": { "cookie": "a=1; a=2" }, "body": "", "query": {}, "cookies": { "a": "2" } },
+    { "url": "https://h.test/p", "headers": { "cookie": "a=x=y; =skip; novalue; e=" }, "body": "", "query": {}, "cookies": { "": "skip", "a": "x=y", "e": "" } },
+    { "url": "https://h.test/p", "headers": { "cookie": "=first; a=1" }, "body": "", "query": {}, "cookies": { "a": "1" } },
+    { "url": "https://h.test/p", "headers": { "cookie": "a=b+c" }, "body": "", "query": {}, "cookies": { "a": "b+c" } },
+    { "url": "https://h.test/p", "headers": { "content-type": "application/json" }, "body": "{\"a\":[1,2]}", "query": {}, "cookies": {}, "parsed": { "a": [1, 2] } },
+    { "url": "https://h.test/p", "headers": { "Content-Type": "application/vnd.api+json" }, "body": "[1]", "query": {}, "cookies": {}, "parsed": [1] },
+    { "url": "https://h.test/p", "headers": { "content-type": "application/x-www-form-urlencoded" }, "body": "a=1&a=2&b=x+y", "query": {}, "cookies": {}, "parsed": { "a": "2", "b": "x y" } },
+    { "url": "https://h.test/p", "headers": { "content-type": "text/plain" }, "body": "hello", "query": {}, "cookies": {}, "parsed": "hello" },
+    { "url": "https://h.test/p", "headers": {}, "body": "hello", "query": {}, "cookies": {}, "parsed": "hello" },
+    { "url": "https://h.test/p?q=1", "headers": { "cookie": "s=1", "content-type": "application/json" }, "body": "{\"k\":true}", "query": { "q": "1" }, "cookies": { "s": "1" }, "parsed": { "k": true } },
+    { "url": "https://h.test/p", "headers": { "content-type": "application/json" }, "body": "{bad", "query": {}, "cookies": {}, "error": true }
   ]
 }

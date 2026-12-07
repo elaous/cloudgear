@@ -2,6 +2,7 @@ package functions
 
 import (
 	"encoding/json"
+	"net/url"
 	"os"
 	"reflect"
 	"strings"
@@ -23,6 +24,15 @@ type conformanceFixtures struct {
 		Out    map[string]any    `json:"out"`
 		Error  bool              `json:"error"`
 	} `json:"input"`
+	Request []struct {
+		URL     string            `json:"url"`
+		Headers map[string]string `json:"headers"`
+		Body    string            `json:"body"`
+		Query   map[string]any    `json:"query"`
+		Cookies map[string]string `json:"cookies"`
+		Parsed  any               `json:"parsed"`
+		Error   bool              `json:"error"`
+	} `json:"request"`
 }
 
 func loadConformance(t *testing.T) conformanceFixtures {
@@ -35,7 +45,7 @@ func loadConformance(t *testing.T) conformanceFixtures {
 	if err := json.Unmarshal(data, &f); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.Path) == 0 || len(f.Input) == 0 {
+	if len(f.Path) == 0 || len(f.Input) == 0 || len(f.Request) == 0 {
 		t.Fatal("fixture sections are missing or empty")
 	}
 	return f
@@ -88,6 +98,42 @@ func TestConformanceInput(t *testing.T) {
 		got := buildInput(body, present, parseQuery(c.Query), c.Params)
 		if !reflect.DeepEqual(got, c.Out) {
 			t.Errorf("body %q query %q: got %#v, want %#v", c.Body, c.Query, got, c.Out)
+		}
+	}
+}
+
+func TestConformanceRequest(t *testing.T) {
+	for _, c := range loadConformance(t).Request {
+		headers := map[string]string{}
+		for name, value := range c.Headers {
+			headers[strings.ToLower(name)] = value
+		}
+		body, present, err := parseBody(c.Body, headers["content-type"])
+		if c.Error {
+			if err == nil {
+				t.Errorf("%q: want error", c.Body)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%q: %v", c.Body, err)
+			continue
+		}
+		if c.Parsed == nil && present {
+			t.Errorf("body %q: want no parsed body", c.Body)
+		}
+		if c.Parsed != nil && (!present || !reflect.DeepEqual(body, c.Parsed)) {
+			t.Errorf("body %q: got %#v, want %#v", c.Body, body, c.Parsed)
+		}
+		parsedURL, err := url.Parse(c.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := queryMap(parseQuery(parsedURL.RawQuery)); !reflect.DeepEqual(got, c.Query) {
+			t.Errorf("%s: query got %#v, want %#v", c.URL, got, c.Query)
+		}
+		if got := parseCookies(headers["cookie"]); !reflect.DeepEqual(got, c.Cookies) {
+			t.Errorf("%s: cookies got %#v, want %#v", c.URL, got, c.Cookies)
 		}
 	}
 }

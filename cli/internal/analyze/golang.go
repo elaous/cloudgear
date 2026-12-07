@@ -51,20 +51,20 @@ func (g *Go) Analyze(in Input) (model *Model, err error) {
 }
 
 func (g *Go) analyze(in Input) (*Model, error) {
-	setup, err := readGo(in, "amd64")
+	declared, err := gofront.DeclaredArchitecture(in.Root, in.Entry)
 	if err != nil {
 		return nil, err
 	}
-	if art := setup.Router.Artifact; art != nil {
-		goarch, err := gobuild.GOARCH(art.Architecture)
-		if err != nil {
-			return nil, err
-		}
-		if goarch != "amd64" {
-			if setup, err = readGo(in, goarch); err != nil {
-				return nil, err
-			}
-		}
+	goarch, err := gobuild.GOARCH(declared)
+	if err != nil {
+		return nil, fmt.Errorf("the declared architecture: %w", err)
+	}
+	setup, err := readGo(in, goarch)
+	if err != nil {
+		return nil, err
+	}
+	if art := setup.Router.Artifact; art != nil && art.Architecture != declared {
+		return nil, fmt.Errorf("%s: the architecture %q is declared in more than one place; declare it once", art.At, art.Architecture)
 	}
 	model := &Model{publicOf: map[string]bool{}, Authenticated: "iam", Provider: setup.Router.Provider}
 	switch model.Provider {

@@ -36,7 +36,7 @@ func TestBuildRunsGoBuildForLinuxAndZipsBootstrap(t *testing.T) {
 		t.Fatalf("calls: %v", calls)
 	}
 	c := calls[0]
-	if c.dir != "/proj" || c.name != "go" || !reflect.DeepEqual(c.env, []string{"GOOS=linux", "GOARCH=arm64", "CGO_ENABLED=0", "GOFLAGS=", "GOWORK=off", "GOTOOLCHAIN=local", "GOAMD64=", "GOARM64="}) {
+	if c.dir != "/proj" || c.name != "go" || !reflect.DeepEqual(c.env, []string{"GOOS=linux", "GOARCH=arm64", "CGO_ENABLED=0", "GOENV=off", "GOFLAGS=", "GOWORK=off", "GOTOOLCHAIN=local", "GOAMD64=", "GOARM64="}) {
 		t.Fatalf("call: %+v", c)
 	}
 	wantArgs := []string{"build", "-buildvcs=false", "-tags", "lambda.norpc", "-trimpath", "-o"}
@@ -123,5 +123,31 @@ func TestBuildWithTheRealToolchain(t *testing.T) {
 	defer r.Close()
 	if len(r.File) != 1 || r.File[0].Name != "bootstrap" || r.File[0].UncompressedSize64 == 0 {
 		t.Fatalf("zip entries: %+v", r.File)
+	}
+}
+
+func TestBuildIgnoresUserLevelGoSettings(t *testing.T) {
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("go is not on the PATH")
+	}
+	dir := t.TempDir()
+	envFile := filepath.Join(dir, "goenv")
+	if err := os.WriteFile(envFile, []byte("GOFLAGS=-toolexec=/nonexistent/cloudgear-tool\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GOENV", envFile)
+	t.Setenv("GOFLAGS", "-toolexec=/nonexistent/cloudgear-tool")
+	proj := filepath.Join(dir, "proj")
+	if err := os.MkdirAll(proj, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(proj, "go.mod"), []byte("module example.com/tiny\n\ngo 1.21\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(proj, "main.go"), []byte("package main\n\nfunc main() {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Build(Exec(os.Stderr), proj, "", filepath.Join(dir, "app.zip")); err != nil {
+		t.Fatalf("a user-level GOFLAGS reached the build: %v", err)
 	}
 }

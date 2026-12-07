@@ -422,3 +422,18 @@ func TestGoZipLimits(t *testing.T) {
 		t.Fatalf("error: %v", err)
 	}
 }
+
+func TestGoArm64OnlyProjectIsReadUnderArm64(t *testing.T) {
+	files := map[string]string{
+		"setup.go": strings.Replace(goHeader, `"app.zip"`, `"app.zip", functions.WithArchitecture("arm64")`, 1),
+		"arm.go":   "//go:build arm64\n\npackage main\n\nimport (\n\t\"context\"\n\n\t\"github.com/elaous/cloudgear/go/functions\"\n)\n\nfunc handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n",
+	}
+	root := goProject(t, files, true)
+	model, err := analyzeGo(root, Input{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if model.Functions[0].Foreign.Architecture != "arm64" {
+		t.Fatalf("function: %+v", model.Functions[0].Foreign)
+	}
+}

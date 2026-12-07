@@ -52,7 +52,7 @@ func Build(run Runner, dir, architecture, zipPath string) error {
 	}
 	defer os.RemoveAll(work)
 	binary := filepath.Join(work, "bootstrap")
-	env := []string{"GOOS=linux", "GOARCH=" + goarch, "CGO_ENABLED=0", "GOFLAGS=", "GOWORK=off", "GOTOOLCHAIN=local", "GOAMD64=", "GOARM64="}
+	env := []string{"GOOS=linux", "GOARCH=" + goarch, "CGO_ENABLED=0", "GOENV=off", "GOFLAGS=", "GOWORK=off", "GOTOOLCHAIN=local", "GOAMD64=", "GOARM64="}
 	if err := run(dir, env, "go", "build", "-buildvcs=false", "-tags", "lambda.norpc", "-trimpath", "-o", binary, "."); err != nil {
 		return fmt.Errorf("go build: %w", err)
 	}

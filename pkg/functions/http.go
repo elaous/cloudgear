@@ -246,8 +246,8 @@ func unhex(c byte) byte {
 	return c - '0'
 }
 
-// queryMap keeps a single value as a string and repeated values as a list.
-func queryMap(query url.Values) map[string]any {
+// queryMap keeps a single value as a string and repeated values as a list; params win.
+func queryMap(query url.Values, params map[string]string) map[string]any {
 	out := map[string]any{}
 	for key, values := range query {
 		if len(values) > 1 {
@@ -260,7 +260,17 @@ func queryMap(query url.Values) map[string]any {
 			out[key] = values[0]
 		}
 	}
+	for key, value := range params {
+		out[key] = value
+	}
 	return out
+}
+
+// attach records the original HTTP request with its raw body, query and cookies.
+func (r *Request) attach(req *http.Request, body []byte) {
+	r.HTTP, r.Body = req, body
+	r.Query = queryMap(parseQuery(req.URL.RawQuery), r.Params)
+	r.Cookies = parseCookies(strings.Join(req.Header.Values("Cookie"), "; "))
 }
 
 func parseCookies(header string) map[string]string {

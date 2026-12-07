@@ -75,7 +75,7 @@ func (rt *Router) runSchedule(ctx context.Context, event *asyncEvent, config lam
 	}
 	request := &Request{Input: input}
 	if target.wantRequest {
-		request.HTTP, request.Body = syntheticRequest(ctx, "schedule", query, input)
+		request.attach(syntheticRequest(ctx, "schedule", query, input))
 	}
 	return runAsync(ctx, target, request, "Scheduled", 400)
 }
@@ -101,7 +101,7 @@ func (rt *Router) runBusEvent(ctx context.Context, event *asyncEvent, config lam
 	}
 	request := &Request{Input: input, Event: &EventInfo{ID: text(event.ID), Type: eventType, Source: text(event.Source), Time: text(event.Time)}}
 	if target.wantRequest {
-		request.HTTP, request.Body = syntheticRequest(ctx, "event", nil, input)
+		request.attach(syntheticRequest(ctx, "event", nil, input))
 	}
 	return runAsync(ctx, target, request, "Event", 500)
 }

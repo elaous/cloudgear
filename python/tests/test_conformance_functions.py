@@ -1,9 +1,17 @@
+import base64
 import json
 from pathlib import Path
 
 import pytest
 
-from cloudgear.functions import Request, _Path, build_input, parse_body, parse_query
+from cloudgear.functions import (
+    NO_BODY,
+    Request,
+    _Path,
+    build_input,
+    parse_body,
+    parse_query,
+)
 
 FIXTURES = json.loads(
     (
@@ -40,11 +48,14 @@ def test_input():
 def test_request():
     assert FIXTURES["request"]
     for case in FIXTURES["request"]:
-        request = Request("POST", case["url"], case["headers"], case["body"].encode("utf-8"))
+        body = base64.b64decode(case["base64"]) if "base64" in case else case.get("body", "").encode("utf-8")
+        request = Request("POST", case["url"], case["headers"], body, case.get("params", {}))
         assert request.query == case["query"], case
         assert request.cookies == case["cookies"], case
         if case.get("error"):
             with pytest.raises(ValueError):
-                request.parsed_body
+                _ = request.parsed_body
+        elif "parsed" in case:
+            assert request.parsed_body == case["parsed"], case
         else:
-            assert request.parsed_body == case.get("parsed"), case
+            assert request.parsed_body is NO_BODY, case

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildInput, compilePath, matchPath, parseBody, vercelRequestFrom } from "../packages/functions/http";
+import { buildInput, compilePath, matchPath, parseBody, vercelRequestFromOriginal } from "../packages/functions/http";
 import raw from "./conformance/functions.json";
 
 type PathCase = { route: string; url?: string; params?: Record<string, string> | null; error?: string };
@@ -14,7 +14,9 @@ type InputCase = {
 type RequestCase = {
   url: string;
   headers: Record<string, string>;
-  body: string;
+  body?: string;
+  base64?: string;
+  params?: Record<string, string>;
   query: Record<string, string | string[]>;
   cookies: Record<string, string>;
   parsed?: unknown;
@@ -42,7 +44,7 @@ describe("functions conformance", () => {
     expect(fixtures.input.length).toBeGreaterThan(0);
     for (const c of fixtures.input) {
       const run = () => buildInput(parseBody(c.body, c.type || null), new URLSearchParams(c.query), c.params);
-      if ("error" in c) expect(run, c.body).toThrow();
+      if ("error" in c) expect(run, c.url).toThrow();
       else expect({ ...run() }, c.body + c.query).toEqual(c.out as Record<string, unknown>);
     }
   });
@@ -50,16 +52,16 @@ describe("functions conformance", () => {
   test("request", () => {
     expect(fixtures.request.length).toBeGreaterThan(0);
     for (const c of fixtures.request) {
-      const raw = new TextEncoder().encode(c.body);
-      const run = () => vercelRequestFrom({ method: "POST", url: c.url, headers: c.headers, raw });
+      const body = c.base64 ?? (c.body ? Buffer.from(c.body).toString("base64") : undefined);
+      const run = () => vercelRequestFromOriginal({ method: "POST", url: c.url, headers: c.headers, body }, c.params);
       if (c.error) {
-        expect(run, c.body).toThrow();
+        expect(run, c.url).toThrow();
         continue;
       }
       const req = run();
       expect({ ...req.query }, c.url).toEqual(c.query);
       expect(req.cookies, c.url).toEqual(c.cookies);
-      expect(req.body, c.body).toEqual(c.parsed);
+      expect(req.body, c.url).toEqual(c.parsed);
     }
   });
 });

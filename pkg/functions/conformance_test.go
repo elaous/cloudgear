@@ -1,6 +1,7 @@
 package functions
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"net/url"
 	"os"
@@ -28,9 +29,11 @@ type conformanceFixtures struct {
 		URL     string            `json:"url"`
 		Headers map[string]string `json:"headers"`
 		Body    string            `json:"body"`
+		Base64  string            `json:"base64"`
+		Params  map[string]string `json:"params"`
 		Query   map[string]any    `json:"query"`
 		Cookies map[string]string `json:"cookies"`
-		Parsed  any               `json:"parsed"`
+		Parsed  json.RawMessage   `json:"parsed"`
 		Error   bool              `json:"error"`
 	} `json:"request"`
 }
@@ -108,7 +111,15 @@ func TestConformanceRequest(t *testing.T) {
 		for name, value := range c.Headers {
 			headers[strings.ToLower(name)] = value
 		}
-		body, present, err := parseBody(c.Body, headers["content-type"])
+		text := c.Body
+		if c.Base64 != "" {
+			decoded, err := base64.StdEncoding.DecodeString(c.Base64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			text = string(decoded)
+		}
+		body, present, err := parseBody(text, headers["content-type"])
 		if c.Error {
 			if err == nil {
 				t.Errorf("%q: want error", c.Body)
@@ -120,16 +131,22 @@ func TestConformanceRequest(t *testing.T) {
 			continue
 		}
 		if c.Parsed == nil && present {
-			t.Errorf("body %q: want no parsed body", c.Body)
+			t.Errorf("body %q: want no parsed body", text)
 		}
-		if c.Parsed != nil && (!present || !reflect.DeepEqual(body, c.Parsed)) {
-			t.Errorf("body %q: got %#v, want %#v", c.Body, body, c.Parsed)
+		if c.Parsed != nil {
+			var want any
+			if err := json.Unmarshal(c.Parsed, &want); err != nil {
+				t.Fatal(err)
+			}
+			if !present || !reflect.DeepEqual(body, want) {
+				t.Errorf("body %q: got %#v, want %#v", text, body, want)
+			}
 		}
 		parsedURL, err := url.Parse(c.URL)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := queryMap(parseQuery(parsedURL.RawQuery)); !reflect.DeepEqual(got, c.Query) {
+		if got := queryMap(parseQuery(parsedURL.RawQuery), c.Params); !reflect.DeepEqual(got, c.Query) {
 			t.Errorf("%s: query got %#v, want %#v", c.URL, got, c.Query)
 		}
 		if got := parseCookies(headers["cookie"]); !reflect.DeepEqual(got, c.Cookies) {

@@ -14,11 +14,17 @@ command-line goldens in `cli/cmd/cloudgear/testdata/` and `cli/internal/generate
 The recorders (`scripts/oracle-*.ts`, `scripts/bundle-hashes.ts`) were removed with the TypeScript CLI; they remain
 in git history. Anyone who changes an oracle MUST edit the golden by hand and say why in the pull request.
 
+Debug output. When `CG_DEBUG` is `1`, `true`, `yes` or `on` (any case, read on every call, as in `packages/debug`
+and `pkg/debug`), `apply` and `destroy` MUST write one `[cg:debug HH:MM:SS.mmm] cli: ...` line to stderr per
+decision: the plan size, a protection refusal, each skipped action, and each executed step with its driver, action,
+name, duration and result. Debug lines MUST NOT go to stdout, so stdout and the goldens do not change. The lines
+carry only types, names and durations, so they hold no secrets. They come from the `Debug` hook of
+`apply.Options`, built by `internal/debuglog`.
+
 What the TypeScript CLI did and the Go CLI does not yet do. Each item MUST be ported, or dropped by a decision of
 the owner, before the Go CLI is called complete. Every command, the stored-secrets check and every apply driver the
 TypeScript CLI had are ported, as are the DynamoDB, SES, RDS and Route 53 zone drivers; what remains is:
 
-- the `CG_DEBUG` output of the CLI (the library packages still honor it);
 - the Python and Go analyzer front ends: `generate` reads TypeScript setups only.
  The first had the CLI read a `.polymorph` file; the owner rejected that, because a second
 schema language defeats the purpose of writing infrastructure in real code. The second had Go and Python

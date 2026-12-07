@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/plan"
@@ -59,8 +60,9 @@ func (e *PartialError) Unwrap() error { return e.Cause }
 var ErrInterrupted = errors.New("Interrupted; the steps that finished are saved")
 
 type Options struct {
-	Save func(*state.State) error
-	Log  func(string)
+	Save  func(*state.State) error
+	Log   func(string)
+	Debug func(string)
 }
 
 // IncompleteSpec marks the attempted spec so the next plan sees it.
@@ -96,6 +98,10 @@ func Run(ctx context.Context, actions []plan.Action, st *state.State, drivers Dr
 	if logf == nil {
 		logf = func(string) {}
 	}
+	debugf := options.Debug
+	if debugf == nil {
+		debugf = func(string) {}
+	}
 	skipped := func(op plan.Op) bool { return op == plan.Noop || op == plan.Dry }
 	var unsupported []string
 	seen := map[string]bool{}
@@ -109,6 +115,7 @@ func Run(ctx context.Context, actions []plan.Action, st *state.State, drivers Dr
 	if len(unsupported) > 0 {
 		return fmt.Errorf("Nothing was changed. cloudgear cannot deploy %s yet", strings.Join(unsupported, ", "))
 	}
+	debugf(fmt.Sprintf("plan actions=%d drivers=%d", len(actions), len(drivers)))
 	var refusals []string
 	for _, a := range actions {
 		if (a.Op != plan.Delete && a.Op != plan.Replace) || a.Current == nil {
@@ -121,6 +128,7 @@ func Run(ctx context.Context, actions []plan.Action, st *state.State, drivers Dr
 		}
 	}
 	if len(refusals) > 0 {
+		debugf(fmt.Sprintf("refused by protection count=%d", len(refusals)))
 		return fmt.Errorf("Nothing was changed. %s", strings.Join(refusals, "\n"))
 	}
 
@@ -203,12 +211,21 @@ func Run(ctx context.Context, actions []plan.Action, st *state.State, drivers Dr
 	}
 	for _, a := range actions {
 		if ctx.Err() != nil {
+			debugf("interrupted before " + a.Type + " " + a.Name)
 			return ErrInterrupted
 		}
 		if skipped(a.Op) {
+			debugf(fmt.Sprintf("skip driver=%s action=%s name=%s", a.Type, a.Op, a.Name))
 			continue
 		}
-		if err := execute(a); err != nil {
+		started := time.Now()
+		err := execute(a)
+		outcome := "ok"
+		if err != nil {
+			outcome = "failed"
+		}
+		debugf(fmt.Sprintf("step driver=%s action=%s name=%s duration=%s result=%s", a.Type, a.Op, a.Name, time.Since(started).Round(time.Millisecond), outcome))
+		if err != nil {
 			return err
 		}
 	}

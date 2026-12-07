@@ -14,6 +14,7 @@ import (
 
 	"github.com/elaous/cloudgear/cli/internal/apply"
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/debuglog"
 	"github.com/elaous/cloudgear/cli/internal/dnscheck"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/permissions"
@@ -285,7 +286,7 @@ func runApply(opts options, command string) (err error) {
 	if err != nil {
 		return err
 	}
-	if err := apply.Run(handle.Context, actions, st, drivers, apply.Options{Save: saver(handle.Context, remote, local, workDir), Log: env.Log}); err != nil {
+	if err := apply.Run(handle.Context, actions, st, drivers, apply.Options{Save: saver(handle.Context, remote, local, workDir), Log: env.Log, Debug: debuglog.Stderr()}); err != nil {
 		return err
 	}
 	fmt.Printf("cloudgear: %s complete\n", command)

@@ -125,3 +125,26 @@ func TestInBatchesStopsAfterAFailure(t *testing.T) {
 		t.Fatalf("%v %v", err, ran)
 	}
 }
+
+func TestSyncFilesKeepsRemovedKeysUnlessPruning(t *testing.T) {
+	root := t.TempDir()
+	options := writeSite(t, root, map[string]string{"index.html": "<h1>"})
+	files, err := ReadFiles(options, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &memoryTarget{objects: map[string]string{}}
+	manifest := Manifest{"old.txt": "x"}
+	if err := SyncFiles(context.Background(), target, files, false, manifest); err != nil {
+		t.Fatal(err)
+	}
+	if len(target.deleted) != 0 || manifest["old.txt"] != "x" || manifest["index.html"] != Fingerprint(files[0]) {
+		t.Fatalf("%v %v", target.deleted, manifest)
+	}
+	if err := SyncFiles(context.Background(), target, files, true, manifest); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(target.deleted, ",") != "old.txt" || len(manifest) != 1 {
+		t.Fatalf("%v %v", target.deleted, manifest)
+	}
+}

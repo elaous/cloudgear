@@ -7,6 +7,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/elaous/cloudgear/cli/internal/apply"
+	"github.com/elaous/cloudgear/cli/internal/drivers/sitesync"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/state"
@@ -46,7 +47,7 @@ func (d s3Driver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.D
 	if _, err := plan.ReadSiteFiles(options, d.c.siteRoot); err != nil {
 		return nil, err
 	}
-	uploaded := siteManifest{}
+	uploaded := sitesync.Manifest{}
 	client := d.c.s3(region)
 	bucket := entry.PhysicalName
 	input := &s3.CreateBucketInput{Bucket: &bucket}
@@ -81,7 +82,7 @@ func (d s3Driver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.D
 	}()
 	if err != nil {
 		undo := context.WithoutCancel(ctx)
-		_ = removeSiteFiles(undo, target, uploaded)
+		_ = sitesync.Remove(undo, target, uploaded)
 		_, _ = client.DeleteBucket(undo, &s3.DeleteBucketInput{Bucket: &bucket})
 		return nil, err
 	}
@@ -124,7 +125,7 @@ func (d s3Driver) Update(ctx context.Context, entry plan.DesiredEntry, current s
 		return nil, err
 	}
 	raw := specString(current.Outputs, plan.SiteManifest)
-	uploaded, err := readSiteManifest(raw)
+	uploaded, err := sitesync.ReadManifest(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +141,7 @@ func (d s3Driver) Delete(ctx context.Context, current state.Entry, _ apply.Drive
 	if region == "" {
 		region = specString(current.Outputs, "region")
 	}
-	uploaded, err := readSiteManifest(specString(current.Outputs, plan.SiteManifest))
+	uploaded, err := sitesync.ReadManifest(specString(current.Outputs, plan.SiteManifest))
 	if err != nil {
 		return err
 	}
@@ -149,7 +150,7 @@ func (d s3Driver) Delete(ctx context.Context, current state.Entry, _ apply.Drive
 	}
 	client := d.c.s3(region)
 	bucket := current.PhysicalName
-	err = removeSiteFiles(ctx, s3Target{client, bucket}, uploaded)
+	err = sitesync.Remove(ctx, s3Target{client, bucket}, uploaded)
 	if err == nil {
 		_, err = client.DeleteBucket(ctx, &s3.DeleteBucketInput{Bucket: &bucket})
 	}

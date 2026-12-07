@@ -9,6 +9,7 @@ import (
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/elaous/cloudgear/cli/internal/apply"
+	"github.com/elaous/cloudgear/cli/internal/drivers/bundles"
 )
 
 func init() {
@@ -43,7 +44,7 @@ func build(ctx context.Context, env apply.Env, getenv func(string) string, load 
 	}
 	c := &clients{
 		region: region, tagger: taggerFor(base), log: env.Log, dnsFactory: dnsFactory,
-		bundles: fileBundles{env.ConfigDir}, siteRoot: env.ConfigDir, sdk: sdk, fakes: fakes,
+		bundles: bundles.NewReader(env.ConfigDir), siteRoot: env.ConfigDir, sdk: sdk, fakes: fakes,
 	}
 	return driversOf(c), nil
 }

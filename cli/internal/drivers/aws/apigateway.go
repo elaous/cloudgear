@@ -13,6 +13,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/apigatewayv2/types"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
 	"github.com/elaous/cloudgear/cli/internal/apply"
+	"github.com/elaous/cloudgear/cli/internal/drivers/dns"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/state"
@@ -206,15 +207,15 @@ func (d apiGatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry,
 		return err
 	}
 
-	dns, err := d.c.dnsFor(ctx, spec.DNSProvider, spec.DNSZone, spec.DNSToken)
+	zone, err := d.c.dnsFor(ctx, spec.DNSProvider, spec.DNSZone, spec.DNSToken)
 	if err != nil {
 		return err
 	}
-	record, err := dns.Get(ctx, spec.Domain, "CNAME")
+	record, err := zone.Get(ctx, spec.Domain, "CNAME")
 	if err != nil {
 		return err
 	}
-	if record != nil && !(specString(*outputs, "domain_name") != "" && sameTarget(first(record.Values), specString(*outputs, "domain_name"))) {
+	if record != nil && !(specString(*outputs, "domain_name") != "" && dns.SameTarget(first(record.Values), specString(*outputs, "domain_name"))) {
 		return fmt.Errorf("DNS record %s already exists (CNAME %s); remove it or serve the API from another name", spec.Domain, first(record.Values))
 	}
 
@@ -406,7 +407,7 @@ func (d apiGatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry,
 	}
 
 	d.c.logf(fmt.Sprintf("pointing %s at %s", spec.Domain, domainName))
-	if err := dns.Upsert(ctx, DNSRecord{Name: spec.Domain, Type: "CNAME", Values: []string{domainName}, TTL: 300}); err != nil {
+	if err := zone.Upsert(ctx, dns.Record{Name: spec.Domain, Type: "CNAME", Values: []string{domainName}, TTL: 300}); err != nil {
 		return err
 	}
 	d.c.logf(fmt.Sprintf("%s serves %d route(s)", spec.Domain, len(spec.Routes)))
@@ -457,16 +458,16 @@ func (d apiGatewayDriver) Delete(ctx context.Context, current state.Entry, _ app
 	domainName := specString(current.Outputs, "domain_name")
 	apiID := specString(current.Outputs, "api_id")
 	if provider, zone := specString(current.Spec, "dns_provider"), specString(current.Spec, "dns_zone"); domainName != "" && provider != "" && zone != "" {
-		dns, err := d.c.dnsFor(ctx, provider, zone, parseSecretRef(specObject(current.Spec, "dns_token")))
+		zone, err := d.c.dnsFor(ctx, provider, zone, parseSecretRef(specObject(current.Spec, "dns_token")))
 		if err != nil {
 			return err
 		}
-		record, err := dns.Get(ctx, domain, "CNAME")
+		record, err := zone.Get(ctx, domain, "CNAME")
 		if err != nil {
 			return err
 		}
-		if record != nil && sameTarget(first(record.Values), domainName) {
-			if err := dns.Remove(ctx, domain, "CNAME"); err != nil {
+		if record != nil && dns.SameTarget(first(record.Values), domainName) {
+			if err := zone.Remove(ctx, domain, "CNAME"); err != nil {
 				return err
 			}
 		}

@@ -24,6 +24,7 @@ import (
 	ssmtypes "github.com/aws/aws-sdk-go-v2/service/ssm/types"
 	"github.com/elaous/cloudgear/cli/internal/apply"
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/drivers/dns"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/state"
@@ -186,7 +187,7 @@ func TestCertificateCreateValidatesThroughDNS(t *testing.T) {
 
 func TestCertificateCreateRefusesAForeignRecordOnTheDomain(t *testing.T) {
 	h := certHarness(t, acmtypes.CertificateStatusIssued)
-	h.dns.records = map[string]DNSRecord{"CNAME cdn.example.com": {Name: "cdn.example.com", Type: "CNAME", Values: []string{"other.example.net"}}}
+	h.dns.records = map[string]dns.Record{"CNAME cdn.example.com": {Name: "cdn.example.com", Type: "CNAME", Values: []string{"other.example.net"}}}
 	_, err := certificateDriver{h.c}.Create(context.Background(), certEntry(true), fakeContext{})
 	wantError(t, err, "DNS record cdn.example.com already exists (CNAME other.example.net); remove it or serve the site from another name")
 	if h.cloud.count("RequestCertificate") != 0 {
@@ -213,7 +214,7 @@ func TestCertificateCreateKeepsTheARNWhenValidationFails(t *testing.T) {
 
 func TestCertificateValidationRecordWithAnotherValueFails(t *testing.T) {
 	h := certHarness(t, acmtypes.CertificateStatusPendingValidation)
-	h.dns.records = map[string]DNSRecord{"CNAME _abc.cdn.example.com": {Values: []string{"other."}}}
+	h.dns.records = map[string]dns.Record{"CNAME _abc.cdn.example.com": {Values: []string{"other."}}}
 	_, err := certificateDriver{h.c}.Create(context.Background(), certEntry(false), fakeContext{})
 	wantError(t, err, "DNS record _abc.cdn.example.com already exists with a different value (other.); remove it so the certificate can be validated")
 }
@@ -439,7 +440,7 @@ func TestCloudFrontNeedsAnIssuedCertificateAndFreeName(t *testing.T) {
 	h := cdnHarness(t)
 	_, err := cloudFrontDriver{h.c}.Create(context.Background(), siteCDN(), fakeContext{})
 	wantError(t, err, "Certificate for cdn.example.com is not issued yet")
-	h.dns.records = map[string]DNSRecord{"CNAME cdn.example.com": {Values: []string{"foreign.example.net."}}}
+	h.dns.records = map[string]dns.Record{"CNAME cdn.example.com": {Values: []string{"foreign.example.net."}}}
 	_, err = cloudFrontDriver{h.c}.Create(context.Background(), siteCDN(), cdnContext("cdn.example.com"))
 	wantError(t, err, "DNS record cdn.example.com already exists (CNAME foreign.example.net.); remove it or serve the site from another name")
 	if h.cloud.count("CreateOriginAccessControl") != 0 {
@@ -469,7 +470,7 @@ func TestCloudFrontUpdateKeepsUnmanagedSettingsAndDropsUnusedFunctions(t *testin
 	entry.Spec = spec
 	previous := obj("behaviors", jsonx.Array{obj("pattern", str("/x/*"), "methods", strArray("GET"), "function", str("app-foo"))})
 	current := state.Entry{Spec: siteCDN().Spec.Set("previous", previous), Outputs: apply.Out("oac_s3", "oac-s3", "oac_lambda", "oac-lambda", "route_function", "routes-fn", "id", "E1", "arn", "arn:aws:cloudfront::1:distribution/E1", "domain_name", "d1.cloudfront.net")}
-	h.dns.records = map[string]DNSRecord{"CNAME cdn.example.com": {Values: []string{"d1.cloudfront.net"}}}
+	h.dns.records = map[string]dns.Record{"CNAME cdn.example.com": {Values: []string{"d1.cloudfront.net"}}}
 	h.cloud.on["GetOriginAccessControl"] = func(any) (any, error) {
 		return &cloudfront.GetOriginAccessControlOutput{ETag: s("oe")}, nil
 	}
@@ -499,7 +500,7 @@ func TestCloudFrontDeleteDisablesWaitsAndCleansUp(t *testing.T) {
 		tag := distributionTag("cdn.example.com")
 		return &s3.GetBucketPolicyOutput{Policy: s(`{"Version":"2012-10-17","Statement":{"Sid":"cloudgear-cdn-` + tag + `-read","Effect":"Allow"}}`)}, nil
 	}
-	h.dns.records = map[string]DNSRecord{"CNAME cdn.example.com": {Values: []string{"d1.cloudfront.net."}}}
+	h.dns.records = map[string]dns.Record{"CNAME cdn.example.com": {Values: []string{"d1.cloudfront.net."}}}
 	current := state.Entry{Name: "cdn.example.com", Spec: siteCDN().Spec, Outputs: apply.Out("oac_s3", "oac-s3", "id", "E1", "domain_name", "d1.cloudfront.net")}
 	if err := (cloudFrontDriver{h.c}).Delete(context.Background(), current, fakeContext{}); err != nil {
 		t.Fatal(err)
@@ -1047,14 +1048,14 @@ func TestRecordDriversFallBackToTheBuiltInProviders(t *testing.T) {
 	if drivers == nil || h.c.dnsFactory == nil {
 		t.Fatal("no DNS factory")
 	}
-	dns, err := h.c.dnsFor(context.Background(), "gandi", "edge-test.example", nil)
+	zone, err := h.c.dnsFor(context.Background(), "gandi", "edge-test.example", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := dns.Upsert(context.Background(), DNSRecord{Name: "a.edge-test.example", Type: "CNAME", Values: []string{"x."}}); err != nil {
+	if err := zone.Upsert(context.Background(), dns.Record{Name: "a.edge-test.example", Type: "CNAME", Values: []string{"x."}}); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := dns.Get(context.Background(), "a.edge-test.example", "CNAME"); got == nil || got.Values[0] != "x." {
+	if got, _ := zone.Get(context.Background(), "a.edge-test.example", "CNAME"); got == nil || got.Values[0] != "x." {
 		t.Fatal(got)
 	}
 }

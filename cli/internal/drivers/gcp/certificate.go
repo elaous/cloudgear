@@ -101,7 +101,7 @@ func (d *certificateDriver) steps(ctx context.Context, spec jsonx.Object, out *o
 		if err != nil {
 			return err
 		}
-		if existing != nil && !sameTarget(firstValue(existing), record.Data) {
+		if existing != nil && !dns.SameTarget(firstValue(existing), record.Data) {
 			return fmt.Errorf("DNS record %s already exists with a different value (%s); remove it so the certificate can be authorized", name, firstValue(existing))
 		}
 		if existing == nil {

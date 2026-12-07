@@ -49,3 +49,9 @@ func TestCreateUsesMemoryDriverWhenAsked(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
+func TestSameTargetIgnoresCaseSpacesAndTrailingDot(t *testing.T) {
+	if !SameTarget(" Foo.Example.com. ", "foo.example.com") || SameTarget("a.example.com", "b.example.com") {
+		t.Fatal("SameTarget")
+	}
+}

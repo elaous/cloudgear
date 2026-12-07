@@ -11,6 +11,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+
+	"github.com/elaous/cloudgear/cli/internal/drivers/dns"
 )
 
 // clients holds what the drivers of this package share.
@@ -33,7 +35,7 @@ type clients struct {
 
 	mu    sync.Mutex
 	cache map[string]any
-	zones map[string]DNSDriver
+	zones map[string]dns.Driver
 }
 
 func (c *clients) logf(message string) {

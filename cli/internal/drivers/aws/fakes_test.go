@@ -14,6 +14,8 @@ import (
 	"github.com/aws/smithy-go"
 	"github.com/elaous/cloudgear/cli/internal/apply"
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/drivers/bundles"
+	"github.com/elaous/cloudgear/cli/internal/drivers/dns"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/state"
 )
@@ -246,38 +248,44 @@ func (f *fakeCloud) CreateStage(_ context.Context, in *apigatewayv2.CreateStageI
 }
 
 // fakeBundles returns the same bundle for every function.
-type fakeBundles struct{ bundle FunctionBundle }
+type fakeBundles struct {
+	index    []byte
+	included []bundles.File
+}
 
-func (b fakeBundles) Read(*config.Function) (FunctionBundle, error) { return b.bundle, nil }
+func (b fakeBundles) ReadBundle(*config.Function) ([]byte, error) { return b.index, nil }
+func (b fakeBundles) ReadIncluded(*config.Function) ([]bundles.File, error) {
+	return b.included, nil
+}
 
 // fakeDNS keeps records in memory.
 type fakeDNS struct {
 	mu      sync.Mutex
-	records map[string]DNSRecord
+	records map[string]dns.Record
 	calls   []string
 }
 
-func (d *fakeDNS) Upsert(_ context.Context, r DNSRecord) error {
+func (d *fakeDNS) Upsert(_ context.Context, r dns.Record) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.calls = append(d.calls, "upsert "+r.Name)
 	if d.records == nil {
-		d.records = map[string]DNSRecord{}
+		d.records = map[string]dns.Record{}
 	}
-	d.records[r.Type+" "+r.Name] = r
+	d.records[string(r.Type)+" "+r.Name] = r
 	return nil
 }
-func (d *fakeDNS) Remove(_ context.Context, name, typ string) error {
+func (d *fakeDNS) Remove(_ context.Context, name string, typ dns.RecordType) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.calls = append(d.calls, "remove "+name)
-	delete(d.records, typ+" "+name)
+	delete(d.records, string(typ)+" "+name)
 	return nil
 }
-func (d *fakeDNS) Get(_ context.Context, name, typ string) (*DNSRecord, error) {
+func (d *fakeDNS) Get(_ context.Context, name string, typ dns.RecordType) (*dns.Record, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	r, ok := d.records[typ+" "+name]
+	r, ok := d.records[string(typ)+" "+name]
 	if !ok {
 		return nil, nil
 	}
@@ -311,8 +319,8 @@ func newHarness(t interface{ Helper() }, dir string) *harness {
 	h.c = &clients{
 		region: "eu-west-1", tagger: taggerFor(tags), log: func(m string) { h.logs = append(h.logs, m) },
 		sleepFor:   func(context.Context, time.Duration) error { return nil },
-		dnsFactory: func(context.Context, string, string, *config.SecretRef) (DNSDriver, error) { return h.dns, nil },
-		bundles:    fakeBundles{FunctionBundle{Index: []byte("export const handler = 1")}}, siteRoot: dir,
+		dnsFactory: func(context.Context, string, string, *config.SecretRef) (dns.Driver, error) { return h.dns, nil },
+		bundles:    fakeBundles{index: []byte("export const handler = 1")}, siteRoot: dir,
 		fakes: map[string]any{"s3": S3API(cloud), "lambda": LambdaAPI(cloud), "iam": IAMAPI(fakeIAM{cloud}), "events": EventsAPI(cloud), "apigateway": APIGatewayAPI(cloud)},
 	}
 	return h

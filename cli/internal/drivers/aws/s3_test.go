@@ -12,6 +12,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/elaous/cloudgear/cli/internal/apply"
+	"github.com/elaous/cloudgear/cli/internal/drivers/sitesync"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/site"
@@ -161,7 +162,7 @@ func TestS3CreateUploadsSiteFiles(t *testing.T) {
 	if index == nil || app == nil || *index.ContentType != "text/html; charset=utf-8" || index.CacheControl != nil || *app.CacheControl != "max-age=31536000" || len(index.Metadata["sha256"]) != 64 {
 		t.Fatalf("%+v %+v", index, app)
 	}
-	manifest, err := readSiteManifest(outputsMap(out)["site_manifest"])
+	manifest, err := sitesync.ReadManifest(outputsMap(out)["site_manifest"])
 	if err != nil || len(manifest) != 2 {
 		t.Fatal(manifest, err)
 	}
@@ -239,7 +240,7 @@ func TestS3UpdateUploadsChangedFilesAndPrunes(t *testing.T) {
 	if len(deleted.Objects) != 1 || *deleted.Objects[0].Key != "c.txt" || !*deleted.Quiet {
 		t.Fatalf("%+v", deleted)
 	}
-	manifest, _ := readSiteManifest(outputsMap(out)["site_manifest"])
+	manifest, _ := sitesync.ReadManifest(outputsMap(out)["site_manifest"])
 	if len(manifest) != 3 || manifest["c.txt"] != "" {
 		t.Fatal(manifest)
 	}
@@ -256,7 +257,7 @@ func TestS3UpdateKeepsRemovedFilesWithoutPrune(t *testing.T) {
 	if err != nil || h2.cloud.count("DeleteObjects") != 0 || h2.cloud.count("PutObject") != 0 {
 		t.Fatal(err, h2.cloud.callList())
 	}
-	if manifest, _ := readSiteManifest(outputsMap(out)["site_manifest"]); len(manifest) != 2 {
+	if manifest, _ := sitesync.ReadManifest(outputsMap(out)["site_manifest"]); len(manifest) != 2 {
 		t.Fatal(manifest)
 	}
 }
@@ -342,7 +343,7 @@ func TestS3Delete(t *testing.T) {
 
 func TestS3DeleteRemovesSiteFilesFirst(t *testing.T) {
 	h := newHarness(t, t.TempDir())
-	manifest := manifestOutput(siteManifest{"a.txt": "f1", "b.txt": "f2"}, false)
+	manifest := manifestOutput(sitesync.Manifest{"a.txt": "f1", "b.txt": "f2"}, false)
 	current := bucketState(bucketEntry("eu-west-1", nil), mergeOutputs(apply.Out("region", "eu-west-1"), manifest))
 	if err := (s3Driver{h.c}).Delete(context.Background(), current, fakeContext{}); err != nil {
 		t.Fatal(err)
@@ -354,7 +355,7 @@ func TestS3DeleteRemovesSiteFilesFirst(t *testing.T) {
 
 func TestS3DeleteRefusesVersionedSiteBuckets(t *testing.T) {
 	h := newHarness(t, t.TempDir())
-	manifest := manifestOutput(siteManifest{"a.txt": "f1"}, false)
+	manifest := manifestOutput(sitesync.Manifest{"a.txt": "f1"}, false)
 	current := bucketState(bucketEntry("eu-west-1", obj("versioning", str("true"))), mergeOutputs(apply.Out("region", "eu-west-1"), manifest))
 	err := s3Driver{h.c}.Delete(context.Background(), current, fakeContext{})
 	if err == nil || !strings.Contains(err.Error(), "is versioned and holds site files") || h.cloud.callList() != "" {
@@ -392,17 +393,17 @@ func TestDeleteKeysBatchesAndReportsFailures(t *testing.T) {
 
 func TestReadSiteManifestRejectsDamagedOutput(t *testing.T) {
 	for _, raw := range []string{"not json", "[]", `{"a":1}`, "null"} {
-		if _, err := readSiteManifest(raw); err == nil || !strings.Contains(err.Error(), "is damaged") {
+		if _, err := sitesync.ReadManifest(raw); err == nil || !strings.Contains(err.Error(), "is damaged") {
 			t.Errorf("%q: %v", raw, err)
 		}
 	}
-	if m, err := readSiteManifest(""); err != nil || len(m) != 0 {
+	if m, err := sitesync.ReadManifest(""); err != nil || len(m) != 0 {
 		t.Fatal(m, err)
 	}
-	if out := manifestOutput(siteManifest{}, true); outputsMap(out)["site_manifest"] != "" || len(out) != 1 {
+	if out := manifestOutput(sitesync.Manifest{}, true); outputsMap(out)["site_manifest"] != "" || len(out) != 1 {
 		t.Fatal("an emptied manifest clears the output")
 	}
-	if out := manifestOutput(siteManifest{}, false); len(out) != 0 {
+	if out := manifestOutput(sitesync.Manifest{}, false); len(out) != 0 {
 		t.Fatal("nothing to record")
 	}
 }

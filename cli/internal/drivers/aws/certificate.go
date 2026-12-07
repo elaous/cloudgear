@@ -11,6 +11,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/acm/types"
 	"github.com/elaous/cloudgear/cli/internal/apply"
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/drivers/dns"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/state"
@@ -114,20 +115,20 @@ func (d certificateDriver) validate(ctx context.Context, arn string, outputs *ap
 	name := strings.TrimSuffix(awssdk.ToString(record.Name), ".")
 	value := awssdk.ToString(record.Value)
 	*outputs = outputs.Set("validation_name", jsonx.String(name)).Set("validation_value", jsonx.String(value))
-	dns, err := d.c.dnsFor(ctx, spec.DNSProvider, spec.DNSZone, spec.DNSToken)
+	zone, err := d.c.dnsFor(ctx, spec.DNSProvider, spec.DNSZone, spec.DNSToken)
 	if err != nil {
 		return err
 	}
 	// ACM shares one validation record per domain; reuse it.
-	existing, err := dns.Get(ctx, name, "CNAME")
+	existing, err := zone.Get(ctx, name, "CNAME")
 	if err != nil {
 		return err
 	}
-	if existing != nil && !sameTarget(first(existing.Values), value) {
+	if existing != nil && !dns.SameTarget(first(existing.Values), value) {
 		return fmt.Errorf("DNS record %s already exists with a different value (%s); remove it so the certificate can be validated", name, first(existing.Values))
 	}
 	if existing == nil {
-		if err := dns.Upsert(ctx, DNSRecord{Name: name, Type: "CNAME", Values: []string{value}, TTL: 300}); err != nil {
+		if err := zone.Upsert(ctx, dns.Record{Name: name, Type: "CNAME", Values: []string{value}, TTL: 300}); err != nil {
 			return err
 		}
 		d.c.logf("wrote validation record " + name)
@@ -168,11 +169,11 @@ func (d certificateDriver) Create(ctx context.Context, entry plan.DesiredEntry, 
 	}
 	// Fail early if the endpoint rejects the record; wildcards have none.
 	if spec.ForEndpoint && !taken && !strings.HasPrefix(spec.Domain, "*.") {
-		dns, err := d.c.dnsFor(ctx, spec.DNSProvider, spec.DNSZone, spec.DNSToken)
+		zone, err := d.c.dnsFor(ctx, spec.DNSProvider, spec.DNSZone, spec.DNSToken)
 		if err != nil {
 			return nil, err
 		}
-		record, err := dns.Get(ctx, spec.Domain, "CNAME")
+		record, err := zone.Get(ctx, spec.Domain, "CNAME")
 		if err != nil {
 			return nil, err
 		}

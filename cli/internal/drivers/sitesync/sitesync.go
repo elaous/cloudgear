@@ -203,7 +203,12 @@ func Sync(ctx context.Context, target Target, options map[string]string, root st
 	if err != nil {
 		return err
 	}
+	return SyncFiles(ctx, target, files, options["site_prune"] == "true", manifest)
+}
+
+func SyncFiles(ctx context.Context, target Target, files []site.File, prune bool, manifest Manifest) error {
 	diff := DiffSite(files, manifest)
+	var err error
 	var mu sync.Mutex
 	err = InBatches(append(append([]site.File{}, diff.Added...), diff.Changed...), uploadConcurrency, func(file site.File) error {
 		if err := upload(ctx, target, file); err != nil {
@@ -217,7 +222,7 @@ func Sync(ctx context.Context, target Target, options map[string]string, root st
 	if err != nil {
 		return err
 	}
-	if options["site_prune"] == "true" {
+	if prune {
 		if err := target.DeleteKeys(ctx, diff.Removed); err != nil {
 			return err
 		}

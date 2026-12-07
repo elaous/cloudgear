@@ -3,28 +3,13 @@ package aws
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/drivers/dns"
 )
 
-// DNSRecord is a record in a zone: a fully qualified name without a trailing dot.
-type DNSRecord struct {
-	Name   string
-	Type   string
-	Values []string
-	TTL    int
-}
-
-// DNSDriver writes the records of one zone; Remove of a missing record is not an error and Get returns nil for one.
-type DNSDriver interface {
-	Upsert(ctx context.Context, record DNSRecord) error
-	Remove(ctx context.Context, name, recordType string) error
-	Get(ctx context.Context, name, recordType string) (*DNSRecord, error)
-}
-
 // DNSFactory builds the driver of a zone; token is the secret reference of a provider that needs one.
-type DNSFactory func(ctx context.Context, provider, zone string, token *config.SecretRef) (DNSDriver, error)
+type DNSFactory func(ctx context.Context, provider, zone string, token *config.SecretRef) (dns.Driver, error)
 
 var dnsFactory DNSFactory
 
@@ -32,7 +17,7 @@ var dnsFactory DNSFactory
 func SetDNSFactory(factory DNSFactory) { dnsFactory = factory }
 
 // dnsFor returns a zone's driver; the factory runs without the lock.
-func (c *clients) dnsFor(ctx context.Context, provider, zone string, token *config.SecretRef) (DNSDriver, error) {
+func (c *clients) dnsFor(ctx context.Context, provider, zone string, token *config.SecretRef) (dns.Driver, error) {
 	if c.dnsFactory == nil {
 		return nil, errors.New("A DNS driver is required for the certificate and CDN, but none was configured")
 	}
@@ -53,16 +38,8 @@ func (c *clients) dnsFor(ctx context.Context, provider, zone string, token *conf
 		return existing, nil
 	}
 	if c.zones == nil {
-		c.zones = map[string]DNSDriver{}
+		c.zones = map[string]dns.Driver{}
 	}
 	c.zones[key] = driver
 	return driver, nil
-}
-
-// sameTarget compares two DNS targets ignoring case, spaces and a trailing dot.
-func sameTarget(a, b string) bool {
-	normalize := func(s string) string {
-		return strings.TrimSuffix(strings.ToLower(strings.TrimSpace(s)), ".")
-	}
-	return normalize(a) == normalize(b)
 }

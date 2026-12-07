@@ -27,7 +27,7 @@ func edgeDrivers(c *clients) apply.Drivers {
 }
 
 func (c *clients) recordDrivers() DNSFactory {
-	return func(ctx context.Context, provider, zone string, token *config.SecretRef) (DNSDriver, error) {
+	return func(ctx context.Context, provider, zone string, token *config.SecretRef) (dns.Driver, error) {
 		var options dns.Options
 		if token != nil {
 			secret, err := dns.ReadSecretRef(ctx, *token, c.region)
@@ -40,26 +40,8 @@ func (c *clients) recordDrivers() DNSFactory {
 		if err != nil {
 			return nil, err
 		}
-		return recordAdapter{driver}, nil
+		return driver, nil
 	}
-}
-
-type recordAdapter struct{ dns.Driver }
-
-func (a recordAdapter) Upsert(ctx context.Context, r DNSRecord) error {
-	return a.Driver.Upsert(ctx, dns.Record{Name: r.Name, Type: dns.RecordType(r.Type), Values: r.Values, TTL: r.TTL})
-}
-
-func (a recordAdapter) Remove(ctx context.Context, name, recordType string) error {
-	return a.Driver.Remove(ctx, name, dns.RecordType(recordType))
-}
-
-func (a recordAdapter) Get(ctx context.Context, name, recordType string) (*DNSRecord, error) {
-	r, err := a.Driver.Get(ctx, name, dns.RecordType(recordType))
-	if err != nil || r == nil {
-		return nil, err
-	}
-	return &DNSRecord{Name: r.Name, Type: string(r.Type), Values: r.Values, TTL: r.TTL}, nil
 }
 
 // A key the config did not set is missing.

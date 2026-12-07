@@ -334,7 +334,7 @@ func (d *cdnDriver) steps(ctx context.Context, spec jsonx.Object, out *outputs, 
 	if err != nil {
 		return err
 	}
-	if existing != nil && !sameTarget(firstValue(existing), out.get("address")) {
+	if existing != nil && !dns.SameTarget(firstValue(existing), out.get("address")) {
 		return fmt.Errorf("DNS record %s already exists (A %s); remove it so the CDN can use the name", domain, firstValue(existing))
 	}
 	if existing == nil {
@@ -381,7 +381,7 @@ func (d *cdnDriver) Delete(ctx context.Context, current state.Entry, _ apply.Dri
 			return err
 		}
 		switch {
-		case record != nil && sameTarget(firstValue(record), text(o, "address")):
+		case record != nil && dns.SameTarget(firstValue(record), text(o, "address")):
 			if err := driver.Remove(ctx, domain, dns.A); err != nil {
 				return err
 			}

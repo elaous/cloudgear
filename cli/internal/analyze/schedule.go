@@ -77,32 +77,39 @@ func (a *Analyzer) isCronTag(n *tsfront.Node) bool {
 	return id != nil && id.Package == "@cloudgear/functions" && id.Kind == "FunctionDeclaration" && id.Name == "cron"
 }
 
-func (a *Analyzer) readCron(n *tsfront.Node, at string) (string, error) {
+// CronDecl is a cron`...` tag as written.
+type CronDecl struct{ At, Text string }
+
+func (a *Analyzer) readCronDecl(n *tsfront.Node, at string) (*CronDecl, error) {
 	if n == nil || !a.isCronTag(n) {
 		got := "nothing"
 		if n != nil {
 			got = n.Text()
 		}
-		return "", fmt.Errorf("%s: a schedule must be cron`...` from @cloudgear/functions, got: %s", at, got)
+		return nil, fmt.Errorf("%s: a schedule must be cron`...` from @cloudgear/functions, got: %s", at, got)
 	}
 	_, template := cronTagged(n)
 	if template.HasChildOfType("template_substitution") {
-		return "", fmt.Errorf("%s: cron`...` cannot contain ${} substitutions", at)
+		return nil, fmt.Errorf("%s: cron`...` cannot contain ${} substitutions", at)
 	}
 	text, ok := template.StringValue()
 	if !ok {
-		return "", unsupported("a cron expression with escapes")
+		return nil, unsupported("a cron expression with escapes")
 	}
+	return &CronDecl{At: at, Text: text}, nil
+}
+
+func (c *CronDecl) validate() (string, error) {
 	wrap := func(err error) error {
 		if _, isUnsupported := err.(*Unsupported); isUnsupported {
 			return err
 		}
-		return fmt.Errorf("%s: %s", at, err.Error())
+		return fmt.Errorf("%s: %s", c.At, err.Error())
 	}
-	if err := checkEventBridgeCron(text); err != nil {
+	if err := checkEventBridgeCron(c.Text); err != nil {
 		return "", wrap(err)
 	}
-	normalized, err := normalizeCron(text)
+	normalized, err := normalizeCron(c.Text)
 	if err != nil {
 		return "", wrap(err)
 	}
@@ -116,9 +123,36 @@ var (
 
 func (a *Analyzer) readSchedule(n *tsfront.Node, at string) (Schedule, error) {
 	if n == nil || n.Type != "object" {
-		cron, err := a.readCron(n, at)
+		d, err := a.readCronDecl(n, at)
+		if err != nil {
+			return Schedule{}, err
+		}
+		cron, err := d.validate()
 		return Schedule{Cron: cron}, err
 	}
+	d, err := a.readScheduleDecl(n, at)
+	if err != nil {
+		return Schedule{}, err
+	}
+	return d.validate()
+}
+
+// ScheduleDecl is a schedule object as written.
+type ScheduleDecl struct {
+	Cron  *CronDecl
+	Query []Option
+}
+
+func (d *ScheduleDecl) validate() (Schedule, error) {
+	cron, err := d.Cron.validate()
+	if err != nil {
+		return Schedule{}, err
+	}
+	sort.SliceStable(d.Query, func(i, j int) bool { return collate.Compare(d.Query[i].Key, d.Query[j].Key) < 0 })
+	return Schedule{Cron: cron, Query: d.Query}, nil
+}
+
+func (a *Analyzer) readScheduleDecl(n *tsfront.Node, at string) (*ScheduleDecl, error) {
 	var cronNode *tsfront.Node
 	var query []Option
 	for _, prop := range n.NamedChildren() {
@@ -126,11 +160,11 @@ func (a *Analyzer) readSchedule(n *tsfront.Node, at string) (Schedule, error) {
 			continue
 		}
 		if prop.Type == "spread_element" {
-			return Schedule{}, fmt.Errorf("%s: spread in a schedule cannot be analyzed", at)
+			return nil, fmt.Errorf("%s: spread in a schedule cannot be analyzed", at)
 		}
 		key, computed := propName(prop)
 		if computed {
-			return Schedule{}, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
+			return nil, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(prop.File.Path), prop.Line())
 		}
 		var value *tsfront.Node
 		if prop.Type == "pair" {
@@ -145,7 +179,7 @@ func (a *Analyzer) readSchedule(n *tsfront.Node, at string) (Schedule, error) {
 			cronNode = value
 		case "query":
 			if value == nil || value.Type != "object" {
-				return Schedule{}, fmt.Errorf("%s: a schedule's query must be an object literal of strings", at)
+				return nil, fmt.Errorf("%s: a schedule's query must be an object literal of strings", at)
 			}
 			var pairs []Option
 			for _, entry := range value.NamedChildren() {
@@ -157,39 +191,38 @@ func (a *Analyzer) readSchedule(n *tsfront.Node, at string) (Schedule, error) {
 					name, entryComputed = propName(entry)
 				}
 				if entryComputed {
-					return Schedule{}, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(entry.File.Path), entry.Line())
+					return nil, fmt.Errorf("%s:%d: computed property keys cannot be analyzed", a.rel(entry.File.Path), entry.Line())
 				}
 				if name == "" || entry.Type != "pair" {
-					return Schedule{}, fmt.Errorf(`%s: a schedule's query entries must be name: "value"`, at)
+					return nil, fmt.Errorf(`%s: a schedule's query entries must be name: "value"`, at)
 				}
 				if kn := entry.ChildByField("key"); kn != nil && kn.Type == "number" {
-					return Schedule{}, unsupported("a numeric query name")
+					return nil, unsupported("a numeric query name")
 				}
 				text, err := secretString(entry.ChildByField("value"), fmt.Sprintf("%s: query %s", at, name))
 				if err != nil {
-					return Schedule{}, err
+					return nil, err
 				}
 				if !queryName.MatchString(name) || !queryValue.MatchString(text) || name == "__proto__" {
-					return Schedule{}, fmt.Errorf("%s: query %s=%s may only use letters, digits and _ . : / -", at, name, text)
+					return nil, fmt.Errorf("%s: query %s=%s may only use letters, digits and _ . : / -", at, name, text)
 				}
 				for _, p := range pairs {
 					if p.Key == name {
-						return Schedule{}, fmt.Errorf("%s: query %s is given twice", at, name)
+						return nil, fmt.Errorf("%s: query %s is given twice", at, name)
 					}
 				}
 				pairs = append(pairs, Option{name, text})
 			}
-			sort.SliceStable(pairs, func(i, j int) bool { return collate.Compare(pairs[i].Key, pairs[j].Key) < 0 })
 			query = pairs
 		default:
-			return Schedule{}, fmt.Errorf(`%s: a schedule takes cron and query, not "%s"`, at, key)
+			return nil, fmt.Errorf(`%s: a schedule takes cron and query, not "%s"`, at, key)
 		}
 	}
-	cron, err := a.readCron(cronNode, at)
+	cron, err := a.readCronDecl(cronNode, at)
 	if err != nil {
-		return Schedule{}, err
+		return nil, err
 	}
-	return Schedule{Cron: cron, Query: query}, nil
+	return &ScheduleDecl{Cron: cron, Query: query}, nil
 }
 
 func (a *Analyzer) readSchedules(n *tsfront.Node, at string) ([]Schedule, error) {

@@ -16,7 +16,9 @@ type Foreign struct {
 	// Name is the function's name.
 	Name string
 	// Zip is the absolute path of the zip.
-	Zip          string
+	Zip string
+	// Root, when set, confines every read of Zip to that directory.
+	Root         string
 	Handler      string
 	Architecture string
 }
@@ -92,14 +94,23 @@ func (a *Analyzer) readForeign(obj *tsfront.Node, at, callerFile string) (*Forei
 	}
 	foreign.Zip = path
 	if foreign.Name == "" {
-		base := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-		base = regexp.MustCompile(`[^A-Za-z0-9_-]+`).ReplaceAllString(base, "-")
-		if !foreignName.MatchString(base) {
-			return nil, fmt.Errorf(`%s: the zip name "%s" cannot name a function; pass { name }`, at, filepath.Base(path))
+		name, err := foreignNameOf(path)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", at, err)
 		}
-		foreign.Name = base
+		foreign.Name = name
 	}
 	return foreign, nil
+}
+
+// foreignNameOf names a function after its zip's file name.
+func foreignNameOf(path string) (string, error) {
+	base := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+	base = regexp.MustCompile(`[^A-Za-z0-9_-]+`).ReplaceAllString(base, "-")
+	if !foreignName.MatchString(base) {
+		return "", fmt.Errorf(`the zip name "%s" cannot name a function; pass { name }`, filepath.Base(path))
+	}
+	return base, nil
 }
 
 // foreignFunction returns the function of a foreign handler, adding it on first use; nil when the name is taken by other settings.

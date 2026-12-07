@@ -18,6 +18,7 @@ import (
 	_ "github.com/elaous/cloudgear/cli/internal/drivers/neon"
 	"github.com/elaous/cloudgear/cli/internal/envfile"
 	"github.com/elaous/cloudgear/cli/internal/generate"
+	"github.com/elaous/cloudgear/cli/internal/gobuild"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/localenv"
 	"github.com/elaous/cloudgear/cli/internal/prototxt"
@@ -80,6 +81,7 @@ Options:
   --local-env <file>     Dotenv file that gets the variables the functions read (default: local.env beside the config)
   --no-local-env         Leave the local dotenv file alone
   --no-build             Do not run site build commands
+  --build                Build the Go artifact a Go setup names (go build for linux, zipped) before reading it
   --bundler <command>    Bundle functions with this shell command instead of Bun; it gets CLOUDGEAR_ENTRY (the entry
                          file) and CLOUDGEAR_OUTFILE (where it MUST write the ESM bundle)
   --allow-missing-env    Generate even if the code reads variables nothing provides
@@ -97,24 +99,24 @@ Options:
 `
 
 type options struct {
-	config, project, envFile, localEnv, bundler          string
-	hasLocalEnv                                          bool
-	state                                                string
-	region, envName, author                              string
-	tags                                                 []string
-	autoApprove, skipDNSCheck, skipEnvCheck              bool
-	allowEmptyRemote, ignoreUnsaved                      bool
-	dnsServer, from                                      string
-	dir, domain, fromEnvfile, path                       string
-	hasDir                                               bool
-	allowUnignored, all                                  bool
-	force                                                bool
-	permissions                                          bool
-	invokers                                             []string
-	reservedConcurrency                                  string
-	hasReserved, noLocalEnv, noBuild, allowMissing, help bool
-	hasArn, hasWritePolicies                             bool
-	arn, writePolicies                                   string
+	config, project, envFile, localEnv, bundler                   string
+	hasLocalEnv                                                   bool
+	state                                                         string
+	region, envName, author                                       string
+	tags                                                          []string
+	autoApprove, skipDNSCheck, skipEnvCheck                       bool
+	allowEmptyRemote, ignoreUnsaved                               bool
+	dnsServer, from                                               string
+	dir, domain, fromEnvfile, path                                string
+	hasDir                                                        bool
+	allowUnignored, all                                           bool
+	force                                                         bool
+	permissions                                                   bool
+	invokers                                                      []string
+	reservedConcurrency                                           string
+	hasReserved, noLocalEnv, noBuild, buildGo, allowMissing, help bool
+	hasArn, hasWritePolicies                                      bool
+	arn, writePolicies                                            string
 }
 
 // parse reads the command line; options and positionals may be mixed.
@@ -168,6 +170,9 @@ func parse(args []string) (opts options, positionals []string, err error) {
 		case "no-build":
 			err = flag()
 			opts.noBuild = true
+		case "build":
+			err = flag()
+			opts.buildGo = true
 		case "allow-missing-env":
 			err = flag()
 			opts.allowMissing = true
@@ -337,7 +342,7 @@ func run(args []string) error {
 
 // frontendFor picks the front end by the entry's extension; an unknown extension goes to TypeScript.
 func frontendFor(entry string, p *tsfront.Project) analyze.Frontend {
-	fronts := []analyze.Frontend{analyze.NewTypeScript(p)}
+	fronts := []analyze.Frontend{analyze.NewTypeScript(p), analyze.NewGo(p.Root)}
 	for _, fe := range fronts {
 		if fe.Detect(entry) {
 			return fe
@@ -346,8 +351,6 @@ func frontendFor(entry string, p *tsfront.Project) analyze.Frontend {
 	switch strings.ToLower(filepath.Ext(entry)) {
 	case ".py":
 		return refused{"a Python setup"}
-	case ".go":
-		return refused{"a Go setup"}
 	}
 	return fronts[0]
 }
@@ -400,6 +403,12 @@ func runGenerate(opts options, args []string) error {
 	}
 	if !opts.noBuild {
 		gen.Build = func(command, dir string) error { return site.Build(command, dir, os.Environ(), os.Stderr) }
+	}
+	if opts.buildGo {
+		run := gobuild.Exec(os.Stderr)
+		gen.BuildArtifact = func(b analyze.ArtifactBuild) error {
+			return gobuild.Build(run, gobuild.Spec{Root: b.Root, Dir: b.Dir, Architecture: b.Architecture, Zip: b.Zip, GoMod: b.GoMod, GoSum: b.GoSum})
+		}
 	}
 	if opts.project != "" {
 		gen.Project = &opts.project

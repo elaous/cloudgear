@@ -1,0 +1,11 @@
+warnings:
+- build/app.zip: "app" reads the environment in ways that cannot be listed (setup.go:27:6: os.Environ); those variables are not checked
+notices:
+- build/app.zip: "app": could not follow setup.go:28:2: ext.Do (external), so an environment variable may be missed
+- build/app.zip: "app": could not follow setup.go:29:6: callback (function field), so an environment variable may be missed
+env:
+- app
+  INIT_VAR required=true provided="" files=internal/initenv/initenv.go
+  METHOD_VALUE_VAR required=true provided="" files=setup.go
+  SYSCALL_VAR required=false provided="" files=setup.go
+  dynamic setup.go:27:6: os.Environ

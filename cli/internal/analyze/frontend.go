@@ -22,6 +22,22 @@ type Input struct {
 	Env map[string]string
 	// Build runs a site's build command in the project root; nil leaves it unrun.
 	Build func(command, dir string) error
+	// BuildArtifact builds a Go artifact before the front end checks it exists; nil leaves the artifact as it is.
+	BuildArtifact func(ArtifactBuild) error
+}
+
+// ArtifactBuild asks for a Go program to be built and zipped.
+type ArtifactBuild struct {
+	// Root is the physical project root; every read and write of the build stays inside it.
+	Root string
+	// GoMod and GoSum are the verified module files; the build MUST use these, not the ones on disk.
+	GoMod, GoSum []byte
+	// Dir is the physical directory of the setup file, where `go build` runs.
+	Dir string
+	// Architecture is "x86_64" or "arm64"; empty means Lambda's default, x86_64.
+	Architecture string
+	// Zip is the absolute path the zip MUST be written to.
+	Zip string
 }
 
 // SourceRef says where a function is declared.

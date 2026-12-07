@@ -1,0 +1,1 @@
+not supported by the Go analyzer yet: functions.WithAuthenticator (setup.go:10:75): no verifying runtime exists for a Go function yet

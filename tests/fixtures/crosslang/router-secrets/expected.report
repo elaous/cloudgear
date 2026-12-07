@@ -1,0 +1,7 @@
+warnings:
+notices:
+env:
+- app
+  CURRENCY required=true provided="" files=internal/billing/billing.go
+  REGION_NAME required=true provided="" files=setup.go
+  WEBHOOK_DEBUG required=false provided="" files=hooks.go

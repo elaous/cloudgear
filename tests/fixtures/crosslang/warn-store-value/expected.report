@@ -1,0 +1,5 @@
+warnings:
+- setup.go:20:20: BlobStore "crosslang-assets" is passed around as a value; granting every operation on it
+notices:
+env:
+- app

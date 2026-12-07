@@ -62,6 +62,9 @@ func crosslangReport(res *Result) string {
 func compareGolden(t *testing.T, path, got string) {
 	t.Helper()
 	if os.Getenv("UPDATE_GOLDEN") == "1" {
+		if os.Getenv("CI") != "" {
+			t.Fatal("UPDATE_GOLDEN is not allowed when CI is set")
+		}
 		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
 			t.Fatal(err)
 		}

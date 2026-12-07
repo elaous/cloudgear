@@ -1,12 +1,15 @@
 package analyze
 
 import (
+	"archive/zip"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze/gofront"
+	"github.com/elaous/cloudgear/cli/internal/gobuild"
 )
 
 // Go is the front end for setup.go. It parses the project's Go packages and never runs them.
@@ -32,8 +35,13 @@ func (*Go) EnvUse(fn *Function) EnvUse {
 	return out
 }
 
-func (g *Go) Analyze(in Input) (*Model, error) {
-	model, err := g.analyze(in)
+func (g *Go) Analyze(in Input) (model *Model, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			model, err = nil, fmt.Errorf("internal error while analyzing the Go setup: %v", r)
+		}
+	}()
+	model, err = g.analyze(in)
 	var u *gofront.Unsupported
 	if errors.As(err, &u) {
 		return nil, &Unsupported{What: u.What}
@@ -42,13 +50,20 @@ func (g *Go) Analyze(in Input) (*Model, error) {
 }
 
 func (g *Go) analyze(in Input) (*Model, error) {
-	project, err := gofront.Load(in.Root, in.Entry)
+	setup, err := readGo(in, "amd64")
 	if err != nil {
 		return nil, err
 	}
-	setup, err := project.Read()
-	if err != nil {
-		return nil, err
+	if art := setup.Router.Artifact; art != nil {
+		goarch, err := gobuild.GOARCH(art.Architecture)
+		if err != nil {
+			return nil, err
+		}
+		if goarch != "amd64" {
+			if setup, err = readGo(in, goarch); err != nil {
+				return nil, err
+			}
+		}
 	}
 	model := &Model{publicOf: map[string]bool{}, Authenticated: "iam", Provider: setup.Router.Provider}
 	switch model.Provider {
@@ -75,6 +90,14 @@ func (g *Go) analyze(in Input) (*Model, error) {
 	}
 	fn.scan = setup.Env
 	return model, nil
+}
+
+func readGo(in Input, goarch string) (*gofront.Setup, error) {
+	project, err := gofront.Load(in.Root, in.Entry, goarch)
+	if err != nil {
+		return nil, err
+	}
+	return project.Read()
 }
 
 func goStores(model *Model, setup *gofront.Setup) (map[*gofront.Blob]*Store, error) {
@@ -129,7 +152,14 @@ func goFunction(in Input, model *Model, setup *gofront.Setup) (*Function, error)
 	} else if !foreignName.MatchString(foreign.Name) {
 		return nil, fmt.Errorf(`%s: function name "%s" must start with a letter and use up to 64 letters, digits, "_" or "-"`, art.At, foreign.Name)
 	}
+	if _, err := gofront.Within(in.Root, art.Abs); err != nil {
+		return nil, fmt.Errorf(`%s: the artifact "%s" must be inside the project: %w`, art.At, art.Raw, err)
+	}
 	if in.BuildArtifact != nil {
+		dir := filepath.Dir(in.Entry)
+		if rel, err := filepath.Rel(dir, art.Abs); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return nil, fmt.Errorf(`%s: with --build the artifact "%s" must be inside %s, the directory that is built`, art.At, art.Raw, filepath.ToSlash(dir))
+		}
 		if err := in.BuildArtifact(ArtifactBuild{Dir: filepath.Dir(in.Entry), Architecture: art.Architecture, Zip: art.Abs}); err != nil {
 			return nil, fmt.Errorf("%s: building artifact %q: %w", art.At, art.Raw, err)
 		}
@@ -138,8 +168,8 @@ func goFunction(in Input, model *Model, setup *gofront.Setup) (*Function, error)
 	if err != nil || !info.Mode().IsRegular() {
 		return nil, fmt.Errorf(`%s: artifact "%s" not found; build the zip first, or run generate with --build`, art.At, art.Raw)
 	}
-	if !zipHeader(art.Abs, make([]byte, 4)) {
-		return nil, fmt.Errorf(`%s: artifact "%s" is not a zip file`, art.At, art.Raw)
+	if err := checkGoZip(art.Abs); err != nil {
+		return nil, fmt.Errorf(`%s: artifact "%s" %w`, art.At, art.Raw, err)
 	}
 	fn := foreignFunction(model, foreign)
 	if rel, err := filepath.Rel(in.Root, art.Abs); err == nil {
@@ -147,6 +177,27 @@ func goFunction(in Input, model *Model, setup *gofront.Setup) (*Function, error)
 	}
 	fn.Source = SourceRef{File: setup.Router.File, Line: setup.Router.Line, Symbol: fn.Name}
 	return fn, nil
+}
+
+// checkGoZip requires a readable, non-empty zip with an executable bootstrap entry.
+func checkGoZip(path string) error {
+	zr, err := zip.OpenReader(path)
+	if err != nil {
+		return fmt.Errorf("is not a zip file (%v)", err)
+	}
+	defer zr.Close()
+	if len(zr.File) == 0 {
+		return errors.New("is an empty zip")
+	}
+	for _, f := range zr.File {
+		if f.Name == "bootstrap" {
+			if f.Mode()&0o111 == 0 {
+				return errors.New("holds a bootstrap entry that is not executable")
+			}
+			return nil
+		}
+	}
+	return errors.New("has no bootstrap entry at its top level")
 }
 
 func goRoutes(model *Model, fn *Function, setup *gofront.Setup) error {

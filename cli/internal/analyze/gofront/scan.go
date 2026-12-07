@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/token"
 	"sort"
+	"strings"
 )
 
 // BlobUse is what the handlers do to one blob store, as the accesses its methods need.
@@ -43,6 +44,26 @@ var blobAccess = map[string][]string{
 }
 
 var blobPlain = map[string]bool{"Name": true, "Provider": true, "Path": true, "Location": true, "URL": true}
+
+// pureStd lists standard packages that read no environment; any other package outside the project is unresolved.
+var pureStd = map[string]bool{
+	"fmt": true, "strings": true, "errors": true, "context": true, "time": true, "sort": true, "strconv": true,
+	"net/http": true, "net/url": true, "io": true, "bytes": true, "bufio": true, "math": true, "regexp": true,
+	"sync": true, "sync/atomic": true, "log": true, "path": true, "slices": true, "maps": true, "unicode": true,
+	"unicode/utf8": true, "html": true, "encoding": true, "iter": true, "cmp": true, "os": true,
+}
+
+func isPureStd(path string) bool {
+	if pureStd[path] {
+		return true
+	}
+	for _, prefix := range []string{"encoding/", "crypto/", "hash/", "math/", "unicode/"} {
+		if len(path) > len(prefix) && path[:len(prefix)] == prefix {
+			return true
+		}
+	}
+	return false
+}
 
 var envReads = map[string]bool{"Getenv": true, "LookupEnv": true, "Environ": true, "ExpandEnv": true, "Expand": true}
 
@@ -91,7 +112,9 @@ func (p *Project) scan(setup *Setup, router *Decl, blobs map[*Decl]*Blob, stores
 	if err := w.findPaths(); err != nil {
 		return err
 	}
-	w.reach(p.Entry)
+	for _, pkg := range p.Packages {
+		w.reach(pkg)
+	}
 	for _, r := range setup.Routes {
 		w.root(r)
 	}
@@ -385,8 +408,8 @@ func (w *walker) selector(f *File, x *ast.SelectorExpr) {
 	}
 	if pkg := importOf(f, x.X); pkg != "" {
 		switch {
-		case pkg == "os" && envReads[x.Sel.Name]:
-			w.dynamic[fmt.Sprintf("%s: os.%s used as a value", w.p.pos(x), x.Sel.Name)] = true
+		case (pkg == "os" || pkg == "syscall") && envReads[x.Sel.Name]:
+			w.dynamic[fmt.Sprintf("%s: %s.%s used as a value", w.p.pos(x), pkg, x.Sel.Name)] = true
 		case w.p.dirOf(pkg) != "":
 			if d := w.p.resolveExpr(f, x); d != nil {
 				w.declValue(f, d, x)
@@ -396,6 +419,9 @@ func (w *walker) selector(f *File, x *ast.SelectorExpr) {
 	}
 	d := w.p.resolveExpr(f, x.X)
 	if d == nil || d.Kind != declVar {
+		if d == nil {
+			w.methodValue(f, x)
+		}
 		return
 	}
 	w.claimed[x.X] = true
@@ -423,6 +449,20 @@ func (w *walker) selector(f *File, x *ast.SelectorExpr) {
 		if !routerMethods[x.Sel.Name] {
 			w.warn("%s: the router is used through %s, which the front end does not read", w.p.pos(x), x.Sel.Name)
 		}
+	default:
+		w.methodValue(f, x)
+	}
+}
+
+// methodValue follows `x.M` used as a value (not called) when the receiver's type is visible, and reports it
+// otherwise when the project declares a method of that name.
+func (w *walker) methodValue(f *File, x *ast.SelectorExpr) {
+	if len(w.methodTargets(f, x)) > 0 {
+		w.follow(f, x)
+		return
+	}
+	if w.p.declaresMethod(x.Sel.Name) {
+		w.unresolvedAt(x.Sel, x.Sel.Name, "method")
 	}
 }
 
@@ -531,8 +571,10 @@ func (w *walker) callSelector(f *File, call *ast.CallExpr, sel *ast.SelectorExpr
 		w.claimed[sel] = true
 		w.claimed[sel.Sel] = true
 		switch {
-		case pkg == "os" && envReads[sel.Sel.Name]:
-			w.envCall(f, call, sel)
+		case (pkg == "os" || pkg == "syscall") && envReads[sel.Sel.Name]:
+			w.envCall(f, call, sel, pkg)
+		case pkg != "os" && pkg != "syscall" && w.p.dirOf(pkg) == "" && !isPureStd(pkg) && !strings.HasPrefix(pkg, libBase):
+			w.unresolvedAt(sel, w.p.exprText(f, sel), "external")
 		case w.p.dirOf(pkg) != "":
 			if d := w.p.resolveExpr(f, sel); d == nil {
 				w.unresolvedAt(sel, w.p.exprText(f, sel), "identifier")
@@ -566,6 +608,8 @@ func (w *walker) callSelector(f *File, call *ast.CallExpr, sel *ast.SelectorExpr
 	}
 	if w.p.declaresMethod(sel.Sel.Name) {
 		w.unresolvedAt(sel.Sel, sel.Sel.Name, "method")
+	} else if w.p.funcFields[sel.Sel.Name] {
+		w.unresolvedAt(sel.Sel, sel.Sel.Name, "function field")
 	}
 }
 
@@ -588,18 +632,18 @@ func (w *walker) pathCall(f *File, call *ast.CallExpr, sel *ast.SelectorExpr, pv
 	}
 }
 
-func (w *walker) envCall(f *File, call *ast.CallExpr, sel *ast.SelectorExpr) {
+func (w *walker) envCall(f *File, call *ast.CallExpr, sel *ast.SelectorExpr, pkg string) {
 	name := sel.Sel.Name
 	switch name {
 	case "Getenv", "LookupEnv":
 		if len(call.Args) == 1 {
 			if key, ok := w.p.foldString(f, call.Args[0], 0); ok {
-				w.note(key, name == "Getenv", f)
+				w.note(key, pkg == "os" && name == "Getenv", f)
 				return
 			}
 		}
 	}
-	w.dynamic[fmt.Sprintf("%s: os.%s", w.p.pos(call), name)] = true
+	w.dynamic[fmt.Sprintf("%s: %s.%s", w.p.pos(call), pkg, name)] = true
 }
 
 // declaresMethod says whether any project package declares a method with that name.

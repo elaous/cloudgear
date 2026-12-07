@@ -76,12 +76,56 @@ type Project struct {
 	Entry                *Package
 	Packages             []*Package
 	byDir                map[string]*Package
+	goarch               string
+	// funcFields names the struct fields of function type declared in the project.
+	funcFields map[string]bool
 }
+
+// maxSourceBytes caps one source file.
+const maxSourceBytes = 2 << 20
+
+func recoverTo(err *error) {
+	if r := recover(); r != nil {
+		*err = fmt.Errorf("internal error while reading the Go setup: %v", r)
+	}
+}
+
+// within reports whether path, with symbolic links resolved when it exists, is inside root. It returns the
+// resolved path.
+func within(root, path string) (string, error) {
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return "", err
+	}
+	if resolved, err := filepath.EvalSymlinks(absRoot); err == nil {
+		absRoot = resolved
+	}
+	target, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	if resolved, err := filepath.EvalSymlinks(target); err == nil {
+		target = resolved
+	} else if !os.IsNotExist(err) {
+		return "", err
+	} else if dir, derr := filepath.EvalSymlinks(filepath.Dir(target)); derr == nil {
+		target = filepath.Join(dir, filepath.Base(target))
+	}
+	rel, err := filepath.Rel(absRoot, target)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+		return "", fmt.Errorf("%s is outside the project root", path)
+	}
+	return target, nil
+}
+
+// Within is within for callers outside the package.
+func Within(root, path string) (string, error) { return within(root, path) }
 
 var moduleLine = regexp.MustCompile(`(?m)^\s*module\s+("[^"]+"|\S+)`)
 
-// ModulePath reads the module path of the go.mod at or above dir, and the directory that holds it.
-func ModulePath(dir string) (module, modDir string, err error) {
+// ModulePath reads the module path of the go.mod in dir or, when limit is set, in any directory between dir and
+// limit; it never looks above limit. It returns the directory that holds the go.mod.
+func ModulePath(dir, limit string) (module, modDir string, err error) {
 	for d := dir; ; d = filepath.Dir(d) {
 		raw, readErr := os.ReadFile(filepath.Join(d, "go.mod"))
 		if readErr == nil {
@@ -95,19 +139,19 @@ func ModulePath(dir string) (module, modDir string, err error) {
 			}
 			return path, d, nil
 		}
-		if filepath.Dir(d) == d {
-			return "", "", fmt.Errorf("go.mod not found at or above %s", dir)
+		if limit == "" || d == limit || filepath.Dir(d) == d {
+			return "", "", fmt.Errorf("go.mod not found in %s", dir)
 		}
 	}
 }
 
 var majorSuffix = regexp.MustCompile(`^v[0-9]+$`)
 
-// ProjectName is the last element of the module path, without a major-version suffix.
+// ProjectName is the last element of the module path in dir's go.mod, without a major-version suffix.
 func ProjectName(dir string) (string, error) {
-	module, _, err := ModulePath(dir)
+	module, _, err := ModulePath(dir, "")
 	if err != nil {
-		return "", nil
+		return "", err
 	}
 	parts := strings.Split(module, "/")
 	last := parts[len(parts)-1]
@@ -118,12 +162,17 @@ func ProjectName(dir string) (string, error) {
 }
 
 // Load parses the package of the entry file and the project packages it imports.
-func Load(root, entry string) (*Project, error) {
-	module, modDir, err := ModulePath(filepath.Dir(entry))
+// Only files under root are read; a symbolic link that leaves root is an error. goarch selects build constraints.
+func Load(root, entry, goarch string) (project *Project, err error) {
+	defer recoverTo(&err)
+	if _, err := within(root, entry); err != nil {
+		return nil, fmt.Errorf("the setup file %s", err)
+	}
+	module, modDir, err := ModulePath(filepath.Dir(entry), root)
 	if err != nil {
 		return nil, err
 	}
-	p := &Project{Root: root, Module: module, ModDir: modDir, Fset: token.NewFileSet(), byDir: map[string]*Package{}}
+	p := &Project{Root: root, Module: module, ModDir: modDir, Fset: token.NewFileSet(), byDir: map[string]*Package{}, goarch: goarch, funcFields: map[string]bool{}}
 	if p.Entry, err = p.load(filepath.Dir(entry)); err != nil {
 		return nil, err
 	}
@@ -160,24 +209,48 @@ func (p *Project) importPathOf(dir string) string {
 	return p.Module + "/" + filepath.ToSlash(rel)
 }
 
-// dirOf is the directory of an import path inside the module; "" for any other path.
+// dirOf is the directory of an import path inside the module; "" for any other path, and for one with a "." or ".."
+// segment.
 func (p *Project) dirOf(path string) string {
+	rest := ""
 	switch {
 	case path == p.Module:
 		return p.ModDir
 	case strings.HasPrefix(path, p.Module+"/"):
-		return filepath.Join(p.ModDir, filepath.FromSlash(strings.TrimPrefix(path, p.Module+"/")))
+		rest = strings.TrimPrefix(path, p.Module+"/")
+	default:
+		return ""
 	}
-	return ""
+	for _, seg := range strings.Split(rest, "/") {
+		if seg == "" || seg == "." || seg == ".." {
+			return ""
+		}
+	}
+	return filepath.Join(p.ModDir, filepath.FromSlash(rest))
 }
 
 func (p *Project) load(dir string) (*Package, error) {
 	if pkg, ok := p.byDir[dir]; ok {
 		return pkg, nil
 	}
+	if _, err := within(p.Root, dir); err != nil {
+		return nil, fmt.Errorf("the package directory %s", err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".go") {
+			if _, err := within(p.Root, filepath.Join(dir, e.Name())); err != nil {
+				return nil, fmt.Errorf("the source file %s", err)
+			}
+		}
+	}
 	ctx := build.Default
 	ctx.CgoEnabled = false
 	ctx.GOOS = "linux"
+	ctx.GOARCH = p.goarch
 	ctx.BuildTags = []string{"lambda.norpc"}
 	info, err := ctx.ImportDir(dir, 0)
 	if err != nil {
@@ -195,6 +268,14 @@ func (p *Project) load(dir string) (*Package, error) {
 	sort.Strings(names)
 	for _, name := range names {
 		path := filepath.Join(dir, name)
+		if _, err := within(p.Root, path); err != nil {
+			return nil, fmt.Errorf("the source file %s", err)
+		}
+		if st, err := os.Stat(path); err != nil {
+			return nil, err
+		} else if st.Size() > maxSourceBytes {
+			return nil, fmt.Errorf("%s is larger than %d MB", p.rel(path), maxSourceBytes>>20)
+		}
 		src, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err
@@ -241,8 +322,8 @@ func (p *Project) bind(f *File) error {
 		if name == "." {
 			return unsupported("a dot import of %s (%s)", path, p.pos(spec))
 		}
-		if name == "_" {
-			continue
+		if strings.HasPrefix(path, p.Module+"/") && p.dirOf(path) == "" {
+			return fmt.Errorf(`%s: import "%s" has an empty, "." or ".." path element`, p.pos(spec), path)
 		}
 		if dir := p.dirOf(path); dir != "" {
 			imported, err := p.load(dir)
@@ -252,6 +333,9 @@ func (p *Project) bind(f *File) error {
 			if name == "" {
 				name = imported.Name
 			}
+		}
+		if name == "_" {
+			continue
 		}
 		if name == "" {
 			name = defaultName(path)
@@ -293,6 +377,15 @@ func (p *Project) bind(f *File) error {
 						}
 					}
 				case *ast.TypeSpec:
+					if st, ok := spec.Type.(*ast.StructType); ok {
+						for _, field := range st.Fields.List {
+							if _, isFunc := field.Type.(*ast.FuncType); isFunc {
+								for _, n := range field.Names {
+									p.funcFields[n.Name] = true
+								}
+							}
+						}
+					}
 					if err := add(&Decl{Kind: declType, Name: spec.Name.Name, File: f}); err != nil {
 						return err
 					}

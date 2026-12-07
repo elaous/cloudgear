@@ -91,7 +91,11 @@ type newCall struct {
 }
 
 // Read finds the declarations, the routes and the code they reach.
-func (p *Project) Read() (*Setup, error) {
+func (p *Project) Read() (result *Setup, err error) {
+	defer recoverTo(&err)
+	if p.Entry.Name != "main" {
+		return nil, fmt.Errorf("%s: the setup package is %q; a Lambda artifact is built from package main", p.rel(p.Entry.Dir), p.Entry.Name)
+	}
 	setup := &Setup{}
 	var news []*newCall
 	known := map[*ast.CallExpr]bool{}
@@ -349,6 +353,9 @@ func (p *Project) readArtifact(f *File, call *ast.CallExpr) (*Artifact, error) {
 	a.Abs = a.Raw
 	if !filepath.IsAbs(a.Abs) {
 		a.Abs = filepath.Join(filepath.Dir(f.Path), filepath.FromSlash(a.Raw))
+	}
+	if _, err := within(p.Root, a.Abs); err != nil {
+		return nil, fmt.Errorf(`%s: the artifact "%s" must be inside the project: %w`, p.pos(call.Args[0]), a.Raw, err)
 	}
 	calls, names, err := p.optionCalls(f, call.Args[1:], "functions", "WithArtifact")
 	if err != nil {

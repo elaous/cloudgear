@@ -53,7 +53,9 @@ func writeZip(t *testing.T, path string) {
 		t.Fatal(err)
 	}
 	zw := zip.NewWriter(f)
-	w, _ := zw.Create("bootstrap")
+	header := &zip.FileHeader{Name: "bootstrap", Method: zip.Deflate}
+	header.SetMode(0o755)
+	w, _ := zw.CreateHeader(header)
 	_, _ = w.Write([]byte("x"))
 	if err := zw.Close(); err != nil {
 		t.Fatal(err)
@@ -180,5 +182,127 @@ func TestGoBuildHookRunsBeforeTheArtifactIsRead(t *testing.T) {
 	}
 	if _, err := analyzeGo(root, Input{BuildArtifact: func(ArtifactBuild) error { return os.ErrPermission }}); err == nil || !strings.Contains(err.Error(), `building artifact "app.zip"`) {
 		t.Fatalf("error: %v", err)
+	}
+}
+
+func TestGoRejectsArtifactsOutsideTheProject(t *testing.T) {
+	for name, path := range map[string]string{"parent": "../escape.zip", "absolute": "/etc/passwd"} {
+		t.Run(name, func(t *testing.T) {
+			src := strings.Replace(goHeader, `"app.zip"`, `"`+path+`"`, 1) + "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n"
+			root := goProject(t, map[string]string{"setup.go": src}, true)
+			_, err := analyzeGo(root, Input{})
+			if err == nil || !strings.Contains(err.Error(), "must be inside the project") {
+				t.Fatalf("error: %v", err)
+			}
+		})
+	}
+}
+
+func TestGoChecksTheZipContents(t *testing.T) {
+	src := goHeader + "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n"
+	write := func(root string, entries map[string]os.FileMode) {
+		f, _ := os.Create(filepath.Join(root, "app.zip"))
+		zw := zip.NewWriter(f)
+		for name, mode := range entries {
+			h := &zip.FileHeader{Name: name}
+			h.SetMode(mode)
+			w, _ := zw.CreateHeader(h)
+			_, _ = w.Write([]byte("x"))
+		}
+		_ = zw.Close()
+		f.Close()
+	}
+	cases := map[string]struct {
+		entries map[string]os.FileMode
+		want    string
+	}{
+		"empty":          {map[string]os.FileMode{}, "empty zip"},
+		"no bootstrap":   {map[string]os.FileMode{"main": 0o755}, "no bootstrap entry"},
+		"not executable": {map[string]os.FileMode{"bootstrap": 0o644}, "not executable"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			root := goProject(t, map[string]string{"setup.go": src}, false)
+			write(root, c.entries)
+			if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("error: %v", err)
+			}
+		})
+	}
+}
+
+func TestGoRequiresPackageMainAndABuildableArtifactPath(t *testing.T) {
+	handler := "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n"
+	root := goProject(t, map[string]string{"setup.go": strings.Replace(goHeader, "package main", "package app", 1) + handler}, true)
+	if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), "package main") {
+		t.Fatalf("error: %v", err)
+	}
+	root = goProject(t, map[string]string{"cmd/api/setup.go": strings.Replace(goHeader, `"app.zip"`, `"../../app.zip"`, 1) + handler}, true)
+	in := Input{Root: root, Entry: filepath.Join(root, "cmd/api/setup.go"), BuildArtifact: func(ArtifactBuild) error { t.Fatal("built outside the directory"); return nil }}
+	if _, err := NewGo().Analyze(in); err == nil || !strings.Contains(err.Error(), "with --build") {
+		t.Fatalf("error: %v", err)
+	}
+}
+
+func TestGoDoesNotFollowSymlinksOutOfTheProject(t *testing.T) {
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "evil.go"), []byte("package evil\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	root := goProject(t, map[string]string{"setup.go": strings.Replace(goHeader, `"os"`, `"os"
+	"example.com/acme/shop/v2/internal/evil"`, 1) + "var _ = evil.X\nfunc handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n"}, true)
+	if err := os.MkdirAll(filepath.Join(root, "internal"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(root, "internal", "evil")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), "outside the project root") {
+		t.Fatalf("error: %v", err)
+	}
+	// A linked source file is refused too.
+	root = goProject(t, map[string]string{"setup.go": goHeader + "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n"}, true)
+	if err := os.Symlink(filepath.Join(outside, "evil.go"), filepath.Join(root, "evil.go")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), "outside the project root") {
+		t.Fatalf("error: %v", err)
+	}
+}
+
+func TestGoCapsSourceSizeAndFoldDepth(t *testing.T) {
+	handler := "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n"
+	root := goProject(t, map[string]string{"setup.go": goHeader + handler + "// " + strings.Repeat("x", 3<<20) + "\n"}, true)
+	if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), "larger than") {
+		t.Fatalf("error: %v", err)
+	}
+	deep := strings.Repeat("(", 300) + `"/x"` + strings.Repeat(")", 300)
+	src := strings.Replace(goHeader, `rt.URL("GET", "/x"`, `rt.URL("GET", `+deep, 1) + handler
+	root = goProject(t, map[string]string{"setup.go": strings.Replace(src, `, handler) }`, `, handler) }`, 1)}, true)
+	if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), "levels deep") {
+		t.Fatalf("error: %v", err)
+	}
+}
+
+func TestGoBuildConstraintsFollowTheDeclaredArchitecture(t *testing.T) {
+	handler := "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n"
+	files := map[string]string{
+		"setup.go": strings.Replace(goHeader, `"app.zip"`, `"app.zip", functions.WithArchitecture("arm64")`, 1) + handler,
+		"arm.go":   "//go:build arm64\n\npackage main\n\nvar _ = os.Getenv(\"ARM_ONLY\")\n",
+		"amd.go":   "//go:build amd64\n\npackage main\n\nvar _ = os.Getenv(\"AMD_ONLY\")\n",
+	}
+	files["arm.go"] = strings.Replace(files["arm.go"], "package main\n", "package main\n\nimport \"os\"\n", 1)
+	files["amd.go"] = strings.Replace(files["amd.go"], "package main\n", "package main\n\nimport \"os\"\n", 1)
+	root := goProject(t, files, true)
+	model, err := analyzeGo(root, Input{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	use := NewGo().EnvUse(model.Functions[0])
+	if _, ok := use.Variables["ARM_ONLY"]; !ok {
+		t.Fatalf("env: %+v", use.Variables)
+	}
+	if _, ok := use.Variables["AMD_ONLY"]; ok {
+		t.Fatalf("an amd64 file was read for arm64: %+v", use.Variables)
 	}
 }

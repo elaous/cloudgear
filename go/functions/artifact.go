@@ -27,7 +27,8 @@ func WithFunctionName(name string) ArtifactOption {
 }
 
 // WithArtifact names the zip the user built from this program; cloudgear generate deploys it as the function
-// for every route. The path MUST be a string literal, relative to the directory of the setup file.
+// for every route. The path MUST be a string literal or a constant of the same file, inside the project, relative to the directory of the
+// setup file.
 func WithArtifact(path string, options ...ArtifactOption) RouterOption {
 	return func(r *Router) {
 		a := &artifact{path: path}

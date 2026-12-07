@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -35,11 +36,11 @@ func TestBuildRunsGoBuildForLinuxAndZipsBootstrap(t *testing.T) {
 		t.Fatalf("calls: %v", calls)
 	}
 	c := calls[0]
-	if c.dir != "/proj" || c.name != "go" || !reflect.DeepEqual(c.env, []string{"GOOS=linux", "GOARCH=arm64", "CGO_ENABLED=0"}) {
+	if c.dir != "/proj" || c.name != "go" || !reflect.DeepEqual(c.env, []string{"GOOS=linux", "GOARCH=arm64", "CGO_ENABLED=0", "GOFLAGS=", "GOWORK=off", "GOTOOLCHAIN=local", "GOAMD64=", "GOARM64="}) {
 		t.Fatalf("call: %+v", c)
 	}
-	wantArgs := []string{"build", "-tags", "lambda.norpc", "-trimpath", "-o"}
-	if !reflect.DeepEqual(c.args[:5], wantArgs) || filepath.Base(c.args[5]) != "bootstrap" || c.args[6] != "." {
+	wantArgs := []string{"build", "-buildvcs=false", "-tags", "lambda.norpc", "-trimpath", "-o"}
+	if !reflect.DeepEqual(c.args[:6], wantArgs) || filepath.Base(c.args[6]) != "bootstrap" || c.args[7] != "." {
 		t.Fatalf("args: %v", c.args)
 	}
 	r, err := zip.OpenReader(zipPath)
@@ -78,5 +79,49 @@ func TestBuildReportsFailures(t *testing.T) {
 	}
 	if err := Build(failing, "/p", "mips", "x.zip"); err == nil {
 		t.Fatal("an unknown architecture was accepted")
+	}
+}
+
+func TestBuildRefusesASymlinkTarget(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "victim")
+	if err := os.WriteFile(target, []byte("keep"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "app.zip")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	var calls []call
+	if err := Build(fake(&calls, "x"), "/p", "", link); err == nil {
+		t.Fatal("wrote through a symbolic link")
+	}
+	if got, _ := os.ReadFile(target); string(got) != "keep" {
+		t.Fatalf("the target was changed: %q", got)
+	}
+}
+
+func TestBuildWithTheRealToolchain(t *testing.T) {
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("go is not on the PATH")
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/tiny\n\ngo 1.21\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n\nfunc main() {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "build", "app.zip")
+	if err := Build(Exec(os.Stderr), dir, "arm64", out); err != nil {
+		t.Fatal(err)
+	}
+	r, err := zip.OpenReader(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	if len(r.File) != 1 || r.File[0].Name != "bootstrap" || r.File[0].UncompressedSize64 == 0 {
+		t.Fatalf("zip entries: %+v", r.File)
 	}
 }

@@ -349,18 +349,32 @@ with its own idioms:
 import is declined. The project name is the last element of the `go.mod` module path, without a `/vN` suffix.
 Constants fold from the same file only, as in the TypeScript analyzer.
 
-**Usage and environment scan.** From the handlers, the package initializers and `init` functions, the scan walks
-the call graph through project packages. Store methods give the accesses (`Get`, `GetText`, `GetJSON`: read;
+**Usage and environment scan.** From the handlers and from every loaded package's `init` functions and package-level
+initializers (blank imports included), the scan walks the call graph through project packages. Store methods give the accesses (`Get`, `GetText`, `GetJSON`: read;
 `Exists`: read and list; `Put`, `PutText`, `PutJSON`: write; `Delete`; `List`). A store used as a value or through
 `ProviderClient` is granted every operation, with a warning that names the position. `os.Getenv("X")` reads a
-required variable, `os.LookupEnv("X")` an optional one, and a read whose name does not fold is reported as dynamic.
-An identifier with no declaration, a call through a function value, and a method call whose receiver type is not
-visible where a project method of that name exists are reported as unresolved: never as absent.
+required variable, `os.LookupEnv("X")` and `syscall.Getenv("X")` an optional one; `os.Environ`, `os.ExpandEnv`,
+`os.Expand`, `syscall.Environ` and any read whose name does not fold are reported as dynamic. These are reported
+as unresolved, never as absent: an identifier with no declaration, a call through a function value or a
+function-typed struct field, a method call or method value whose receiver type is not visible where a project method
+of that name exists, and a call into a package outside the project that is not a library package or a standard
+package known to read no environment (`fmt`, `strings`, `errors`, `context`, `time`, `sort`, `strconv`, `net/http`,
+`io`, `bytes`, `math`, `regexp`, `sync`, `log`, `encoding/*`, `crypto/*` and a few more). A method value whose
+receiver type is visible is followed.
+
+**Confinement.** The front end reads only files under the project root (the working directory). A `go.mod` search
+stops at the root, an import path with a `.` or `..` element is rejected, a symbolic link that leaves the root is an
+error, a source file over 2 MB is refused, and an internal panic is reported as an error. `WithArtifact` MUST name a
+file inside the root (a path that leaves it, by `..`, an absolute path or a link, is rejected). The setup package MUST
+be `package main`. The build constraints use the declared architecture (amd64 by default) with `GOOS=linux` and the
+`lambda.norpc` tag. The zip MUST hold an executable `bootstrap` entry and MUST NOT be empty; a zip over 250 MB is refused.
 
 **Building.** The user MUST build the artifact before `apply`. `generate --build` is off by default; when given it
-runs `GOOS=linux GOARCH=<arch> CGO_ENABLED=0 go build -tags lambda.norpc -trimpath -o bootstrap .` in the setup's
-directory and writes a zip that holds only `bootstrap`, with a fixed timestamp and mode 0755, to the declared path
-(`internal/gobuild`).
+runs `GOOS=linux GOARCH=<arch> CGO_ENABLED=0 GOFLAGS= GOWORK=off GOTOOLCHAIN=local GOAMD64= GOARM64= go build
+-buildvcs=false -tags lambda.norpc -trimpath -o bootstrap .` in the setup's directory and writes a zip that holds only
+`bootstrap`, with a fixed timestamp and mode 0755, to the declared path, which MUST be inside that directory; it writes
+a temporary file and renames it, and refuses a symbolic link as the target (`internal/gobuild`). The zip bytes depend on
+the Go toolchain version, so a hash recorded with one version MAY differ under another.
 
 ### The settings a function bakes in
 

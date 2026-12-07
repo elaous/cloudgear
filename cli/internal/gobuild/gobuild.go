@@ -39,7 +39,8 @@ func GOARCH(architecture string) (string, error) {
 
 var zipTime = time.Date(1980, time.January, 1, 0, 0, 0, 0, time.UTC)
 
-// Build compiles the package in dir as `bootstrap` for linux and writes it, alone, to zipPath.
+// Build compiles the package in dir as `bootstrap` for linux and writes it, alone, to zipPath. The zip is reproducible
+// only for one Go toolchain version: the compiled bytes change with the toolchain.
 func Build(run Runner, dir, architecture, zipPath string) error {
 	goarch, err := GOARCH(architecture)
 	if err != nil {
@@ -51,8 +52,8 @@ func Build(run Runner, dir, architecture, zipPath string) error {
 	}
 	defer os.RemoveAll(work)
 	binary := filepath.Join(work, "bootstrap")
-	env := []string{"GOOS=linux", "GOARCH=" + goarch, "CGO_ENABLED=0"}
-	if err := run(dir, env, "go", "build", "-tags", "lambda.norpc", "-trimpath", "-o", binary, "."); err != nil {
+	env := []string{"GOOS=linux", "GOARCH=" + goarch, "CGO_ENABLED=0", "GOFLAGS=", "GOWORK=off", "GOTOOLCHAIN=local", "GOAMD64=", "GOARM64="}
+	if err := run(dir, env, "go", "build", "-buildvcs=false", "-tags", "lambda.norpc", "-trimpath", "-o", binary, "."); err != nil {
 		return fmt.Errorf("go build: %w", err)
 	}
 	data, err := os.ReadFile(binary)
@@ -76,5 +77,23 @@ func Build(run Runner, dir, architecture, zipPath string) error {
 	if err := os.MkdirAll(filepath.Dir(zipPath), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(zipPath, buf.Bytes(), 0o644)
+	if info, err := os.Lstat(zipPath); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("%s is a symbolic link; refusing to write through it", zipPath)
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(zipPath), ".cloudgear-zip-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(buf.Bytes()); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmp.Name(), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), zipPath)
 }

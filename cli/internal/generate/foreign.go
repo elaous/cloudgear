@@ -3,6 +3,7 @@ package generate
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -17,8 +18,18 @@ func runtimeOf(prof *profile, fn *analyze.Function) string {
 	return prof.runtime
 }
 
+// maxZipBytes is the unzipped limit of a function package, which also bounds the zip.
+const maxZipBytes = 250 << 20
+
 // copyForeignZip puts the zip in the build directory and returns its path and SHA-256.
 func copyForeignZip(foreign *analyze.Foreign, name, buildDir string) (file, sum string, size int64, err error) {
+	info, err := os.Stat(foreign.Zip)
+	if err != nil {
+		return "", "", 0, err
+	}
+	if info.Size() > maxZipBytes {
+		return "", "", 0, fmt.Errorf("%s is larger than %d MB, the most a function package may hold", foreign.Zip, maxZipBytes>>20)
+	}
 	data, err := os.ReadFile(foreign.Zip)
 	if err != nil {
 		return "", "", 0, err

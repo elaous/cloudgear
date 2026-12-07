@@ -33,7 +33,7 @@ var (
 	dmarcPolicies = []string{"none", "quarantine", "reject"}
 )
 
-// mailAddressDomain is addressDomain in packages/mail: the domain of an address or of "Name <address>".
+// mailAddressDomain is addressDomain in ts/packages/mail: the domain of an address or of "Name <address>".
 func mailAddressDomain(address string) (string, error) {
 	bare := address
 	if m := mailNamed.FindStringSubmatch(address); m != nil {

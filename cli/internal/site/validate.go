@@ -84,7 +84,7 @@ func assertStrings(v jsonx.Value, what, at string) ([]string, error) {
 	return list, nil
 }
 
-// AssertCorsRules is assertCorsRules in packages/blob.
+// AssertCorsRules is assertCorsRules in ts/packages/blob.
 func AssertCorsRules(rules []CorsRule, at string) error {
 	if len(rules) == 0 || len(rules) > maxCorsRules {
 		return fmt.Errorf("%s: cors takes 1 to %d rules, got %d", at, maxCorsRules, len(rules))
@@ -177,7 +177,7 @@ func assertGlobs(patterns []string, what, at string) error {
 // CacheRuleValue is a cache rule as the checks see it.
 type CacheRuleValue struct{ Match, Value jsonx.Value }
 
-// AssertSiteFiles is assertSiteFiles in packages/blob.
+// AssertSiteFiles is assertSiteFiles in ts/packages/blob.
 func AssertSiteFiles(dir string, include, exclude []string, buildCommand *string, cache []CacheRuleValue, at string) error {
 	where := at + ": files"
 	if strings.TrimFunc(dir, jsWhitespace) == "" {

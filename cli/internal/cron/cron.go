@@ -1,4 +1,4 @@
-// Package cron validates five-field cron expressions and converts them for EventBridge, as packages/functions/cron.ts does.
+// Package cron validates five-field cron expressions and converts them for EventBridge, as ts/packages/functions/cron.ts does.
 package cron
 
 import (
@@ -116,7 +116,7 @@ func parseCronField(field string, spec cronField) error {
 	return nil
 }
 
-// Normalize is normalizeCron in packages/functions/cron.ts: the five fields, checked and joined by single spaces.
+// Normalize is normalizeCron in ts/packages/functions/cron.ts: the five fields, checked and joined by single spaces.
 func Normalize(expression string) (string, error) {
 	if !isASCII(expression) {
 		return "", &Declined{What: "a cron expression with non-ASCII characters"}
@@ -221,7 +221,7 @@ func renderDays(days map[int]bool) string {
 	return strings.Join(parts, ",")
 }
 
-// ToEventBridge is toEventBridgeCron in packages/functions/cron.ts: EventBridge needs a year field and `?` in one day
+// ToEventBridge is toEventBridgeCron in ts/packages/functions/cron.ts: EventBridge needs a year field and `?` in one day
 // field.
 func ToEventBridge(expression string) (string, error) {
 	normalized, err := Normalize(expression)

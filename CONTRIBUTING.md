@@ -25,28 +25,28 @@ bun run lint          # biome lint .
 bunx buf lint         # the schema in proto/
 ```
 
-The constants in `packages/*/schema.gen.ts` come from `proto/`. After you edit a
-`.proto` file, run `bun run schema` and commit the result; `tests/schema.test.ts`
+The constants in `ts/packages/*/schema.gen.ts` come from `proto/`. After you edit a
+`.proto` file, run `bun run schema` and commit the result; `ts/tests/schema.test.ts`
 fails when they disagree.
 
-`bun test tests/<file>.test.ts` runs one file while you work. Add or update a
+`bun test ts/tests/<file>.test.ts` runs one file while you work. Add or update a
 test for every behavior change; fixtures for the analyzer live in
 `tests/fixtures/`.
 
 ## Continuous integration
 
 A pull request runs only the tests that your change can affect:
-`scripts/changed-tests.ts` maps each changed file under `packages/` and `tests/`
+`ts/scripts/changed-tests.ts` maps each changed file under `ts/packages/` and `ts/tests/`
 to its tests and to the tests of the modules that import it. The full suite
 runs instead when a change touches `package.json`, `bun.lock`, `tsconfig*.json`,
-`scripts/`, `.github/workflows/`, `tests/fixtures/` or a shared module, and a
+`ts/scripts/`, `.github/workflows/`, `tests/fixtures/` or a shared module, and a
 nightly run covers everything. A change to documentation alone runs no tests.
 Type checking and linting always run.
 
 To see what CI will run for your branch:
 
 ```sh
-git diff --name-only origin/main...HEAD | bun scripts/changed-tests.ts
+git diff --name-only origin/main...HEAD | bun ts/scripts/changed-tests.ts
 ```
 
 ## Code style

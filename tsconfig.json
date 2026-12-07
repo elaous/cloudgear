@@ -12,6 +12,6 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["**/*.ts"],
+  "include": ["ts/**/*.ts"],
   "exclude": ["node_modules", "examples/**/*.ts", "tests/fixtures/**/*.ts", "tests/binder-fixtures/**/*"]
 }

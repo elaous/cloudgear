@@ -25,7 +25,7 @@ func assertS3BucketName(name string) error {
 	return nil
 }
 
-// AssertS3BucketName is assertS3BucketName in packages/blob.
+// AssertS3BucketName is assertS3BucketName in ts/packages/blob.
 func AssertS3BucketName(name string) error { return assertS3BucketName(name) }
 
 func assertSecretName(name string) error {

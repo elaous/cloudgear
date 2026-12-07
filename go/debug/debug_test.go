@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/elaous/cloudgear/pkg/debug"
+	"github.com/elaous/cloudgear/go/debug"
 )
 
 func capture(t *testing.T) *[]string {

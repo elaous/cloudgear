@@ -316,7 +316,7 @@ func (s *Store) open(ctx context.Context) (Driver, error) {
 		if !ok {
 			hint := ""
 			if s.provider == "gcp" {
-				hint = "; for gcp, import github.com/elaous/cloudgear/pkg/blob/gcs"
+				hint = "; for gcp, import github.com/elaous/cloudgear/go/blob/gcs"
 			}
 			return nil, fmt.Errorf("No blob driver for provider %q; register one with blob.Register()%s", s.provider, hint)
 		}

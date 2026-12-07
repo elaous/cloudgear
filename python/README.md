@@ -93,7 +93,7 @@ uploads.list()
 
 ## functions
 
-Declares HTTP routes and serves them in process (WSGI) or from AWS Lambda; it behaves like the TypeScript `@cloudgear/functions` `FunctionRouter` and the Go `pkg/functions`.
+Declares HTTP routes and serves them in process (WSGI) or from AWS Lambda; it behaves like the TypeScript `@cloudgear/functions` `FunctionRouter` and the Go `go/functions`.
 
 ```python
 from cloudgear.functions import Router, Response, Error

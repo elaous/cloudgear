@@ -7,7 +7,7 @@ import (
 	"io"
 
 	"cloud.google.com/go/storage"
-	"github.com/elaous/cloudgear/pkg/blob"
+	"github.com/elaous/cloudgear/go/blob"
 	"google.golang.org/api/iterator"
 )
 

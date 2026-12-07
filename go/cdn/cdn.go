@@ -13,9 +13,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/elaous/cloudgear/pkg/blob"
-	"github.com/elaous/cloudgear/pkg/dns"
-	"github.com/elaous/cloudgear/pkg/functions"
+	"github.com/elaous/cloudgear/go/blob"
+	"github.com/elaous/cloudgear/go/dns"
+	"github.com/elaous/cloudgear/go/functions"
 )
 
 type State string

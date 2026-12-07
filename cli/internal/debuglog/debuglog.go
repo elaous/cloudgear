@@ -1,4 +1,4 @@
-// Package debuglog writes CG_DEBUG lines to stderr, matching pkg/debug.
+// Package debuglog writes CG_DEBUG lines to stderr, matching go/debug.
 package debuglog
 
 import (

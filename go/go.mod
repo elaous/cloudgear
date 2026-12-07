@@ -1,4 +1,4 @@
-module github.com/elaous/cloudgear/pkg
+module github.com/elaous/cloudgear/go
 
 go 1.26.0
 

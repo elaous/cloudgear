@@ -3,13 +3,13 @@ name: Go libraries
 on:
   pull_request:
     paths:
-      - pkg/**
+      - go/**
       - tests/conformance/**
-      - .github/workflows/go-pkg.yml
+      - .github/workflows/go-runtime.yml
   push:
     branches: [main]
     paths:
-      - pkg/**
+      - go/**
       - tests/conformance/**
 
 permissions:
@@ -25,15 +25,15 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: pkg
+        working-directory: go
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
-          go-version-file: pkg/go.mod
-          cache-dependency-path: pkg/go.sum
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
       - name: gofmt
         run: test -z "$(gofmt -l .)"
       - run: go vet ./...

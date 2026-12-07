@@ -15,9 +15,9 @@ import (
 	acmtypes "github.com/aws/aws-sdk-go-v2/service/acm/types"
 	"github.com/aws/aws-sdk-go-v2/service/cloudfront"
 	cftypes "github.com/aws/aws-sdk-go-v2/service/cloudfront/types"
-	"github.com/elaous/cloudgear/pkg/blob"
-	"github.com/elaous/cloudgear/pkg/dns"
-	"github.com/elaous/cloudgear/pkg/functions"
+	"github.com/elaous/cloudgear/go/blob"
+	"github.com/elaous/cloudgear/go/dns"
+	"github.com/elaous/cloudgear/go/functions"
 )
 
 func newCert(t *testing.T, provider, domain string) *Cert {

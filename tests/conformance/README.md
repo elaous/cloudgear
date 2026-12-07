@@ -5,12 +5,12 @@ The TypeScript package is the oracle: a case MUST pass `bun test` before it is a
 
 | Fixture | TypeScript runner | Go runner | Python runner |
 | --- | --- | --- | --- |
-| `dns.json` | `tests/conformance-dns.test.ts` | `pkg/dns/conformance_test.go` | `python/tests/test_conformance_dns.py` |
-| `cdn.json` | `tests/conformance-cdn-secrets.test.ts` | `pkg/cdn/conformance_test.go` | `python/tests/test_conformance_cdn_secrets.py` |
-| `secrets.json` | `tests/conformance-cdn-secrets.test.ts` | `pkg/secrets/conformance_test.go` | `python/tests/test_conformance_cdn_secrets.py` |
-| `functions.json` | `tests/conformance-functions.test.ts` | `pkg/functions/conformance_test.go` | `python/tests/test_conformance_functions.py` |
-| `declarations.json` | `tests/conformance-declarations.test.ts` | `pkg/declarations_conformance_test.go` | `python/tests/test_conformance_declarations.py` |
-| `blob.json` | `tests/conformance-blob.test.ts` | `pkg/blob/conformance_test.go` | `python/tests/test_conformance_blob.py` |
+| `dns.json` | `tests/conformance-dns.test.ts` | `go/dns/conformance_test.go` | `python/tests/test_conformance_dns.py` |
+| `cdn.json` | `tests/conformance-cdn-secrets.test.ts` | `go/cdn/conformance_test.go` | `python/tests/test_conformance_cdn_secrets.py` |
+| `secrets.json` | `tests/conformance-cdn-secrets.test.ts` | `go/secrets/conformance_test.go` | `python/tests/test_conformance_cdn_secrets.py` |
+| `functions.json` | `tests/conformance-functions.test.ts` | `go/functions/conformance_test.go` | `python/tests/test_conformance_functions.py` |
+| `declarations.json` | `tests/conformance-declarations.test.ts` | `go/declarations_conformance_test.go` | `python/tests/test_conformance_declarations.py` |
+| `blob.json` | `tests/conformance-blob.test.ts` | `go/blob/conformance_test.go` | `python/tests/test_conformance_blob.py` |
 
 The Go CLI keeps its own copies of the blob URI, bucket-name and path checks; `cli/internal/analyze/blob_conformance_test.go` runs `blob.json` against them.
 

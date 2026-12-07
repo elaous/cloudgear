@@ -16,7 +16,8 @@ One release cuts every artifact together. The release workflow (`.github/workflo
 | `go/vX.Y.Z` | The Go runtime module `github.com/elaous/cloudgear/go` |
 
 The module tags carry a directory prefix because each Go module lives in a subdirectory; Go resolves
-`github.com/elaous/cloudgear/go@go/vX.Y.Z` to the tag `go/vX.Y.Z`. All three tags point at the same commit, which
+the query `@vX.Y.Z` on `github.com/elaous/cloudgear/go` to the tag `go/vX.Y.Z`, and likewise for `cli`; you MUST
+write `@vX.Y.Z`, not `@go/vX.Y.Z`. All three tags point at the same commit, which
 MUST be on `main`. Versions MUST be plain `X.Y.Z` (no pre-release suffix).
 
 ## Go CLI
@@ -24,13 +25,13 @@ MUST be on `main`. Versions MUST be plain `X.Y.Z` (no pre-release suffix).
 Install with the Go toolchain (Go 1.26 or later):
 
 ```sh
-go install github.com/elaous/cloudgear/cli/cmd/cloudgear@cli/vX.Y.Z
+go install github.com/elaous/cloudgear/cli/cmd/cloudgear@vX.Y.Z
 cloudgear --version
 ```
 
 `go install` puts the binary in `$(go env GOBIN)`, or `$(go env GOPATH)/bin` when `GOBIN` is unset; that directory
-MUST be on `PATH`. A binary built this way reports `cloudgear dev` for `--version`, because the version is injected
-only into the release binaries.
+MUST be on `PATH`. With `go install ...@vX.Y.Z`, `--version` reports the module version (`cloudgear X.Y.Z`); a binary built from a
+checkout reports `cloudgear dev`.
 
 Or download a prebuilt binary from the release. Binaries are named `cloudgear_X.Y.Z_<os>_<arch>`, with `.exe` on
 Windows, for `os` in `linux`, `darwin`, `windows` and `arch` in `amd64`, `arm64`. They are built with
@@ -41,29 +42,32 @@ V=X.Y.Z OS=linux ARCH=amd64
 BASE=https://github.com/elaous/cloudgear/releases/download/v$V
 curl -fsSLO $BASE/cloudgear_${V}_${OS}_${ARCH}
 curl -fsSLO $BASE/checksums.txt
-sha256sum --ignore-missing -c checksums.txt        # macOS: shasum -a 256 --ignore-missing -c checksums.txt
-install -m 0755 cloudgear_${V}_${OS}_${ARCH} /usr/local/bin/cloudgear
+sha256sum --ignore-missing -c checksums.txt
+# macOS: grep " cloudgear_${V}_${OS}_${ARCH}$" checksums.txt | shasum -a 256 -c
+sudo install -m 0755 cloudgear_${V}_${OS}_${ARCH} /usr/local/bin/cloudgear
 cloudgear --version                                # cloudgear X.Y.Z
 ```
 
-You MUST verify the checksum before running a downloaded binary. On Windows, compare
+You MUST verify the checksum before running a downloaded binary. For a private fork, download with
+`gh release download vX.Y.Z --repo <owner>/cloudgear --pattern 'cloudgear_*' --pattern checksums.txt`, since plain
+`curl` of the asset URLs is not authenticated. On Windows, compare
 `(Get-FileHash cloudgear_X.Y.Z_windows_amd64.exe).Hash` with the matching line of `checksums.txt`
 (case-insensitive).
 
 ## Go runtime
 
 ```sh
-go get github.com/elaous/cloudgear/go@go/vX.Y.Z
+go get github.com/elaous/cloudgear/go@vX.Y.Z
 ```
 
 Import packages as `github.com/elaous/cloudgear/go/<package>`, for example `.../go/table`.
 
-The module lives in the `go/` subdirectory, so the version tag MUST be `go/vX.Y.Z`; a plain `vX.Y.Z` tag does not
-select it. If the proxy at `proxy.golang.org` cannot fetch the module, Go falls back to cloning the repository
+The module lives in the `go/` subdirectory, so the tag that selects it MUST be `go/vX.Y.Z`; Go adds the
+`go/` prefix to the `@vX.Y.Z` query itself. If the proxy at `proxy.golang.org` cannot fetch the module, Go falls back to cloning the repository
 directly with git (`GOPROXY=https://proxy.golang.org,direct`), which needs your git credentials to work.
 
-While the repository is private, you MUST tell Go not to use the public proxy or checksum database for it, and git
-MUST be able to authenticate over HTTPS:
+The repository is public, so no extra settings are needed. If you use a private fork, you MUST tell Go not to use
+the public proxy or checksum database for it, and git MUST be able to authenticate over HTTPS:
 
 ```sh
 go env -w GOPRIVATE=github.com/elaous/cloudgear
@@ -92,8 +96,8 @@ The sdist and wheel attached to the release carry the real version and MAY be in
 pip install "cloudgear[aws] @ https://github.com/elaous/cloudgear/releases/download/vX.Y.Z/cloudgear-X.Y.Z-py3-none-any.whl"
 ```
 
-For a private repository, use `git+ssh://git@github.com/elaous/cloudgear.git@vX.Y.Z#subdirectory=python`, or HTTPS
-with a credential helper; the release asset URLs of a private repository need an authenticated download.
+For a private fork, use `git+ssh://git@github.com/elaous/cloudgear.git@vX.Y.Z#subdirectory=python`, or HTTPS
+with a credential helper; the release asset URLs of a private fork need an authenticated download.
 
 ## TypeScript
 
@@ -114,7 +118,7 @@ inter-package dependency to the URL of that package's tarball in the same releas
 Installing one tarball then pulls its dependencies from the same release. Install every `@cloudgear/*` package you
 use from the same version; mixing versions MAY install two copies of a shared package.
 
-Asset URLs of a private repository need authentication, which `bun add` of a bare URL does not provide. In that
+Asset URLs of a private fork need authentication, which `bun add` of a bare URL does not provide. In that
 case, run `pack-release.ts` yourself with a third argument, the base URL where you host the tarballs, and install
 from there:
 

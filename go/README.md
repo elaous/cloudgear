@@ -2,7 +2,7 @@
 
 `github.com/elaous/cloudgear/go/<package>`, one module for the runtime libraries of the Go ecosystem.
 
-Install with `go get github.com/elaous/cloudgear/go@go/vX.Y.Z`; see [docs/install.md](../docs/install.md) for tags and private-repository settings.
+Install with `go get github.com/elaous/cloudgear/go@vX.Y.Z`; see [docs/install.md](../docs/install.md) for tags and private-repository settings.
 
 ## table
 

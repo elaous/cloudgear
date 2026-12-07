@@ -342,3 +342,15 @@ func TestVersionFlagPrintsInjectedVersion(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestResolvedVersionKeepsInjectedValue(t *testing.T) {
+	if got := resolvedVersion("1.2.3"); got != "1.2.3" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestResolvedVersionDefaultsToDev(t *testing.T) {
+	if got := resolvedVersion("dev"); got != "dev" {
+		t.Fatalf("got %q", got)
+	}
+}

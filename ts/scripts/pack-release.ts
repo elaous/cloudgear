@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 const [version, outDir, baseUrlArg] = process.argv.slice(2);
-if (!version || !/^\d+\.\d+\.\d+$/.test(version) || !outDir) {
+if (!version || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version) || !outDir) {
   console.error("usage: pack-release.ts <X.Y.Z> <out-dir> [base-url]");
   process.exit(2);
 }

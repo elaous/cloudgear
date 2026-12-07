@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: release-${{ github.event_name == 'push' && github.ref_name || format('v{0}', inputs.version) }}
   cancel-in-progress: false
 
 env:
@@ -115,11 +115,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Validate version
-        run: '[[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad version $VERSION" >&2; exit 1; }'
+        run: '[[ "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "bad version $VERSION" >&2; exit 1; }'
       - name: Validate commit is on main
         if: github.event_name == 'push' || !inputs.dry_run
         run: |
-          git fetch --no-tags origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$GITHUB_SHA is not on main" >&2; exit 1; }
       - uses: actions/setup-go@v5
         with:
@@ -160,18 +159,60 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: dist
           path: dist
-      - name: Create release
+      - name: Verify assets
         run: |
-          gh release create "$VERSION" dist/* \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "$VERSION" --generate-notes
+          v="${VERSION#v}"
+          expected=$(
+            for target in linux_amd64 linux_arm64 darwin_amd64 darwin_arm64; do echo "cloudgear_${v}_${target}"; done
+            for target in windows_amd64 windows_arm64; do echo "cloudgear_${v}_${target}.exe"; done
+            for manifest in ts/packages/*/package.json; do echo "cloudgear-$(basename "$(dirname "$manifest")")-${v}.tgz"; done
+            echo "cloudgear-${v}-py3-none-any.whl"
+            echo "cloudgear-${v}.tar.gz"
+            echo checksums.txt
+          )
+          actual=$(ls dist)
+          diff <(sort <<<"$expected") <(sort <<<"$actual")
+          (cd dist && sha256sum -c checksums.txt)
+      - name: Check existing tags
+        run: |
+          tag_sha() { gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/$1" --jq .sha 2>/dev/null || true; }
+          existing=$(tag_sha "$VERSION")
+          if [ -n "$existing" ] && [ "$existing" != "$GITHUB_SHA" ]; then
+            echo "$VERSION exists at $existing, not $GITHUB_SHA" >&2
+            exit 1
+          fi
+      - name: Create draft release
+        run: |
+          release_id() {
+            gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate \
+              --jq ".[] | select(.tag_name == \"$VERSION\") | select(.draft) | .id"
+          }
+          for id in $(release_id); do
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/$id"
+          done
+          gh release create "$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$VERSION" --generate-notes --draft
       - name: Tag Go modules
         run: |
           for prefix in cli go; do
-            gh api "repos/${GITHUB_REPOSITORY}/git/refs" -X POST \
-              -f ref="refs/tags/${prefix}/${VERSION}" -f sha="$GITHUB_SHA"
+            tag="${prefix}/${VERSION}"
+            existing=$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/${tag}" --jq .sha 2>/dev/null || true)
+            if [ -z "$existing" ]; then
+              gh api "repos/${GITHUB_REPOSITORY}/git/refs" -X POST -f ref="refs/tags/${tag}" -f sha="$GITHUB_SHA"
+            elif [ "$existing" != "$GITHUB_SHA" ]; then
+              echo "$tag exists at $existing, not $GITHUB_SHA" >&2
+              exit 1
+            fi
           done
+      - name: Publish release
+        run: |
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate \
+            --jq ".[] | select(.tag_name == \"$VERSION\") | select(.draft) | .id")
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/$id" -F draft=false

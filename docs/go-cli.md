@@ -51,8 +51,8 @@ this is adopted.
 - The proto of the configuration is under buf (`proto/cloudgear/config/v1/config.proto`, merged in cloudgear
   PR 110). The Go types are generated from it with `buf generate`; the analyzer builds that message and a
   canonical text emitter writes it.
-- The runtime library of each language is ported and served in that language's ecosystem: npm for TypeScript,
-  the Go module proxy for Go, PyPI for Python. Each library holds both halves, as the TypeScript packages do:
+- The runtime library of each language is ported and served in that language's ecosystem: GitHub only (see
+  [install.md](install.md)): tarballs on GitHub Releases for TypeScript, a tagged Go module, a git install for Python. Each library holds both halves, as the TypeScript packages do:
   the declarations a setup uses (`new BlobStore("aws", ...)`) and the clients that handler code calls.
 - The state format stays compatible: a state last applied by the TypeScript CLI, from equivalent inputs, MUST
   plan as no change in the Go CLI, and a Go `apply` MUST leave a state the TypeScript CLI reads for as long as
@@ -544,12 +544,12 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    with constants generated from the protos, the cross-language oracle (3), the Go and Python functions runtimes
    and the settings mechanism, then non-TypeScript function deploy (finished-zip), then events, cache and the
    remaining libraries.
-6. **Serving the libraries:** npm (build to `.js` and `.d.ts`, rewrite `workspace:*`, an organization for the
-   `@cloudgear` scope, provenance), a Go module with its own `go.mod` and path-prefixed version tags (the
-   module proxy needs this repository public), a PyPI package renamed from `polymorph-runtime`, release workflows,
-   and public CI for Go and Python (`setup-go`, `setup-python`, dependabot `gomod` and `pip`, CodeQL languages,
-   a per-language mapping in `ts/scripts/changed-tests.ts`, CONTRIBUTING). Publishing needs the owner's registry
-   accounts and decision and MUST NOT be done without them. The CLI resolves `@cloudgear/secrets` with
+6. **Serving the libraries:** from GitHub only, with no npm, PyPI or Go proxy publishing for now (see
+   [install.md](install.md)): TypeScript tarballs with rewritten inter-package dependencies and the CLI binaries
+   on GitHub Releases, a Go module with its own `go.mod` and path-prefixed version tags, the Python package
+   installed from git, a release workflow, and public CI for Go and Python (`setup-go`, `setup-python`, dependabot
+   `gomod` and `pip`, CodeQL languages, a per-language mapping in `ts/scripts/changed-tests.ts`, CONTRIBUTING).
+   Publishing to a registry MUST NOT be done without the owner's decision. The CLI resolves `@cloudgear/secrets` with
    `Bun.resolveSync` when bundling; that MUST keep working from a user project.
 7. **Removal of the TypeScript CLI and analyzer,** keeping the TypeScript library. Done; the gaps are listed in
    "Where the port stands". `tests/polymorph.test.ts` and
@@ -601,8 +601,8 @@ TypeScript as well as Python and Go. The rest MUST be decided before the step th
    and whether handler source is located so `generate` can report environment variables.
 2. **Names and registries.** Decided: the Go libraries live under `github.com/elaous/cloudgear/go/<package>`
    and the Python distribution is named `cloudgear` (set in its `pyproject.toml`) with submodules `cloudgear.*`.
-   Still open: the npm scope (private today), that the Go proxy needs the repository public, and the registry
-   accounts and credentials, which only the owner can create.
+   Decided: everything is installed from GitHub only (see [install.md](install.md)); registry accounts and scopes
+   are not needed for now.
 3. **How TypeScript projects bundle.** Decided: a Bun subprocess of `cloudgear generate`, and the loss of
    `checkPathParams` in the Go port is acceptable.
 4. **The Go version and the module path.** Decided: the owner accepted Go 1.26 and the module path
@@ -613,7 +613,8 @@ TypeScript as well as Python and Go. The rest MUST be decided before the step th
 6. **The TypeScript CLI is removed.** Its recorded outputs stay as the oracle (see "Where the port stands" for what
    the Go CLI still lacks).
 7. **Release.** Decided: the module path `github.com/elaous/cloudgear/cli` is final; binaries are built and
-   released with GoReleaser. Publishing to any registry still waits for the owner's accounts.
+   released from GitHub Releases by `.github/workflows/release.yml`. Publishing to a registry is not planned (see
+   [install.md](install.md)).
 8. **Verification against real clouds.** The owner is arranging test accounts; credentials MUST reach the
    session through the environment's secrets settings and never through chat, and the environment's network
    policy MUST allow the provider endpoints. Until then drivers are verified against fakes only.

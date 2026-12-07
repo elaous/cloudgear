@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze"
@@ -24,6 +25,16 @@ import (
 )
 
 var version = "dev"
+
+func resolvedVersion(injected string) string {
+	if injected != "dev" {
+		return injected
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return strings.TrimPrefix(info.Main.Version, "v")
+	}
+	return injected
+}
 
 const usage = `cloudgear generate <entry.ts> [options]
 cloudgear plan [options]
@@ -286,7 +297,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 1 && args[0] == "--version" {
-		fmt.Println("cloudgear", version)
+		fmt.Println("cloudgear", resolvedVersion(version))
 		return nil
 	}
 	opts, positionals, err := parse(args)

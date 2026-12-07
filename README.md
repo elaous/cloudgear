@@ -23,7 +23,7 @@ between them. Think Terraform, but the config is derived from your code.
 cloudgear is installed from GitHub only; it is not published to npm, PyPI or the Go module proxy.
 
 ```sh
-go install github.com/elaous/cloudgear/cli/cmd/cloudgear@cli/vX.Y.Z
+go install github.com/elaous/cloudgear/cli/cmd/cloudgear@vX.Y.Z
 cloudgear --version
 ```
 

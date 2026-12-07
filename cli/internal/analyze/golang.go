@@ -13,15 +13,16 @@ import (
 )
 
 // Go is the front end for setup.go. It parses the project's Go packages and never runs them.
-type Go struct{}
+type Go struct{ root string }
 
-func NewGo() *Go { return &Go{} }
+// NewGo makes the front end; root bounds where go.mod is searched for.
+func NewGo(root string) *Go { return &Go{root: root} }
 
 func (*Go) Language() string { return "go" }
 
 func (*Go) Detect(entry string) bool { return filepath.Ext(entry) == ".go" }
 
-func (*Go) ProjectName(root string) (string, error) { return gofront.ProjectName(root) }
+func (g *Go) ProjectName(dir string) (string, error) { return gofront.ProjectName(dir, g.root) }
 
 func (*Go) EnvUse(fn *Function) EnvUse {
 	use, ok := fn.scan.(gofront.EnvUse)
@@ -152,9 +153,12 @@ func goFunction(in Input, model *Model, setup *gofront.Setup) (*Function, error)
 	} else if !foreignName.MatchString(foreign.Name) {
 		return nil, fmt.Errorf(`%s: function name "%s" must start with a letter and use up to 64 letters, digits, "_" or "-"`, art.At, foreign.Name)
 	}
-	if _, err := gofront.Within(in.Root, art.Abs); err != nil {
+	abs, err := gofront.Within(in.Root, art.Abs)
+	if err != nil {
 		return nil, fmt.Errorf(`%s: the artifact "%s" must be inside the project: %w`, art.At, art.Raw, err)
 	}
+	art.Abs = abs
+	foreign.Zip = abs
 	if in.BuildArtifact != nil {
 		dir := filepath.Dir(in.Entry)
 		if rel, err := filepath.Rel(dir, art.Abs); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
@@ -179,6 +183,9 @@ func goFunction(in Input, model *Model, setup *gofront.Setup) (*Function, error)
 	return fn, nil
 }
 
+// maxUnzippedBytes is Lambda's limit for an unzipped package.
+const maxUnzippedBytes = 250 << 20
+
 // checkGoZip requires a readable, non-empty zip with an executable bootstrap entry.
 func checkGoZip(path string) error {
 	zr, err := zip.OpenReader(path)
@@ -189,8 +196,18 @@ func checkGoZip(path string) error {
 	if len(zr.File) == 0 {
 		return errors.New("is an empty zip")
 	}
+	var total uint64
+	for _, f := range zr.File {
+		total += f.UncompressedSize64
+	}
+	if total > maxUnzippedBytes {
+		return fmt.Errorf("unpacks to more than %d MB", maxUnzippedBytes>>20)
+	}
 	for _, f := range zr.File {
 		if f.Name == "bootstrap" {
+			if f.Mode()&os.ModeSymlink != 0 {
+				return errors.New("holds a bootstrap entry that is a symbolic link")
+			}
 			if f.Mode()&0o111 == 0 {
 				return errors.New("holds a bootstrap entry that is not executable")
 			}

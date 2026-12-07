@@ -342,7 +342,7 @@ func run(args []string) error {
 
 // frontendFor picks the front end by the entry's extension; an unknown extension goes to TypeScript.
 func frontendFor(entry string, p *tsfront.Project) analyze.Frontend {
-	fronts := []analyze.Frontend{analyze.NewTypeScript(p), analyze.NewGo()}
+	fronts := []analyze.Frontend{analyze.NewTypeScript(p), analyze.NewGo(p.Root)}
 	for _, fe := range fronts {
 		if fe.Detect(entry) {
 			return fe

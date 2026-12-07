@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -11,6 +12,7 @@ import (
 const goHeader = `package main
 
 import (
+	"strconv"
 	"context"
 	"os"
 
@@ -65,12 +67,12 @@ func writeZip(t *testing.T, path string) {
 
 func analyzeGo(root string, in Input) (*Model, error) {
 	in.Root, in.Entry = root, filepath.Join(root, "setup.go")
-	return NewGo().Analyze(in)
+	return NewGo(root).Analyze(in)
 }
 
 func TestGoProjectNameIsTheModuleElement(t *testing.T) {
 	root := goProject(t, map[string]string{"setup.go": "package main\n"}, false)
-	name, err := NewGo().ProjectName(root)
+	name, err := NewGo(root).ProjectName(root)
 	if err != nil || name != "shop" {
 		t.Fatalf("%q %v", name, err)
 	}
@@ -92,6 +94,7 @@ var data, _ = blob.New("aws", "s3://shop-data", blob.WithPath("/in/"))
 		"internal/helper/helper.go": `package helper
 
 import (
+	"strconv"
 	"context"
 	"os"
 
@@ -118,7 +121,7 @@ var Data, _ = blob.New("aws", "s3://shop-data", blob.WithPath("/in/"))
 	if len(model.Resources) != 1 || len(fn.Uses) != 1 || fn.Uses[0].Path != "in/" || strings.Join(fn.Uses[0].Accesses, ",") != "read" {
 		t.Fatalf("resources %+v uses %+v", model.Resources, fn.Uses)
 	}
-	use := NewGo().EnvUse(fn)
+	use := NewGo("").EnvUse(fn)
 	if v, ok := use.Variables["HELPER_VAR"]; !ok || !v.Required || v.Files[0] != "internal/helper/helper.go" {
 		t.Fatalf("env: %+v", use)
 	}
@@ -134,7 +137,7 @@ func TestGoUnknownCallsAreUnresolvedNeverAbsent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	use := NewGo().EnvUse(model.Functions[0])
+	use := NewGo("").EnvUse(model.Functions[0])
 	if len(use.Unresolved) != 1 || !strings.HasSuffix(use.Unresolved[0], ": ghost (identifier)") {
 		t.Fatalf("unresolved: %v", use.Unresolved)
 	}
@@ -239,7 +242,7 @@ func TestGoRequiresPackageMainAndABuildableArtifactPath(t *testing.T) {
 	}
 	root = goProject(t, map[string]string{"cmd/api/setup.go": strings.Replace(goHeader, `"app.zip"`, `"../../app.zip"`, 1) + handler}, true)
 	in := Input{Root: root, Entry: filepath.Join(root, "cmd/api/setup.go"), BuildArtifact: func(ArtifactBuild) error { t.Fatal("built outside the directory"); return nil }}
-	if _, err := NewGo().Analyze(in); err == nil || !strings.Contains(err.Error(), "with --build") {
+	if _, err := NewGo(root).Analyze(in); err == nil || !strings.Contains(err.Error(), "with --build") {
 		t.Fatalf("error: %v", err)
 	}
 }
@@ -298,11 +301,124 @@ func TestGoBuildConstraintsFollowTheDeclaredArchitecture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	use := NewGo().EnvUse(model.Functions[0])
+	use := NewGo("").EnvUse(model.Functions[0])
 	if _, ok := use.Variables["ARM_ONLY"]; !ok {
 		t.Fatalf("env: %+v", use.Variables)
 	}
 	if _, ok := use.Variables["AMD_ONLY"]; ok {
 		t.Fatalf("an amd64 file was read for arm64: %+v", use.Variables)
+	}
+}
+
+func TestGoRejectsSymlinkedAncestorsAndNeverCreatesDirectoriesOutside(t *testing.T) {
+	outside := t.TempDir()
+	handler := "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n"
+	src := strings.Replace(goHeader, `"app.zip"`, `"link/new/app.zip"`, 1) + handler
+	root := goProject(t, map[string]string{"setup.go": src}, false)
+	if err := os.Symlink(outside, filepath.Join(root, "link")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	built := false
+	_, err := analyzeGo(root, Input{BuildArtifact: func(ArtifactBuild) error { built = true; return nil }})
+	if err == nil || !strings.Contains(err.Error(), "outside the project root") || built {
+		t.Fatalf("error: %v, built: %v", err, built)
+	}
+	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
+		t.Fatalf("something was created outside the root: %v", entries)
+	}
+}
+
+func TestGoUsesOnlyTheCleanedArtifactPath(t *testing.T) {
+	outside := t.TempDir()
+	root := goProject(t, map[string]string{}, false)
+	if err := os.Symlink(outside, filepath.Join(root, "link")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	// The path is cleaned once, and only the cleaned path is used from then on.
+	src := strings.Replace(goHeader, `"app.zip"`, `"`+root+`/link/../app.zip"`, 1) + "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n"
+	if err := os.WriteFile(filepath.Join(root, "setup.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeZip(t, filepath.Join(root, "app.zip"))
+	model, err := analyzeGo(root, Input{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if zip := model.Functions[0].Foreign.Zip; zip != filepath.Join(root, "app.zip") {
+		t.Fatalf("the function reads %s", zip)
+	}
+}
+
+func TestGoBoundsConstantFolding(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("const c1 = \"xxxxxxxxxxxxxxxx\"\n")
+	for i := 2; i <= 40; i++ {
+		b.WriteString("const c" + strconv.Itoa(i) + " = c" + strconv.Itoa(i-1) + " + c" + strconv.Itoa(i-1) + "\n")
+	}
+	src := strings.Replace(goHeader, `rt.URL("GET", "/x"`, `rt.URL("GET", c40`, 1) + b.String() + "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n"
+	root := goProject(t, map[string]string{"setup.go": src}, true)
+	if _, err := analyzeGo(root, Input{}); err == nil || !(strings.Contains(err.Error(), "too complex to fold") || strings.Contains(err.Error(), "once folded")) {
+		t.Fatalf("error: %v", err)
+	}
+}
+
+func TestGoReportsImplicitEnvironmentAndExternalReferences(t *testing.T) {
+	src := strings.Replace(goHeader, `"os"`, `"os"
+	"time"
+	"github.com/acme/ext"`, 1) + `type Callback func()
+
+type holder struct{ hooks []Callback }
+
+var h = holder{}
+
+func handler(ctx context.Context, req *functions.Request) (any, error) {
+	_, _ = os.UserHomeDir()
+	_, _ = time.LoadLocation("UTC")
+	f := ext.Do
+	_ = f
+	ext.T{}.Run()
+	h.hooks[0]()
+	return nil, nil
+}
+`
+	root := goProject(t, map[string]string{"setup.go": src}, true)
+	model, err := analyzeGo(root, Input{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	use := NewGo("").EnvUse(model.Functions[0])
+	joined := strings.Join(use.Dynamic, "\n") + "\n" + strings.Join(use.Unresolved, "\n")
+	for _, want := range []string{"os.UserHomeDir", "time.LoadLocation", "ext.Do (external reference)", "ext.T (external reference)", "hooks (function field)"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("missing %q in:\n%s", want, joined)
+		}
+	}
+}
+
+func TestGoZipLimits(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "big.zip")
+	f, _ := os.Create(path)
+	zw := zip.NewWriter(f)
+	h := &zip.FileHeader{Name: "bootstrap", Method: zip.Store, UncompressedSize64: 300 << 20, CompressedSize64: 1}
+	h.SetMode(0o755)
+	w, _ := zw.CreateRaw(h)
+	_, _ = w.Write([]byte("x"))
+	_ = zw.Close()
+	f.Close()
+	if err := checkGoZip(path); err == nil || !strings.Contains(err.Error(), "unpacks to more than") {
+		t.Fatalf("error: %v", err)
+	}
+	link := filepath.Join(dir, "link.zip")
+	f, _ = os.Create(link)
+	zw = zip.NewWriter(f)
+	h = &zip.FileHeader{Name: "bootstrap"}
+	h.SetMode(os.ModeSymlink | 0o755)
+	w, _ = zw.CreateHeader(h)
+	_, _ = w.Write([]byte("/etc/passwd"))
+	_ = zw.Close()
+	f.Close()
+	if err := checkGoZip(link); err == nil || !strings.Contains(err.Error(), "symbolic link") {
+		t.Fatalf("error: %v", err)
 	}
 }

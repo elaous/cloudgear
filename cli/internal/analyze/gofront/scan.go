@@ -65,6 +65,14 @@ func isPureStd(path string) bool {
 	return false
 }
 
+// implicitEnv lists calls that read the environment without naming a variable.
+var implicitEnv = map[string]map[string]bool{
+	"os":          {"UserHomeDir": true, "UserCacheDir": true, "UserConfigDir": true, "TempDir": true},
+	"net/http":    {"ProxyFromEnvironment": true},
+	"time":        {"LoadLocation": true},
+	"crypto/x509": {"SystemCertPool": true},
+}
+
 var envReads = map[string]bool{"Getenv": true, "LookupEnv": true, "Environ": true, "ExpandEnv": true, "Expand": true}
 
 var universe = map[string]bool{
@@ -410,10 +418,14 @@ func (w *walker) selector(f *File, x *ast.SelectorExpr) {
 		switch {
 		case (pkg == "os" || pkg == "syscall") && envReads[x.Sel.Name]:
 			w.dynamic[fmt.Sprintf("%s: %s.%s used as a value", w.p.pos(x), pkg, x.Sel.Name)] = true
+		case implicitEnv[pkg][x.Sel.Name]:
+			w.dynamic[fmt.Sprintf("%s: %s.%s used as a value (reads the environment implicitly)", w.p.pos(x), pkg, x.Sel.Name)] = true
 		case w.p.dirOf(pkg) != "":
 			if d := w.p.resolveExpr(f, x); d != nil {
 				w.declValue(f, d, x)
 			}
+		case !isPureStd(pkg) && !strings.HasPrefix(pkg, libBase) && pkg != "os" && pkg != "syscall":
+			w.unresolvedAt(x.Sel, w.p.exprText(f, x), "external reference")
 		}
 		return
 	}
@@ -571,6 +583,8 @@ func (w *walker) callSelector(f *File, call *ast.CallExpr, sel *ast.SelectorExpr
 		w.claimed[sel] = true
 		w.claimed[sel.Sel] = true
 		switch {
+		case implicitEnv[pkg][sel.Sel.Name]:
+			w.dynamic[fmt.Sprintf("%s: %s.%s (reads the environment implicitly)", w.p.pos(call), pkg, sel.Sel.Name)] = true
 		case (pkg == "os" || pkg == "syscall") && envReads[sel.Sel.Name]:
 			w.envCall(f, call, sel, pkg)
 		case pkg != "os" && pkg != "syscall" && w.p.dirOf(pkg) == "" && !isPureStd(pkg) && !strings.HasPrefix(pkg, libBase):

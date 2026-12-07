@@ -89,7 +89,7 @@ func TestCrossLanguageFixtures(t *testing.T) {
 		t.Run(filepath.Base(dir), func(t *testing.T) {
 			root := t.TempDir()
 			copyTree(t, dir, root)
-			res, err := GenerateWith(analyze.NewGo(), root, Options{
+			res, err := GenerateWith(analyze.NewGo(root), root, Options{
 				Entry:      filepath.Join(root, "setup.go"),
 				ConfigPath: filepath.Join(root, "cloudgear.prototxt"),
 				BuildDir:   filepath.Join(root, ".cloudgear", "build"),
@@ -111,5 +111,52 @@ func TestCrossLanguageFixtures(t *testing.T) {
 			compareGolden(t, filepath.Join(dir, "expected.prototxt"), prototxt.Encode(res.Config, Header))
 			compareGolden(t, filepath.Join(dir, "expected.report"), crosslangReport(res))
 		})
+	}
+}
+
+func TestGoProjectNameComesFromTheModuleRootForASubdirectoryEntry(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, body string) {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("go.mod", "module example.com/acme/shopfront\n\ngo 1.26\n")
+	write("cmd/api/setup.go", `package main
+
+import (
+	"context"
+
+	"github.com/elaous/cloudgear/go/functions"
+)
+
+var rt, _ = functions.New("aws", functions.WithArtifact("../../app.zip"))
+
+func init() { _ = rt.URL("GET", "/x", handler) }
+
+func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }
+`)
+	data, err := os.ReadFile(filepath.Join(crosslangDir, "blob-only", "build", "app.zip"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	write("app.zip", string(data))
+	res, err := GenerateWith(analyze.NewGo(root), root, Options{
+		Entry:      filepath.Join(root, "cmd/api/setup.go"),
+		ConfigPath: filepath.Join(root, "cloudgear.prototxt"),
+		BuildDir:   filepath.Join(root, ".cloudgear", "build"),
+		Bundle: func(string, string, BundleSpec) (string, string, error) {
+			return "", "", errors.New("a Go function is never bundled")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text := prototxt.Encode(res.Config, Header); !strings.Contains(text, `project: "shopfront"`) {
+		t.Fatalf("project name:\n%s", text)
 	}
 }

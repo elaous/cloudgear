@@ -369,6 +369,14 @@ file inside the root (a path that leaves it, by `..`, an absolute path or a link
 be `package main`. The build constraints use the declared architecture (amd64 by default) with `GOOS=linux` and the
 `lambda.norpc` tag. The zip MUST hold an executable `bootstrap` entry and MUST NOT be empty; a zip over 250 MB is refused.
 
+**Known limits.** `replace` directives and `//go:embed` are not followed or checked: a project that replaces a module
+with a directory outside the root, or embeds files from outside it, MAY read them at build time, and the front end
+does not read them. The architecture is read in a first pass with amd64 constraints, and a second pass uses the declared
+one; a setup whose files fail to parse or bind under amd64 constraints alone MUST be fixed there. Calls into packages
+outside the project are not followed; they are reported as unresolved unless the package is a library package or a
+standard package known to read no environment. Names of environment-reading calls such as `os.UserHomeDir`,
+`os.TempDir`, `http.ProxyFromEnvironment`, `time.LoadLocation` and `x509.SystemCertPool` are reported as dynamic reads.
+
 **Building.** The user MUST build the artifact before `apply`. `generate --build` is off by default; when given it
 runs `GOOS=linux GOARCH=<arch> CGO_ENABLED=0 GOFLAGS= GOWORK=off GOTOOLCHAIN=local GOAMD64= GOARM64= go build
 -buildvcs=false -tags lambda.norpc -trimpath -o bootstrap .` in the setup's directory and writes a zip that holds only

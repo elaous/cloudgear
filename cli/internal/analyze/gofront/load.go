@@ -3,6 +3,7 @@
 package gofront
 
 import (
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/build"
@@ -79,6 +80,14 @@ type Project struct {
 	goarch               string
 	// funcFields names the struct fields of function type declared in the project.
 	funcFields map[string]bool
+	fields     []fieldDecl
+	funcTypes  map[string]bool
+	foldBudget int
+}
+
+type fieldDecl struct {
+	name string
+	typ  ast.Expr
 }
 
 // maxSourceBytes caps one source file.
@@ -90,32 +99,52 @@ func recoverTo(err *error) {
 	}
 }
 
-// within reports whether path, with symbolic links resolved when it exists, is inside root. It returns the
-// resolved path.
+// within reports whether path, with symbolic links resolved, is inside root. For a path that does not exist the
+// deepest existing ancestor is resolved and the rest is appended. It returns the path under the unresolved root with
+// every link and ".." resolved, which callers MUST use from then on.
 func within(root, path string) (string, error) {
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
 		return "", err
 	}
+	realRoot := absRoot
 	if resolved, err := filepath.EvalSymlinks(absRoot); err == nil {
-		absRoot = resolved
+		realRoot = resolved
 	}
-	target, err := filepath.Abs(path)
-	if err != nil {
-		return "", err
+	target := path
+	if !filepath.IsAbs(target) {
+		if target, err = filepath.Abs(target); err != nil {
+			return "", err
+		}
 	}
-	if resolved, err := filepath.EvalSymlinks(target); err == nil {
-		target = resolved
-	} else if !os.IsNotExist(err) {
-		return "", err
-	} else if dir, derr := filepath.EvalSymlinks(filepath.Dir(target)); derr == nil {
-		target = filepath.Join(dir, filepath.Base(target))
+	var tail []string
+	resolved := ""
+	for existing := target; ; {
+		r, err := filepath.EvalSymlinks(existing)
+		if err == nil {
+			resolved = r
+			break
+		}
+		if !os.IsNotExist(err) {
+			return "", err
+		}
+		seg := filepath.Base(existing)
+		if seg == ".." {
+			return "", fmt.Errorf("%s goes through \"..\" after a missing directory", path)
+		}
+		tail = append([]string{seg}, tail...)
+		parent := filepath.Dir(existing)
+		if parent == existing {
+			return "", fmt.Errorf("%s does not exist", path)
+		}
+		existing = parent
 	}
-	rel, err := filepath.Rel(absRoot, target)
+	resolved = filepath.Join(append([]string{resolved}, tail...)...)
+	rel, err := filepath.Rel(realRoot, resolved)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
 		return "", fmt.Errorf("%s is outside the project root", path)
 	}
-	return target, nil
+	return filepath.Join(absRoot, rel), nil
 }
 
 // Within is within for callers outside the package.
@@ -123,15 +152,39 @@ func Within(root, path string) (string, error) { return within(root, path) }
 
 var moduleLine = regexp.MustCompile(`(?m)^\s*module\s+("[^"]+"|\S+)`)
 
+// ErrNoModule says no go.mod was found.
+var ErrNoModule = errors.New("go.mod not found")
+
 // ModulePath reads the module path of the go.mod in dir or, when limit is set, in any directory between dir and
 // limit; it never looks above limit. It returns the directory that holds the go.mod.
 func ModulePath(dir, limit string) (module, modDir string, err error) {
+	dir, err = filepath.Abs(dir)
+	if err != nil {
+		return "", "", err
+	}
+	if limit != "" {
+		if limit, err = filepath.Abs(limit); err != nil {
+			return "", "", err
+		}
+	}
 	for d := dir; ; d = filepath.Dir(d) {
-		raw, readErr := os.ReadFile(filepath.Join(d, "go.mod"))
-		if readErr == nil {
+		file := filepath.Join(d, "go.mod")
+		if info, statErr := os.Lstat(file); statErr == nil {
+			if limit != "" {
+				if _, err := within(limit, file); err != nil {
+					return "", "", fmt.Errorf("go.mod: %w", err)
+				}
+			}
+			if info.Size() > maxSourceBytes {
+				return "", "", fmt.Errorf("%s is larger than %d MB", file, maxSourceBytes>>20)
+			}
+			raw, readErr := os.ReadFile(file)
+			if readErr != nil {
+				return "", "", readErr
+			}
 			m := moduleLine.FindSubmatch(raw)
 			if m == nil {
-				return "", "", fmt.Errorf("%s has no module line", filepath.Join(d, "go.mod"))
+				return "", "", fmt.Errorf("%s has no module line", file)
 			}
 			path, uerr := strconv.Unquote(string(m[1]))
 			if uerr != nil {
@@ -140,16 +193,20 @@ func ModulePath(dir, limit string) (module, modDir string, err error) {
 			return path, d, nil
 		}
 		if limit == "" || d == limit || filepath.Dir(d) == d {
-			return "", "", fmt.Errorf("go.mod not found in %s", dir)
+			return "", "", fmt.Errorf("%w in %s", ErrNoModule, dir)
 		}
 	}
 }
 
 var majorSuffix = regexp.MustCompile(`^v[0-9]+$`)
 
-// ProjectName is the last element of the module path in dir's go.mod, without a major-version suffix.
-func ProjectName(dir string) (string, error) {
-	module, _, err := ModulePath(dir, "")
+// ProjectName is the last element of the module path of the go.mod found from dir up to limit, without a
+// major-version suffix; "" when there is no go.mod.
+func ProjectName(dir, limit string) (string, error) {
+	module, _, err := ModulePath(dir, limit)
+	if errors.Is(err, ErrNoModule) {
+		return "", nil
+	}
 	if err != nil {
 		return "", err
 	}
@@ -165,6 +222,12 @@ func ProjectName(dir string) (string, error) {
 // Only files under root are read; a symbolic link that leaves root is an error. goarch selects build constraints.
 func Load(root, entry, goarch string) (project *Project, err error) {
 	defer recoverTo(&err)
+	if root, err = filepath.Abs(root); err != nil {
+		return nil, err
+	}
+	if entry, err = filepath.Abs(entry); err != nil {
+		return nil, err
+	}
 	if _, err := within(root, entry); err != nil {
 		return nil, fmt.Errorf("the setup file %s", err)
 	}
@@ -172,9 +235,14 @@ func Load(root, entry, goarch string) (project *Project, err error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &Project{Root: root, Module: module, ModDir: modDir, Fset: token.NewFileSet(), byDir: map[string]*Package{}, goarch: goarch, funcFields: map[string]bool{}}
+	p := &Project{Root: root, Module: module, ModDir: modDir, Fset: token.NewFileSet(), byDir: map[string]*Package{}, goarch: goarch, funcFields: map[string]bool{}, funcTypes: map[string]bool{}, foldBudget: maxFoldNodes}
 	if p.Entry, err = p.load(filepath.Dir(entry)); err != nil {
 		return nil, err
+	}
+	for _, f := range p.fields {
+		if p.isFuncType(f.typ) {
+			p.funcFields[f.name] = true
+		}
 	}
 	for _, f := range p.Entry.Files {
 		if f.Path == entry {
@@ -182,6 +250,27 @@ func Load(root, entry, goarch string) (project *Project, err error) {
 		}
 	}
 	return nil, fmt.Errorf("%s is not part of its package (a build constraint or _test suffix excludes it)", p.rel(entry))
+}
+
+// isFuncType says whether a field type is a function, a named function type, or a slice, array or map of those.
+func (p *Project) isFuncType(e ast.Expr) bool {
+	switch t := e.(type) {
+	case *ast.FuncType:
+		return true
+	case *ast.Ident:
+		return p.funcTypes[t.Name]
+	case *ast.SelectorExpr:
+		return p.funcTypes[t.Sel.Name]
+	case *ast.StarExpr:
+		return p.isFuncType(t.X)
+	case *ast.ParenExpr:
+		return p.isFuncType(t.X)
+	case *ast.ArrayType:
+		return p.isFuncType(t.Elt)
+	case *ast.MapType:
+		return p.isFuncType(t.Value)
+	}
+	return false
 }
 
 func (p *Project) rel(path string) string {
@@ -242,8 +331,12 @@ func (p *Project) load(dir string) (*Package, error) {
 	}
 	for _, e := range entries {
 		if strings.HasSuffix(e.Name(), ".go") {
-			if _, err := within(p.Root, filepath.Join(dir, e.Name())); err != nil {
+			file := filepath.Join(dir, e.Name())
+			if _, err := within(p.Root, file); err != nil {
 				return nil, fmt.Errorf("the source file %s", err)
+			}
+			if st, err := os.Stat(file); err == nil && st.Size() > maxSourceBytes {
+				return nil, fmt.Errorf("%s is larger than %d MB", p.rel(file), maxSourceBytes>>20)
 			}
 		}
 	}
@@ -379,12 +472,13 @@ func (p *Project) bind(f *File) error {
 				case *ast.TypeSpec:
 					if st, ok := spec.Type.(*ast.StructType); ok {
 						for _, field := range st.Fields.List {
-							if _, isFunc := field.Type.(*ast.FuncType); isFunc {
-								for _, n := range field.Names {
-									p.funcFields[n.Name] = true
-								}
+							for _, n := range field.Names {
+								p.fields = append(p.fields, fieldDecl{n.Name, field.Type})
 							}
 						}
+					}
+					if _, isFunc := spec.Type.(*ast.FuncType); isFunc {
+						p.funcTypes[spec.Name.Name] = true
 					}
 					if err := add(&Decl{Kind: declType, Name: spec.Name.Name, File: f}); err != nil {
 						return err

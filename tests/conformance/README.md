@@ -10,6 +10,7 @@ The TypeScript package is the oracle: a case MUST pass `bun test` before it is a
 | `secrets.json` | `tests/conformance-cdn-secrets.test.ts` | `pkg/secrets/conformance_test.go` | `python/tests/test_conformance_cdn_secrets.py` |
 | `functions.json` | `tests/conformance-functions.test.ts` | `pkg/functions/conformance_test.go` | `python/tests/test_conformance_functions.py` |
 | `declarations.json` | `tests/conformance-declarations.test.ts` | `pkg/declarations_conformance_test.go` | `python/tests/test_conformance_declarations.py` |
+| `blob.json` | `tests/conformance-blob.test.ts` | `pkg/blob/conformance_test.go` | `python/tests/test_conformance_blob.py` |
 
 An `error` value is a substring of the expected message. New fixtures SHOULD cover behaviour the three implementations could drift on: input normalisation, validation and error texts.
 

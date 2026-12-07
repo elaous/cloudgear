@@ -53,6 +53,45 @@ func assertEventSource(source string) error {
 	return nil
 }
 
+// BusDecl is an EventBus as written.
+type BusDecl struct {
+	At, Name string
+	HasName  bool
+}
+
+func (a *Analyzer) readBusDecl(expr *tsfront.Node, at string) (*BusDecl, error) {
+	d := &BusDecl{At: at}
+	args := arguments(expr)
+	var providerArg, optionsArg *tsfront.Node
+	if len(args) > 0 {
+		providerArg = args[0]
+	}
+	if len(args) > 1 {
+		optionsArg = args[1]
+	}
+	provider, err := stringLiteral(providerArg, at+": EventBus provider")
+	if err != nil {
+		return nil, err
+	}
+	if provider != "aws" {
+		return nil, fmt.Errorf(`%s: EventBus provider must be "aws"`, at)
+	}
+	if d.Name, d.HasName, err = a.readStringOption(optionsArg, "name", at+": EventBus options"); err != nil {
+		return nil, err
+	}
+	return d, nil
+}
+
+func (d *BusDecl) validate() (string, error) {
+	if !d.HasName {
+		return "default", nil
+	}
+	if err := assertBusName(d.Name); err != nil {
+		return "", fmt.Errorf("%s: %s", d.At, err.Error())
+	}
+	return d.Name, nil
+}
+
 // readBusDecls reads every `new EventBus(...)`, which must be assigned to a variable.
 func (a *Analyzer) readBusDecls(news []*tsfront.Node) error {
 	a.buses = map[*tsfront.Node]*Bus{}
@@ -66,31 +105,13 @@ func (a *Analyzer) readBusDecls(news []*tsfront.Node) error {
 		if decl == nil || decl.Type != "variable_declarator" || decl.ChildByField("value") != expr {
 			return fmt.Errorf("%s: assign new EventBus(...) to a variable so its triggers and publishes can be traced", at)
 		}
-		args := arguments(expr)
-		var providerArg, optionsArg *tsfront.Node
-		if len(args) > 0 {
-			providerArg = args[0]
-		}
-		if len(args) > 1 {
-			optionsArg = args[1]
-		}
-		provider, err := stringLiteral(providerArg, at+": EventBus provider")
+		d, err := a.readBusDecl(expr, at)
 		if err != nil {
 			return err
 		}
-		if provider != "aws" {
-			return fmt.Errorf(`%s: EventBus provider must be "aws"`, at)
-		}
-		name, hasName, err := a.readStringOption(optionsArg, "name", at+": EventBus options")
+		name, err := d.validate()
 		if err != nil {
 			return err
-		}
-		if hasName {
-			if err := assertBusName(name); err != nil {
-				return fmt.Errorf("%s: %s", at, err.Error())
-			}
-		} else {
-			name = "default"
 		}
 		for _, b := range declared {
 			if b.Name == name {
@@ -131,6 +152,47 @@ func (a *Analyzer) useBus(model *Model, bus *Bus) {
 	model.Buses = append(model.Buses, bus)
 }
 
+// TriggerDecl is a bus.event(...) argument as written.
+type TriggerDecl struct {
+	At, Type, Source string
+	HasSource        bool
+	FromObject       bool
+}
+
+func (a *Analyzer) readTriggerDecl(arg *tsfront.Node, at string) (*TriggerDecl, error) {
+	d := &TriggerDecl{At: at}
+	var err error
+	if arg != nil && arg.Type == "object" {
+		d.FromObject = true
+		if d.Type, _, err = a.readStringOption(arg, "type", at+": event"); err != nil {
+			return nil, err
+		}
+		if d.Source, d.HasSource, err = a.readStringOption(arg, "source", at+": event"); err != nil {
+			return nil, err
+		}
+		return d, nil
+	}
+	if d.Type, err = secretString(arg, at+": event type"); err != nil {
+		return nil, err
+	}
+	return d, nil
+}
+
+func (d *TriggerDecl) validate() error {
+	if d.FromObject && d.Type == "" {
+		return fmt.Errorf("%s: an event needs a type", d.At)
+	}
+	if err := assertEventType(d.Type); err != nil {
+		return fmt.Errorf("%s: %s", d.At, err.Error())
+	}
+	if d.HasSource {
+		if err := assertEventSource(d.Source); err != nil {
+			return fmt.Errorf("%s: %s", d.At, err.Error())
+		}
+	}
+	return nil
+}
+
 func (a *Analyzer) triggerOf(model *Model, n *tsfront.Node, at string) (EventTrigger, error) {
 	e := a.initOf(n, 0)
 	var bus *Bus
@@ -150,36 +212,15 @@ func (a *Analyzer) triggerOf(model *Model, n *tsfront.Node, at string) (EventTri
 	if args := arguments(e); len(args) > 0 {
 		first = args[0]
 	}
-	arg := a.initOf(first, 0)
+	d, err := a.readTriggerDecl(a.initOf(first, 0), at)
 	trigger := EventTrigger{Bus: bus.Name}
-	if arg != nil && arg.Type == "object" {
-		typ, _, err := a.readStringOption(arg, "type", at+": event")
-		if err != nil {
-			return trigger, err
-		}
-		source, hasSource, err := a.readStringOption(arg, "source", at+": event")
-		if err != nil {
-			return trigger, err
-		}
-		if typ == "" {
-			return trigger, fmt.Errorf("%s: an event needs a type", at)
-		}
-		trigger.Type, trigger.Source, trigger.HasSource = typ, source, hasSource
-	} else {
-		typ, err := secretString(arg, at+": event type")
-		if err != nil {
-			return trigger, err
-		}
-		trigger.Type = typ
+	if err != nil {
+		return trigger, err
 	}
-	if err := assertEventType(trigger.Type); err != nil {
-		return trigger, fmt.Errorf("%s: %s", at, err.Error())
+	if err := d.validate(); err != nil {
+		return trigger, err
 	}
-	if trigger.HasSource {
-		if err := assertEventSource(trigger.Source); err != nil {
-			return trigger, fmt.Errorf("%s: %s", at, err.Error())
-		}
-	}
+	trigger.Type, trigger.Source, trigger.HasSource = d.Type, d.Source, d.HasSource
 	a.useBus(model, bus)
 	return trigger, nil
 }

@@ -44,18 +44,33 @@ describe("gcp handler", () => {
     expect(toFunctionUrlEvent({ method: "POST", url: "/", headers: {}, body: [1] }).body).toBe("[1]");
   });
 
-  test("answers 500 when a header cannot be written", async () => {
-    const handler = createHandler(() => response({}, { headers: { "x-a": "b\r\nset-cookie: c=d" } }), [{ method: "GET", path: "/" }]);
+  test("answers 500 without leftover headers when a header is unsafe", async () => {
+    const unhandled: unknown[] = [];
+    const record = (err: unknown) => unhandled.push(err);
+    process.on("unhandledRejection", record);
+    const handler = createHandler(() => response({}, { headers: { "content-encoding": "gzip", "x-a": "b\r\nset-cookie: c=d" } }), [{ method: "GET", path: "/" }]);
     const { res, out } = reply();
-    const strict = {
+    await handler({ method: "GET", url: "/", headers: {} }, res);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.off("unhandledRejection", record);
+    expect(out.status).toBe(500);
+    expect(out.headers).toEqual({ "content-type": "application/json" });
+    expect(out.body).toBe('{"error":"Internal Server Error"}');
+    expect(unhandled).toEqual([]);
+  });
+
+  test("does not throw when the response is already sent", async () => {
+    const handler = createHandler(() => response({}), [{ method: "GET", path: "/" }]);
+    const { res } = reply();
+    const sent = {
       ...res,
-      set(name: string, value: string | string[]) {
-        if (/[\r\n]/.test(String(value))) throw new TypeError("Invalid character in header content");
-        return res.set(name, value);
+      send() {
+        throw new Error("write after end");
+      },
+      status() {
+        throw new Error("headers already sent");
       },
     };
-    await handler({ method: "GET", url: "/", headers: {} }, strict);
-    expect(out.status).toBe(500);
-    expect(out.body).toBe('{"error":"Internal Server Error"}');
+    await expect(handler({ method: "GET", url: "/", headers: {} }, sent)).resolves.toBeUndefined();
   });
 });

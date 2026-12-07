@@ -29,17 +29,27 @@ export function createHandler(fn: Handler, routes: RouteSpec[], options: Handler
       result = { statusCode: 500, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: "Internal Server Error" }) };
     }
     try {
+      if (!writable(result)) throw new Error("Response header or cookie holds a control character");
       res.status(result.statusCode);
       for (const [name, value] of Object.entries(result.headers)) res.set(name, value);
       if (result.cookies?.length) res.set("set-cookie", result.cookies);
       res.send(result.isBase64Encoded ? Buffer.from(result.body, "base64") : result.body);
     } catch (err) {
       console.error(err);
-      res.status(500);
-      res.set("content-type", "application/json");
-      res.send(JSON.stringify({ error: "Internal Server Error" }));
+      try {
+        res.status(500);
+        res.set("content-type", "application/json");
+        res.send(JSON.stringify({ error: "Internal Server Error" }));
+      } catch (failure) {
+        console.error(failure);
+      }
     }
   };
+}
+
+function writable(result: { headers: Record<string, string>; cookies?: string[] }): boolean {
+  const unsafe = /[\r\n]/;
+  return !Object.entries(result.headers).some(([name, value]) => unsafe.test(name) || unsafe.test(value)) && !(result.cookies ?? []).some((cookie) => unsafe.test(cookie));
 }
 
 export function toFunctionUrlEvent(req: GcpRequest): FunctionUrlEvent {

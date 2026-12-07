@@ -16,7 +16,7 @@
   },
   "overrides": [
     {
-      "includes": ["tests/**"],
+      "includes": ["ts/tests/**"],
       "linter": {
         "rules": {
           "suspicious": { "noAssignInExpressions": "off" },

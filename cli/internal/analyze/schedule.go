@@ -18,7 +18,7 @@ type Schedule struct {
 	Query []Option
 }
 
-// normalizeCron is normalizeCron in packages/functions/cron.ts.
+// normalizeCron is normalizeCron in ts/packages/functions/cron.ts.
 func normalizeCron(expression string) (string, error) {
 	out, err := cron.Normalize(expression)
 	return out, mapCron(err)

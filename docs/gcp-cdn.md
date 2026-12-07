@@ -22,7 +22,7 @@ unverified against live services. The sections below keep the original proposal.
   its provider, so a hand-written config with a GCS bucket reaches the plan unchecked.
 - The AWS wiring is more than a driver. The plan builds `@aws.Certificate` and `@aws.CloudFront`
   entries through `PROVIDERS.aws.cdn`, requires a certificate with usage `cdn`, pins it to `us-east-1`,
-  and `CdnDriver`/`CertDriver` in `packages/cdn` (the status drivers behind `CDN.status()` and `url()`)
+  and `CdnDriver`/`CertDriver` in `ts/packages/cdn` (the status drivers behind `CDN.status()` and `url()`)
   have `aws` as their only built-in. `attached origins`, `invalidate` and `check-dns` are CloudFront
   features.
 - `DNS_PROVIDERS` is `gandi` and `aws`. There is no Cloud DNS driver. `DnsDriver` can write `A`
@@ -143,7 +143,7 @@ first for owners who refuse a public bucket. The owner decides whether it become
   not collide.
 - **Drivers.** A driver under `cli/internal/drivers/gcp/` using the `http` client for the Compute (and, with
   decision 2, Certificate Manager) APIs and the Storage client for the bucket binding; a `describe`
-  driver in `packages/cdn/drivers/` and a certificate status driver for `CDN.status()`.
+  driver in `ts/packages/cdn/drivers/` and a certificate status driver for `CDN.status()`.
 - **Other commands.** `invalidate` can be implemented (`urlMaps.invalidateCache`). `check-dns` needs the
   new address in its endpoint table. `import` and adoption of an existing load balancer are out of
   scope and MUST say so.

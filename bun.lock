@@ -47,7 +47,7 @@
         "typescript": "^5.7.0",
       },
     },
-    "packages/blob": {
+    "ts/packages/blob": {
       "name": "@cloudgear/blob",
       "version": "0.1.0",
       "dependencies": {
@@ -62,11 +62,11 @@
         "@google-cloud/storage",
       ],
     },
-    "packages/cache": {
+    "ts/packages/cache": {
       "name": "@cloudgear/cache",
       "version": "0.1.0",
     },
-    "packages/cdn": {
+    "ts/packages/cdn": {
       "name": "@cloudgear/cdn",
       "version": "0.1.0",
       "dependencies": {
@@ -83,7 +83,7 @@
         "google-auth-library",
       ],
     },
-    "packages/core": {
+    "ts/packages/core": {
       "name": "@cloudgear/core",
       "version": "0.1.0",
       "dependencies": {
@@ -91,15 +91,15 @@
         "@cloudgear/functions": "workspace:*",
       },
     },
-    "packages/database": {
+    "ts/packages/database": {
       "name": "@cloudgear/database",
       "version": "0.1.0",
     },
-    "packages/debug": {
+    "ts/packages/debug": {
       "name": "@cloudgear/debug",
       "version": "0.1.0",
     },
-    "packages/dns": {
+    "ts/packages/dns": {
       "name": "@cloudgear/dns",
       "version": "0.1.0",
       "dependencies": {
@@ -112,7 +112,7 @@
         "@aws-sdk/client-route-53",
       ],
     },
-    "packages/events": {
+    "ts/packages/events": {
       "name": "@cloudgear/events",
       "version": "0.1.0",
       "dependencies": {
@@ -125,7 +125,7 @@
         "@aws-sdk/client-eventbridge",
       ],
     },
-    "packages/functions": {
+    "ts/packages/functions": {
       "name": "@cloudgear/functions",
       "version": "0.1.0",
       "dependencies": {
@@ -137,15 +137,15 @@
         "jose": "^6.2.13",
       },
     },
-    "packages/iam": {
+    "ts/packages/iam": {
       "name": "@cloudgear/iam",
       "version": "0.1.0",
     },
-    "packages/instance": {
+    "ts/packages/instance": {
       "name": "@cloudgear/instance",
       "version": "0.1.0",
     },
-    "packages/mail": {
+    "ts/packages/mail": {
       "name": "@cloudgear/mail",
       "version": "0.1.0",
       "dependencies": {
@@ -159,15 +159,15 @@
         "@aws-sdk/client-sesv2",
       ],
     },
-    "packages/network": {
+    "ts/packages/network": {
       "name": "@cloudgear/network",
       "version": "0.1.0",
     },
-    "packages/registry": {
+    "ts/packages/registry": {
       "name": "@cloudgear/registry",
       "version": "0.1.0",
     },
-    "packages/secrets": {
+    "ts/packages/secrets": {
       "name": "@cloudgear/secrets",
       "version": "0.1.0",
       "dependencies": {
@@ -182,11 +182,11 @@
         "@aws-sdk/client-ssm",
       ],
     },
-    "packages/stream": {
+    "ts/packages/stream": {
       "name": "@cloudgear/stream",
       "version": "0.1.0",
     },
-    "packages/table": {
+    "ts/packages/table": {
       "name": "@cloudgear/table",
       "version": "0.1.0",
       "dependencies": {
@@ -311,39 +311,39 @@
 
     "@bufbuild/protobuf": ["@bufbuild/protobuf@2.17.0", "", {}, "sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw=="],
 
-    "@cloudgear/blob": ["@cloudgear/blob@workspace:packages/blob"],
+    "@cloudgear/blob": ["@cloudgear/blob@workspace:ts/packages/blob"],
 
-    "@cloudgear/cache": ["@cloudgear/cache@workspace:packages/cache"],
+    "@cloudgear/cache": ["@cloudgear/cache@workspace:ts/packages/cache"],
 
-    "@cloudgear/cdn": ["@cloudgear/cdn@workspace:packages/cdn"],
+    "@cloudgear/cdn": ["@cloudgear/cdn@workspace:ts/packages/cdn"],
 
-    "@cloudgear/core": ["@cloudgear/core@workspace:packages/core"],
+    "@cloudgear/core": ["@cloudgear/core@workspace:ts/packages/core"],
 
-    "@cloudgear/database": ["@cloudgear/database@workspace:packages/database"],
+    "@cloudgear/database": ["@cloudgear/database@workspace:ts/packages/database"],
 
-    "@cloudgear/debug": ["@cloudgear/debug@workspace:packages/debug"],
+    "@cloudgear/debug": ["@cloudgear/debug@workspace:ts/packages/debug"],
 
-    "@cloudgear/dns": ["@cloudgear/dns@workspace:packages/dns"],
+    "@cloudgear/dns": ["@cloudgear/dns@workspace:ts/packages/dns"],
 
-    "@cloudgear/events": ["@cloudgear/events@workspace:packages/events"],
+    "@cloudgear/events": ["@cloudgear/events@workspace:ts/packages/events"],
 
-    "@cloudgear/functions": ["@cloudgear/functions@workspace:packages/functions"],
+    "@cloudgear/functions": ["@cloudgear/functions@workspace:ts/packages/functions"],
 
-    "@cloudgear/iam": ["@cloudgear/iam@workspace:packages/iam"],
+    "@cloudgear/iam": ["@cloudgear/iam@workspace:ts/packages/iam"],
 
-    "@cloudgear/instance": ["@cloudgear/instance@workspace:packages/instance"],
+    "@cloudgear/instance": ["@cloudgear/instance@workspace:ts/packages/instance"],
 
-    "@cloudgear/mail": ["@cloudgear/mail@workspace:packages/mail"],
+    "@cloudgear/mail": ["@cloudgear/mail@workspace:ts/packages/mail"],
 
-    "@cloudgear/network": ["@cloudgear/network@workspace:packages/network"],
+    "@cloudgear/network": ["@cloudgear/network@workspace:ts/packages/network"],
 
-    "@cloudgear/registry": ["@cloudgear/registry@workspace:packages/registry"],
+    "@cloudgear/registry": ["@cloudgear/registry@workspace:ts/packages/registry"],
 
-    "@cloudgear/secrets": ["@cloudgear/secrets@workspace:packages/secrets"],
+    "@cloudgear/secrets": ["@cloudgear/secrets@workspace:ts/packages/secrets"],
 
-    "@cloudgear/stream": ["@cloudgear/stream@workspace:packages/stream"],
+    "@cloudgear/stream": ["@cloudgear/stream@workspace:ts/packages/stream"],
 
-    "@cloudgear/table": ["@cloudgear/table@workspace:packages/table"],
+    "@cloudgear/table": ["@cloudgear/table@workspace:ts/packages/table"],
 
     "@google-cloud/paginator": ["@google-cloud/paginator@7.2.0", "", { "dependencies": { "extend": "^3.0.2" } }, "sha512-l+x6YObHGTuqBCMvC0SXo3Cnyqg4FkWWKYRptf46PACHJ5GAUuhsd2b3wphgGrg1ybs/LAb+q5MnUTuG/3+v7w=="],
 

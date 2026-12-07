@@ -17,7 +17,7 @@ on:
       - tests/binder-fixtures/**
       - tests/fixtures/**
       - examples/**
-      - packages/**
+      - ts/packages/**
       - package.json
       - bun.lock
       - .github/workflows/go.yml

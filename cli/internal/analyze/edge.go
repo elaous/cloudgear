@@ -67,7 +67,7 @@ func asciiOnly(s string) bool {
 // trimASCII trims what String.prototype.trim does among ASCII characters.
 func trimASCII(s string) string { return strings.Trim(s, " \t\n\v\f\r") }
 
-// normalizeHostname is packages/dns normalizeHostname. Text with non-ASCII characters is declined: JavaScript's
+// normalizeHostname is ts/packages/dns normalizeHostname. Text with non-ASCII characters is declined: JavaScript's
 // case mapping and trimming differ from Go's there.
 func normalizeHostname(name string) (string, error) {
 	if !asciiOnly(name) {

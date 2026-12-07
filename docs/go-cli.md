@@ -1,7 +1,7 @@
 # A Go cloudgear CLI, with a library per language
 
 Status: the Go CLI is built (`cli/`) and the TypeScript CLI and analyzer are removed from this repository. The
-TypeScript libraries under `packages/` stay. This document records what the owner decided, the architecture and the
+TypeScript libraries under `ts/packages/` stay. This document records what the owner decided, the architecture and the
 port plan, states what the port MUST match, and lists what is still open. It replaces earlier versions; sections
 written before the port describe the plan and the TypeScript behavior as it was.
 
@@ -14,7 +14,7 @@ command-line goldens in `cli/cmd/cloudgear/testdata/` and `cli/internal/generate
 The recorders (`scripts/oracle-*.ts`, `scripts/bundle-hashes.ts`) were removed with the TypeScript CLI; they remain
 in git history. Anyone who changes an oracle MUST edit the golden by hand and say why in the pull request.
 
-Debug output. When `CG_DEBUG` is `1`, `true`, `yes` or `on` (any case, read on every call, as in `packages/debug`
+Debug output. When `CG_DEBUG` is `1`, `true`, `yes` or `on` (any case, read on every call, as in `ts/packages/debug`
 and `go/debug`), `apply` and `destroy` MUST write one `[cg:debug HH:MM:SS.mmm] cli: ...` line to stderr per
 decision: the plan size, a protection refusal, each skipped action, and each executed step with its driver, action,
 name, duration and result. Debug lines MUST NOT go to stdout, so stdout and the goldens do not change. The lines
@@ -139,7 +139,7 @@ the CLI. What they contain, and what the Go (`polymorph/runtime`) and Python (`p
 The declaration half is not only constructors. The analyzer and `providers.ts` import constants and validators
 from it (`BLOB_STORE_OPERATIONS`, `BLOB_STORE_WEB_SITE_DEFAULTS`, `CACHE_ENGINES`, `DNS_PROVIDERS`,
 `assertCorsRules`, `normalizeBlobPath`, `parseSecretPath` and more). These constants are generated from
-`proto/cloudgear/v1/*.proto` by `scripts/gen-schema.ts`, so the Go and Python constants MUST be generated from
+`proto/cloudgear/v1/*.proto` by `ts/scripts/gen-schema.ts`, so the Go and Python constants MUST be generated from
 the same protos, not ported by hand; that gives the libraries a conformance source and puts `buf breaking` over
 the shared values.
 
@@ -318,7 +318,7 @@ otherwise have to implement package `exports` resolution itself or ask Bun to re
 `.cloudgear/build/` layout and the rest stay as they are. A Go or
 Python function has no such wrapper, so how these settings reach it (environment variables or a config field the
 runtime reads) MUST be decided before any non-TypeScript function is deployed, and the Go and Python functions
-runtimes (about 2,000 lines each, ported from `packages/functions` and `packages/core`) MUST land before or with
+runtimes (about 2,000 lines each, ported from `ts/packages/functions` and `ts/packages/core`) MUST land before or with
 it. Until a runtime that verifies tokens exists, a function that is not TypeScript MUST be refused on a router
 with `jwtAuth` or `authenticated: none`, because it has a public Function URL. Go and Python functions on GCP
 are supported by the runtimes: `Router.GcpHandler` (Go, for the Functions Framework) and `Router.gcp_handler` (Python, for a
@@ -407,7 +407,7 @@ in the pull request. The command-line goldens mask every bundle hash, because a 
    name is passed, `bundle.sha256` is recorded separately (see below), `source`, `bundle.path` and the `local.env`
    location are relative to the config directory, warning order is kept, and the tracked-env warning
    (`git ls-files`) is pinned by running in a fixed repository. There are no timestamps in the output.
-   `tests/fixture-types.test.ts` already type-checks the valid fixtures. Cases the TypeScript analyzer rejects for
+   `ts/tests/fixture-types.test.ts` already type-checks the valid fixtures. Cases the TypeScript analyzer rejects for
    type reasons (`checkPathParams`, 2 entries) and cases it rejects because it does not fold imported constants
    are listed as exceptions, every one named. This is the strongest oracle in the plan.
 
@@ -548,7 +548,7 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    `@cloudgear` scope, provenance), a Go module with its own `go.mod` and path-prefixed version tags (the
    module proxy needs this repository public), a PyPI package renamed from `polymorph-runtime`, release workflows,
    and public CI for Go and Python (`setup-go`, `setup-python`, dependabot `gomod` and `pip`, CodeQL languages,
-   a per-language mapping in `scripts/changed-tests.ts`, CONTRIBUTING). Publishing needs the owner's registry
+   a per-language mapping in `ts/scripts/changed-tests.ts`, CONTRIBUTING). Publishing needs the owner's registry
    accounts and decision and MUST NOT be done without them. The CLI resolves `@cloudgear/secrets` with
    `Bun.resolveSync` when bundling; that MUST keep working from a user project.
 7. **Removal of the TypeScript CLI and analyzer,** keeping the TypeScript library. Done; the gaps are listed in

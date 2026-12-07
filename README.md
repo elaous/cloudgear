@@ -694,7 +694,7 @@ On AWS, a missing key in a prefix-scoped store may surface as `AccessDenied` ins
 answers "not found" to callers that can list the whole bucket; this has not
 been checked against a real bucket.
 
-Drivers live in `packages/blob/drivers/` and load on first use, so an app
+Drivers live in `ts/packages/blob/drivers/` and load on first use, so an app
 only imports the SDK of the provider it uses. `aws` (`drivers/s3.ts`, needs
 `@aws-sdk/client-s3`) is built in; add another with
 `registerBlobDriver("gcp", (location) => new MyGcsDriver(location))`.
@@ -2372,7 +2372,7 @@ cloudgear import --all                             # everything planned that alr
 
 ## Packages
 
-The workspace packages under `packages/` are imported by apps and bundled into
+The workspace packages under `ts/packages/` are imported by apps and bundled into
 deployed functions. They are private and not published yet.
 
 | Package | Purpose |
@@ -2401,20 +2401,20 @@ and the runtime that apps import.
 
 | Name | Defined in | Used by |
 | --- | --- | --- |
-| `BlobStore`, `BLOB_OPERATIONS`, `BlobStore.envVarFor` | `packages/blob/index.ts` | apps; `cli/internal/analyze` (method to access); `cli/internal/generate` (env var) |
-| `createHandler` | `packages/functions/drivers/aws.ts` | bundle entry generated in `cli/internal/bundle` |
-| `grant`, `normalizeBlobPath` | `packages/blob/index.ts` | apps; `cli/internal/analyze` |
+| `BlobStore`, `BLOB_OPERATIONS`, `BlobStore.envVarFor` | `ts/packages/blob/index.ts` | apps; `cli/internal/analyze` (method to access); `cli/internal/generate` (env var) |
+| `createHandler` | `ts/packages/functions/drivers/aws.ts` | bundle entry generated in `cli/internal/bundle` |
+| `grant`, `normalizeBlobPath` | `ts/packages/blob/index.ts` | apps; `cli/internal/analyze` |
 | the analyzer | `cli/internal/analyze`, `cli/internal/analyze/tsfront` | `cli/internal/generate` |
 | provider profiles (service types, permissions, option schemas) | `cli/internal/providers` | `cli/internal/generate`, `cli/internal/plan` |
-| GCP function adapter | `packages/functions/drivers/gcp.ts` | bundles (`cli/internal/bundle`) |
-| `DNS` | `packages/dns/index.ts` | apps; `cli/internal/analyze` |
-| `registerDnsDriver`, `createDnsDriver` | `packages/dns/driver.ts` | `DNS`; custom drivers |
+| GCP function adapter | `ts/packages/functions/drivers/gcp.ts` | bundles (`cli/internal/bundle`) |
+| `DNS` | `ts/packages/dns/index.ts` | apps; `cli/internal/analyze` |
+| `registerDnsDriver`, `createDnsDriver` | `ts/packages/dns/driver.ts` | `DNS`; custom drivers |
 | DNS drivers (Route 53, Gandi) | `cli/internal/drivers/dns` | `cli/internal/drivers/aws` |
-| `Cert`, `CDN` | `packages/cdn/index.ts` | apps; `cli/internal/analyze` |
-| `policy`, `permissions` | `packages/blob/index.ts` | apps; `cli/internal/analyze` |
-| `cron`, `schedule` | `packages/functions/cron.ts` | apps; `cli/internal/analyze`, `cli/internal/cron` |
+| `Cert`, `CDN` | `ts/packages/cdn/index.ts` | apps; `cli/internal/analyze` |
+| `policy`, `permissions` | `ts/packages/blob/index.ts` | apps; `cli/internal/analyze` |
+| `cron`, `schedule` | `ts/packages/functions/cron.ts` | apps; `cli/internal/analyze`, `cli/internal/cron` |
 | `groupRoutes`, `conflictingGroups` (CloudFront paths) | `cli/internal/routes` | `cli/internal/analyze`, `cli/internal/plan` |
-| `debug`, `timed`, `redact` | `packages/debug/index.ts` | every package |
+| `debug`, `timed`, `redact` | `ts/packages/debug/index.ts` | every package |
 | `encodeConfig` / `decodeConfig`, prototxt codec | `cli/internal/config`, `cli/internal/prototxt` | `generate`, `plan`, `apply` |
 | `plan`, `DesiredEntries`, site changes | `cli/internal/plan` | `cli/cmd/cloudgear` |
 | the apply loop, `apply.Register`, `endpoints.json` | `cli/internal/apply` | `cli/cmd/cloudgear` |
@@ -2424,14 +2424,14 @@ and the runtime that apps import.
 | AWS drivers (S3 and sites, Lambda, API Gateway, schedule, event bus and rules) | `cli/internal/drivers/aws` | `apply.Register("aws", ...)` |
 | GCP drivers (GCS, Cloud Functions, Certificate Manager, Cloud CDN) and bucket grants | `cli/internal/drivers/gcp` | `apply.Register("gcp", ...)` |
 | `neonApiKey`, Neon projects | `cli/internal/drivers/neon` | `apply.Register("neon", ...)` |
-| `Database` | `packages/database/index.ts` | apps; `cli/internal/analyze` |
-| `Registry` | `packages/registry/index.ts` | apps; `cli/internal/analyze` |
-| `Stream` | `packages/stream/index.ts` | apps; `cli/internal/analyze` |
-| `Network` | `packages/network/index.ts` | apps; `cli/internal/analyze` |
-| `Cache` | `packages/cache/index.ts` | apps; `cli/internal/analyze` |
-| `Instance` | `packages/instance/index.ts` | apps; `cli/internal/analyze` |
-| `EventBus`, `on` | `packages/events/index.ts` | apps; `cli/internal/analyze` |
-| `SecretStore` | `packages/secrets/index.ts` | apps; `cli/internal/analyze` |
+| `Database` | `ts/packages/database/index.ts` | apps; `cli/internal/analyze` |
+| `Registry` | `ts/packages/registry/index.ts` | apps; `cli/internal/analyze` |
+| `Stream` | `ts/packages/stream/index.ts` | apps; `cli/internal/analyze` |
+| `Network` | `ts/packages/network/index.ts` | apps; `cli/internal/analyze` |
+| `Cache` | `ts/packages/cache/index.ts` | apps; `cli/internal/analyze` |
+| `Instance` | `ts/packages/instance/index.ts` | apps; `cli/internal/analyze` |
+| `EventBus`, `on` | `ts/packages/events/index.ts` | apps; `cli/internal/analyze` |
+| `SecretStore` | `ts/packages/secrets/index.ts` | apps; `cli/internal/analyze` |
 | environment scan, `local.env` | `cli/internal/analyze`, `cli/internal/generate`, `cli/internal/localenv`, `cli/internal/envfile` | `generate` |
 | resource tags | `cli/internal/drivers/aws/tags.go` | the AWS drivers |
 
@@ -2448,7 +2448,7 @@ AWS and GCS buckets; a `CDN` serves an AWS bucket through CloudFront or a public
 
 ```sh
 bun test                       # the TypeScript libraries and the conformance tests
-bun test tests/table.test.ts   # one file
+bun test ts/tests/table.test.ts   # one file
 bun run typecheck              # tsc --noEmit
 cd cli && go test ./...        # the CLI; needs Bun for the handler-bundling tests
 ```
@@ -2456,7 +2456,7 @@ cd cli && go test ./...        # the CLI; needs Bun for the handler-bundling tes
 Tests run against fakes and in-memory drivers; they need no AWS credentials.
 The Go tests compare the CLI with recorded outputs under `tests/oracle*/` and
 `cli/**/testdata/`. On a pull request, CI runs only the TypeScript tests
-affected by the changed files (see `scripts/changed-tests.ts`), and a nightly
+affected by the changed files (see `ts/scripts/changed-tests.ts`), and a nightly
 run covers the full suite.
 
 ## Linting

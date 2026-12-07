@@ -6,9 +6,9 @@ import (
 	"testing"
 )
 
-// The access tables are copies of packages/blob/schema.gen.ts; they must not drift.
+// The access tables are copies of ts/packages/blob/schema.gen.ts; they must not drift.
 func TestBlobOperationsMatchThePackage(t *testing.T) {
-	raw, err := os.ReadFile("../../../packages/blob/schema.gen.ts")
+	raw, err := os.ReadFile("../../../ts/packages/blob/schema.gen.ts")
 	if err != nil {
 		t.Fatal(err)
 	}

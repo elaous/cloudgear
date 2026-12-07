@@ -14,6 +14,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/lambda/types"
 	"github.com/elaous/cloudgear/cli/internal/apply"
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/drivers/bundles"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/state"
@@ -445,7 +446,7 @@ func TestLambdaEnvironmentResolvesOutputReferences(t *testing.T) {
 
 func TestLambdaArchiveBundleIsUploadedAsIs(t *testing.T) {
 	h, d := lambdaHarness(t)
-	h.c.bundles = fakeBundles{FunctionBundle{Index: []byte("PK-finished-zip")}}
+	h.c.bundles = fakeBundles{index: []byte("PK-finished-zip")}
 	spec := fnSpec("archive", jsonx.Bool(true), "handler", str("app.main"), "architecture", str("arm64"))
 	entry := fnEntry(spec, true)
 	entry.Source.(*config.Function).Bundle.Archive = true
@@ -463,7 +464,7 @@ func TestLambdaArchiveBundleIsUploadedAsIs(t *testing.T) {
 
 func TestLambdaScriptBundleZipHoldsIncludedFiles(t *testing.T) {
 	h, d := lambdaHarness(t)
-	h.c.bundles = fakeBundles{FunctionBundle{Index: []byte("main"), Included: []IncludedFile{{Name: "data/a.txt", Data: []byte("a")}}}}
+	h.c.bundles = fakeBundles{index: []byte("main"), included: []bundles.File{{Name: "data/a.txt", Data: []byte("a")}}}
 	if _, err := d.Create(context.Background(), fnEntry(fnSpec(), true), fakeContext{}); err != nil {
 		t.Fatal(err)
 	}

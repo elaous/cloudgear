@@ -11,6 +11,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sesv2/types"
 	"github.com/elaous/cloudgear/cli/internal/apply"
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/drivers/dns"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/state"
@@ -59,18 +60,18 @@ func (s sesSpec) mailFromDomain() string {
 	return s.MailFromSubdomain + "." + s.Domain
 }
 
-func (s sesSpec) records(dkimTokens []string) []DNSRecord {
-	var out []DNSRecord
+func (s sesSpec) records(dkimTokens []string) []dns.Record {
+	var out []dns.Record
 	for _, token := range dkimTokens {
-		out = append(out, DNSRecord{Name: token + "._domainkey." + s.Domain, Type: "CNAME", Values: []string{token + ".dkim.amazonses.com"}, TTL: sesRecordTTL})
+		out = append(out, dns.Record{Name: token + "._domainkey." + s.Domain, Type: "CNAME", Values: []string{token + ".dkim.amazonses.com"}, TTL: sesRecordTTL})
 	}
 	if from := s.mailFromDomain(); from != "" {
 		out = append(out,
-			DNSRecord{Name: from, Type: "MX", Values: []string{"10 feedback-smtp." + s.Region + ".amazonses.com"}, TTL: sesRecordTTL},
-			DNSRecord{Name: from, Type: "TXT", Values: []string{spfValue}, TTL: sesRecordTTL})
+			dns.Record{Name: from, Type: "MX", Values: []string{"10 feedback-smtp." + s.Region + ".amazonses.com"}, TTL: sesRecordTTL},
+			dns.Record{Name: from, Type: "TXT", Values: []string{spfValue}, TTL: sesRecordTTL})
 	}
 	if s.DMARCPolicy != "" {
-		out = append(out, DNSRecord{Name: "_dmarc." + s.Domain, Type: "TXT", Values: []string{"v=DMARC1; p=" + s.DMARCPolicy}, TTL: sesRecordTTL})
+		out = append(out, dns.Record{Name: "_dmarc." + s.Domain, Type: "TXT", Values: []string{"v=DMARC1; p=" + s.DMARCPolicy}, TTL: sesRecordTTL})
 	}
 	return out
 }
@@ -80,7 +81,7 @@ func sameValues(a, b []string) bool {
 		return false
 	}
 	for i := range a {
-		if !sameTarget(strings.Trim(a[i], `"`), strings.Trim(b[i], `"`)) {
+		if !dns.SameTarget(strings.Trim(a[i], `"`), strings.Trim(b[i], `"`)) {
 			return false
 		}
 	}
@@ -131,19 +132,19 @@ func (d sesDriver) writeRecords(ctx context.Context, spec sesSpec, tokens []stri
 		d.c.logf(fmt.Sprintf("no DNS provider for %s; add its DKIM, mail-from and DMARC records by hand", spec.Domain))
 		return nil
 	}
-	dns, err := d.c.dnsFor(ctx, spec.DNSProvider, spec.DNSZone, spec.DNSToken)
+	zone, err := d.c.dnsFor(ctx, spec.DNSProvider, spec.DNSZone, spec.DNSToken)
 	if err != nil {
 		return err
 	}
 	for _, record := range spec.records(tokens) {
-		existing, err := dns.Get(ctx, record.Name, record.Type)
+		existing, err := zone.Get(ctx, record.Name, record.Type)
 		if err != nil {
 			return err
 		}
 		if existing != nil && sameValues(existing.Values, record.Values) {
 			continue
 		}
-		if err := dns.Upsert(ctx, record); err != nil {
+		if err := zone.Upsert(ctx, record); err != nil {
 			return err
 		}
 		d.c.logf(fmt.Sprintf("wrote %s record %s", record.Type, record.Name))
@@ -267,19 +268,19 @@ func (d sesDriver) removeRecords(ctx context.Context, spec sesSpec, tokens []str
 	if spec.DNSProvider == "" {
 		return nil
 	}
-	dns, err := d.c.dnsFor(ctx, spec.DNSProvider, spec.DNSZone, spec.DNSToken)
+	zone, err := d.c.dnsFor(ctx, spec.DNSProvider, spec.DNSZone, spec.DNSToken)
 	if err != nil {
 		return err
 	}
 	for _, record := range spec.records(tokens) {
-		existing, err := dns.Get(ctx, record.Name, record.Type)
+		existing, err := zone.Get(ctx, record.Name, record.Type)
 		if err != nil {
 			return err
 		}
 		if existing == nil || !sameValues(existing.Values, record.Values) {
 			continue
 		}
-		if err := dns.Remove(ctx, record.Name, record.Type); err != nil {
+		if err := zone.Remove(ctx, record.Name, record.Type); err != nil {
 			return err
 		}
 		d.c.logf(fmt.Sprintf("removed %s record %s", record.Type, record.Name))

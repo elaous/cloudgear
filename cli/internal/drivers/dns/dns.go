@@ -89,3 +89,8 @@ func quoteTXT(value string) string {
 	}
 	return `"` + strings.ReplaceAll(value, `"`, `\"`) + `"`
 }
+
+func SameTarget(a, b string) bool {
+	normalize := func(v string) string { return strings.TrimSuffix(strings.ToLower(strings.TrimSpace(v)), ".") }
+	return normalize(a) == normalize(b)
+}

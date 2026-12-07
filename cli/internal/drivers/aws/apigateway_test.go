@@ -10,6 +10,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/apigatewayv2/types"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
 	"github.com/elaous/cloudgear/cli/internal/apply"
+	"github.com/elaous/cloudgear/cli/internal/drivers/dns"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/state"
@@ -114,7 +115,7 @@ func TestAPIGatewayNeedsFunctionARNs(t *testing.T) {
 
 func TestAPIGatewayRefusesAnExistingDNSRecord(t *testing.T) {
 	h := apiHarness(t)
-	_ = h.dns.Upsert(context.Background(), DNSRecord{Name: "api.example.com", Type: "CNAME", Values: []string{"other.example.net"}})
+	_ = h.dns.Upsert(context.Background(), dns.Record{Name: "api.example.com", Type: "CNAME", Values: []string{"other.example.net"}})
 	_, err := apiGatewayDriver{h.c}.Create(context.Background(), apiEntry(), apiContext())
 	if err == nil || err.Error() != "DNS record api.example.com already exists (CNAME other.example.net); remove it or serve the API from another name" {
 		t.Fatal(err)
@@ -154,7 +155,7 @@ func TestAPIGatewayUpdateReconcilesRoutesAndIntegrations(t *testing.T) {
 		Name: "api.example.com", Spec: apiEntry().Spec,
 		Outputs: apply.Out("api_id", "api1", "domain_name", "d-1.execute-api.eu-west-1.amazonaws.com", "domain_created", "true", "url", "https://api.example.com"),
 	}
-	_ = h.dns.Upsert(context.Background(), DNSRecord{Name: "api.example.com", Type: "CNAME", Values: []string{"D-1.execute-api.eu-west-1.amazonaws.com."}})
+	_ = h.dns.Upsert(context.Background(), dns.Record{Name: "api.example.com", Type: "CNAME", Values: []string{"D-1.execute-api.eu-west-1.amazonaws.com."}})
 	h.cloud.on["GetIntegrations"] = func(any) (any, error) {
 		return &apigatewayv2.GetIntegrationsOutput{Items: []types.Integration{
 			{IntegrationId: awsString("int-old"), IntegrationUri: awsString("arn:old"), Description: awsString("app-foo")},
@@ -232,7 +233,7 @@ func TestAPIGatewayRegrantsAPermissionForAnotherAPI(t *testing.T) {
 
 func TestAPIGatewayDelete(t *testing.T) {
 	h := apiHarness(t)
-	_ = h.dns.Upsert(context.Background(), DNSRecord{Name: "api.example.com", Type: "CNAME", Values: []string{"d-1.execute-api.eu-west-1.amazonaws.com"}})
+	_ = h.dns.Upsert(context.Background(), dns.Record{Name: "api.example.com", Type: "CNAME", Values: []string{"d-1.execute-api.eu-west-1.amazonaws.com"}})
 	h.cloud.on["GetApiMappings"] = func(any) (any, error) {
 		return &apigatewayv2.GetApiMappingsOutput{Items: []types.ApiMapping{{ApiMappingId: awsString("m1"), ApiId: awsString("api1")}, {ApiMappingId: awsString("m2"), ApiId: awsString("other")}}}, nil
 	}
@@ -254,7 +255,7 @@ func TestAPIGatewayDelete(t *testing.T) {
 
 func TestAPIGatewayDeleteKeepsForeignDNSAndDomain(t *testing.T) {
 	h := apiHarness(t)
-	_ = h.dns.Upsert(context.Background(), DNSRecord{Name: "api.example.com", Type: "CNAME", Values: []string{"someone-else.example.net"}})
+	_ = h.dns.Upsert(context.Background(), dns.Record{Name: "api.example.com", Type: "CNAME", Values: []string{"someone-else.example.net"}})
 	h.cloud.on["GetApiMappings"] = func(any) (any, error) { return nil, apiErr("NotFoundException", "no domain") }
 	h.cloud.on["DeleteApi"] = func(any) (any, error) { return nil, apiErr("NotFoundException", "gone") }
 	current := state.Entry{Name: "api.example.com", Spec: apiEntry().Spec, Outputs: apply.Out("api_id", "api1", "domain_name", "d-1.execute-api.eu-west-1.amazonaws.com")}

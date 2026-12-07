@@ -16,6 +16,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sesv2"
 	sestypes "github.com/aws/aws-sdk-go-v2/service/sesv2/types"
 	"github.com/elaous/cloudgear/cli/internal/apply"
+	"github.com/elaous/cloudgear/cli/internal/drivers/dns"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/plan"
 	"github.com/elaous/cloudgear/cli/internal/state"
@@ -489,7 +490,7 @@ func TestSESRefusesAWildcardDomain(t *testing.T) {
 func TestSESDeleteRemovesOnlyTheRecordsItWrote(t *testing.T) {
 	h := dataHarness(t)
 	h.cloud.on["GetEmailIdentity"] = func(any) (any, error) { return identity(true, sestypes.DkimStatusSuccess, ""), nil }
-	h.dns.records = map[string]DNSRecord{
+	h.dns.records = map[string]dns.Record{
 		"CNAME t1._domainkey.example.com": {Name: "t1._domainkey.example.com", Type: "CNAME", Values: []string{"t1.dkim.amazonses.com"}},
 		"CNAME t2._domainkey.example.com": {Name: "t2._domainkey.example.com", Type: "CNAME", Values: []string{"elsewhere.example.net"}},
 	}

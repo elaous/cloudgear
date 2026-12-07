@@ -94,3 +94,27 @@ func TestZipIsDeterministicAndReadable(t *testing.T) {
 		t.Fatalf("%s %q %v", zr.File[0].Name, data, zr.File[0].Modified)
 	}
 }
+
+func TestHashContentsOrdersIncludedFilesByUTF16LikeHashBundle(t *testing.T) {
+	dir := t.TempDir()
+	files := t.TempDir()
+	names := []string{"\U0001F600.txt", "Ａ.txt", "b.txt"}
+	var contents []File
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(files, name), []byte(name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		contents = append(contents, File{Name: name, Data: []byte(name)})
+	}
+	index := filepath.Join(dir, "index.mjs")
+	if err := os.WriteFile(index, []byte("main"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want, err := bundle.HashBundle(index, files, names)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := hashContents([]byte("main"), contents); got != want {
+		t.Fatalf("got %s want %s", got, want)
+	}
+}

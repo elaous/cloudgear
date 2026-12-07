@@ -9,6 +9,7 @@ import (
 	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/elaous/cloudgear/cli/internal/apply"
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/drivers/dns"
 )
 
 func TestBaseTagsOrderAndValues(t *testing.T) {
@@ -182,7 +183,7 @@ func TestDNSForRequiresFactory(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := 0
-	c.dnsFactory = func(context.Context, string, string, *config.SecretRef) (DNSDriver, error) {
+	c.dnsFactory = func(context.Context, string, string, *config.SecretRef) (dns.Driver, error) {
 		calls++
 		return &fakeDNS{}, nil
 	}
@@ -190,12 +191,6 @@ func TestDNSForRequiresFactory(t *testing.T) {
 	b, _ := c.dnsFor(context.Background(), "aws", "example.com", nil)
 	if a != b || calls != 1 {
 		t.Fatal("the zone's driver should be built once")
-	}
-}
-
-func TestSameTarget(t *testing.T) {
-	if !sameTarget(" Foo.Example.com. ", "foo.example.com") || sameTarget("a.example.com", "b.example.com") {
-		t.Fatal("sameTarget")
 	}
 }
 

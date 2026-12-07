@@ -75,11 +75,6 @@ func isInUse(err error) bool {
 	return status == http.StatusConflict || (status == http.StatusBadRequest && inUsePattern.MatchString(err.Error()))
 }
 
-func sameTarget(a, b string) bool {
-	normalize := func(v string) string { return strings.TrimSuffix(strings.ToLower(strings.TrimSpace(v)), ".") }
-	return normalize(a) == normalize(b)
-}
-
 type certificateOperation struct {
 	Name  string `json:"name"`
 	Done  bool   `json:"done"`

@@ -59,8 +59,10 @@ type Function struct {
 	Anonymous    bool
 	PassRequest  bool
 	ResponseKind string
-	// Node is the function whose code the environment scan starts from; nil for a foreign function.
-	Node *tsfront.Node
+	// Source is where the function is declared.
+	Source SourceRef
+	// scan is the front end's handle for the environment scan; nil for a foreign function.
+	scan any
 	// Foreign is set for a function that is a prebuilt zip.
 	Foreign *Foreign
 }
@@ -1266,7 +1268,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 	}
 	fileOf := file
 	exportName := target.exportName
-	fn := &Function{DeclaredName: declared, ExportName: exportName, File: a.rel(fileOf.Path), Member: target.member, Node: fnNode}
+	fn := &Function{DeclaredName: declared, ExportName: exportName, File: a.rel(fileOf.Path), Member: target.member, scan: fnNode}
 	if target.file != "" {
 		fn.File = target.file
 	}
@@ -1281,6 +1283,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 	default:
 		fn.Name = exportName
 	}
+	fn.Source = SourceRef{File: fn.File, Line: fnNode.Line(), Symbol: fn.Name}
 	if params := fnNode.ChildByField("parameters"); params != nil && hasInput {
 		if first := firstParameter(params); first != nil {
 			if t := first.ChildByField("type"); t != nil {

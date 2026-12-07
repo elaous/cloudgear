@@ -20,15 +20,16 @@ between them. Think Terraform, but the config is derived from your code.
 
 ## Install
 
-cloudgear is not published to a package registry yet. Clone the repository,
-install the packages the bundler resolves, and build the CLI:
+cloudgear is installed from GitHub only; it is not published to npm, PyPI or the Go module proxy.
 
 ```sh
-git clone https://github.com/elaous/cloudgear.git
-cd cloudgear
-bun install
-cd cli && go install ./cmd/cloudgear   # puts `cloudgear` in $(go env GOPATH)/bin
+go install github.com/elaous/cloudgear/cli/cmd/cloudgear@vX.Y.Z
+cloudgear --version
 ```
+
+Prebuilt CLI binaries, the TypeScript packages, the Python package and the Go runtime are covered in
+[docs/install.md](docs/install.md). To work on cloudgear itself, clone the repository, run `bun install`, and build
+the CLI with `cd cli && go install ./cmd/cloudgear`.
 
 ## Usage
 

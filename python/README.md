@@ -2,6 +2,8 @@
 
 Runtime clients for resources that cloudgear manages. The distribution is `cloudgear`; install `cloudgear[aws]` to use the AWS drivers.
 
+Install from GitHub: `pip install "cloudgear[aws] @ git+https://github.com/elaous/cloudgear.git@vX.Y.Z#subdirectory=python"`; see [docs/install.md](../docs/install.md).
+
 ## Table
 
 ```python

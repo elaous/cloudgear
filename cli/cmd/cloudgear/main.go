@@ -318,6 +318,34 @@ func run(args []string) error {
 	return fmt.Errorf("%q is not in the Go CLI yet", command)
 }
 
+// frontendFor picks the front end by the entry's extension; an unknown extension goes to TypeScript.
+func frontendFor(entry string, p *tsfront.Project) analyze.Frontend {
+	fronts := []analyze.Frontend{analyze.NewTypeScript(p)}
+	for _, fe := range fronts {
+		if fe.Detect(entry) {
+			return fe
+		}
+	}
+	switch strings.ToLower(filepath.Ext(entry)) {
+	case ".py":
+		return refused{"a Python setup"}
+	case ".go":
+		return refused{"a Go setup"}
+	}
+	return fronts[0]
+}
+
+// refused is the front end of a language the CLI cannot read yet.
+type refused struct{ what string }
+
+func (r refused) Language() string { return "" }
+func (refused) Detect(string) bool { return false }
+func (r refused) Analyze(analyze.Input) (*analyze.Model, error) {
+	return nil, &analyze.Unsupported{What: r.what}
+}
+func (refused) ProjectName(string) (string, error)      { return "", nil }
+func (refused) EnvUse(*analyze.Function) analyze.EnvUse { return analyze.EnvUse{} }
+
 func runGenerate(opts options, args []string) error {
 	if len(args) == 0 {
 		return errors.New("Usage: cloudgear generate <entry.ts>")
@@ -365,7 +393,7 @@ func runGenerate(opts options, args []string) error {
 
 	p := tsfront.NewProject()
 	p.Root = root
-	res, err := generate.Generate(p, root, gen)
+	res, err := generate.GenerateWith(frontendFor(args[0], p), root, gen)
 	var unsupported *analyze.Unsupported
 	if errors.As(err, &unsupported) {
 		return fmt.Errorf("this setup uses something the Go CLI does not support yet (%s)", unsupported.What)

@@ -2,7 +2,6 @@
 package generate
 
 import (
-	"encoding/json"
 	"fmt"
 	"math"
 	"os"
@@ -80,19 +79,15 @@ func (r *Result) WarningsWith(skipped string) []string {
 
 var invokerPattern = regexp.MustCompile(`^(\d{12}|arn:aws[a-z-]*:iam::\d{12}:(root|(user|role)/.+))$`)
 
-func projectName(dir string) (string, error) {
-	if raw, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil {
-		var pkg struct {
-			Name any `json:"name"`
-		}
-		if err := json.Unmarshal(raw, &pkg); err != nil {
-			return "", &analyze.Unsupported{What: "an unreadable package.json (the TypeScript reports the parser's error)"}
-		}
-		if name, ok := pkg.Name.(string); ok && name != "" {
-			return name, nil
-		}
+func projectName(fe analyze.Frontend, dir string) (string, error) {
+	name, err := fe.ProjectName(dir)
+	if err != nil {
+		return "", err
 	}
-	return filepath.Base(dir), nil
+	if name == "" {
+		return filepath.Base(dir), nil
+	}
+	return name, nil
 }
 
 func str(name, value string) prototxt.Field {
@@ -109,12 +104,16 @@ func msg(name string, fields ...prototxt.Field) prototxt.Field {
 
 // Generate analyzes the setup and builds its config.
 func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
+	return GenerateWith(analyze.NewTypeScript(p), root, opts)
+}
+
+// GenerateWith is Generate for the given language front end.
+func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, error) {
 	entry, err := filepath.Abs(opts.Entry)
 	if err != nil {
 		return nil, err
 	}
-	a := &analyze.Analyzer{P: p, Root: root, Env: opts.Env, Build: opts.Build}
-	model, err := a.Analyze(entry)
+	model, err := fe.Analyze(analyze.Input{Root: root, Entry: entry, Env: opts.Env, Build: opts.Build})
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +130,7 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 	var project string
 	if opts.Project != nil {
 		project = *opts.Project
-	} else if project, err = projectName(filepath.Dir(entry)); err != nil {
+	} else if project, err = projectName(fe, filepath.Dir(entry)); err != nil {
 		return nil, err
 	}
 	project = sanitizeProject(project)
@@ -426,10 +425,10 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 		config = append(config, resourceMsg("db."+d.Name, "@neon.Database", d.Name, d.File, d.Line, fromConfig, opts))
 	}
 	var notices []string
-	uses := make([]tsfront.EnvUse, len(model.Functions))
+	uses := make([]analyze.EnvUse, len(model.Functions))
 	for i, fn := range model.Functions {
 		if fn.Foreign == nil {
-			uses[i] = p.ScanEnvUse(fn.Node)
+			uses[i] = fe.EnvUse(fn)
 		}
 	}
 	var dynamicWarnings []string

@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze"
-	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 )
 
 // Where a variable the code reads comes from; "" means nothing provides it.
@@ -39,7 +38,7 @@ type EnvReport struct{ Functions []EnvFunction }
 // platformEnv is set by the Lambda runtime or every Node program.
 var platformEnv = map[string]bool{"TZ": true, "LANG": true, "PATH": true, "LD_LIBRARY_PATH": true, "NODE_PATH": true, "NODE_ENV": true, "CI": true}
 
-func functionEnv(fn *analyze.Function, use tsfront.EnvUse, envKeys, optional []string, reserved *regexp.Regexp) EnvFunction {
+func functionEnv(fn *analyze.Function, use analyze.EnvUse, envKeys, optional []string, reserved *regexp.Regexp) EnvFunction {
 	provided := func(name string) string {
 		for _, key := range envKeys {
 			if key == name {

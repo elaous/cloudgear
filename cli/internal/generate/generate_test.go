@@ -11,7 +11,7 @@ import (
 
 func TestProjectName(t *testing.T) {
 	dir := t.TempDir()
-	if got, err := projectName(dir); err != nil || got != filepath.Base(dir) {
+	if got, err := projectName(analyze.NewTypeScript(nil), dir); err != nil || got != filepath.Base(dir) {
 		t.Fatalf("no package.json: %q %v", got, err)
 	}
 	write := func(text string) {
@@ -20,23 +20,23 @@ func TestProjectName(t *testing.T) {
 		}
 	}
 	write(`{"name": "@scope/My App"}`)
-	if got, err := projectName(dir); err != nil || got != "@scope/My App" {
+	if got, err := projectName(analyze.NewTypeScript(nil), dir); err != nil || got != "@scope/My App" {
 		t.Fatalf("named: %q %v", got, err)
 	}
 	if got := sanitizeProject("@scope/My App"); got != "scope-my-app" {
 		t.Fatalf("sanitize: %q", got)
 	}
 	write(`{"name": ""}`)
-	if got, _ := projectName(dir); got != filepath.Base(dir) {
+	if got, _ := projectName(analyze.NewTypeScript(nil), dir); got != filepath.Base(dir) {
 		t.Fatalf("empty name falls back to the directory: %q", got)
 	}
 	write(`{"name": 5}`)
-	if got, _ := projectName(dir); got != filepath.Base(dir) {
+	if got, _ := projectName(analyze.NewTypeScript(nil), dir); got != filepath.Base(dir) {
 		t.Fatalf("a non-string name falls back to the directory: %q", got)
 	}
 	write(`{ not json`)
 	var u *analyze.Unsupported
-	if _, err := projectName(dir); !errors.As(err, &u) {
+	if _, err := projectName(analyze.NewTypeScript(nil), dir); !errors.As(err, &u) {
 		t.Fatalf("an unreadable package.json must be declined, got %v", err)
 	}
 	if got := sanitizeProject(""); got != "app" {

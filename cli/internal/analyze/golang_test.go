@@ -69,9 +69,11 @@ func writeZip(t *testing.T, path string) {
 	f.Close()
 }
 
-func analyzeGo(root string, in Input) (*Model, error) {
+func analyzeGo(root string, in Input) (*Model, error) { return analyzeGoWith(root, in) }
+
+func analyzeGoWith(root string, in Input, opts ...confine.Option) (*Model, error) {
 	in.Root, in.Entry = root, filepath.Join(root, "setup.go")
-	return NewGo(root).Analyze(in)
+	return NewGo(root, opts...).Analyze(in)
 }
 
 func TestGoProjectNameIsTheModuleElement(t *testing.T) {
@@ -530,7 +532,7 @@ func TestGoSourceFileSwappedAfterTheCheckIsNotRead(t *testing.T) {
 	}
 	root := goProject(t, map[string]string{"setup.go": goHeader + goHandler, "extra.go": "package main\n"}, true)
 	opens := 0
-	confine.BeforeRead = func(path string) {
+	swap := confine.WithBeforeRead(func(path string) {
 		if filepath.Base(path) != "extra.go" {
 			return
 		}
@@ -538,9 +540,8 @@ func TestGoSourceFileSwappedAfterTheCheckIsNotRead(t *testing.T) {
 			_ = os.Remove(path)
 			_ = os.Symlink(evil, path)
 		}
-	}
-	defer func() { confine.BeforeRead = nil }()
-	_, err := analyzeGo(root, Input{})
+	})
+	_, err := analyzeGoWith(root, Input{}, swap)
 	if opens < 2 {
 		t.Fatalf("the file was opened %d times; the swap never ran", opens)
 	}
@@ -553,14 +554,127 @@ func TestGoArtifactSwappedAfterTheCheckIsNotRead(t *testing.T) {
 	outside := t.TempDir()
 	writeZip(t, filepath.Join(outside, "evil.zip"))
 	root := goProject(t, map[string]string{"setup.go": goHeader + goHandler}, true)
-	confine.BeforeRead = func(path string) {
+	swap := confine.WithBeforeRead(func(path string) {
 		if filepath.Base(path) == "app.zip" {
 			_ = os.Remove(path)
 			_ = os.Symlink(filepath.Join(outside, "evil.zip"), path)
 		}
-	}
-	defer func() { confine.BeforeRead = nil }()
-	if _, err := analyzeGo(root, Input{}); err == nil {
+	})
+	if _, err := analyzeGoWith(root, Input{}, swap); err == nil {
 		t.Fatal("an artifact swapped for an outside link was read")
+	}
+}
+
+func TestGoRejectsAReplaceBypassThroughALinkedModuleDirectory(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "proj")
+	files := map[string]string{
+		"go.mod":   "module example.com/acme/shop/v2\n\ngo 1.26\n\nreplace example.com/evil => ../x\n",
+		"setup.go": goHeader + goHandler,
+	}
+	for name, body := range files {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeZip(t, filepath.Join(root, "app.zip"))
+	if err := os.MkdirAll(filepath.Join(root, "a", "b", "c"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("../../..", filepath.Join(root, "a", "b", "c", "L")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	built := false
+	in := Input{Root: root, Entry: filepath.Join(root, "a", "b", "c", "L", "setup.go"), BuildArtifact: func(ArtifactBuild) error { built = true; return nil }}
+	if _, err := NewGo(root).Analyze(in); err == nil || !strings.Contains(err.Error(), "leaves the project root") || built {
+		t.Fatalf("error: %v, built: %v", err, built)
+	}
+}
+
+func TestGoBuildsInThePhysicalDirectoryOfALinkedEntry(t *testing.T) {
+	root := goProject(t, map[string]string{"setup.go": goHeader + goHandler}, true)
+	if err := os.MkdirAll(filepath.Join(root, "a", "b", "c"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("../../..", filepath.Join(root, "a", "b", "c", "L")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	var got ArtifactBuild
+	in := Input{Root: root, Entry: filepath.Join(root, "a", "b", "c", "L", "setup.go"), BuildArtifact: func(b ArtifactBuild) error { got = b; return nil }}
+	if _, err := NewGo(root).Analyze(in); err != nil {
+		t.Fatal(err)
+	}
+	real, _ := filepath.EvalSymlinks(root)
+	if got.Dir != real || got.Root != real || got.Zip != filepath.Join(real, "app.zip") {
+		t.Fatalf("build: %+v, want directory %s", got, real)
+	}
+}
+
+func TestGoReadsAGoModWithTheIgnoreDirective(t *testing.T) {
+	gomod := "module example.com/acme/shop/v2\n\ngo 1.26\n\nignore ./node_modules\n\ntool example.com/t/cmd\n\ngodebug default=go1.21\n\ntoolchain go1.26.0\n"
+	root := goProject(t, map[string]string{"go.mod": gomod, "setup.go": goHeader + goHandler}, true)
+	if _, err := analyzeGo(root, Input{}); err != nil {
+		t.Fatalf("error: %v", err)
+	}
+}
+
+func TestGoNamesTheRealCauseOfAnArchitectureMismatch(t *testing.T) {
+	withArch := func(name, arch string) string {
+		return "package main\n\nimport \"github.com/elaous/cloudgear/go/functions\"\n\nvar _ = functions.WithArchitecture(\"" + arch + "\")\n"
+	}
+	root := goProject(t, map[string]string{
+		"setup.go": strings.Replace(goHeader, `"app.zip"`, `"app.zip", functions.WithArchitecture("arm64")`, 1) + goHandler,
+		"a.go":     withArch("a", "x86_64"),
+	}, true)
+	if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), `is "arm64" here but "x86_64" elsewhere`) {
+		t.Fatalf("error: %v", err)
+	}
+	root = goProject(t, map[string]string{"setup.go": goHeader + goHandler, "a.go": withArch("a", "arm64")}, true)
+	if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), "outside the options of functions.WithArtifact") {
+		t.Fatalf("error: %v", err)
+	}
+}
+
+func balanced(n int) string {
+	if n == 1 {
+		return `"a"`
+	}
+	return "(" + balanced(n/2) + " + " + balanced(n-n/2) + ")"
+}
+
+func TestGoFoldBudgetIsPerValueAndExhaustionIsAnError(t *testing.T) {
+	var many strings.Builder
+	many.WriteString(goHeader[:strings.Index(goHeader, "func init()")])
+	many.WriteString("func init() {\n")
+	for i := 0; i < 120; i++ {
+		many.WriteString("\t_ = rt.URL(\"GET\", \"/p" + strconv.Itoa(i) + "\" + " + balanced(100) + ", handler)\n")
+	}
+	many.WriteString("}\n\n" + goHandler)
+	root := goProject(t, map[string]string{"setup.go": many.String()}, true)
+	if _, err := analyzeGo(root, Input{}); err != nil {
+		t.Fatalf("120 values of 200 evaluations each were refused: %v", err)
+	}
+	handler := "func handler(ctx context.Context, req *functions.Request) (any, error) { _ = os.Getenv(" + balanced(6000) + "); return nil, nil }\n"
+	root = goProject(t, map[string]string{"setup.go": goHeader + handler}, true)
+	if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), "too complex to fold") {
+		t.Fatalf("error: %v", err)
+	}
+}
+
+func TestGoRefusesAnAbsoluteLinkInsideTheRootAndNamesIt(t *testing.T) {
+	root := goProject(t, map[string]string{"setup.go": goHeader + goHandler, "real/x.go": "package real\n"}, true)
+	link := filepath.Join(root, "abs")
+	if err := os.Symlink(filepath.Join(root, "real"), link); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	src := strings.Replace(goHeader, `"app.zip"`, `"abs/app.zip"`, 1) + goHandler
+	if err := os.WriteFile(filepath.Join(root, "setup.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), "absolute target") || !strings.Contains(err.Error(), link) {
+		t.Fatalf("error: %v", err)
 	}
 }

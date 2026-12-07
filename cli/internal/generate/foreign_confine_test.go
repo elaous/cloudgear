@@ -50,12 +50,11 @@ func TestCopyForeignZipRejectsASwapBetweenCheckAndRead(t *testing.T) {
 	if err := os.WriteFile(secret, []byte("secret"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	confine.BeforeRead = func(path string) {
+	swap := confine.WithBeforeRead(func(path string) {
 		_ = os.Remove(path)
 		_ = os.Symlink(secret, path)
-	}
-	defer func() { confine.BeforeRead = nil }()
-	if _, _, _, err := copyForeignZip(&analyze.Foreign{Zip: inside, Root: root}, "fn", t.TempDir()); err == nil {
+	})
+	if _, _, _, err := copyForeignZip(&analyze.Foreign{Zip: inside, Root: root}, "fn", t.TempDir(), swap); err == nil {
 		t.Fatal("a zip swapped for an outside link was copied")
 	}
 }

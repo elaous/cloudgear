@@ -633,7 +633,13 @@ func (w *walker) pathCall(f *File, call *ast.CallExpr, sel *ast.SelectorExpr, pv
 		if len(call.Args) != 2 {
 			return
 		}
-		name, ok := w.p.foldString(f, call.Args[1], 0)
+		name, ok, err := w.p.foldString(f, call.Args[1])
+		if err != nil {
+			if w.err == nil {
+				w.err = err
+			}
+			return
+		}
 		if !ok {
 			w.warn("%s: the secret name is not a literal, so no access to it is granted; name it with a string literal or a constant of this file", w.p.pos(call.Args[1]))
 			return
@@ -651,7 +657,11 @@ func (w *walker) envCall(f *File, call *ast.CallExpr, sel *ast.SelectorExpr, pkg
 	switch name {
 	case "Getenv", "LookupEnv":
 		if len(call.Args) == 1 {
-			if key, ok := w.p.foldString(f, call.Args[0], 0); ok {
+			key, ok, err := w.p.foldString(f, call.Args[0])
+			if err != nil && w.err == nil {
+				w.err = err
+			}
+			if ok {
 				w.note(key, pkg == "os" && name == "Getenv", f)
 				return
 			}

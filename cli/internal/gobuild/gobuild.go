@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/elaous/cloudgear/cli/internal/confine"
@@ -53,6 +54,24 @@ type Spec struct {
 	GoMod, GoSum []byte
 }
 
+// physicalDirInside resolves every link in dir and requires the result inside root. The go command finds go.mod and
+// resolves relative replace targets from its physical working directory, so that is where the build MUST run.
+func physicalDirInside(root, dir string) (string, error) {
+	realRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", err
+	}
+	realDir, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(realRoot, realDir)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("the build directory %s is outside the project root", dir)
+	}
+	return realDir, nil
+}
+
 // Build compiles the package in spec.Dir as `bootstrap` for linux and writes it, alone, to spec.Zip. The build uses a
 // private copy of the verified go.mod and go.sum, so a go.mod swapped on disk after the check is not read. The zip is
 // reproducible only for one Go toolchain version: the compiled bytes change with the toolchain.
@@ -67,6 +86,10 @@ func Build(run Runner, spec Spec) error {
 	}
 	defer root.Close()
 	if _, err := root.Rel(spec.Zip); err != nil {
+		return err
+	}
+	dir, err := physicalDirInside(spec.Root, spec.Dir)
+	if err != nil {
 		return err
 	}
 	work, err := os.MkdirTemp("", "cloudgear-go-build-")
@@ -84,8 +107,8 @@ func Build(run Runner, spec Spec) error {
 		}
 	}
 	binary := filepath.Join(work, "bootstrap")
-	env := []string{"GOOS=linux", "GOARCH=" + goarch, "CGO_ENABLED=0", "GOENV=off", "GOFLAGS=", "GOWORK=off", "GOTOOLCHAIN=local", "GOAMD64=", "GOARM64="}
-	if err := run(spec.Dir, env, "go", "build", "-mod=readonly", "-modfile="+modfilePath, "-buildvcs=false", "-tags", "lambda.norpc", "-trimpath", "-o", binary, "."); err != nil {
+	env := []string{"PWD=" + dir, "GOOS=linux", "GOARCH=" + goarch, "CGO_ENABLED=0", "GOENV=off", "GOFLAGS=", "GOWORK=off", "GOTOOLCHAIN=local", "GOAMD64=", "GOARM64="}
+	if err := run(dir, env, "go", "build", "-mod=readonly", "-modfile="+modfilePath, "-buildvcs=false", "-tags", "lambda.norpc", "-trimpath", "-o", binary, "."); err != nil {
 		return fmt.Errorf("go build: %w", err)
 	}
 	data, err := os.ReadFile(binary)

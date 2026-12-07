@@ -38,13 +38,11 @@ func TestASwapBetweenCheckAndReadIsRejected(t *testing.T) {
 	file := filepath.Join(root, "main.go")
 	_ = os.WriteFile(file, []byte("package main"), 0o644)
 	_ = os.WriteFile(filepath.Join(outside, "secret"), []byte("no"), 0o644)
-	c, _ := Open(root)
-	defer c.Close()
-	BeforeRead = func(path string) {
+	c, _ := Open(root, WithBeforeRead(func(path string) {
 		_ = os.Remove(path)
 		_ = os.Symlink(filepath.Join(outside, "secret"), path)
-	}
-	defer func() { BeforeRead = nil }()
+	}))
+	defer c.Close()
 	if _, err := c.ReadFile(file, 100); err == nil {
 		t.Fatal("a file swapped for an escaping link was read")
 	}
@@ -87,5 +85,40 @@ func TestWriteFileAtomic(t *testing.T) {
 		if got, _ := os.ReadFile(victim); string(got) != "keep" {
 			t.Fatal("the link target changed")
 		}
+	}
+}
+
+func TestReadDirIsSortedByName(t *testing.T) {
+	root := t.TempDir()
+	for _, n := range []string{"c", "a", "b", "B", "10", "9"} {
+		_ = os.WriteFile(filepath.Join(root, n), nil, 0o644)
+	}
+	c, _ := Open(root)
+	defer c.Close()
+	infos, err := c.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, i := range infos {
+		got = append(got, i.Name())
+	}
+	if strings.Join(got, ",") != "10,9,B,a,b,c" {
+		t.Fatalf("order: %v", got)
+	}
+}
+
+func TestAnAbsoluteLinkInsideTheRootIsRefusedAndNamed(t *testing.T) {
+	root := t.TempDir()
+	_ = os.WriteFile(filepath.Join(root, "real.txt"), []byte("x"), 0o644)
+	link := filepath.Join(root, "abs.txt")
+	if err := os.Symlink(filepath.Join(root, "real.txt"), link); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	c, _ := Open(root)
+	defer c.Close()
+	_, err := c.ReadFile(link, 10)
+	if err == nil || !strings.Contains(err.Error(), "absolute target") || !strings.Contains(err.Error(), link) {
+		t.Fatalf("error: %v", err)
 	}
 }

@@ -59,7 +59,7 @@ func TestBuildRunsGoBuildForLinuxAndZipsBootstrap(t *testing.T) {
 		t.Fatalf("calls: %v", calls)
 	}
 	c := calls[0]
-	if c.dir != spec.Dir || c.name != "go" || !reflect.DeepEqual(c.env, []string{"GOOS=linux", "GOARCH=arm64", "CGO_ENABLED=0", "GOENV=off", "GOFLAGS=", "GOWORK=off", "GOTOOLCHAIN=local", "GOAMD64=", "GOARM64="}) {
+	if c.dir != spec.Dir || c.name != "go" || !reflect.DeepEqual(c.env, []string{"PWD=" + spec.Dir, "GOOS=linux", "GOARCH=arm64", "CGO_ENABLED=0", "GOENV=off", "GOFLAGS=", "GOWORK=off", "GOTOOLCHAIN=local", "GOAMD64=", "GOARM64="}) {
 		t.Fatalf("call: %+v", c)
 	}
 	n := len(c.args)
@@ -115,7 +115,7 @@ func TestBuildIsDeterministicAndDefaultsToAmd64(t *testing.T) {
 	if !bytes.Equal(ab, bb) {
 		t.Fatal("zip bytes differ between runs")
 	}
-	if first[0].env[1] != "GOARCH=amd64" {
+	if first[0].env[2] != "GOARCH=amd64" {
 		t.Fatalf("env: %v", first[0].env)
 	}
 }
@@ -300,5 +300,80 @@ func TestBuildIgnoresUserLevelGoSettings(t *testing.T) {
 	t.Setenv("GOFLAGS", "-toolexec=/nonexistent/cloudgear-tool")
 	if err := Build(Exec(os.Stderr), spec); err != nil {
 		t.Fatalf("a user-level GOFLAGS reached the build: %v", err)
+	}
+}
+
+func TestBuildRefusesADirectoryOutsideTheRoot(t *testing.T) {
+	_, spec := project(t)
+	spec.Dir = t.TempDir()
+	var calls []call
+	if err := Build(fake(&calls, "x"), spec); err == nil || len(calls) != 0 {
+		t.Fatalf("a build directory outside the root was accepted: %v", err)
+	}
+	outside := t.TempDir()
+	root, spec := project(t)
+	if err := os.Symlink(outside, filepath.Join(root, "out")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	spec.Dir = filepath.Join(root, "out")
+	if err := Build(fake(&calls, "x"), spec); err == nil || len(calls) != 0 {
+		t.Fatalf("a build directory that links outside the root was accepted: %v", err)
+	}
+}
+
+func TestBuildRunsInThePhysicalDirectoryWithPWDSet(t *testing.T) {
+	root, spec := project(t)
+	if err := os.MkdirAll(filepath.Join(root, "a", "b"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("../..", filepath.Join(root, "a", "b", "L")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	spec.Dir = filepath.Join(root, "a", "b", "L")
+	var calls []call
+	if err := Build(fake(&calls, "x"), spec); err != nil {
+		t.Fatal(err)
+	}
+	want, _ := filepath.EvalSymlinks(root)
+	if calls[0].dir != want || calls[0].env[0] != "PWD="+want {
+		t.Fatalf("ran in %q with %q, want %q", calls[0].dir, calls[0].env[0], want)
+	}
+}
+
+func TestBuildThroughALinkedDirectoryWithTheRealToolchain(t *testing.T) {
+	needGo(t)
+	root, spec := project(t)
+	if err := os.MkdirAll(filepath.Join(root, "a", "b"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("../..", filepath.Join(root, "a", "b", "L")); err != nil {
+		t.Skip("symbolic links are not available")
+	}
+	spec.Dir = filepath.Join(root, "a", "b", "L")
+	if err := Build(Exec(os.Stderr), spec); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestBuildKeepsProxySettingsFromTheProcessAndIgnoresTheGoEnvFile(t *testing.T) {
+	needGo(t)
+	_, spec := project(t)
+	envFile := filepath.Join(t.TempDir(), "goenv")
+	content := "GOPROXY=https://file.example.test\nGOFLAGS=-toolexec=/nonexistent/cloudgear-tool\nGOPRIVATE=file.example.test\n"
+	if err := os.WriteFile(envFile, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GOENV", envFile)
+	t.Setenv("GOFLAGS", "")
+	t.Setenv("GOPROXY", "https://process.example.test")
+	t.Setenv("GOPRIVATE", "")
+	var out bytes.Buffer
+	probe := func(dir string, env []string, name string, args ...string) error {
+		return Exec(&out)(dir, env, "go", "env", "GOPROXY", "GOFLAGS", "GOPRIVATE")
+	}
+	_ = Build(probe, spec)
+	lines := strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n")
+	if len(lines) != 3 || lines[0] != "https://process.example.test" || lines[1] != "" || lines[2] != "" {
+		t.Fatalf("go env: %q", out.String())
 	}
 }

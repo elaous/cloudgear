@@ -9,20 +9,27 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
-// BeforeRead is called with each path after its lexical check and before it is opened; tests use it to swap files.
-var BeforeRead func(path string)
+// Option configures a Root.
+type Option func(*Root)
+
+// WithBeforeRead calls hook with each path after its lexical check and before it is opened; tests use it to swap files.
+func WithBeforeRead(hook func(path string)) Option {
+	return func(c *Root) { c.beforeRead = hook }
+}
 
 // Root is a directory tree that files are confined to.
 type Root struct {
-	abs string
-	r   *os.Root
+	abs        string
+	r          *os.Root
+	beforeRead func(path string)
 }
 
 // Open confines access to the directory at path.
-func Open(path string) (*Root, error) {
+func Open(path string, opts ...Option) (*Root, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
@@ -31,7 +38,11 @@ func Open(path string) (*Root, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Root{abs: abs, r: r}, nil
+	c := &Root{abs: abs, r: r}
+	for _, o := range opts {
+		o(c)
+	}
+	return c, nil
 }
 
 // Close releases the directory.
@@ -54,10 +65,35 @@ func (c *Root) Rel(path string) (string, error) {
 
 // escape rewrites the error os.Root gives for a link that leaves the tree.
 func (c *Root) escape(path string, err error) error {
-	if err != nil && strings.Contains(err.Error(), "path escapes from parent") {
-		return fmt.Errorf("%s is outside the project root", path)
+	if err == nil || !strings.Contains(err.Error(), "path escapes from parent") {
+		return err
 	}
-	return err
+	if link, target := c.absoluteLink(path); link != "" {
+		return fmt.Errorf("%s is outside the project root: %s is a symbolic link with the absolute target %s; use a relative link", path, link, target)
+	}
+	return fmt.Errorf("%s is outside the project root", path)
+}
+
+// absoluteLink finds the first link on the path whose target is absolute, which os.Root never follows.
+func (c *Root) absoluteLink(path string) (link, target string) {
+	rel, err := c.Rel(path)
+	if err != nil {
+		return "", ""
+	}
+	cur := ""
+	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		cur = filepath.Join(cur, part)
+		info, err := c.r.Lstat(cur)
+		if err != nil {
+			return "", ""
+		}
+		if info.Mode()&fs.ModeSymlink != 0 {
+			if t, err := c.r.Readlink(cur); err == nil && filepath.IsAbs(t) {
+				return filepath.Join(c.abs, cur), t
+			}
+		}
+	}
+	return "", ""
 }
 
 func (c *Root) prepare(path string) (string, error) {
@@ -65,8 +101,8 @@ func (c *Root) prepare(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if BeforeRead != nil {
-		BeforeRead(path)
+	if c.beforeRead != nil {
+		c.beforeRead(path)
 	}
 	return rel, nil
 }
@@ -137,6 +173,7 @@ func (c *Root) ReadDir(path string) ([]fs.FileInfo, error) {
 		}
 		out = append(out, info)
 	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name() < out[j].Name() })
 	return out, nil
 }
 
@@ -169,6 +206,11 @@ func (c *Root) WriteFileAtomic(path string, data []byte, perm os.FileMode) error
 		}
 	}
 	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		_ = c.r.Remove(name)
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
 		tmp.Close()
 		_ = c.r.Remove(name)
 		return err

@@ -14,10 +14,15 @@ import (
 )
 
 // Go is the front end for setup.go. It parses the project's Go packages and never runs them.
-type Go struct{ root string }
+type Go struct {
+	root      string
+	fsOptions []confine.Option
+}
 
-// NewGo makes the front end; root bounds where go.mod is searched for.
-func NewGo(root string) *Go { return &Go{root: root} }
+// NewGo makes the front end; root bounds where go.mod is searched for. The options configure its confined reads.
+func NewGo(root string, fsOptions ...confine.Option) *Go {
+	return &Go{root: root, fsOptions: fsOptions}
+}
 
 func (*Go) Language() string { return "go" }
 
@@ -52,7 +57,7 @@ func (g *Go) Analyze(in Input) (model *Model, err error) {
 }
 
 func (g *Go) analyze(in Input) (*Model, error) {
-	declared, err := gofront.DeclaredArchitecture(in.Root, in.Entry)
+	declared, err := gofront.DeclaredArchitecture(in.Root, in.Entry, g.fsOptions...)
 	if err != nil {
 		return nil, err
 	}
@@ -60,12 +65,18 @@ func (g *Go) analyze(in Input) (*Model, error) {
 	if err != nil {
 		return nil, fmt.Errorf("the declared architecture: %w", err)
 	}
-	setup, err := readGo(in, goarch)
+	setup, err := readGo(in, goarch, g.fsOptions)
 	if err != nil {
 		return nil, err
 	}
 	if art := setup.Router.Artifact; art != nil && art.Architecture != declared {
-		return nil, fmt.Errorf("%s: the architecture %q is declared in more than one place; declare it once", art.At, art.Architecture)
+		if art.Architecture == "" {
+			return nil, fmt.Errorf("%s: the architecture %q is declared outside the options of functions.WithArtifact; pass it there", art.At, declared)
+		}
+		if declared == "" {
+			return nil, fmt.Errorf("%s: the architecture %q is not a string literal or a constant of the same file, or it is set outside the setup directory, so the build constraints cannot follow it; give it as a literal in the setup directory", art.At, art.Architecture)
+		}
+		return nil, fmt.Errorf("%s: the architecture is %q here but %q elsewhere in the setup directory; declare it once", art.At, art.Architecture, declared)
 	}
 	model := &Model{publicOf: map[string]bool{}, Authenticated: "iam", Provider: setup.Router.Provider}
 	switch model.Provider {
@@ -79,7 +90,7 @@ func (g *Go) analyze(in Input) (*Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	fn, err := goFunction(in, model, setup)
+	fn, err := goFunction(in, model, setup, g.fsOptions)
 	if err != nil {
 		return nil, err
 	}
@@ -94,8 +105,8 @@ func (g *Go) analyze(in Input) (*Model, error) {
 	return model, nil
 }
 
-func readGo(in Input, goarch string) (*gofront.Setup, error) {
-	project, err := gofront.Load(in.Root, in.Entry, goarch)
+func readGo(in Input, goarch string, fsOptions []confine.Option) (*gofront.Setup, error) {
+	project, err := gofront.Load(in.Root, in.Entry, goarch, fsOptions...)
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +150,7 @@ func checkRegion(at, provider, region string) error {
 	return nil
 }
 
-func goFunction(in Input, model *Model, setup *gofront.Setup) (*Function, error) {
+func goFunction(in Input, model *Model, setup *gofront.Setup, fsOptions []confine.Option) (*Function, error) {
 	art := setup.Router.Artifact
 	if art == nil {
 		return nil, fmt.Errorf(`%s: functions.New needs functions.WithArtifact("<zip>") naming the zip you built from this program`, setup.Router.At)
@@ -161,16 +172,20 @@ func goFunction(in Input, model *Model, setup *gofront.Setup) (*Function, error)
 	art.Abs = abs
 	foreign.Zip = abs
 	if in.BuildArtifact != nil {
-		dir := filepath.Dir(in.Entry)
-		if rel, err := filepath.Rel(dir, art.Abs); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			return nil, fmt.Errorf(`%s: with --build the artifact "%s" must be inside %s, the directory that is built`, art.At, art.Raw, filepath.ToSlash(dir))
+		rel, err := filepath.Rel(in.Root, art.Abs)
+		if err != nil {
+			return nil, err
 		}
-		build := ArtifactBuild{Root: in.Root, Dir: dir, Architecture: art.Architecture, Zip: art.Abs, GoMod: setup.Module.GoMod, GoSum: setup.Module.GoSum}
+		zip := filepath.Join(setup.Root, rel)
+		if inside, err := filepath.Rel(setup.EntryDir, zip); err != nil || inside == ".." || strings.HasPrefix(inside, ".."+string(filepath.Separator)) {
+			return nil, fmt.Errorf(`%s: with --build the artifact "%s" must be inside %s, the directory that is built`, art.At, art.Raw, filepath.ToSlash(setup.EntryDir))
+		}
+		build := ArtifactBuild{Root: setup.Root, Dir: setup.EntryDir, Architecture: art.Architecture, Zip: zip, GoMod: setup.Module.GoMod, GoSum: setup.Module.GoSum}
 		if err := in.BuildArtifact(build); err != nil {
 			return nil, fmt.Errorf("%s: building artifact %q: %w", art.At, art.Raw, err)
 		}
 	}
-	root, err := confine.Open(in.Root)
+	root, err := confine.Open(in.Root, fsOptions...)
 	if err != nil {
 		return nil, err
 	}

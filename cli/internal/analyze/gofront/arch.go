@@ -15,8 +15,8 @@ import (
 // DeclaredArchitecture finds the literal argument of functions.WithArchitecture in the setup's directory. It parses
 // every non-test file whatever its build constraints, so it does not depend on the architecture it looks for. It
 // returns "" when none is declared; files that do not parse are skipped, and Load reports them.
-func DeclaredArchitecture(root, entry string) (string, error) {
-	c, err := confine.Open(root)
+func DeclaredArchitecture(root, entry string, fsOptions ...confine.Option) (string, error) {
+	c, err := confine.Open(root, fsOptions...)
 	if err != nil {
 		return "", err
 	}

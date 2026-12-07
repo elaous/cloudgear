@@ -377,7 +377,10 @@ be `package main`. The build constraints use the declared architecture (amd64 by
   and a rename) goes through one `os.Root` opened on the project root (`internal/confine`), so a link swapped in
   between a check and the read is refused by the operating system and not followed outside the root.
 - `go.mod` is parsed with `golang.org/x/mod/modfile`; a file that does not parse is an error. A local-path `replace`
-  whose target, with links resolved, is outside the root is an error for analysis and for `--build`. A `vendor`
+  whose target is outside the root is an error for analysis and for `--build`. The module directory and the build
+  directory are resolved physically first (every link resolved), and `--build` runs `go build` there with `PWD` set to
+  it, because the go command resolves relative `replace` targets from its physical working directory. The parser is
+  `golang.org/x/mod` v0.43.0, which reads the `ignore`, `tool`, `godebug` and `toolchain` directives. A `vendor`
   directory is allowed and is not used by `--build`, which runs with `-mod=readonly`.
 - `--build` runs `go build` with `-modfile` set to a private copy of the `go.mod` and `go.sum` that the front end
   verified, so a `go.mod` swapped on disk after the check is not read (`TestBuildIgnoresAGoModSwappedAfterTheCheck`).
@@ -395,7 +398,12 @@ be `package main`. The build constraints use the declared architecture (amd64 by
   `os.UserHomeDir`, `os.TempDir`, `http.ProxyFromEnvironment`, `time.LoadLocation` and `x509.SystemCertPool` are
   reported as dynamic reads.
 - `go` ignores an empty environment value and falls back to the `go env -w` file, so the build sets `GOENV=off` as
-  well as clearing `GOFLAGS`.
+  well as clearing `GOFLAGS`. `GOPROXY`, `GOPRIVATE`, `GONOPROXY`, `GONOSUMDB`, `GOSUMDB` and `GOINSECURE` are read
+  from the process environment only: values set with `go env -w` are ignored by `--build`, so a project that needs
+  them MUST set them in the environment.
+- A symbolic link with an absolute target is refused even when it points inside the root, by `within` and by the
+  confined reads alike, and the error names the link; use a relative link.
+- Windows is not tested: `os.Root` link handling, `PWD` and the path checks have only been run on Linux.
 
 **Building.** The user MUST build the artifact before `apply`. `generate --build` is off by default; when given it
 runs `GOOS=linux GOARCH=<arch> CGO_ENABLED=0 GOENV=off GOFLAGS= GOWORK=off GOTOOLCHAIN=local GOAMD64= GOARM64= go build

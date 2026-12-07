@@ -70,6 +70,8 @@ type Setup struct {
 	Env        EnvUse
 	// Module is the verified go.mod and go.sum of the project.
 	Module *Module
+	// Root and EntryDir are the physical paths of the project root and of the setup file's directory.
+	Root, EntryDir string
 }
 
 const newHint = "assign %s.New(...) to a package-level var, as in `var x, err = %s.New(...)`, so its usage can be traced"
@@ -98,7 +100,7 @@ func (p *Project) Read() (result *Setup, err error) {
 	if p.Entry.Name != "main" {
 		return nil, fmt.Errorf("%s: the setup package is %q; a Lambda artifact is built from package main", p.rel(p.Entry.Dir), p.Entry.Name)
 	}
-	setup := &Setup{Module: p.Mod}
+	setup := &Setup{Module: p.Mod, Root: p.Root, EntryDir: p.Entry.Dir}
 	var news []*newCall
 	known := map[*ast.CallExpr]bool{}
 	for _, pkg := range p.Packages {

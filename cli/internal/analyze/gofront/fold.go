@@ -15,7 +15,7 @@ var httpMethods = map[string]string{
 
 // fold evaluates a string literal, a constant of the same file, http.MethodX and `+` over those.
 func (p *Project) fold(f *File, e ast.Expr, what string) (string, error) {
-	s, err := p.foldExpr(f, e, 0)
+	s, err := p.foldExpr(f, e, 0, newBudget())
 	if err == nil {
 		return s, nil
 	}
@@ -44,16 +44,33 @@ var (
 	errFoldBytes = errors.New("constant too long")
 )
 
-func (p *Project) foldString(f *File, e ast.Expr, depth int) (string, bool) {
-	s, err := p.foldExpr(f, e, depth)
-	return s, err == nil
+func newBudget() *int {
+	n := maxFoldNodes
+	return &n
 }
 
-func (p *Project) foldExpr(f *File, e ast.Expr, depth int) (string, error) {
+// foldString folds one value for the scan. ok is false for a value that is not constant; err is set when folding hit
+// a limit, which MUST stop the scan instead of reading as "not constant".
+func (p *Project) foldString(f *File, e ast.Expr) (s string, ok bool, err error) {
+	s, ferr := p.foldExpr(f, e, 0, newBudget())
+	switch {
+	case ferr == nil:
+		return s, true, nil
+	case errors.Is(ferr, errFoldNodes):
+		return "", false, fmt.Errorf("%s: this value is too complex to fold (more than %d evaluations)", p.pos(e), maxFoldNodes)
+	case errors.Is(ferr, errFoldBytes):
+		return "", false, fmt.Errorf("%s: this value is longer than %d KB once folded", p.pos(e), maxFoldBytes>>10)
+	case errors.Is(ferr, errFoldDepth):
+		return "", false, fmt.Errorf("%s: this value is nested more than %d levels deep", p.pos(e), maxFoldDepth)
+	}
+	return "", false, nil
+}
+
+func (p *Project) foldExpr(f *File, e ast.Expr, depth int, budget *int) (string, error) {
 	if depth > maxFoldDepth {
 		return "", errFoldDepth
 	}
-	if p.foldBudget--; p.foldBudget < 0 {
+	if *budget--; *budget < 0 {
 		return "", errFoldNodes
 	}
 	switch x := e.(type) {
@@ -67,16 +84,16 @@ func (p *Project) foldExpr(f *File, e ast.Expr, depth int) (string, error) {
 		}
 		return v, err
 	case *ast.ParenExpr:
-		return p.foldExpr(f, x.X, depth+1)
+		return p.foldExpr(f, x.X, depth+1, budget)
 	case *ast.BinaryExpr:
 		if x.Op != token.ADD {
 			return "", errNotString
 		}
-		l, err := p.foldExpr(f, x.X, depth+1)
+		l, err := p.foldExpr(f, x.X, depth+1, budget)
 		if err != nil {
 			return "", err
 		}
-		r, err := p.foldExpr(f, x.Y, depth+1)
+		r, err := p.foldExpr(f, x.Y, depth+1, budget)
 		if err == nil && len(l)+len(r) > maxFoldBytes {
 			err = errFoldBytes
 		}
@@ -92,7 +109,7 @@ func (p *Project) foldExpr(f *File, e ast.Expr, depth int) (string, error) {
 		if d == nil || d.Kind != declConst || d.File != f || d.Index >= len(d.Spec.Values) {
 			return "", errNotString
 		}
-		return p.foldExpr(f, d.Spec.Values[d.Index], depth+1)
+		return p.foldExpr(f, d.Spec.Values[d.Index], depth+1, budget)
 	}
 	return "", errNotString
 }

@@ -23,8 +23,8 @@ func runtimeOf(prof *profile, fn *analyze.Function) string {
 const maxZipBytes = 250 << 20
 
 // copyForeignZip puts the zip in the build directory and returns its path and SHA-256.
-func copyForeignZip(foreign *analyze.Foreign, name, buildDir string) (file, sum string, size int64, err error) {
-	data, err := readForeignZip(foreign)
+func copyForeignZip(foreign *analyze.Foreign, name, buildDir string, fsOptions ...confine.Option) (file, sum string, size int64, err error) {
+	data, err := readForeignZip(foreign, fsOptions)
 	if err != nil {
 		return "", "", 0, err
 	}
@@ -41,7 +41,7 @@ func copyForeignZip(foreign *analyze.Foreign, name, buildDir string) (file, sum 
 }
 
 // readForeignZip reads the zip, through foreign.Root when it is set.
-func readForeignZip(foreign *analyze.Foreign) ([]byte, error) {
+func readForeignZip(foreign *analyze.Foreign, fsOptions []confine.Option) ([]byte, error) {
 	tooLarge := fmt.Errorf("%s is larger than %d MB, the most a function package may hold", foreign.Zip, maxZipBytes>>20)
 	if foreign.Root == "" {
 		info, err := os.Stat(foreign.Zip)
@@ -53,7 +53,7 @@ func readForeignZip(foreign *analyze.Foreign) ([]byte, error) {
 		}
 		return os.ReadFile(foreign.Zip)
 	}
-	root, err := confine.Open(foreign.Root)
+	root, err := confine.Open(foreign.Root, fsOptions...)
 	if err != nil {
 		return nil, err
 	}

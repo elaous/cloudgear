@@ -85,7 +85,6 @@ type Project struct {
 	funcFields map[string]bool
 	fields     []fieldDecl
 	funcTypes  map[string]bool
-	foldBudget int
 }
 
 type fieldDecl struct {
@@ -152,7 +151,32 @@ func within(root, path string) (string, error) {
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
 		return "", fmt.Errorf("%s is outside the project root", path)
 	}
+	if err := rootAgrees(absRoot, target); err != nil {
+		return "", err
+	}
 	return filepath.Join(absRoot, rel), nil
+}
+
+// rootAgrees makes within refuse what os.Root refuses, such as a link with an absolute target, so the two checks
+// give one answer. It stats the deepest existing ancestor of the path as given, links unresolved.
+func rootAgrees(root, path string) error {
+	c, err := confine.Open(root)
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	if _, err := c.Rel(path); err != nil {
+		return nil
+	}
+	for p := path; ; p = filepath.Dir(p) {
+		_, err := c.Stat(p)
+		if err == nil || !os.IsNotExist(err) {
+			return err
+		}
+		if p == root || filepath.Dir(p) == p {
+			return nil
+		}
+	}
 }
 
 // Within is within for callers outside the package.
@@ -160,7 +184,7 @@ func Within(root, path string) (string, error) { return within(root, path) }
 
 // Load parses the package of the entry file and the project packages it imports.
 // Only files under root are read; a symbolic link that leaves root is an error. goarch selects build constraints.
-func Load(root, entry, goarch string) (project *Project, err error) {
+func Load(root, entry, goarch string, fsOptions ...confine.Option) (project *Project, err error) {
 	defer recoverTo(&err)
 	if root, err = filepath.Abs(root); err != nil {
 		return nil, err
@@ -171,7 +195,10 @@ func Load(root, entry, goarch string) (project *Project, err error) {
 	if _, err := within(root, entry); err != nil {
 		return nil, fmt.Errorf("the setup file %s", err)
 	}
-	c, err := confine.Open(root)
+	if root, entry, err = physical(root, entry); err != nil {
+		return nil, err
+	}
+	c, err := confine.Open(root, fsOptions...)
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +207,7 @@ func Load(root, entry, goarch string) (project *Project, err error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &Project{Root: root, Module: mod.Path, ModDir: mod.Dir, Mod: mod, fs: c, Fset: token.NewFileSet(), byDir: map[string]*Package{}, goarch: goarch, funcFields: map[string]bool{}, funcTypes: map[string]bool{}, foldBudget: maxFoldNodes}
+	p := &Project{Root: root, Module: mod.Path, ModDir: mod.Dir, Mod: mod, fs: c, Fset: token.NewFileSet(), byDir: map[string]*Package{}, goarch: goarch, funcFields: map[string]bool{}, funcTypes: map[string]bool{}}
 	if p.Entry, err = p.load(filepath.Dir(entry)); err != nil {
 		return nil, err
 	}
@@ -195,6 +222,23 @@ func Load(root, entry, goarch string) (project *Project, err error) {
 		}
 	}
 	return nil, fmt.Errorf("%s is not part of its package (a build constraint or _test suffix excludes it)", p.rel(entry))
+}
+
+// physical returns the root and the entry with every link in their directories resolved. Everything after Load, and the
+// directory `go build` runs in, MUST use these paths: the module search and the replace targets resolve against the
+// physical directory, as the go command does.
+func physical(root, entry string) (realRoot, realEntry string, err error) {
+	if realRoot, err = filepath.EvalSymlinks(root); err != nil {
+		return "", "", err
+	}
+	dir, err := filepath.EvalSymlinks(filepath.Dir(entry))
+	if err != nil {
+		return "", "", err
+	}
+	if rel, err := filepath.Rel(realRoot, dir); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", "", fmt.Errorf("the setup file %s is outside the project root", entry)
+	}
+	return realRoot, filepath.Join(dir, filepath.Base(entry)), nil
 }
 
 // isFuncType says whether a field type is a function, a named function type, or a slice, array or map of those.

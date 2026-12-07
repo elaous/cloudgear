@@ -7,3 +7,7 @@ cloudgear.prototxt
 __pycache__/
 .pytest_cache/
 *.egg-info/
+graphify-out/cache/
+*/graphify-out/cache/
+**/graphify-out/.graphify_*
+.DS_Store

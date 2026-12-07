@@ -520,3 +520,28 @@ def test_foreign_answers_500_in_process():
     assert call(r, "POST", "/hook").status == 500
     with pytest.raises(ValueError, match="needs a zip"):
         r.foreign("post", "/x", zip="")
+
+
+def test_gcp_handler_keeps_binary_bodies():
+    r = gcp_router()
+    seen = []
+    r.url("post", "/b", lambda d, c: seen.append(c.request.body), request=True)
+    _, status, _ = r.gcp_handler()(FakeRequest("POST", "/b", b"a\xff\xfeb", [("content-type", "application/octet-stream")]))
+    assert status == 200 and seen == [b"a\xff\xfeb"]
+
+
+def test_gcp_handler_rejects_control_characters_in_headers():
+    r = gcp_router()
+    r.url("get", "/h", lambda d, c: Response(None, 200, {"x-a": "b\r\nset-cookie: c=d"}), name="h")
+    r.url("get", "/c", lambda d, c: Response(None, 200, {}, ["a=1\r\nx: y"]), name="c")
+    handle = r.gcp_handler()
+    for path in ("/h", "/c"):
+        body, status, _ = handle(FakeRequest("GET", path))
+        assert status == 500 and json.loads(body) == {"error": "Internal Server Error"}
+
+
+def test_foreign_rejects_unknown_architecture():
+    r = router()
+    with pytest.raises(ValueError, match="architecture"):
+        r.foreign("post", "/x", zip="x.zip", architecture="mips")
+    r.foreign("post", "/y", zip="y.zip", architecture="arm64")

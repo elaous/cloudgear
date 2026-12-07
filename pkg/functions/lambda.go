@@ -223,7 +223,7 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 			request.Auth = &Principal{Subject: forwarded.Auth.Subject, Claims: forwarded.Auth.Claims}
 		}
 		if candidate.wantRequest {
-			request.attach(httpRequest, []byte(text))
+			request.attach(httpRequest, raw)
 			if original != nil {
 				req, body, err := originalRequest(ctx, original.Method, original.URL, original.Headers, original.Body)
 				if err != nil {
@@ -239,7 +239,7 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 		}
 		request.Input = input
 		if candidate.wantRequest {
-			request.attach(httpRequest, []byte(text))
+			request.attach(httpRequest, raw)
 		}
 	}
 

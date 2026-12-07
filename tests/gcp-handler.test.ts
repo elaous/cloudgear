@@ -43,4 +43,19 @@ describe("gcp handler", () => {
     expect(toFunctionUrlEvent({ method: "POST", url: "/", headers: {}, body: {} }).body).toBe("");
     expect(toFunctionUrlEvent({ method: "POST", url: "/", headers: {}, body: [1] }).body).toBe("[1]");
   });
+
+  test("answers 500 when a header cannot be written", async () => {
+    const handler = createHandler(() => response({}, { headers: { "x-a": "b\r\nset-cookie: c=d" } }), [{ method: "GET", path: "/" }]);
+    const { res, out } = reply();
+    const strict = {
+      ...res,
+      set(name: string, value: string | string[]) {
+        if (/[\r\n]/.test(String(value))) throw new TypeError("Invalid character in header content");
+        return res.set(name, value);
+      },
+    };
+    await handler({ method: "GET", url: "/", headers: {} }, strict);
+    expect(out.status).toBe(500);
+    expect(out.body).toBe('{"error":"Internal Server Error"}');
+  });
 });

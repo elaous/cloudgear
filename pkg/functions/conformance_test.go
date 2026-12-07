@@ -52,6 +52,7 @@ type conformanceFixtures struct {
 			Query   string            `json:"query"`
 			Headers map[string]string `json:"headers"`
 			Body    string            `json:"body"`
+			Base64  bool              `json:"isBase64Encoded"`
 		} `json:"out"`
 	} `json:"gcp"`
 	Result []struct {
@@ -217,6 +218,9 @@ func TestConformanceGcp(t *testing.T) {
 			Method, Path, Query, Body string
 			Headers                   map[string]string
 		}{event.RequestContext.HTTP.Method, event.RawPath, event.RawQueryString, event.Body, event.Headers}
+		if event.IsBase64Encoded != c.Out.Base64 {
+			t.Errorf("%s: base64 flag %v", target, event.IsBase64Encoded)
+		}
 		if got.Method != c.Out.Method || got.Path != c.Out.Path || got.Query != c.Out.Query || got.Body != c.Out.Body || !reflect.DeepEqual(got.Headers, c.Out.Headers) {
 			t.Errorf("%s: got %+v, want %+v", target, got, c.Out)
 		}

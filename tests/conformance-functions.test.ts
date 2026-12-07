@@ -31,7 +31,7 @@ type GcpCase = {
   headers: Record<string, string | string[]>;
   rawBody?: string;
   rawBase64?: string;
-  out: { method: string; path: string; query: string; headers: Record<string, string>; body: string };
+  out: { method: string; path: string; query: string; headers: Record<string, string>; body: string; isBase64Encoded?: boolean };
 };
 type ResultCase = { body?: unknown; status?: number; headers?: Record<string, string>; out: { status: number; headers: Record<string, string>; body: string } };
 type RegionCase = { url: string; region: string | null };
@@ -84,7 +84,7 @@ describe("functions conformance", () => {
       const rawBody = c.rawBase64 !== undefined ? new Uint8Array(Buffer.from(c.rawBase64, "base64")) : c.rawBody !== undefined ? new TextEncoder().encode(c.rawBody) : undefined;
       const event = toFunctionUrlEvent({ method: c.method, url: c.url, originalUrl: c.originalUrl, headers: c.headers, rawBody });
       const headers = Object.fromEntries(Object.entries(event.headers ?? {}).map(([name, value]) => [name.toLowerCase(), value]));
-      expect({ method: event.requestContext.http.method, path: event.rawPath, query: event.rawQueryString, headers, body: event.body }, c.url ?? c.originalUrl).toEqual(c.out);
+      expect({ method: event.requestContext.http.method, path: event.rawPath, query: event.rawQueryString, headers, body: event.body, isBase64Encoded: event.isBase64Encoded ?? false }, c.url ?? c.originalUrl).toEqual({ ...c.out, isBase64Encoded: c.out.isBase64Encoded ?? false });
     }
   });
 

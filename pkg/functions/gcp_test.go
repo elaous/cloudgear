@@ -136,3 +136,36 @@ func TestForeignAnswers500InProcess(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestGcpHandlerKeepsBinaryBodies(t *testing.T) {
+	r := gcpRouter(t)
+	var seen *Request
+	must(t, r.URL("POST", "/b", func(_ context.Context, req *Request) (any, error) { seen = req; return nil, nil }, WithRequest()))
+	rec := serveGcp(r.GcpHandler(), "POST", "/b", "a\xff\xfeb", map[string]string{"Content-Type": "application/octet-stream"})
+	if rec.Code != 200 || seen == nil || string(seen.Body) != "a\xff\xfeb" {
+		t.Fatalf("%d %+v", rec.Code, seen)
+	}
+}
+
+func TestGcpHandlerRejectsControlCharactersInHeaders(t *testing.T) {
+	r := gcpRouter(t)
+	must(t, r.URL("GET", "/h", func(context.Context, *Request) (any, error) {
+		return Respond(nil, WithHeader("x-a", "b\r\nset-cookie: c=d")), nil
+	}))
+	must(t, r.URL("GET", "/c", func(context.Context, *Request) (any, error) {
+		return Respond(nil, WithCookie("a=1\r\nx: y")), nil
+	}))
+	for _, path := range []string{"/h", "/c"} {
+		if rec := serveGcp(r.GcpHandler(), "GET", path, "", nil); rec.Code != 500 || rec.Body.String() != `{"error":"Internal Server Error"}` {
+			t.Fatalf("%s: %d %s", path, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+func TestForeignRejectsUnknownArchitecture(t *testing.T) {
+	r := newRouter(t)
+	if err := r.Foreign("POST", "/x", ForeignHandler{Zip: "x.zip", Architecture: "mips"}); err == nil || !strings.Contains(err.Error(), "architecture") {
+		t.Fatalf("%v", err)
+	}
+	must(t, r.Foreign("POST", "/y", ForeignHandler{Zip: "y.zip", Architecture: "arm64"}))
+}

@@ -87,7 +87,10 @@
     {"method": "GET", "url": "/inner", "originalUrl": "/outer?q=1", "headers": {}, "out": {"method": "GET", "path": "/outer", "query": "q=1", "headers": {}, "body": ""}},
     {"method": "GET", "url": "?q=1", "headers": {}, "out": {"method": "GET", "path": "/", "query": "q=1", "headers": {}, "body": ""}},
     {"method": "GET", "url": "/h", "headers": {"Accept": ["a", "b"], "Cookie": "k=v"}, "out": {"method": "GET", "path": "/h", "query": "", "headers": {"accept": "a, b", "cookie": "k=v"}, "body": ""}},
-    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "/w==", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "�"}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "/w==", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "/w==", "isBase64Encoded": true}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "//4=", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "//4=", "isBase64Encoded": true}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "Yf/+Yg==", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "Yf/+Yg==", "isBase64Encoded": true}},
+    {"method": "GET", "url": "/h", "headers": {"Cookie": ["a=1", "b=2"]}, "out": {"method": "GET", "path": "/h", "query": "", "headers": {"cookie": "a=1; b=2"}, "body": ""}},
     {"method": "POST", "url": "/b", "headers": {"content-type": "text/plain"}, "rawBody": "héllo", "out": {"method": "POST", "path": "/b", "query": "", "headers": {"content-type": "text/plain"}, "body": "héllo"}}
   ],
   "result": [

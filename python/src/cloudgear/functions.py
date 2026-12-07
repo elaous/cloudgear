@@ -717,9 +717,14 @@ class Router:
         schedule: str | tuple[str, dict[str, Any]] | list[Any] | None = None,
         on: str | list[str] | None = None,
     ):
-        """Register a handler built elsewhere and uploaded as a zip; in process it answers 500."""
+        """Register a handler built elsewhere and uploaded as a zip; in process it answers 500.
+
+        `name` names the route, as in TypeScript; the deployed function's name is read by the CLI.
+        """
         if not zip:
             raise ValueError(f'Route "{method.upper()} {path}": a foreign handler needs a zip')
+        if architecture not in (None, "x86_64", "arm64"):
+            raise ValueError(f'Route "{method.upper()} {path}": architecture must be "x86_64" or "arm64", got "{architecture}"')
 
         def run(_data: dict[str, Any], _context: Context) -> Any:
             raise RuntimeError(f'The foreign handler "{zip}" runs only when deployed')
@@ -947,17 +952,27 @@ def _gcp_headers(headers: Any) -> dict[str, Any]:
 def _gcp_event(method: str, target: str, headers: dict[str, Any], body: bytes) -> dict[str, Any]:
     """A Cloud Functions request in the function URL event shape."""
     path, _, query = target.partition("?")
-    return {
+    event: dict[str, Any] = {
         "rawPath": path or "/",
         "rawQueryString": query,
-        "headers": {name: ", ".join(value) if isinstance(value, (list, tuple)) else value for name, value in headers.items()},
-        "body": body.decode("utf-8", errors="replace"),
+        "headers": {
+            name: ("; " if name.lower() == "cookie" else ", ").join(value) if isinstance(value, (list, tuple)) else value
+            for name, value in headers.items()
+        },
+        "body": "",
         "requestContext": {"http": {"method": method}},
     }
+    try:
+        event["body"] = body.decode("utf-8")
+    except UnicodeDecodeError:
+        event["body"], event["isBase64Encoded"] = base64.b64encode(body).decode(), True
+    return event
 
 
 def _gcp_response(result: Result) -> tuple[bytes, int, list[tuple[str, str]]]:
     headers = list(result.headers.items()) + [("set-cookie", cookie) for cookie in result.cookies]
+    if any("\r" in part or "\n" in part for pair in headers for part in pair):
+        raise ValueError("response header holds a control character")
     return (result.raw if result.raw is not None else result.body.encode("utf-8")), result.status, headers
 
 

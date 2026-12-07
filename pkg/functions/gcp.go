@@ -2,11 +2,13 @@ package functions
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 )
 
 // GcpHandler serves Cloud Functions HTTP requests through the router's routes. Pass it to
@@ -39,7 +41,27 @@ func (rt *Router) serveGcp(r *http.Request, config lambdaConfig, prepared *prepa
 	if err != nil {
 		return errorResult(400, "Malformed request body")
 	}
-	return rt.serveEvent(r.Context(), event, config)
+	result = rt.serveEvent(r.Context(), event, config)
+	if !writable(result) {
+		log.Printf("cloudgear: response header or cookie holds a control character")
+		return errorResult(500, "Internal Server Error")
+	}
+	return result
+}
+
+// writable reports whether every header and cookie is free of CR and LF.
+func writable(result Result) bool {
+	for name, value := range result.Headers {
+		if strings.ContainsAny(name+value, "\r\n") {
+			return false
+		}
+	}
+	for _, cookie := range result.Cookies {
+		if strings.ContainsAny(cookie, "\r\n") {
+			return false
+		}
+	}
+	return true
 }
 
 // gcpEvent normalizes a Cloud Functions request into the function URL event shape.
@@ -54,7 +76,12 @@ func gcpEvent(r *http.Request) (*functionURLEvent, error) {
 	}
 	headers := make(map[string]string, len(r.Header)+1)
 	for name, values := range r.Header {
-		headers[strings.ToLower(name)] = strings.Join(values, ", ")
+		lower := strings.ToLower(name)
+		separator := ", "
+		if lower == "cookie" {
+			separator = "; "
+		}
+		headers[lower] = strings.Join(values, separator)
 	}
 	if _, ok := headers["host"]; !ok && r.Host != "" {
 		headers["host"] = r.Host
@@ -66,7 +93,10 @@ func gcpEvent(r *http.Request) (*functionURLEvent, error) {
 			return nil, err
 		}
 	}
-	event := &functionURLEvent{RawPath: path, RawQueryString: query, Headers: headers, Body: lossyUTF8(body)}
+	event := &functionURLEvent{RawPath: path, RawQueryString: query, Headers: headers, Body: string(body)}
+	if !utf8.Valid(body) {
+		event.Body, event.IsBase64Encoded = base64.StdEncoding.EncodeToString(body), true
+	}
 	event.RequestContext.HTTP.Method = r.Method
 	return event, nil
 }
@@ -79,7 +109,7 @@ type ForeignHandler struct {
 	Handler string
 	// Architecture is "x86_64" or "arm64".
 	Architecture string
-	// Name defaults to the zip's file name.
+	// Name is the deployed function's name, read by the CLI; WithName names the route, as in TypeScript.
 	Name string
 }
 
@@ -87,6 +117,9 @@ type ForeignHandler struct {
 func (rt *Router) Foreign(method, path string, handler ForeignHandler, options ...RouteOption) error {
 	if handler.Zip == "" {
 		return fmt.Errorf("Route %q: a foreign handler needs a zip", method+" "+path)
+	}
+	if a := handler.Architecture; a != "" && a != "x86_64" && a != "arm64" {
+		return fmt.Errorf(`Route %q: architecture must be "x86_64" or "arm64", got %q`, method+" "+path, a)
 	}
 	return rt.URL(method, path, func(context.Context, *Request) (any, error) {
 		return nil, fmt.Errorf("The foreign handler %q runs only when deployed", handler.Zip)

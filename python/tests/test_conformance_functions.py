@@ -80,7 +80,8 @@ def test_gcp():
             "headers": {name.lower(): value for name, value in event["headers"].items()},
             "body": event["body"],
         }
-        assert got == case["out"], case
+        assert event.get("isBase64Encoded", False) == case["out"].get("isBase64Encoded", False), case
+        assert got == {k: v for k, v in case["out"].items() if k != "isBase64Encoded"}, case
 
 
 def test_result():

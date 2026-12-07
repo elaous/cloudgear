@@ -321,6 +321,72 @@ func (a *Analyzer) readDirectives(decl *tsfront.Node, at string) (map[string]boo
 	return found, nil
 }
 
+// BlobDecl is a BlobStore as written, before it is validated.
+type BlobDecl struct {
+	At, URI, StorePath, Provider, Region string
+	HasRegion, IsSite, HasDir            bool
+	Options, SiteOptions                 []Option
+	SiteDir                              string
+	Directives                           map[string]bool
+}
+
+func (a *Analyzer) readBlobArgs(expr *tsfront.Node, at string, isSite bool) (*BlobDecl, error) {
+	d := &BlobDecl{At: at, IsSite: isSite}
+	args := arguments(expr)
+	var providerArg, uriArg, optionsArg *tsfront.Node
+	if len(args) > 0 {
+		providerArg = args[0]
+	}
+	if len(args) > 1 {
+		uriArg = args[1]
+	}
+	if len(args) > 2 {
+		optionsArg = args[2]
+	}
+	var err error
+	if d.Provider, err = stringLiteral(providerArg, at+": BlobStore provider"); err != nil {
+		return nil, err
+	}
+	if d.URI, err = a.ConfigString(uriArg, at+": BlobStore URI"); err != nil {
+		return nil, err
+	}
+	if d.StorePath, err = a.readStorePath(optionsArg, at); err != nil {
+		return nil, err
+	}
+	if d.Region, d.HasRegion, err = a.readRegion(optionsArg, at+": BlobStore", "aws"); err != nil {
+		return nil, err
+	}
+	if d.Options, err = a.readOptionsMap(optionsArg, "options", at+": BlobStore"); err != nil {
+		return nil, err
+	}
+	if isSite {
+		if d.SiteOptions, d.SiteDir, d.HasDir, err = a.readWebSiteOptions(optionsArg, d.Provider, at, expr.File.Path); err != nil {
+			return nil, err
+		}
+	}
+	return d, nil
+}
+
+func (d *BlobDecl) mergeSiteOptions() error {
+	if !d.IsSite {
+		return nil
+	}
+	for _, o := range d.SiteOptions {
+		if _, ok := lookup(d.Options, o.Key); ok {
+			return fmt.Errorf("%s: options.%s is set by the web site settings; remove it from options", d.At, o.Key)
+		}
+	}
+	d.Options = append(append([]Option{}, d.Options...), d.SiteOptions...)
+	if !d.HasDir {
+		d.SiteDir = ""
+	}
+	return nil
+}
+
+func (d *BlobDecl) validate() (name string, err error) {
+	return parseBlobURI(d.Provider, d.URI)
+}
+
 // readBlobStores finds every `new BlobStore(...)`, in project order.
 func (a *Analyzer) readBlobStores(model *Model, news []*tsfront.Node) error {
 	for _, expr := range news {
@@ -328,68 +394,26 @@ func (a *Analyzer) readBlobStores(model *Model, news []*tsfront.Node) error {
 		if id == nil || id.Package != "@cloudgear/blob" || (id.Name != "BlobStore" && id.Name != "BlobStoreWebSite") || id.Kind != "ClassDeclaration" {
 			continue
 		}
-		isSite := id.Name == "BlobStoreWebSite"
-		args := arguments(expr)
 		at := a.where(expr)
-		var providerArg, uriArg, optionsArg *tsfront.Node
-		if len(args) > 0 {
-			providerArg = args[0]
-		}
-		if len(args) > 1 {
-			uriArg = args[1]
-		}
-		if len(args) > 2 {
-			optionsArg = args[2]
-		}
-		provider, err := stringLiteral(providerArg, at+": BlobStore provider")
+		d, err := a.readBlobArgs(expr, at, id.Name == "BlobStoreWebSite")
 		if err != nil {
 			return err
 		}
-		uri, err := a.ConfigString(uriArg, at+": BlobStore URI")
-		if err != nil {
+		if err := d.mergeSiteOptions(); err != nil {
 			return err
-		}
-		storePath, err := a.readStorePath(optionsArg, at)
-		if err != nil {
-			return err
-		}
-		region, hasRegion, err := a.readRegion(optionsArg, at+": BlobStore", "aws")
-		if err != nil {
-			return err
-		}
-		options, err := a.readOptionsMap(optionsArg, "options", at+": BlobStore")
-		if err != nil {
-			return err
-		}
-		var siteDir string
-		if isSite {
-			siteOptions, dir, hasDir, err := a.readWebSiteOptions(optionsArg, provider, at, expr.File.Path)
-			if err != nil {
-				return err
-			}
-			for _, o := range siteOptions {
-				if _, ok := lookup(options, o.Key); ok {
-					return fmt.Errorf("%s: options.%s is set by the web site settings; remove it from options", at, o.Key)
-				}
-			}
-			options = append(append([]Option{}, options...), siteOptions...)
-			if hasDir {
-				siteDir = dir
-			}
 		}
 		decl := expr.Parent
 		if decl == nil || decl.Type != "variable_declarator" || decl.ChildByField("value") != expr {
 			return fmt.Errorf("%s: assign new BlobStore(...) to a variable so its usage can be traced", at)
 		}
-		directives, err := a.readDirectives(decl, at)
+		if d.Directives, err = a.readDirectives(decl, at); err != nil {
+			return err
+		}
+		name, err := d.validate()
 		if err != nil {
 			return err
 		}
-		name, err := parseBlobURI(provider, uri)
-		if err != nil {
-			return err
-		}
-		resource := &Resource{Name: name, Provider: provider, Region: region, HasRegion: hasRegion, Options: options, Dry: directives["dry"], File: a.rel(expr.File.Path), Line: expr.Line(), SiteDir: siteDir}
+		resource := &Resource{Name: name, Provider: d.Provider, Region: d.Region, HasRegion: d.HasRegion, Options: d.Options, Dry: d.Directives["dry"], File: a.rel(expr.File.Path), Line: expr.Line(), SiteDir: d.SiteDir}
 		for _, existing := range model.Resources {
 			if existing.Name == name {
 				if existing.Dry != resource.Dry || existing.Provider != resource.Provider || existing.Region != resource.Region || existing.HasRegion != resource.HasRegion || existing.SiteDir != resource.SiteDir || !sameOptions(existing.Options, resource.Options) {
@@ -402,7 +426,7 @@ func (a *Analyzer) readBlobStores(model *Model, news []*tsfront.Node) error {
 		if !contains(model.Resources, resource) {
 			model.Resources = append(model.Resources, resource)
 		}
-		a.stores[decl] = &Store{Resource: resource, Path: storePath}
+		a.stores[decl] = &Store{Resource: resource, Path: d.StorePath}
 	}
 	return nil
 }

@@ -217,12 +217,13 @@ export async function invoke(
 
 export function toHttpResult(output: unknown): HttpResult {
   const res = isResponse(output) ? output : response(output);
+  const headers = Object.fromEntries(Object.entries(res.headers).map(([name, value]) => [name.toLowerCase(), value]));
   if (res.status === 204 || res.body === undefined) {
-    return { status: res.status, headers: { ...res.headers }, body: "" };
+    return { status: res.status, headers, body: "" };
   }
   return {
     status: res.status,
-    headers: { "content-type": "application/json", ...res.headers },
+    headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify(res.body),
   };
 }

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { buildInput, compilePath, matchPath, parseBody, vercelRequestFromOriginal } from "../packages/functions/http";
+import { toFunctionUrlEvent } from "../packages/functions/drivers/gcp";
+import { buildInput, compilePath, matchPath, parseBody, response, toHttpResult, vercelRequestFromOriginal } from "../packages/functions/http";
+import { regionFromUrl } from "../packages/functions/sign";
 import raw from "./conformance/functions.json";
 
 type PathCase = { route: string; url?: string; params?: Record<string, string> | null; error?: string };
@@ -22,7 +24,18 @@ type RequestCase = {
   parsed?: unknown;
   error?: boolean;
 };
-const fixtures = raw as unknown as { path: PathCase[]; input: InputCase[]; request: RequestCase[] };
+type GcpCase = {
+  method: string;
+  url?: string;
+  originalUrl?: string;
+  headers: Record<string, string | string[]>;
+  rawBody?: string;
+  rawBase64?: string;
+  out: { method: string; path: string; query: string; headers: Record<string, string>; body: string; isBase64Encoded?: boolean };
+};
+type ResultCase = { body?: unknown; status?: number; headers?: Record<string, string>; out: { status: number; headers: Record<string, string>; body: string } };
+type RegionCase = { url: string; region: string | null };
+const fixtures = raw as unknown as { path: PathCase[]; input: InputCase[]; request: RequestCase[]; gcp: GcpCase[]; result: ResultCase[]; region: RegionCase[] };
 
 describe("functions conformance", () => {
   test("path", () => {
@@ -63,5 +76,28 @@ describe("functions conformance", () => {
       expect(req.cookies, c.url).toEqual(c.cookies);
       expect(req.body, c.url).toEqual(c.parsed);
     }
+  });
+
+  test("gcp", () => {
+    expect(fixtures.gcp.length).toBeGreaterThan(0);
+    for (const c of fixtures.gcp) {
+      const rawBody = c.rawBase64 !== undefined ? new Uint8Array(Buffer.from(c.rawBase64, "base64")) : c.rawBody !== undefined ? new TextEncoder().encode(c.rawBody) : undefined;
+      const event = toFunctionUrlEvent({ method: c.method, url: c.url, originalUrl: c.originalUrl, headers: c.headers, rawBody });
+      const headers = Object.fromEntries(Object.entries(event.headers ?? {}).map(([name, value]) => [name.toLowerCase(), value]));
+      expect({ method: event.requestContext.http.method, path: event.rawPath, query: event.rawQueryString, headers, body: event.body, isBase64Encoded: event.isBase64Encoded ?? false }, c.url ?? c.originalUrl).toEqual({ ...c.out, isBase64Encoded: c.out.isBase64Encoded ?? false });
+    }
+  });
+
+  test("result", () => {
+    expect(fixtures.result.length).toBeGreaterThan(0);
+    for (const c of fixtures.result) {
+      const got = toHttpResult(response(c.body, { status: c.status, headers: c.headers }));
+      expect({ status: got.status, headers: got.headers, body: got.body }, JSON.stringify(c)).toEqual(c.out);
+    }
+  });
+
+  test("region", () => {
+    expect(fixtures.region.length).toBeGreaterThan(0);
+    for (const c of fixtures.region) expect(regionFromUrl(c.url) ?? null, c.url).toBe(c.region);
   });
 });

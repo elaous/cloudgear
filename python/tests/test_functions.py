@@ -430,3 +430,118 @@ def test_request_view_on_every_entry_point():
     r.lambda_handler(trust_context=True)(invoke_event("/anything", payload))
     assert seen["request"].query == {"id": "9", "k": "v"}
     assert seen["request"].cookies == {"s": "1"}
+
+
+class FakeHeaders:
+    def __init__(self, pairs):
+        self.pairs = pairs
+
+    def keys(self):
+        return [k for k, _ in self.pairs]
+
+    def getlist(self, name):
+        return [v for k, v in self.pairs if k == name]
+
+
+class FakeRequest:
+    def __init__(self, method, target, body=b"", headers=()):
+        self.method = method
+        self.environ = {"RAW_URI": target}
+        self.headers = FakeHeaders(list(headers))
+        self._body = body
+
+    def get_data(self):
+        return self._body
+
+
+def gcp_router():
+    return Router("gcp")
+
+
+def test_gcp_handler_serves_routes():
+    r = gcp_router()
+    r.url("post", "/items/{id}", echo)
+    handle = r.gcp_handler()
+    body, status, headers = handle(FakeRequest("POST", "/items/7?a=1", b'{"n":2}', [("content-type", "application/json")]))
+    assert status == 200 and json.loads(body) == {"a": "1", "id": "7", "n": 2}
+    assert ("content-type", "application/json") in headers
+    assert handle(FakeRequest("GET", "/nope"))[1] == 404
+    assert handle(FakeRequest("POST", "/items/1", b"{", [("content-type", "application/json")]))[1] == 400
+
+
+def test_gcp_handler_writes_cookies_and_bytes():
+    r = gcp_router()
+    r.url("get", "/c", lambda d, c: Response(None, 200, {}, ["a=1", "b=2"]), name="c")
+    r.url("get", "/b", lambda d, c: fn.respond_bytes(b"\xff\x00", "image/png"), name="b")
+    handle = r.gcp_handler()
+    _, _, headers = handle(FakeRequest("GET", "/c"))
+    assert [v for k, v in headers if k == "set-cookie"] == ["a=1", "b=2"]
+    body, _, headers = handle(FakeRequest("GET", "/b"))
+    assert body == b"\xff\x00" and ("content-type", "image/png") in headers
+
+
+def test_gcp_handler_head_and_authentication():
+    r = Router("gcp", authenticate=lambda req: Principal("u") if req.headers.get("authorization") == "Bearer ok" else None)
+    r.url("get", "/g", echo)
+    handle = r.gcp_handler()
+    assert handle(FakeRequest("GET", "/g"))[1] == 401
+    body, status, _ = handle(FakeRequest("HEAD", "/g", headers=[("authorization", "Bearer ok")]))
+    assert status == 200 and body == b""
+
+
+def test_gcp_handler_never_trusts_context():
+    r = gcp_router()
+    seen = []
+    r.url("post", "/p", lambda d, c: seen.append((d, c.auth)))
+    payload = json.dumps({"input": {"a": 1}, "context": {"auth": {"subject": "admin"}}}).encode()
+    _, status, _ = r.gcp_handler()(FakeRequest("POST", "/p", payload, [("content-type", fn.INVOKE_CONTENT_TYPE)]))
+    assert status == 200 and seen == [({"a": 1}, None)]
+
+
+def test_gcp_handler_prepare_retries():
+    r = gcp_router()
+    r.url("get", "/g", echo)
+    calls = []
+
+    def prepare():
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("boom")
+
+    handle = r.gcp_handler(prepare=prepare)
+    assert handle(FakeRequest("GET", "/g"))[1] == 500
+    assert handle(FakeRequest("GET", "/g"))[1] == 200 and len(calls) == 2
+
+
+def test_foreign_answers_500_in_process():
+    r = router()
+    r.foreign("post", "/hook", zip="./hook.zip", name="hook")
+    assert r.routes == ["hook"]
+    assert call(r, "POST", "/hook").status == 500
+    with pytest.raises(ValueError, match="needs a zip"):
+        r.foreign("post", "/x", zip="")
+
+
+def test_gcp_handler_keeps_binary_bodies():
+    r = gcp_router()
+    seen = []
+    r.url("post", "/b", lambda d, c: seen.append(c.request.body), request=True)
+    _, status, _ = r.gcp_handler()(FakeRequest("POST", "/b", b"a\xff\xfeb", [("content-type", "application/octet-stream")]))
+    assert status == 200 and seen == [b"a\xff\xfeb"]
+
+
+def test_gcp_handler_rejects_control_characters_in_headers():
+    r = gcp_router()
+    r.url("get", "/h", lambda d, c: Response(None, 200, {"x-a": "b\r\nset-cookie: c=d"}), name="h")
+    r.url("get", "/c", lambda d, c: Response(None, 200, {}, ["a=1\r\nx: y"]), name="c")
+    handle = r.gcp_handler()
+    for path in ("/h", "/c"):
+        body, status, _ = handle(FakeRequest("GET", path))
+        assert status == 500 and json.loads(body) == {"error": "Internal Server Error"}
+
+
+def test_foreign_rejects_unknown_architecture():
+    r = router()
+    with pytest.raises(ValueError, match="architecture"):
+        r.foreign("post", "/x", zip="x.zip", architecture="mips")
+    r.foreign("post", "/y", zip="y.zip", architecture="arm64")

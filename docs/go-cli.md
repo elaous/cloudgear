@@ -321,7 +321,11 @@ runtime reads) MUST be decided before any non-TypeScript function is deployed, a
 runtimes (about 2,000 lines each, ported from `packages/functions` and `packages/core`) MUST land before or with
 it. Until a runtime that verifies tokens exists, a function that is not TypeScript MUST be refused on a router
 with `jwtAuth` or `authenticated: none`, because it has a public Function URL. Go and Python functions on GCP
-are unsupported until a source-deploy path exists (the GCP driver builds its own `index.mjs`). A TypeScript
+are supported by the runtimes: `Router.GcpHandler` (Go, for the Functions Framework) and `Router.gcp_handler` (Python, for a
+Flask request) normalize a Cloud Functions HTTP request like the TypeScript `createHandler` in `drivers/gcp.ts`, never trust
+the forwarded context, and answer the invoke protocol. The CLI side is future work: until a source-deploy path exists (the
+GCP driver builds its own `index.mjs`), the CLI MUST NOT deploy a Go or Python function on GCP, and a later step SHOULD add the
+artifact and front end for it. A TypeScript
 function keeps the script-bundle mode (hash of `index.mjs` and includes, handler `index.handler`,
 `NODE_OPTIONS` set); finished-zip mode is for non-TypeScript Lambda functions (a zip goes up in the request,
 50 MB at most). Local mode (`FunctionRouter.listen` and `fetch`) needs the in-process function in Go and

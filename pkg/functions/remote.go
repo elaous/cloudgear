@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -231,10 +232,7 @@ func (rt *Router) post(ctx context.Context, target, body string, headers map[str
 }
 
 func (rt *Router) sign(ctx context.Context, req *http.Request, body []byte) error {
-	region := rt.remote.region
-	if match := functionURLHost.FindStringSubmatch(req.URL.Hostname()); match != nil {
-		region = match[1]
-	}
+	region := firstNonEmpty(regionFromURL(req.URL.String()), rt.remote.region)
 	if region == "" {
 		region = firstNonEmpty(os.Getenv("AWS_REGION"), os.Getenv("AWS_DEFAULT_REGION"))
 	}
@@ -267,6 +265,18 @@ func (rt *Router) credentials(ctx context.Context) (aws.CredentialsProvider, err
 		rt.remote.defaultCr = cfg.Credentials
 	}
 	return rt.remote.defaultCr, nil
+}
+
+// regionFromURL returns the AWS region a Lambda function URL names, or "".
+func regionFromURL(target string) string {
+	parsed, err := url.Parse(target)
+	if err != nil {
+		return ""
+	}
+	if match := functionURLHost.FindStringSubmatch(parsed.Hostname()); match != nil {
+		return match[1]
+	}
+	return ""
 }
 
 func firstNonEmpty(values ...string) string {

@@ -7,11 +7,15 @@ import pytest
 from cloudgear.functions import (
     NO_BODY,
     Request,
+    Response,
+    _gcp_event,
     _Path,
+    _to_result,
     build_input,
     parse_body,
     parse_query,
 )
+from cloudgear.remote import region_from_url
 
 FIXTURES = json.loads(
     (
@@ -59,3 +63,36 @@ def test_request():
             assert request.parsed_body == case["parsed"], case
         else:
             assert request.parsed_body is NO_BODY, case
+
+
+def test_gcp():
+    assert FIXTURES["gcp"]
+    for case in FIXTURES["gcp"]:
+        if "rawBase64" in case:
+            body = base64.b64decode(case["rawBase64"])
+        else:
+            body = case.get("rawBody", "").encode("utf-8")
+        event = _gcp_event(case["method"], case.get("originalUrl") or case["url"], case["headers"], body)
+        got = {
+            "method": event["requestContext"]["http"]["method"],
+            "path": event["rawPath"],
+            "query": event["rawQueryString"],
+            "headers": {name.lower(): value for name, value in event["headers"].items()},
+            "body": event["body"],
+        }
+        assert event.get("isBase64Encoded", False) == case["out"].get("isBase64Encoded", False), case
+        assert got == {k: v for k, v in case["out"].items() if k != "isBase64Encoded"}, case
+
+
+def test_result():
+    assert FIXTURES["result"]
+    for case in FIXTURES["result"]:
+        result = _to_result(Response(case.get("body"), case.get("status", 200), dict(case.get("headers", {}))))
+        got = {"status": result.status, "headers": result.headers, "body": result.body}
+        assert got == case["out"], case
+
+
+def test_region():
+    assert FIXTURES["region"]
+    for case in FIXTURES["region"]:
+        assert region_from_url(case["url"]) == case["region"], case

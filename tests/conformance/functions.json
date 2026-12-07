@@ -79,5 +79,43 @@
     { "url": "https://h.test/p", "headers": { "content-type": "application/json" }, "body": "null", "query": {}, "cookies": {}, "parsed": null },
     { "url": "https://h.test/u/7?k=v", "headers": { "cookie": "s=%C3%A9", "content-type": "application/json" }, "base64": "eyJuIjoiw6kiLCJxIjpbMV19", "params": { "id": "7" }, "query": { "k": "v", "id": "7" }, "cookies": { "s": "é" }, "parsed": { "n": "é", "q": [1] } },
     { "url": "https://h.test/p", "headers": { "content-type": "application/json" }, "base64": "e2JhZA==", "query": {}, "cookies": {}, "error": true }
+  ],
+  "gcp": [
+    {"method": "GET", "url": "/", "headers": {}, "out": {"method": "GET", "path": "/", "query": "", "headers": {}, "body": ""}},
+    {"method": "POST", "url": "/orders/7?a=1&b=x", "headers": {"Content-Type": "application/json", "X-Id": "9"}, "rawBody": "{\"n\":1}", "out": {"method": "POST", "path": "/orders/7", "query": "a=1&b=x", "headers": {"content-type": "application/json", "x-id": "9"}, "body": "{\"n\":1}"}},
+    {"method": "GET", "url": "/a?x=1?y=2", "headers": {}, "out": {"method": "GET", "path": "/a", "query": "x=1?y=2", "headers": {}, "body": ""}},
+    {"method": "GET", "url": "/inner", "originalUrl": "/outer?q=1", "headers": {}, "out": {"method": "GET", "path": "/outer", "query": "q=1", "headers": {}, "body": ""}},
+    {"method": "GET", "url": "?q=1", "headers": {}, "out": {"method": "GET", "path": "/", "query": "q=1", "headers": {}, "body": ""}},
+    {"method": "GET", "url": "/h", "headers": {"Accept": ["a", "b"], "Cookie": "k=v"}, "out": {"method": "GET", "path": "/h", "query": "", "headers": {"accept": "a, b", "cookie": "k=v"}, "body": ""}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "/w==", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "/w==", "isBase64Encoded": true}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "//4=", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "//4=", "isBase64Encoded": true}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "Yf/+Yg==", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "Yf/+Yg==", "isBase64Encoded": true}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "w6nigqzwn5iA", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "é€😀"}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "77u/YQ==", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "﻿a"}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "wIA=", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "wIA=", "isBase64Encoded": true}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "7aCA", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "7aCA", "isBase64Encoded": true}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "9YCAgA==", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "9YCAgA==", "isBase64Encoded": true}},
+    {"method": "POST", "url": "/b", "headers": {}, "rawBase64": "b2v1", "out": {"method": "POST", "path": "/b", "query": "", "headers": {}, "body": "b2v1", "isBase64Encoded": true}},
+    {"method": "GET", "url": "/h", "headers": {"Cookie": ["a=1", "b=2"]}, "out": {"method": "GET", "path": "/h", "query": "", "headers": {"cookie": "a=1; b=2"}, "body": ""}},
+    {"method": "POST", "url": "/b", "headers": {"content-type": "text/plain"}, "rawBody": "héllo", "out": {"method": "POST", "path": "/b", "query": "", "headers": {"content-type": "text/plain"}, "body": "héllo"}}
+  ],
+  "result": [
+    {"body": {"a": 1}, "out": {"status": 200, "headers": {"content-type": "application/json"}, "body": "{\"a\":1}"}},
+    {"body": [1, 2], "status": 201, "out": {"status": 201, "headers": {"content-type": "application/json"}, "body": "[1,2]"}},
+    {"body": "text", "out": {"status": 200, "headers": {"content-type": "application/json"}, "body": "\"text\""}},
+    {"body": 7, "out": {"status": 200, "headers": {"content-type": "application/json"}, "body": "7"}},
+    {"out": {"status": 200, "headers": {}, "body": ""}},
+    {"status": 204, "body": {"a": 1}, "headers": {"X-A": "b"}, "out": {"status": 204, "headers": {"x-a": "b"}, "body": ""}},
+    {"status": 302, "headers": {"Location": "/x"}, "out": {"status": 302, "headers": {"location": "/x"}, "body": ""}},
+    {"body": {"a": 1}, "headers": {"Content-Type": "text/x-json"}, "out": {"status": 200, "headers": {"content-type": "text/x-json"}, "body": "{\"a\":1}"}}
+  ],
+  "region": [
+    {"url": "https://abc.lambda-url.eu-west-1.on.aws/", "region": "eu-west-1"},
+    {"url": "https://abc.lambda-url.cn-north-1.on.aws.cn/p?q=1", "region": "cn-north-1"},
+    {"url": "https://abc.lambda-url.us-east-1.on.aws:8443/", "region": "us-east-1"},
+    {"url": "https://abc.lambda-url.us-east-1.on.aws.evil.com/", "region": null},
+    {"url": "https://lambda-url.us-east-1.on.aws/", "region": null},
+    {"url": "https://example.com/", "region": null},
+    {"url": "https://us-central1-proj.cloudfunctions.net/fn", "region": null}
   ]
 }

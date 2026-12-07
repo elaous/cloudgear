@@ -147,7 +147,6 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 	method := strings.ToUpper(event.RequestContext.HTTP.Method)
 	contentType := headers["content-type"]
 	invoked := strings.HasPrefix(contentType, InvokeContentType)
-	httpRequest := eventRequest(ctx, event, headers, method)
 
 	// Failures found while reading the request are answered after authentication.
 	var early *Result
@@ -158,14 +157,18 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 		}
 	}
 
-	text := event.Body
+	raw := []byte(event.Body)
 	if event.IsBase64Encoded {
-		decoded, err := base64.StdEncoding.DecodeString(event.Body)
-		if err != nil {
+		var err error
+		if raw, err = base64.StdEncoding.DecodeString(event.Body); err != nil {
 			fail(400, "Malformed request body")
 		}
-		text = strings.ToValidUTF8(string(decoded), "\uFFFD")
 	}
+	text := event.Body
+	if event.IsBase64Encoded {
+		text = lossyUTF8(raw)
+	}
+	httpRequest := eventRequest(ctx, event, headers, method, raw)
 
 	var payload invokePayload
 	var original *forwardedRequest
@@ -220,7 +223,7 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 			request.Auth = &Principal{Subject: forwarded.Auth.Subject, Claims: forwarded.Auth.Claims}
 		}
 		if candidate.wantRequest {
-			request.attach(httpRequest, []byte(text))
+			request.attach(httpRequest, raw)
 			if original != nil {
 				req, body, err := originalRequest(ctx, original.Method, original.URL, original.Headers, original.Body)
 				if err != nil {
@@ -230,13 +233,13 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 			}
 		}
 	} else {
-		body, hasBody, err := parseBody(text, contentType)
+		input, err := plainInput(text, contentType, event.RawQueryString, params)
 		if err != nil {
 			return errorResult(400, "Malformed request body")
 		}
-		request.Input = buildInput(body, hasBody, parseQuery(event.RawQueryString), params)
+		request.Input = input
 		if candidate.wantRequest {
-			request.attach(httpRequest, []byte(text))
+			request.attach(httpRequest, raw)
 		}
 	}
 
@@ -276,6 +279,17 @@ func (rt *Router) lookup(method, path string) (found *route, params map[string]s
 	return nil, nil, false, nil
 }
 
+// plainInput builds a handler's input from a non-invoke request.
+func plainInput(text, contentType, rawQuery string, params map[string]string) (map[string]any, error) {
+	body, hasBody, err := parseBody(text, contentType)
+	if err != nil {
+		return nil, err
+	}
+	return buildInput(body, hasBody, parseQuery(rawQuery), params), nil
+}
+
+func lossyUTF8(data []byte) string { return strings.ToValidUTF8(string(data), "\uFFFD") }
+
 func orEmptyObject(text string) string {
 	if text == "" {
 		return "{}"
@@ -283,7 +297,7 @@ func orEmptyObject(text string) string {
 	return text
 }
 
-func eventRequest(ctx context.Context, event *functionURLEvent, headers map[string]string, method string) *http.Request {
+func eventRequest(ctx context.Context, event *functionURLEvent, headers map[string]string, method string, raw []byte) *http.Request {
 	if len(event.Cookies) > 0 {
 		headers = copyHeaders(headers)
 		headers["cookie"] = strings.Join(event.Cookies, "; ")
@@ -297,11 +311,8 @@ func eventRequest(ctx context.Context, event *functionURLEvent, headers map[stri
 		target += "?" + event.RawQueryString
 	}
 	var body []byte
-	if method != "GET" && method != "HEAD" && event.Body != "" {
-		body = []byte(event.Body)
-		if event.IsBase64Encoded {
-			body, _ = base64.StdEncoding.DecodeString(event.Body)
-		}
+	if method != "GET" && method != "HEAD" {
+		body = raw
 	}
 	req, err := http.NewRequestWithContext(ctx, method, target, bytes.NewReader(body))
 	if err != nil {

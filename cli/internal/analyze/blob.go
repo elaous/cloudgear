@@ -414,21 +414,26 @@ func (a *Analyzer) readBlobStores(model *Model, news []*tsfront.Node) error {
 			return err
 		}
 		resource := &Resource{Name: name, Provider: d.Provider, Region: d.Region, HasRegion: d.HasRegion, Options: d.Options, Dry: d.Directives["dry"], File: a.rel(expr.File.Path), Line: expr.Line(), SiteDir: d.SiteDir}
-		for _, existing := range model.Resources {
-			if existing.Name == name {
-				if existing.Dry != resource.Dry || existing.Provider != resource.Provider || existing.Region != resource.Region || existing.HasRegion != resource.HasRegion || existing.SiteDir != resource.SiteDir || !sameOptions(existing.Options, resource.Options) {
-					return fmt.Errorf(`%s: BlobStore "%s" is also declared at %s:%d with a different provider, region, options or directives`, at, name, existing.File, existing.Line)
-				}
-				resource = existing
-				break
-			}
-		}
-		if !contains(model.Resources, resource) {
-			model.Resources = append(model.Resources, resource)
+		if resource, err = model.addResource(at, resource); err != nil {
+			return err
 		}
 		a.stores[decl] = &Store{Resource: resource, Path: d.StorePath}
 	}
 	return nil
+}
+
+// addResource adds a declared store, or returns the one with the same name when the declarations agree.
+func (m *Model) addResource(at string, resource *Resource) (*Resource, error) {
+	for _, existing := range m.Resources {
+		if existing.Name == resource.Name {
+			if existing.Dry != resource.Dry || existing.Provider != resource.Provider || existing.Region != resource.Region || existing.HasRegion != resource.HasRegion || existing.SiteDir != resource.SiteDir || !sameOptions(existing.Options, resource.Options) {
+				return nil, fmt.Errorf(`%s: BlobStore "%s" is also declared at %s:%d with a different provider, region, options or directives`, at, resource.Name, existing.File, existing.Line)
+			}
+			return existing, nil
+		}
+	}
+	m.Resources = append(m.Resources, resource)
+	return resource, nil
 }
 
 func contains(list []*Resource, r *Resource) bool {

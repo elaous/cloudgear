@@ -30,6 +30,8 @@ type Options struct {
 	Env                 map[string]string
 	// Build runs a site build command from the project root; nil leaves site build commands unrun.
 	Build func(command, dir string) error
+	// BuildArtifact builds a Go artifact before it is read; nil leaves it as it is.
+	BuildArtifact func(analyze.ArtifactBuild) error
 	// Bundle builds one function and returns the bundle file and its SHA-256. It is required: the Go port does not
 	// bundle itself.
 	Bundle func(name, outDir string, spec BundleSpec) (file, sha256 string, err error)
@@ -113,7 +115,7 @@ func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 	if err != nil {
 		return nil, err
 	}
-	model, err := fe.Analyze(analyze.Input{Root: root, Entry: entry, Env: opts.Env, Build: opts.Build})
+	model, err := fe.Analyze(analyze.Input{Root: root, Entry: entry, Env: opts.Env, Build: opts.Build, BuildArtifact: opts.BuildArtifact})
 	if err != nil {
 		return nil, err
 	}
@@ -427,9 +429,7 @@ func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 	var notices []string
 	uses := make([]analyze.EnvUse, len(model.Functions))
 	for i, fn := range model.Functions {
-		if fn.Foreign == nil {
-			uses[i] = fe.EnvUse(fn)
-		}
+		uses[i] = fe.EnvUse(fn)
 	}
 	var dynamicWarnings []string
 	var report EnvReport

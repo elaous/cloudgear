@@ -1,0 +1,5 @@
+warnings:
+notices:
+- build/app.zip: "api": could not follow setup.go:32:9: next (value), so an environment variable may be missed
+env:
+- api

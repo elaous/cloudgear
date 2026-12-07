@@ -1,15 +1,15 @@
-package pkg_test
+package runtime_test
 
 import (
 	"strings"
 	"testing"
 
-	"github.com/elaous/cloudgear/pkg/database"
-	"github.com/elaous/cloudgear/pkg/iam"
-	"github.com/elaous/cloudgear/pkg/instance"
-	"github.com/elaous/cloudgear/pkg/network"
-	"github.com/elaous/cloudgear/pkg/registry"
-	"github.com/elaous/cloudgear/pkg/stream"
+	"github.com/elaous/cloudgear/go/database"
+	"github.com/elaous/cloudgear/go/iam"
+	"github.com/elaous/cloudgear/go/instance"
+	"github.com/elaous/cloudgear/go/network"
+	"github.com/elaous/cloudgear/go/registry"
+	"github.com/elaous/cloudgear/go/stream"
 )
 
 func TestDeclarationConstants(t *testing.T) {

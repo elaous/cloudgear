@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/elaous/cloudgear/pkg/core"
-	"github.com/elaous/cloudgear/pkg/functions"
+	"github.com/elaous/cloudgear/go/core"
+	"github.com/elaous/cloudgear/go/functions"
 )
 
 func anonymous() *functions.Request { return &functions.Request{} }

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/elaous/cloudgear/pkg/network"
+	"github.com/elaous/cloudgear/go/network"
 )
 
 var Sizes = []string{"micro", "small", "medium"}

@@ -2136,7 +2136,7 @@ export async function welcome({ email }: { email: string }) {
   functions that call `send` `ses:SendEmail`. Creating
   the identity needs an SES driver, which the Go CLI does not have yet; until then verify the domain in SES yourself
   (DKIM records in the zone, and production access, because a new SES account can only send to verified addresses).
-- Go (`github.com/elaous/cloudgear/pkg/mail`) and Python (`cloudgear.Mailer`) clients send the same messages with the same checks.
+- Go (`github.com/elaous/cloudgear/go/mail`) and Python (`cloudgear.Mailer`) clients send the same messages with the same checks.
 
 ## Tables: `@cloudgear/table`
 
@@ -2168,7 +2168,7 @@ export async function place({ customer, id }: { customer: string; id: string }) 
 - The Go CLI provisions it: `cloudgear generate` (Go build) writes a DynamoDB table named
   `<project>-<name>`, sets `CLOUDGEAR_TABLE_<NAME>` in the functions that use it and grants them
   `dynamodb:GetItem`, `PutItem`, `DeleteItem` and `Query` on it. Creating the table needs a DynamoDB driver, which the Go CLI does not have yet.
-  `@cloudgear/table` for Go (`github.com/elaous/cloudgear/pkg/table`) has the same methods; the Python client is in `python/`.
+  `@cloudgear/table` for Go (`github.com/elaous/cloudgear/go/table`) has the same methods; the Python client is in `python/`.
 
 ## Policies: `@cloudgear/iam`
 

@@ -5,7 +5,7 @@ import (
 	"context"
 	"reflect"
 
-	"github.com/elaous/cloudgear/pkg/functions"
+	"github.com/elaous/cloudgear/go/functions"
 )
 
 type Check func(ctx context.Context, req *functions.Request) (bool, error)

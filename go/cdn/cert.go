@@ -7,7 +7,7 @@ import (
 	"os"
 	"sync"
 
-	"github.com/elaous/cloudgear/pkg/dns"
+	"github.com/elaous/cloudgear/go/dns"
 )
 
 type CertState string

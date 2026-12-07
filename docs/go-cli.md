@@ -15,7 +15,7 @@ The recorders (`scripts/oracle-*.ts`, `scripts/bundle-hashes.ts`) were removed w
 in git history. Anyone who changes an oracle MUST edit the golden by hand and say why in the pull request.
 
 Debug output. When `CG_DEBUG` is `1`, `true`, `yes` or `on` (any case, read on every call, as in `packages/debug`
-and `pkg/debug`), `apply` and `destroy` MUST write one `[cg:debug HH:MM:SS.mmm] cli: ...` line to stderr per
+and `go/debug`), `apply` and `destroy` MUST write one `[cg:debug HH:MM:SS.mmm] cli: ...` line to stderr per
 decision: the plan size, a protection refusal, each skipped action, and each executed step with its driver, action,
 name, duration and result. Debug lines MUST NOT go to stdout, so stdout and the goldens do not change. The lines
 carry only types, names and durations, so they hold no secrets. They come from the `Debug` hook of
@@ -599,7 +599,7 @@ TypeScript as well as Python and Go. The rest MUST be decided before the step th
    functions runtimes MUST be ported with the declaration half of `functions`, starting with the Go router
    declaration and its Lambda adapter. Still open in this item: the shape of a route that names a built artifact,
    and whether handler source is located so `generate` can report environment variables.
-2. **Names and registries.** Decided: the Go libraries live under `github.com/elaous/cloudgear/pkg/<package>`
+2. **Names and registries.** Decided: the Go libraries live under `github.com/elaous/cloudgear/go/<package>`
    and the Python distribution is named `cloudgear` (set in its `pyproject.toml`) with submodules `cloudgear.*`.
    Still open: the npm scope (private today), that the Go proxy needs the repository public, and the registry
    accounts and credentials, which only the owner can create.

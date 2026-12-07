@@ -201,11 +201,11 @@ func TestMissingDriverHintOnlyForGCP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Exists(context.Background(), "a"); err == nil || !strings.Contains(err.Error(), "pkg/blob/gcs") {
+	if _, err := store.Exists(context.Background(), "a"); err == nil || !strings.Contains(err.Error(), "go/blob/gcs") {
 		t.Fatal(err)
 	}
 	other := &Store{provider: "azure", name: "x"}
-	if _, err := other.Exists(context.Background(), "a"); err == nil || strings.Contains(err.Error(), "pkg/blob/gcs") {
+	if _, err := other.Exists(context.Background(), "a"); err == nil || strings.Contains(err.Error(), "go/blob/gcs") {
 		t.Fatal(err)
 	}
 }

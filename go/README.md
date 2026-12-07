@@ -1,6 +1,6 @@
 # cloudgear Go libraries
 
-`github.com/elaous/cloudgear/pkg/<package>`, one module for the runtime libraries of the Go ecosystem.
+`github.com/elaous/cloudgear/go/<package>`, one module for the runtime libraries of the Go ecosystem.
 
 ## table
 
@@ -73,7 +73,7 @@ key, err := path.Get(ctx, "API_KEY")
 
 ## blob
 
-Reads and writes objects in a bucket, or a path in one: S3 on aws, and Google Cloud Storage on gcp with `import _ "github.com/elaous/cloudgear/pkg/blob/gcs"`. It behaves like the TypeScript `@cloudgear/blob` `BlobStore`.
+Reads and writes objects in a bucket, or a path in one: S3 on aws, and Google Cloud Storage on gcp with `import _ "github.com/elaous/cloudgear/go/blob/gcs"`. It behaves like the TypeScript `@cloudgear/blob` `BlobStore`.
 
 ```go
 uploads, err := blob.New("aws", "s3://my-bucket", blob.WithPath("uploads"))
@@ -182,7 +182,7 @@ debug.SetSink(func(line string) { ... }) // nil restores stderr
 
 ## core
 
-`pkg/functions` has `JWTAuth` but no authorization combinators; `pkg/core` adds them for `functions.Handler`.
+`go/functions` has `JWTAuth` but no authorization combinators; `go/core` adds them for `functions.Handler`.
 
 ```go
 admin := core.AllOf(core.Authenticated(), core.ClaimEquals("role", "admin"))
@@ -197,5 +197,5 @@ err = router.URL("DELETE", "/items/{id}", core.Guard(admin)(deleteItem))
 
 - `table.Schema.TTLAttribute` is checked like the TypeScript `ttlAttribute`: a valid attribute name that is not a key. An empty string means unset; TypeScript rejects `""`.
 - `cache.New` takes `WithEngine` (valkey, redis, memcached) and `WithSize` (micro, small, medium); defaults are `DefaultEngine` and `DefaultSize`.
-- A `gcp` blob store needs `import _ "github.com/elaous/cloudgear/pkg/blob/gcs"`.
+- A `gcp` blob store needs `import _ "github.com/elaous/cloudgear/go/blob/gcs"`.
 - In `mail`, an empty `Text`, `HTML` or `From` means unset; TypeScript treats `""` as a value.

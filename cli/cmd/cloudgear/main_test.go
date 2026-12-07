@@ -327,3 +327,18 @@ func TestStateErrorsMatchTheRecordedOutput(t *testing.T) {
 		})
 	}
 }
+
+func TestVersionFlagPrintsInjectedVersion(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "cloudgear")
+	build := exec.Command("go", "build", "-ldflags", "-X main.version=1.2.3", "-o", binary, ".")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	out, err := exec.Command(binary, "--version").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(string(out)); got != "cloudgear 1.2.3" {
+		t.Fatalf("got %q", got)
+	}
+}

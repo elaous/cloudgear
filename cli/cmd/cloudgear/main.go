@@ -23,6 +23,8 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/site"
 )
 
+var version = "dev"
+
 const usage = `cloudgear generate <entry.ts> [options]
 cloudgear plan [options]
 cloudgear check-dns [options]
@@ -283,6 +285,10 @@ func main() {
 }
 
 func run(args []string) error {
+	if len(args) == 1 && args[0] == "--version" {
+		fmt.Println("cloudgear", version)
+		return nil
+	}
 	opts, positionals, err := parse(args)
 	if err != nil {
 		return err

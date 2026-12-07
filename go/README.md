@@ -2,6 +2,8 @@
 
 `github.com/elaous/cloudgear/go/<package>`, one module for the runtime libraries of the Go ecosystem.
 
+Install with `go get github.com/elaous/cloudgear/go@go/vX.Y.Z`; see [docs/install.md](../docs/install.md) for tags and private-repository settings.
+
 ## table
 
 A key-value table with a partition key and an optional sort key. On aws it is a DynamoDB table named by

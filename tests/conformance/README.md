@@ -12,6 +12,8 @@ The TypeScript package is the oracle: a case MUST pass `bun test` before it is a
 | `declarations.json` | `tests/conformance-declarations.test.ts` | `pkg/declarations_conformance_test.go` | `python/tests/test_conformance_declarations.py` |
 | `blob.json` | `tests/conformance-blob.test.ts` | `pkg/blob/conformance_test.go` | `python/tests/test_conformance_blob.py` |
 
+The Go CLI keeps its own copies of the blob URI, bucket-name and path checks; `cli/internal/analyze/blob_conformance_test.go` runs `blob.json` against them.
+
 An `error` value is a substring of the expected message. New fixtures SHOULD cover behaviour the three implementations could drift on: input normalisation, validation and error texts.
 
 A lone `%` in a CDN object path is left out of `cdn.json`: TypeScript keeps it raw, while Go and Python escape it to `%25` because their HTTP clients reject a malformed escape.

@@ -10,6 +10,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"time"
+
+	"github.com/elaous/cloudgear/cli/internal/confine"
 )
 
 // Runner runs a command in a directory with extra environment variables.
@@ -39,11 +41,32 @@ func GOARCH(architecture string) (string, error) {
 
 var zipTime = time.Date(1980, time.January, 1, 0, 0, 0, 0, time.UTC)
 
-// Build compiles the package in dir as `bootstrap` for linux and writes it, alone, to zipPath. The zip is reproducible
-// only for one Go toolchain version: the compiled bytes change with the toolchain.
-func Build(run Runner, dir, architecture, zipPath string) error {
-	goarch, err := GOARCH(architecture)
+// Spec says what to build and where the zip goes.
+type Spec struct {
+	// Root bounds every read and write of the project; Zip MUST be inside it.
+	Root string
+	// Dir is the package to build, inside Root.
+	Dir          string
+	Architecture string
+	Zip          string
+	// GoMod and GoSum are the verified module files the build uses instead of the ones on disk.
+	GoMod, GoSum []byte
+}
+
+// Build compiles the package in spec.Dir as `bootstrap` for linux and writes it, alone, to spec.Zip. The build uses a
+// private copy of the verified go.mod and go.sum, so a go.mod swapped on disk after the check is not read. The zip is
+// reproducible only for one Go toolchain version: the compiled bytes change with the toolchain.
+func Build(run Runner, spec Spec) error {
+	goarch, err := GOARCH(spec.Architecture)
 	if err != nil {
+		return err
+	}
+	root, err := confine.Open(spec.Root)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if _, err := root.Rel(spec.Zip); err != nil {
 		return err
 	}
 	work, err := os.MkdirTemp("", "cloudgear-go-build-")
@@ -51,9 +74,18 @@ func Build(run Runner, dir, architecture, zipPath string) error {
 		return err
 	}
 	defer os.RemoveAll(work)
+	modfilePath := filepath.Join(work, "go.mod")
+	if err := os.WriteFile(modfilePath, spec.GoMod, 0o600); err != nil {
+		return err
+	}
+	if spec.GoSum != nil {
+		if err := os.WriteFile(filepath.Join(work, "go.sum"), spec.GoSum, 0o600); err != nil {
+			return err
+		}
+	}
 	binary := filepath.Join(work, "bootstrap")
 	env := []string{"GOOS=linux", "GOARCH=" + goarch, "CGO_ENABLED=0", "GOENV=off", "GOFLAGS=", "GOWORK=off", "GOTOOLCHAIN=local", "GOAMD64=", "GOARM64="}
-	if err := run(dir, env, "go", "build", "-buildvcs=false", "-tags", "lambda.norpc", "-trimpath", "-o", binary, "."); err != nil {
+	if err := run(spec.Dir, env, "go", "build", "-mod=readonly", "-modfile="+modfilePath, "-buildvcs=false", "-tags", "lambda.norpc", "-trimpath", "-o", binary, "."); err != nil {
 		return fmt.Errorf("go build: %w", err)
 	}
 	data, err := os.ReadFile(binary)
@@ -74,26 +106,5 @@ func Build(run Runner, dir, architecture, zipPath string) error {
 	if err := zw.Close(); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(zipPath), 0o755); err != nil {
-		return err
-	}
-	if info, err := os.Lstat(zipPath); err == nil && info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf("%s is a symbolic link; refusing to write through it", zipPath)
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(zipPath), ".cloudgear-zip-")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(buf.Bytes()); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if err := os.Chmod(tmp.Name(), 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), zipPath)
+	return root.WriteFileAtomic(spec.Zip, buf.Bytes(), 0o644)
 }

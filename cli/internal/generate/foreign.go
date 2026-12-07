@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze"
+	"github.com/elaous/cloudgear/cli/internal/confine"
 )
 
 // runtimeOf is the Lambda runtime of a function; a foreign handler is a Go binary on the custom runtime.
@@ -23,14 +24,7 @@ const maxZipBytes = 250 << 20
 
 // copyForeignZip puts the zip in the build directory and returns its path and SHA-256.
 func copyForeignZip(foreign *analyze.Foreign, name, buildDir string) (file, sum string, size int64, err error) {
-	info, err := os.Stat(foreign.Zip)
-	if err != nil {
-		return "", "", 0, err
-	}
-	if info.Size() > maxZipBytes {
-		return "", "", 0, fmt.Errorf("%s is larger than %d MB, the most a function package may hold", foreign.Zip, maxZipBytes>>20)
-	}
-	data, err := os.ReadFile(foreign.Zip)
+	data, err := readForeignZip(foreign)
 	if err != nil {
 		return "", "", 0, err
 	}
@@ -44,4 +38,32 @@ func copyForeignZip(foreign *analyze.Foreign, name, buildDir string) (file, sum 
 	}
 	hash := sha256.Sum256(data)
 	return file, hex.EncodeToString(hash[:]), int64(len(data)), nil
+}
+
+// readForeignZip reads the zip, through foreign.Root when it is set.
+func readForeignZip(foreign *analyze.Foreign) ([]byte, error) {
+	tooLarge := fmt.Errorf("%s is larger than %d MB, the most a function package may hold", foreign.Zip, maxZipBytes>>20)
+	if foreign.Root == "" {
+		info, err := os.Stat(foreign.Zip)
+		if err != nil {
+			return nil, err
+		}
+		if info.Size() > maxZipBytes {
+			return nil, tooLarge
+		}
+		return os.ReadFile(foreign.Zip)
+	}
+	root, err := confine.Open(foreign.Root)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	info, err := root.Stat(foreign.Zip)
+	if err != nil {
+		return nil, err
+	}
+	if info.Size() > maxZipBytes {
+		return nil, tooLarge
+	}
+	return root.ReadFile(foreign.Zip, maxZipBytes)
 }

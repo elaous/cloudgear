@@ -3,19 +3,20 @@
 package gofront
 
 import (
-	"errors"
 	"fmt"
 	"go/ast"
 	"go/build"
 	"go/parser"
 	"go/scanner"
 	"go/token"
+	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/confine"
 )
 
 const libBase = "github.com/elaous/cloudgear/go/"
@@ -73,7 +74,9 @@ type Package struct {
 // Project is the Go packages a setup reaches through its module.
 type Project struct {
 	Root, Module, ModDir string
+	Mod                  *Module
 	Fset                 *token.FileSet
+	fs                   *confine.Root
 	Entry                *Package
 	Packages             []*Package
 	byDir                map[string]*Package
@@ -92,6 +95,11 @@ type fieldDecl struct {
 
 // maxSourceBytes caps one source file.
 const maxSourceBytes = 2 << 20
+
+type limited struct {
+	io.Reader
+	io.Closer
+}
 
 func recoverTo(err *error) {
 	if r := recover(); r != nil {
@@ -150,74 +158,6 @@ func within(root, path string) (string, error) {
 // Within is within for callers outside the package.
 func Within(root, path string) (string, error) { return within(root, path) }
 
-var moduleLine = regexp.MustCompile(`(?m)^\s*module\s+("[^"]+"|\S+)`)
-
-// ErrNoModule says no go.mod was found.
-var ErrNoModule = errors.New("go.mod not found")
-
-// ModulePath reads the module path of the go.mod in dir or, when limit is set, in any directory between dir and
-// limit; it never looks above limit. It returns the directory that holds the go.mod.
-func ModulePath(dir, limit string) (module, modDir string, err error) {
-	dir, err = filepath.Abs(dir)
-	if err != nil {
-		return "", "", err
-	}
-	if limit != "" {
-		if limit, err = filepath.Abs(limit); err != nil {
-			return "", "", err
-		}
-	}
-	for d := dir; ; d = filepath.Dir(d) {
-		file := filepath.Join(d, "go.mod")
-		if info, statErr := os.Lstat(file); statErr == nil {
-			if limit != "" {
-				if _, err := within(limit, file); err != nil {
-					return "", "", fmt.Errorf("go.mod: %w", err)
-				}
-			}
-			if info.Size() > maxSourceBytes {
-				return "", "", fmt.Errorf("%s is larger than %d MB", file, maxSourceBytes>>20)
-			}
-			raw, readErr := os.ReadFile(file)
-			if readErr != nil {
-				return "", "", readErr
-			}
-			m := moduleLine.FindSubmatch(raw)
-			if m == nil {
-				return "", "", fmt.Errorf("%s has no module line", file)
-			}
-			path, uerr := strconv.Unquote(string(m[1]))
-			if uerr != nil {
-				path = string(m[1])
-			}
-			return path, d, nil
-		}
-		if limit == "" || d == limit || filepath.Dir(d) == d {
-			return "", "", fmt.Errorf("%w in %s", ErrNoModule, dir)
-		}
-	}
-}
-
-var majorSuffix = regexp.MustCompile(`^v[0-9]+$`)
-
-// ProjectName is the last element of the module path of the go.mod found from dir up to limit, without a
-// major-version suffix; "" when there is no go.mod.
-func ProjectName(dir, limit string) (string, error) {
-	module, _, err := ModulePath(dir, limit)
-	if errors.Is(err, ErrNoModule) {
-		return "", nil
-	}
-	if err != nil {
-		return "", err
-	}
-	parts := strings.Split(module, "/")
-	last := parts[len(parts)-1]
-	if majorSuffix.MatchString(last) && len(parts) > 1 {
-		last = parts[len(parts)-2]
-	}
-	return last, nil
-}
-
 // Load parses the package of the entry file and the project packages it imports.
 // Only files under root are read; a symbolic link that leaves root is an error. goarch selects build constraints.
 func Load(root, entry, goarch string) (project *Project, err error) {
@@ -231,11 +171,16 @@ func Load(root, entry, goarch string) (project *Project, err error) {
 	if _, err := within(root, entry); err != nil {
 		return nil, fmt.Errorf("the setup file %s", err)
 	}
-	module, modDir, err := ModulePath(filepath.Dir(entry), root)
+	c, err := confine.Open(root)
 	if err != nil {
 		return nil, err
 	}
-	p := &Project{Root: root, Module: module, ModDir: modDir, Fset: token.NewFileSet(), byDir: map[string]*Package{}, goarch: goarch, funcFields: map[string]bool{}, funcTypes: map[string]bool{}, foldBudget: maxFoldNodes}
+	defer c.Close()
+	mod, err := ReadModule(c, filepath.Dir(entry))
+	if err != nil {
+		return nil, err
+	}
+	p := &Project{Root: root, Module: mod.Path, ModDir: mod.Dir, Mod: mod, fs: c, Fset: token.NewFileSet(), byDir: map[string]*Package{}, goarch: goarch, funcFields: map[string]bool{}, funcTypes: map[string]bool{}, foldBudget: maxFoldNodes}
 	if p.Entry, err = p.load(filepath.Dir(entry)); err != nil {
 		return nil, err
 	}
@@ -325,26 +270,23 @@ func (p *Project) load(dir string) (*Package, error) {
 	if _, err := within(p.Root, dir); err != nil {
 		return nil, fmt.Errorf("the package directory %s", err)
 	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, err
-	}
-	for _, e := range entries {
-		if strings.HasSuffix(e.Name(), ".go") {
-			file := filepath.Join(dir, e.Name())
-			if _, err := within(p.Root, file); err != nil {
-				return nil, fmt.Errorf("the source file %s", err)
-			}
-			if st, err := os.Stat(file); err == nil && st.Size() > maxSourceBytes {
-				return nil, fmt.Errorf("%s is larger than %d MB", p.rel(file), maxSourceBytes>>20)
-			}
-		}
-	}
 	ctx := build.Default
 	ctx.CgoEnabled = false
 	ctx.GOOS = "linux"
 	ctx.GOARCH = p.goarch
 	ctx.BuildTags = []string{"lambda.norpc"}
+	ctx.ReadDir = p.fs.ReadDir
+	ctx.IsDir = func(path string) bool {
+		st, err := p.fs.Stat(path)
+		return err == nil && st.IsDir()
+	}
+	ctx.OpenFile = func(path string) (io.ReadCloser, error) {
+		f, err := p.fs.Open(path)
+		if err != nil {
+			return nil, err
+		}
+		return limited{io.LimitReader(f, maxSourceBytes+1), f}, nil
+	}
 	info, err := ctx.ImportDir(dir, 0)
 	if err != nil {
 		if _, none := err.(*build.NoGoError); none {
@@ -361,17 +303,9 @@ func (p *Project) load(dir string) (*Package, error) {
 	sort.Strings(names)
 	for _, name := range names {
 		path := filepath.Join(dir, name)
-		if _, err := within(p.Root, path); err != nil {
-			return nil, fmt.Errorf("the source file %s", err)
-		}
-		if st, err := os.Stat(path); err != nil {
-			return nil, err
-		} else if st.Size() > maxSourceBytes {
-			return nil, fmt.Errorf("%s is larger than %d MB", p.rel(path), maxSourceBytes>>20)
-		}
-		src, err := os.ReadFile(path)
+		src, err := p.fs.ReadFile(path, maxSourceBytes)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", p.rel(path), err)
 		}
 		tree, err := parser.ParseFile(p.Fset, path, src, parser.ParseComments)
 		if err != nil {

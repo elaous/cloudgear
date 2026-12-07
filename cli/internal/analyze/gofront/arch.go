@@ -4,23 +4,25 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/confine"
 )
 
 // DeclaredArchitecture finds the literal argument of functions.WithArchitecture in the setup's directory. It parses
 // every non-test file whatever its build constraints, so it does not depend on the architecture it looks for. It
 // returns "" when none is declared; files that do not parse are skipped, and Load reports them.
 func DeclaredArchitecture(root, entry string) (string, error) {
-	absRoot, err := filepath.Abs(root)
+	c, err := confine.Open(root)
 	if err != nil {
 		return "", err
 	}
+	defer c.Close()
 	dir := filepath.Dir(entry)
-	entries, err := os.ReadDir(dir)
+	entries, err := c.ReadDir(dir)
 	if err != nil {
 		return "", err
 	}
@@ -34,13 +36,7 @@ func DeclaredArchitecture(root, entry string) (string, error) {
 	fset := token.NewFileSet()
 	for _, name := range names {
 		path := filepath.Join(dir, name)
-		if _, err := within(absRoot, path); err != nil {
-			return "", err
-		}
-		if st, err := os.Stat(path); err != nil || st.Size() > maxSourceBytes {
-			continue
-		}
-		src, err := os.ReadFile(path)
+		src, err := c.ReadFile(path, maxSourceBytes)
 		if err != nil {
 			continue
 		}

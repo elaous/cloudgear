@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze/gofront"
+	"github.com/elaous/cloudgear/cli/internal/confine"
 	"github.com/elaous/cloudgear/cli/internal/gobuild"
 )
 
@@ -143,7 +144,7 @@ func goFunction(in Input, model *Model, setup *gofront.Setup) (*Function, error)
 	if art == nil {
 		return nil, fmt.Errorf(`%s: functions.New needs functions.WithArtifact("<zip>") naming the zip you built from this program`, setup.Router.At)
 	}
-	foreign := &Foreign{Name: art.Name, Zip: art.Abs, Handler: "bootstrap", Architecture: art.Architecture}
+	foreign := &Foreign{Name: art.Name, Zip: art.Abs, Root: in.Root, Handler: "bootstrap", Architecture: art.Architecture}
 	if foreign.Name == "" {
 		name, err := foreignNameOf(art.Abs)
 		if err != nil {
@@ -164,15 +165,21 @@ func goFunction(in Input, model *Model, setup *gofront.Setup) (*Function, error)
 		if rel, err := filepath.Rel(dir, art.Abs); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			return nil, fmt.Errorf(`%s: with --build the artifact "%s" must be inside %s, the directory that is built`, art.At, art.Raw, filepath.ToSlash(dir))
 		}
-		if err := in.BuildArtifact(ArtifactBuild{Dir: filepath.Dir(in.Entry), Architecture: art.Architecture, Zip: art.Abs}); err != nil {
+		build := ArtifactBuild{Root: in.Root, Dir: dir, Architecture: art.Architecture, Zip: art.Abs, GoMod: setup.Module.GoMod, GoSum: setup.Module.GoSum}
+		if err := in.BuildArtifact(build); err != nil {
 			return nil, fmt.Errorf("%s: building artifact %q: %w", art.At, art.Raw, err)
 		}
 	}
-	info, err := os.Stat(art.Abs)
+	root, err := confine.Open(in.Root)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	info, err := root.Stat(art.Abs)
 	if err != nil || !info.Mode().IsRegular() {
 		return nil, fmt.Errorf(`%s: artifact "%s" not found; build the zip first, or run generate with --build`, art.At, art.Raw)
 	}
-	if err := checkGoZip(art.Abs); err != nil {
+	if err := checkGoZip(root, art.Abs, info.Size()); err != nil {
 		return nil, fmt.Errorf(`%s: artifact "%s" %w`, art.At, art.Raw, err)
 	}
 	fn := foreignFunction(model, foreign)
@@ -187,12 +194,16 @@ func goFunction(in Input, model *Model, setup *gofront.Setup) (*Function, error)
 const maxUnzippedBytes = 250 << 20
 
 // checkGoZip requires a readable, non-empty zip with an executable bootstrap entry.
-func checkGoZip(path string) error {
-	zr, err := zip.OpenReader(path)
+func checkGoZip(root *confine.Root, path string, size int64) error {
+	f, err := root.Open(path)
+	if err != nil {
+		return fmt.Errorf("cannot be read (%v)", err)
+	}
+	defer f.Close()
+	zr, err := zip.NewReader(f, size)
 	if err != nil {
 		return fmt.Errorf("is not a zip file (%v)", err)
 	}
-	defer zr.Close()
 	if len(zr.File) == 0 {
 		return errors.New("is an empty zip")
 	}

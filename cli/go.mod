@@ -26,6 +26,7 @@ require (
 	github.com/aws/smithy-go v1.28.11
 	github.com/cgofree/tree-sitter v0.1.0
 	github.com/cgofree/tree-sitter-typescript v0.1.0
+	golang.org/x/mod v0.22.0
 	golang.org/x/oauth2 v0.38.0
 	google.golang.org/protobuf v1.36.5
 )

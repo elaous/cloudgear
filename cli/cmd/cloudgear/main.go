@@ -406,7 +406,9 @@ func runGenerate(opts options, args []string) error {
 	}
 	if opts.buildGo {
 		run := gobuild.Exec(os.Stderr)
-		gen.BuildArtifact = func(b analyze.ArtifactBuild) error { return gobuild.Build(run, b.Dir, b.Architecture, b.Zip) }
+		gen.BuildArtifact = func(b analyze.ArtifactBuild) error {
+			return gobuild.Build(run, gobuild.Spec{Root: b.Root, Dir: b.Dir, Architecture: b.Architecture, Zip: b.Zip, GoMod: b.GoMod, GoSum: b.GoSum})
+		}
 	}
 	if opts.project != "" {
 		gen.Project = &opts.project

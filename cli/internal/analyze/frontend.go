@@ -28,6 +28,10 @@ type Input struct {
 
 // ArtifactBuild asks for a Go program to be built and zipped.
 type ArtifactBuild struct {
+	// Root is the project root; every read and write of the build stays inside it.
+	Root string
+	// GoMod and GoSum are the verified module files; the build MUST use these, not the ones on disk.
+	GoMod, GoSum []byte
 	// Dir is the directory of the setup file, where `go build` runs.
 	Dir string
 	// Architecture is "x86_64" or "arm64"; empty means Lambda's default, x86_64.

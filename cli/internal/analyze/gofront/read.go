@@ -68,6 +68,8 @@ type Setup struct {
 	SecretUses []SecretUse
 	Warnings   []string
 	Env        EnvUse
+	// Module is the verified go.mod and go.sum of the project.
+	Module *Module
 }
 
 const newHint = "assign %s.New(...) to a package-level var, as in `var x, err = %s.New(...)`, so its usage can be traced"
@@ -96,7 +98,7 @@ func (p *Project) Read() (result *Setup, err error) {
 	if p.Entry.Name != "main" {
 		return nil, fmt.Errorf("%s: the setup package is %q; a Lambda artifact is built from package main", p.rel(p.Entry.Dir), p.Entry.Name)
 	}
-	setup := &Setup{}
+	setup := &Setup{Module: p.Mod}
 	var news []*newCall
 	known := map[*ast.CallExpr]bool{}
 	for _, pkg := range p.Packages {

@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/elaous/cloudgear/cli/internal/confine"
 )
 
 const goHeader = `package main
@@ -32,7 +34,9 @@ func init() { _ = rt.URL("GET", "/x", handler) }
 func goProject(t *testing.T, files map[string]string, withZip bool) (root string) {
 	t.Helper()
 	root = t.TempDir()
-	files["go.mod"] = "module example.com/acme/shop/v2\n\ngo 1.26\n"
+	if _, custom := files["go.mod"]; !custom {
+		files["go.mod"] = "module example.com/acme/shop/v2\n\ngo 1.26\n"
+	}
 	for name, body := range files {
 		path := filepath.Join(root, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -406,7 +410,19 @@ func TestGoZipLimits(t *testing.T) {
 	_, _ = w.Write([]byte("x"))
 	_ = zw.Close()
 	f.Close()
-	if err := checkGoZip(path); err == nil || !strings.Contains(err.Error(), "unpacks to more than") {
+	root, err := confine.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	check := func(p string) error {
+		info, err := root.Stat(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return checkGoZip(root, p, info.Size())
+	}
+	if err := check(path); err == nil || !strings.Contains(err.Error(), "unpacks to more than") {
 		t.Fatalf("error: %v", err)
 	}
 	link := filepath.Join(dir, "link.zip")
@@ -418,7 +434,7 @@ func TestGoZipLimits(t *testing.T) {
 	_, _ = w.Write([]byte("/etc/passwd"))
 	_ = zw.Close()
 	f.Close()
-	if err := checkGoZip(link); err == nil || !strings.Contains(err.Error(), "symbolic link") {
+	if err := check(link); err == nil || !strings.Contains(err.Error(), "symbolic link") {
 		t.Fatalf("error: %v", err)
 	}
 }
@@ -435,5 +451,116 @@ func TestGoArm64OnlyProjectIsReadUnderArm64(t *testing.T) {
 	}
 	if model.Functions[0].Foreign.Architecture != "arm64" {
 		t.Fatalf("function: %+v", model.Functions[0].Foreign)
+	}
+}
+
+const goHandler = "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n"
+
+func TestGoRejectsALocalReplaceThatLeavesTheRoot(t *testing.T) {
+	outside := t.TempDir()
+	cases := map[string]string{
+		"relative":  "replace example.com/dep => ../dep\n",
+		"absolute":  "replace example.com/dep => " + outside + "\n",
+		"block":     "replace (\n\texample.com/dep => ./ok\n\texample.com/other => ../../x\n)\n",
+		"via link":  "replace example.com/dep => ./link\n",
+		"versioned": "",
+	}
+	for name, replace := range cases {
+		t.Run(name, func(t *testing.T) {
+			gomod := "module example.com/acme/shop/v2\n\ngo 1.26\n\n" + replace
+			root := goProject(t, map[string]string{"go.mod": gomod, "setup.go": goHeader + goHandler, "ok/x.go": "package ok\n"}, true)
+			if name == "via link" {
+				if err := os.Symlink(outside, filepath.Join(root, "link")); err != nil {
+					t.Skip("symbolic links are not available")
+				}
+			}
+			built := false
+			_, err := analyzeGo(root, Input{BuildArtifact: func(ArtifactBuild) error { built = true; return nil }})
+			if name == "versioned" {
+				if err != nil {
+					t.Fatalf("a module without a replace was refused: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), "go.mod:") || !strings.Contains(err.Error(), "replace example.com/") || !strings.Contains(err.Error(), "leaves the project root") {
+				t.Fatalf("error: %v", err)
+			}
+			if built {
+				t.Fatal("the build ran for a go.mod that was refused")
+			}
+		})
+	}
+}
+
+func TestGoAcceptsReplaceTargetsInsideTheRootAndAVendorDirectory(t *testing.T) {
+	gomod := "module example.com/acme/shop/v2\n\ngo 1.26\n\nreplace example.com/dep => ./dep\n\nreplace example.com/up => ./sub/../dep2\n\nreplace example.com/v v1.0.0 => example.com/w v1.0.1\n"
+	root := goProject(t, map[string]string{"go.mod": gomod, "setup.go": goHeader + goHandler, "vendor/modules.txt": "# example.com/dep v0.0.0\n", "vendor/example.com/dep/dep.go": "package dep\n"}, true)
+	if _, err := analyzeGo(root, Input{}); err != nil {
+		t.Fatalf("error: %v", err)
+	}
+}
+
+func TestGoFailsClosedOnAGoModItCannotParse(t *testing.T) {
+	root := goProject(t, map[string]string{"go.mod": "module example.com/x\nreplace (\n", "setup.go": goHeader + goHandler}, true)
+	if _, err := analyzeGo(root, Input{}); err == nil || !strings.Contains(err.Error(), "go.mod") {
+		t.Fatalf("error: %v", err)
+	}
+	if _, err := NewGo(root).ProjectName(root); err == nil {
+		t.Fatal("ProjectName accepted a go.mod that does not parse")
+	}
+}
+
+func TestGoBuildReceivesTheVerifiedModuleFiles(t *testing.T) {
+	root := goProject(t, map[string]string{"setup.go": goHeader + goHandler, "go.sum": "example.com/a v1 h1:x\n"}, true)
+	var got ArtifactBuild
+	if _, err := analyzeGo(root, Input{BuildArtifact: func(b ArtifactBuild) error { got = b; return nil }}); err != nil {
+		t.Fatal(err)
+	}
+	wantMod, _ := os.ReadFile(filepath.Join(root, "go.mod"))
+	if string(got.GoMod) != string(wantMod) || string(got.GoSum) != "example.com/a v1 h1:x\n" || got.Root != root {
+		t.Fatalf("build: %+v", got)
+	}
+}
+
+func TestGoSourceFileSwappedAfterTheCheckIsNotRead(t *testing.T) {
+	outside := t.TempDir()
+	evil := filepath.Join(outside, "evil.go")
+	if err := os.WriteFile(evil, []byte("package main\n\nvar Leaked = 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	root := goProject(t, map[string]string{"setup.go": goHeader + goHandler, "extra.go": "package main\n"}, true)
+	opens := 0
+	confine.BeforeRead = func(path string) {
+		if filepath.Base(path) != "extra.go" {
+			return
+		}
+		if opens++; opens == 2 {
+			_ = os.Remove(path)
+			_ = os.Symlink(evil, path)
+		}
+	}
+	defer func() { confine.BeforeRead = nil }()
+	_, err := analyzeGo(root, Input{})
+	if opens < 2 {
+		t.Fatalf("the file was opened %d times; the swap never ran", opens)
+	}
+	if err == nil {
+		t.Fatal("a source file swapped for an outside link was read")
+	}
+}
+
+func TestGoArtifactSwappedAfterTheCheckIsNotRead(t *testing.T) {
+	outside := t.TempDir()
+	writeZip(t, filepath.Join(outside, "evil.zip"))
+	root := goProject(t, map[string]string{"setup.go": goHeader + goHandler}, true)
+	confine.BeforeRead = func(path string) {
+		if filepath.Base(path) == "app.zip" {
+			_ = os.Remove(path)
+			_ = os.Symlink(filepath.Join(outside, "evil.zip"), path)
+		}
+	}
+	defer func() { confine.BeforeRead = nil }()
+	if _, err := analyzeGo(root, Input{}); err == nil {
+		t.Fatal("an artifact swapped for an outside link was read")
 	}
 }

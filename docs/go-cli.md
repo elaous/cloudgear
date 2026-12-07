@@ -372,12 +372,21 @@ be `package main`. The build constraints use the declared architecture (amd64 by
 **Known limits.**
 
 - Threat model: analysing an untrusted project is safe, because the front end only parses files under the root and
-  never runs them. `generate --build` runs `go build`, which resolves `replace` directives and `//go:embed` patterns
-  itself; a project that replaces a module with a directory outside the root, or embeds files from outside it, MAY
-  read them at build time, and the front end does not check either. `--build` MUST only be run on projects the user
-  trusts.
-- The checks of a path and the later read are separate steps; a local attacker who swaps a file or a link between
-  them is out of scope.
+  never runs them. Every read and write that the CLI itself makes (`go.mod` and `go.sum`, every `.go` file through the
+  `go/build.Context` hooks, the artifact zip in `generate`, and the zip that `--build` writes through a temporary file
+  and a rename) goes through one `os.Root` opened on the project root (`internal/confine`), so a link swapped in
+  between a check and the read is refused by the operating system and not followed outside the root.
+- `go.mod` is parsed with `golang.org/x/mod/modfile`; a file that does not parse is an error. A local-path `replace`
+  whose target, with links resolved, is outside the root is an error for analysis and for `--build`. A `vendor`
+  directory is allowed and is not used by `--build`, which runs with `-mod=readonly`.
+- `--build` runs `go build` with `-modfile` set to a private copy of the `go.mod` and `go.sum` that the front end
+  verified, so a `go.mod` swapped on disk after the check is not read (`TestBuildIgnoresAGoModSwappedAfterTheCheck`).
+- `//go:embed` cannot reach outside the project: `go build` rejects a `..` or absolute pattern, a linked file and a
+  linked directory (`TestGoEmbedCannotReachOutsideTheProject` runs the real toolchain on each), so the analyzer needs no
+  check of its own.
+- Only the `go build` subprocess that reads the tree cannot be confined from the CLI's own process: after the checks it
+  opens the module files, sources and replace targets itself, and a local attacker who swaps one of them in that window
+  is out of scope. `--build` MUST only be run on projects the user trusts.
 - The architecture is read first, from every file of the setup directory whatever its build constraints (the literal
   or same-file constant argument of `functions.WithArchitecture`), and the packages are then loaded with that
   `GOARCH`; declaring the architecture in two places is an error.
@@ -390,7 +399,7 @@ be `package main`. The build constraints use the declared architecture (amd64 by
 
 **Building.** The user MUST build the artifact before `apply`. `generate --build` is off by default; when given it
 runs `GOOS=linux GOARCH=<arch> CGO_ENABLED=0 GOENV=off GOFLAGS= GOWORK=off GOTOOLCHAIN=local GOAMD64= GOARM64= go build
--buildvcs=false -tags lambda.norpc -trimpath -o bootstrap .` in the setup's directory and writes a zip that holds only
+-mod=readonly -modfile=<private copy of the verified go.mod> -buildvcs=false -tags lambda.norpc -trimpath -o bootstrap .` in the setup's directory and writes a zip that holds only
 `bootstrap`, with a fixed timestamp and mode 0755, to the declared path, which MUST be inside that directory; it writes
 a temporary file and renames it, and refuses a symbolic link as the target (`internal/gobuild`). The zip bytes depend on
 the Go toolchain version, so a hash recorded with one version MAY differ under another.

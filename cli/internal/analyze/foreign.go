@@ -16,7 +16,9 @@ type Foreign struct {
 	// Name is the function's name.
 	Name string
 	// Zip is the absolute path of the zip.
-	Zip          string
+	Zip string
+	// Root, when set, confines every read of Zip to that directory.
+	Root         string
 	Handler      string
 	Architecture string
 }

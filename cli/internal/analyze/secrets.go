@@ -51,6 +51,63 @@ func parseSecretPath(text string) (prefix string, all bool, err error) {
 	return prefix, all, nil
 }
 
+// SecretDecl is a SecretStore as written.
+type SecretDecl struct {
+	At, Provider, Service, Region, KMSKey string
+}
+
+// Each value is checked before the next is read; error order depends on it.
+func (a *Analyzer) readSecretDecl(expr *tsfront.Node, at string) (*SecretDecl, error) {
+	d := &SecretDecl{At: at}
+	args := arguments(expr)
+	var providerArg, optionsArg *tsfront.Node
+	if len(args) > 0 {
+		providerArg = args[0]
+	}
+	if len(args) > 1 {
+		optionsArg = args[1]
+	}
+	var err error
+	if d.Provider, err = stringLiteral(providerArg, at+": SecretStore provider"); err != nil {
+		return nil, err
+	}
+	if err := d.checkProvider(); err != nil {
+		return nil, err
+	}
+	service, ok, err := a.readStringOption(optionsArg, "service", at+": SecretStore options")
+	if err != nil {
+		return nil, err
+	}
+	d.Service = service
+	if !ok {
+		d.Service = "ssm"
+	}
+	if err := d.checkService(); err != nil {
+		return nil, err
+	}
+	if d.Region, _, err = a.readRegion(optionsArg, at+": SecretStore", "aws"); err != nil {
+		return nil, err
+	}
+	if d.KMSKey, _, err = a.readStringOption(optionsArg, "kmsKey", at+": SecretStore options"); err != nil {
+		return nil, err
+	}
+	return d, nil
+}
+
+func (d *SecretDecl) checkProvider() error {
+	if d.Provider != "aws" {
+		return fmt.Errorf(`%s: SecretStore provider must be "aws"`, d.At)
+	}
+	return nil
+}
+
+func (d *SecretDecl) checkService() error {
+	if d.Service != "ssm" && d.Service != "secretsmanager" {
+		return fmt.Errorf(`%s: SecretStore service must be "ssm" or "secretsmanager"`, d.At)
+	}
+	return nil
+}
+
 // readSecretStores reads every `new SecretStore(...)`, which must be assigned to a variable.
 func (a *Analyzer) readSecretStores(news []*tsfront.Node) error {
 	a.secretStores = map[*tsfront.Node]*secretStore{}
@@ -63,40 +120,11 @@ func (a *Analyzer) readSecretStores(news []*tsfront.Node) error {
 		if decl == nil || decl.Type != "variable_declarator" || decl.ChildByField("value") != expr {
 			return fmt.Errorf("%s: assign new SecretStore(...) to a variable so its paths can be traced", at)
 		}
-		args := arguments(expr)
-		var providerArg, optionsArg *tsfront.Node
-		if len(args) > 0 {
-			providerArg = args[0]
-		}
-		if len(args) > 1 {
-			optionsArg = args[1]
-		}
-		provider, err := stringLiteral(providerArg, at+": SecretStore provider")
+		d, err := a.readSecretDecl(expr, at)
 		if err != nil {
 			return err
 		}
-		if provider != "aws" {
-			return fmt.Errorf(`%s: SecretStore provider must be "aws"`, at)
-		}
-		service, ok, err := a.readStringOption(optionsArg, "service", at+": SecretStore options")
-		if err != nil {
-			return err
-		}
-		if !ok {
-			service = "ssm"
-		}
-		if service != "ssm" && service != "secretsmanager" {
-			return fmt.Errorf(`%s: SecretStore service must be "ssm" or "secretsmanager"`, at)
-		}
-		region, _, err := a.readRegion(optionsArg, at+": SecretStore", "aws")
-		if err != nil {
-			return err
-		}
-		kms, _, err := a.readStringOption(optionsArg, "kmsKey", at+": SecretStore options")
-		if err != nil {
-			return err
-		}
-		a.secretStores[decl] = &secretStore{service: service, region: region, kmsKey: kms}
+		a.secretStores[decl] = &secretStore{service: d.Service, region: d.Region, kmsKey: d.KMSKey}
 	}
 	return nil
 }

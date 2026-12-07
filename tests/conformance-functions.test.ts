@@ -44,7 +44,7 @@ describe("functions conformance", () => {
     expect(fixtures.input.length).toBeGreaterThan(0);
     for (const c of fixtures.input) {
       const run = () => buildInput(parseBody(c.body, c.type || null), new URLSearchParams(c.query), c.params);
-      if ("error" in c) expect(run, c.url).toThrow();
+      if ("error" in c) expect(run, c.body).toThrow();
       else expect({ ...run() }, c.body + c.query).toEqual(c.out as Record<string, unknown>);
     }
   });

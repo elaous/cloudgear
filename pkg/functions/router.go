@@ -256,7 +256,7 @@ func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]
 	}
 	request.Input = buildInput(body, hasBody, parseQuery(r.URL.RawQuery), params)
 	if candidate.wantRequest {
-		request.HTTP, request.Body = r, raw
+		request.attach(r, raw)
 	}
 	mode, err := rt.Mode()
 	if err != nil {

@@ -48,6 +48,31 @@ class Request:
     url: str
     headers: dict[str, str]
     body: bytes = b""
+    params: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def query(self) -> dict[str, str | list[str]]:
+        """Query parameters; a repeated name maps to a list; path params win."""
+        values = parse_query(urlsplit(self.url).query)
+        merged: dict[str, str | list[str]] = {key: items if len(items) > 1 else items[0] for key, items in values.items()}
+        merged.update(self.params)
+        return merged
+
+    @property
+    def cookies(self) -> dict[str, str]:
+        """Cookie header pairs, percent-decoded when valid."""
+        return parse_cookies(self._header("cookie"))
+
+    @property
+    def parsed_body(self) -> Any:
+        """The body by content type; NO_BODY when empty; raises ValueError if malformed."""
+        return parse_body(self.body.decode("utf-8", errors="replace"), self._header("content-type"))
+
+    def _header(self, name: str) -> str:
+        for key, value in self.headers.items():
+            if key.lower() == name:
+                return value
+        return ""
 
 
 @dataclass
@@ -238,7 +263,25 @@ def parse_query(raw: str) -> dict[str, list[str]]:
     return values
 
 
-_NO_BODY = object()
+NO_BODY = object()
+_NO_BODY = NO_BODY
+_BAD_ESCAPE = re.compile(r"%(?![0-9A-Fa-f]{2})")
+
+
+def parse_cookies(header: str) -> dict[str, str]:
+    cookies: dict[str, str] = {}
+    for pair in header.split(";"):
+        at = pair.find("=")
+        if at < 1:
+            continue
+        value = pair[at + 1 :].strip()
+        if not _BAD_ESCAPE.search(value):
+            try:
+                value = unquote_to_bytes(value).decode("utf-8")
+            except UnicodeDecodeError:
+                pass
+        cookies[pair[:at].strip()] = value
+    return cookies
 
 
 def parse_body(text: str, content_type: str) -> Any:
@@ -555,6 +598,7 @@ class Router:
             except ValueError:
                 return _error(400, "Malformed request body")
             data = build_input(parsed, parse_query(query_string), params)
+            request.params = params
             context = Context(auth=principal, request=request if route.want_request else None)
             try:
                 remote = self.mode() == "remote"
@@ -714,6 +758,7 @@ class Router:
             route, params, head_only = None, None, False
             early = early or _error(400, "Malformed path")
 
+        http_request.params = params or {}
         principal, rejected = self._authenticate(http_request, route)
         if rejected:
             return rejected
@@ -735,7 +780,7 @@ class Router:
                     except ValueError:
                         return _error(400, "Malformed invoke payload: expected { input, context }")
                     context.request = Request(
-                        original["method"].upper(), original["url"], {str(k).lower(): str(v) for k, v in original["headers"].items()}, raw
+                        original["method"].upper(), original["url"], {str(k).lower(): str(v) for k, v in original["headers"].items()}, raw, params or {}
                     )
         else:
             try:

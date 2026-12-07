@@ -36,6 +36,10 @@ type Request struct {
 	HTTP *http.Request
 	// Body is the raw request body, set with HTTP.
 	Body []byte
+	// Query holds each query parameter as a string, or a list when repeated; set with HTTP.
+	Query map[string]any
+	// Cookies holds the Cookie header pairs, percent-decoded when valid; set with HTTP.
+	Cookies map[string]string
 }
 
 // EventInfo identifies a bus event.
@@ -240,6 +244,49 @@ func unhex(c byte) byte {
 		return c - 'A' + 10
 	}
 	return c - '0'
+}
+
+// queryMap keeps a single value as a string and repeated values as a list; params win.
+func queryMap(query url.Values, params map[string]string) map[string]any {
+	out := map[string]any{}
+	for key, values := range query {
+		if len(values) > 1 {
+			list := make([]any, len(values))
+			for i, v := range values {
+				list[i] = v
+			}
+			out[key] = list
+		} else if len(values) == 1 {
+			out[key] = values[0]
+		}
+	}
+	for key, value := range params {
+		out[key] = value
+	}
+	return out
+}
+
+// attach records the original HTTP request with its raw body, query and cookies.
+func (r *Request) attach(req *http.Request, body []byte) {
+	r.HTTP, r.Body = req, body
+	r.Query = queryMap(parseQuery(req.URL.RawQuery), r.Params)
+	r.Cookies = parseCookies(strings.Join(req.Header.Values("Cookie"), "; "))
+}
+
+func parseCookies(header string) map[string]string {
+	cookies := map[string]string{}
+	for _, pair := range strings.Split(header, ";") {
+		at := strings.Index(pair, "=")
+		if at < 1 {
+			continue
+		}
+		value := strings.TrimSpace(pair[at+1:])
+		if decoded, err := url.PathUnescape(value); err == nil && utf8.ValidString(decoded) {
+			value = decoded
+		}
+		cookies[strings.TrimSpace(pair[:at])] = value
+	}
+	return cookies
 }
 
 // buildInput merges body fields, query parameters and path parameters, the later ones winning.

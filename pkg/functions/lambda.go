@@ -220,13 +220,13 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 			request.Auth = &Principal{Subject: forwarded.Auth.Subject, Claims: forwarded.Auth.Claims}
 		}
 		if candidate.wantRequest {
-			request.HTTP, request.Body = httpRequest, []byte(text)
+			request.attach(httpRequest, []byte(text))
 			if original != nil {
 				req, body, err := originalRequest(ctx, original.Method, original.URL, original.Headers, original.Body)
 				if err != nil {
 					return errorResult(400, "Malformed invoke payload: expected { input, context }")
 				}
-				request.HTTP, request.Body = req, body
+				request.attach(req, body)
 			}
 		}
 	} else {
@@ -236,7 +236,7 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 		}
 		request.Input = buildInput(body, hasBody, parseQuery(event.RawQueryString), params)
 		if candidate.wantRequest {
-			request.HTTP, request.Body = httpRequest, []byte(text)
+			request.attach(httpRequest, []byte(text))
 		}
 	}
 

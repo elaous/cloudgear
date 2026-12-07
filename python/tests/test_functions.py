@@ -405,3 +405,28 @@ def test_wsgi_rejects_bad_content_length_and_ignores_double_slash_host():
     r(environ, lambda status, headers: seen.update(status=status))
     assert seen["status"].startswith("400")
     assert call(r, "GET", "//evil.com/n").status == 404
+
+
+def test_request_view_on_every_entry_point():
+    r = router()
+    seen = {}
+    r.url("POST", "/items/{id}", lambda d, c: seen.update(request=c.request), request=True, name="items", schedule="0 * * * *")
+    r.handle("POST", "/items/7?id=1&a=2&a=3", {"Cookie": "s=%C3%A9"}, b'{"n":1}')
+    assert seen["request"].query == {"id": "7", "a": ["2", "3"]}
+    assert seen["request"].cookies == {"s": "é"}
+
+    event = http_event("POST", "/items/7", "id=1&a=2", base64.b64encode(b'{"n":1}').decode(), {"content-type": "application/json"}, True)
+    event["cookies"] = ["s=%C3%A9", "t=2"]
+    r.lambda_handler()(event)
+    assert seen["request"].query == {"id": "7", "a": "2"}
+    assert seen["request"].cookies == {"s": "é", "t": "2"}
+    assert seen["request"].parsed_body == {"n": 1}
+
+    payload = {
+        "input": {},
+        "request": {"method": "POST", "url": "https://app.example.com/items/9?id=x&k=v", "headers": {"cookie": "s=1"},
+                    "body": base64.b64encode(b"raw").decode()},
+    }
+    r.lambda_handler(trust_context=True)(invoke_event("/anything", payload))
+    assert seen["request"].query == {"id": "9", "k": "v"}
+    assert seen["request"].cookies == {"s": "1"}

@@ -1,8 +1,11 @@
 package functions
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"reflect"
@@ -36,6 +39,35 @@ type conformanceFixtures struct {
 		Parsed  json.RawMessage   `json:"parsed"`
 		Error   bool              `json:"error"`
 	} `json:"request"`
+	Gcp []struct {
+		Method      string                     `json:"method"`
+		URL         string                     `json:"url"`
+		OriginalURL string                     `json:"originalUrl"`
+		Headers     map[string]json.RawMessage `json:"headers"`
+		RawBody     string                     `json:"rawBody"`
+		RawBase64   string                     `json:"rawBase64"`
+		Out         struct {
+			Method  string            `json:"method"`
+			Path    string            `json:"path"`
+			Query   string            `json:"query"`
+			Headers map[string]string `json:"headers"`
+			Body    string            `json:"body"`
+		} `json:"out"`
+	} `json:"gcp"`
+	Result []struct {
+		Body    json.RawMessage   `json:"body"`
+		Status  int               `json:"status"`
+		Headers map[string]string `json:"headers"`
+		Out     struct {
+			Status  int               `json:"status"`
+			Headers map[string]string `json:"headers"`
+			Body    string            `json:"body"`
+		} `json:"out"`
+	} `json:"result"`
+	Region []struct {
+		URL    string  `json:"url"`
+		Region *string `json:"region"`
+	} `json:"region"`
 }
 
 func loadConformance(t *testing.T) conformanceFixtures {
@@ -48,7 +80,7 @@ func loadConformance(t *testing.T) conformanceFixtures {
 	if err := json.Unmarshal(data, &f); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.Path) == 0 || len(f.Input) == 0 || len(f.Request) == 0 {
+	if len(f.Path) == 0 || len(f.Input) == 0 || len(f.Request) == 0 || len(f.Gcp) == 0 || len(f.Result) == 0 || len(f.Region) == 0 {
 		t.Fatal("fixture sections are missing or empty")
 	}
 	return f
@@ -151,6 +183,76 @@ func TestConformanceRequest(t *testing.T) {
 		}
 		if got := parseCookies(headers["cookie"]); !reflect.DeepEqual(got, c.Cookies) {
 			t.Errorf("%s: cookies got %#v, want %#v", c.URL, got, c.Cookies)
+		}
+	}
+}
+
+func TestConformanceGcp(t *testing.T) {
+	for _, c := range loadConformance(t).Gcp {
+		header := http.Header{}
+		for name, raw := range c.Headers {
+			var many []string
+			if json.Unmarshal(raw, &many) != nil {
+				var one string
+				_ = json.Unmarshal(raw, &one)
+				many = []string{one}
+			}
+			header[http.CanonicalHeaderKey(name)] = many
+		}
+		raw := []byte(c.RawBody)
+		if c.RawBase64 != "" {
+			raw, _ = base64.StdEncoding.DecodeString(c.RawBase64)
+		}
+		target := c.URL
+		if c.OriginalURL != "" {
+			target = c.OriginalURL
+		}
+		req := &http.Request{Method: c.Method, RequestURI: target, Header: header, Body: io.NopCloser(bytes.NewReader(raw))}
+		event, err := gcpEvent(req)
+		if err != nil {
+			t.Errorf("%s: %v", target, err)
+			continue
+		}
+		got := struct {
+			Method, Path, Query, Body string
+			Headers                   map[string]string
+		}{event.RequestContext.HTTP.Method, event.RawPath, event.RawQueryString, event.Body, event.Headers}
+		if got.Method != c.Out.Method || got.Path != c.Out.Path || got.Query != c.Out.Query || got.Body != c.Out.Body || !reflect.DeepEqual(got.Headers, c.Out.Headers) {
+			t.Errorf("%s: got %+v, want %+v", target, got, c.Out)
+		}
+	}
+}
+
+func TestConformanceResult(t *testing.T) {
+	for _, c := range loadConformance(t).Result {
+		var body any
+		if c.Body != nil {
+			if err := json.Unmarshal(c.Body, &body); err != nil {
+				t.Fatal(err)
+			}
+		}
+		options := []ResponseOption{}
+		if c.Status != 0 {
+			options = append(options, WithStatus(c.Status))
+		}
+		for name, value := range c.Headers {
+			options = append(options, WithHeader(name, value))
+		}
+		got := toResult(Respond(body, options...))
+		if got.Status != c.Out.Status || got.Body != c.Out.Body || !reflect.DeepEqual(got.Headers, c.Out.Headers) {
+			t.Errorf("%s: got %+v, want %+v", c.Body, got, c.Out)
+		}
+	}
+}
+
+func TestConformanceRegion(t *testing.T) {
+	for _, c := range loadConformance(t).Region {
+		want := ""
+		if c.Region != nil {
+			want = *c.Region
+		}
+		if got := regionFromURL(c.URL); got != want {
+			t.Errorf("%s: got %q, want %q", c.URL, got, want)
 		}
 	}
 }

@@ -308,6 +308,11 @@ def build_input(body: Any, query: dict[str, list[str]], params: dict[str, str]) 
     return merged
 
 
+def _plain_input(text: str, content_type: str, query: str, params: dict[str, str]) -> dict[str, Any]:
+    """A handler's input from a non-invoke request; raises ValueError for a malformed body."""
+    return build_input(parse_body(text, content_type), parse_query(query), params)
+
+
 class _Path:
     def __init__(self, path: str):
         if not path.startswith("/"):
@@ -594,10 +599,9 @@ class Router:
             if rejected:
                 return rejected
             try:
-                parsed = parse_body(body.decode("utf-8", errors="replace"), headers.get("content-type", ""))
+                data = _plain_input(body.decode("utf-8", errors="replace"), headers.get("content-type", ""), query_string, params)
             except ValueError:
                 return _error(400, "Malformed request body")
-            data = build_input(parsed, parse_query(query_string), params)
             request.params = params
             context = Context(auth=principal, request=request if route.want_request else None)
             try:
@@ -671,6 +675,57 @@ class Router:
             return self._serve_async(event, route)
 
         return handler
+
+    # -- cloud functions --
+
+    def gcp_handler(self, *, prepare: Callable[[], Any] | None = None) -> Callable[[Any], Any]:
+        """Return a Cloud Functions (Flask) HTTP handler serving the routes.
+
+        The request context is never trusted. `prepare` runs once and is retried after a failure.
+        """
+        lock = threading.Lock()
+        prepared = [prepare is None]
+
+        def handler(request: Any) -> Any:
+            try:
+                with lock:
+                    if not prepared[0]:
+                        prepare()
+                        prepared[0] = True
+            except Exception:  # noqa: BLE001
+                logger.exception("cloudgear: preparation failed")
+                return _gcp_response(_error(500, "Function initialization failed"))
+            try:
+                event = _gcp_event(request.method, _gcp_target(request), _gcp_headers(request.headers), request.get_data())
+                return _gcp_response(self._serve_event(event, False))
+            except Exception:  # noqa: BLE001
+                logger.exception("cloudgear: handler error")
+                return _gcp_response(_error(500, "Internal Server Error"))
+
+        return handler
+
+    def foreign(
+        self,
+        method: str,
+        path: str,
+        *,
+        zip: str,
+        handler: str = "bootstrap",
+        architecture: str | None = None,
+        name: str | None = None,
+        public: bool = False,
+        schedule: str | tuple[str, dict[str, Any]] | list[Any] | None = None,
+        on: str | list[str] | None = None,
+    ):
+        """Register a handler built elsewhere and uploaded as a zip; in process it answers 500."""
+        if not zip:
+            raise ValueError(f'Route "{method.upper()} {path}": a foreign handler needs a zip')
+
+        def run(_data: dict[str, Any], _context: Context) -> Any:
+            raise RuntimeError(f'The foreign handler "{zip}" runs only when deployed')
+
+        run.__name__ = ""
+        return self.url(method, path, run, name=name, public=public, schedule=schedule, on=on)
 
     def _lookup(self, method: str, path: str) -> tuple[_Route | None, dict[str, str] | None, bool]:
         def find(accepted: str):
@@ -784,10 +839,9 @@ class Router:
                     )
         else:
             try:
-                parsed = parse_body(text, content_type)
+                data = _plain_input(text, content_type, query, params or {})
             except ValueError:
                 return _error(400, "Malformed request body")
-            data = build_input(parsed, parse_query(query), params or {})
             if route.want_request:
                 context.request = http_request
         result = _invoke(route.handler, data, context)
@@ -835,15 +889,7 @@ class Router:
             data["query"] = query
         context = Context()
         if target.want_request:
-            headers = {"content-type": "application/json"}
-            if isinstance(query, dict):
-                headers["user-agent"] = "vercel-cron/1.0"
-                if os.environ.get("CRON_SECRET"):
-                    headers["authorization"] = f"Bearer {os.environ['CRON_SECRET']}"
-                url = "https://schedule.invalid/?" + urlencode({k: str(v) for k, v in query.items()})
-            else:
-                url = "https://schedule.invalid/"
-            context.request = Request("POST", url, headers, _dumps(data).encode())
+            context.request = _synthetic_request("schedule", data, query if isinstance(query, dict) else None)
         return self._run_async(target, data, context, "Scheduled", 400)
 
     def _run_bus(self, event: dict[str, Any], route_name: str | None) -> Any:
@@ -859,7 +905,7 @@ class Router:
         )
         context = Context(event=info)
         if target.want_request:
-            context.request = Request("POST", "https://event.invalid/", {"content-type": "application/json"}, _dumps(data).encode())
+            context.request = _synthetic_request("event", data)
         return self._run_async(target, data, context, "Event", 500)
 
     def _run_async(self, target: _Route, data: dict[str, Any], context: Context, label: str, fails_at: int) -> Any:
@@ -869,6 +915,50 @@ class Router:
         if result.status >= 400:
             logger.warning("cloudgear: %s run answered %s; not retried", label, result.status)
         return _lambda_response(result)
+
+
+def _synthetic_request(kind: str, data: dict[str, Any], query: dict[str, Any] | None = None) -> Request:
+    """The request a handler declared with request=True sees for a non-HTTP trigger."""
+    headers = {"content-type": "application/json"}
+    url = f"https://{kind}.invalid/"
+    if query is not None:
+        headers["user-agent"] = "vercel-cron/1.0"
+        if os.environ.get("CRON_SECRET"):
+            headers["authorization"] = f"Bearer {os.environ['CRON_SECRET']}"
+        url += "?" + urlencode({k: str(v) for k, v in query.items()})
+    return Request("POST", url, headers, _dumps(data).encode())
+
+
+def _gcp_target(request: Any) -> str:
+    environ = getattr(request, "environ", None) or {}
+    target = environ.get("RAW_URI") or environ.get("REQUEST_URI")
+    if target:
+        return target
+    query = request.query_string.decode("latin-1") if getattr(request, "query_string", b"") else ""
+    return quote(request.path or "/") + (f"?{query}" if query else "")
+
+
+def _gcp_headers(headers: Any) -> dict[str, Any]:
+    if hasattr(headers, "getlist"):
+        return {name: headers.getlist(name) for name in set(headers.keys())}
+    return dict(headers)
+
+
+def _gcp_event(method: str, target: str, headers: dict[str, Any], body: bytes) -> dict[str, Any]:
+    """A Cloud Functions request in the function URL event shape."""
+    path, _, query = target.partition("?")
+    return {
+        "rawPath": path or "/",
+        "rawQueryString": query,
+        "headers": {name: ", ".join(value) if isinstance(value, (list, tuple)) else value for name, value in headers.items()},
+        "body": body.decode("utf-8", errors="replace"),
+        "requestContext": {"http": {"method": method}},
+    }
+
+
+def _gcp_response(result: Result) -> tuple[bytes, int, list[tuple[str, str]]]:
+    headers = list(result.headers.items()) + [("set-cookie", cookie) for cookie in result.cookies]
+    return (result.raw if result.raw is not None else result.body.encode("utf-8")), result.status, headers
 
 
 def _schedules(schedule: Any) -> list[tuple[str, dict[str, Any] | None]]:

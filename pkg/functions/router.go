@@ -250,11 +250,11 @@ func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]
 			return errorResult(400, "Malformed request body")
 		}
 	}
-	body, hasBody, err := parseBody(string(raw), r.Header.Get("Content-Type"))
+	input, err := plainInput(string(raw), r.Header.Get("Content-Type"), r.URL.RawQuery, params)
 	if err != nil {
 		return errorResult(400, "Malformed request body")
 	}
-	request.Input = buildInput(body, hasBody, parseQuery(r.URL.RawQuery), params)
+	request.Input = input
 	if candidate.wantRequest {
 		request.attach(r, raw)
 	}

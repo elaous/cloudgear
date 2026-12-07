@@ -75,12 +75,17 @@ def call_function(router: Any, config: Any, route: Any, data: dict[str, Any], co
     return Result(status, reply_headers, text, reply_cookies)
 
 
+def region_from_url(url: str) -> str | None:
+    """The AWS region a Lambda function URL names, or None."""
+    match = _FUNCTION_URL_HOST.search(urlparse(url).hostname or "")
+    return match.group(1) if match else None
+
+
 def _sign(config: Any, url: str, body: bytes, headers: dict[str, str]) -> dict[str, str]:
     from botocore.auth import SigV4Auth
     from botocore.awsrequest import AWSRequest
 
-    match = _FUNCTION_URL_HOST.search(urlparse(url).hostname or "")
-    region = (match.group(1) if match else None) or config.region or os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION")
+    region = region_from_url(url) or config.region or os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION")
     if not region:
         raise RuntimeError(f"Cannot determine the AWS region for {url}; set region= or AWS_REGION")
     if config.credentials is not None:

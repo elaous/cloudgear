@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!**/node_modules", "!**/.cloudgear", "!tests/fixtures", "!tests/binder-fixtures", "!bun.lock"]
+    "includes": ["**", "!**/node_modules", "!**/.cloudgear", "!**/graphify-out", "!tests/fixtures", "!tests/binder-fixtures", "!bun.lock"]
   },
   "formatter": { "enabled": false },
   "assist": { "enabled": false },

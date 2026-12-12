@@ -135,6 +135,13 @@ func (p *Project) loadFile(path, name, pkg, dir string) (*Module, error) {
 	if len(p.Modules) >= maxModules {
 		return nil, fmt.Errorf("%s: the setup reaches more than %d modules", p.rel(path), maxModules)
 	}
+	info, err := p.fs.Stat(path)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", p.rel(path), err)
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s: not a regular file", p.rel(path))
+	}
 	src, err := p.fs.ReadFile(path, maxSourceBytes)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", p.rel(path), err)
@@ -216,11 +223,15 @@ func (p *Project) importModule(dotted string, at *Node) (*Module, error) {
 		var err error
 		if info, ok, perr := p.probe(init); perr != nil {
 			return nil, perr
-		} else if ok && info.Mode().IsRegular() {
+		} else if ok && !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("%s: not a regular file", p.rel(init))
+		} else if ok {
 			m, err = p.loadFile(init, name, name, pkgDir)
 		} else if info, ok, perr := p.probe(module); perr != nil {
 			return nil, perr
-		} else if ok && info.Mode().IsRegular() {
+		} else if ok && !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("%s: not a regular file", p.rel(module))
+		} else if ok {
 			m, err = p.loadFile(module, name, parentName(name), "")
 		} else if info, ok, perr := p.probe(pkgDir); perr != nil {
 			return nil, perr

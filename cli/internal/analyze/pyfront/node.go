@@ -21,7 +21,7 @@ func unsupported(format string, args ...any) error {
 
 const (
 	maxSourceBytes = 2 << 20
-	maxNodeDepth   = 400
+	maxNodeDepth   = 5000
 	maxNodes       = 1_000_000
 )
 

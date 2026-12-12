@@ -2,11 +2,12 @@ package gofront
 
 import (
 	"fmt"
-	"github.com/elaous/cloudgear/cli/internal/confine"
 	"go/ast"
 	"go/token"
 	"path/filepath"
 	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/confine"
 )
 
 // Artifact is the zip a router names with functions.WithArtifact.

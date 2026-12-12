@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/elaous/cloudgear/cli/internal/confine"
 )
@@ -603,6 +604,26 @@ func TestPythonHostileSourcesNeverPanicOrHang(t *testing.T) {
 				t.Fatal("expected an error")
 			}
 		})
+	}
+}
+
+func TestPythonAcceptsALongConcatenationChain(t *testing.T) {
+	body := "UNUSED = " + strings.Repeat("'a' + ", 1000) + "'a'\n"
+	root := pyProject(t, map[string]string{"setup.py": pyHeader + body}, "setup.py")
+	if _, err := analyzePython(root, Input{}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPythonRefusesANestFarBeyondTheDepthCap(t *testing.T) {
+	deep := strings.Repeat("(", 100000) + "1" + strings.Repeat(")", 100000)
+	root := pyProject(t, map[string]string{"setup.py": pyHeader + "X = " + deep + "\n"}, "setup.py")
+	start := time.Now()
+	if _, err := analyzePython(root, Input{}); err == nil {
+		t.Fatal("expected an error")
+	}
+	if time.Since(start) > 10*time.Second {
+		t.Fatalf("took %v", time.Since(start))
 	}
 }
 

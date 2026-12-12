@@ -1,0 +1,1 @@
+setup.go:9:34: the entry point "not-an-identifier" must be an identifier of up to 128 characters

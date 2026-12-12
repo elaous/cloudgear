@@ -279,7 +279,10 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 
 	for i := range cfg.Function {
 		fn := &cfg.Function[i]
-		if fn.Type != "@aws.Lambda" && (fn.Bundle.Archive || fn.Handler != "" || fn.Architecture != "") {
+		if fn.Type == "@gcp.CloudFunction" && fn.Architecture != "" {
+			return nil, fmt.Errorf(`cloudgear config: function "%s" is a %s, which has no architecture option`, fn.Name, fn.Type)
+		}
+		if fn.Type != "@aws.Lambda" && fn.Type != "@gcp.CloudFunction" && (fn.Bundle.Archive || fn.Handler != "" || fn.Architecture != "") {
 			return nil, fmt.Errorf(`cloudgear config: function "%s" is a %s, which cannot take a finished zip, a handler or an architecture; only @aws.Lambda can`, fn.Name, fn.Type)
 		}
 		members := []jsonx.Member{

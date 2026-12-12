@@ -20,6 +20,7 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/drivers/bundles"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/plan"
+	"github.com/elaous/cloudgear/cli/internal/providers"
 	"github.com/elaous/cloudgear/cli/internal/state"
 )
 
@@ -200,19 +201,38 @@ func (d *functionDriver) upload(ctx context.Context, project string, source *con
 	if err != nil {
 		return nil, err
 	}
-	included, err := d.fns.Bundles.ReadIncluded(source)
-	if err != nil {
-		return nil, err
-	}
-	files := append([]bundles.File{{Name: "index.mjs", Data: code}, {Name: "package.json", Data: []byte(`{"type":"module","main":"index.mjs"}`)}}, included...)
-	archive, err := bundles.Zip(files)
-	if err != nil {
-		return nil, err
+	archive := code
+	if !source.Bundle.Archive {
+		included, err := d.fns.Bundles.ReadIncluded(source)
+		if err != nil {
+			return nil, err
+		}
+		files := append([]bundles.File{{Name: "index.mjs", Data: code}, {Name: "package.json", Data: []byte(`{"type":"module","main":"index.mjs"}`)}}, included...)
+		if archive, err = bundles.Zip(files); err != nil {
+			return nil, err
+		}
 	}
 	if err := d.fns.HTTP.Upload(ctx, grant.UploadURL, archive, map[string]string{"content-type": "application/zip"}); err != nil {
 		return nil, err
 	}
 	return grant.StorageSource, nil
+}
+
+// buildSettings is the runtime and entry point a function builds with; a source zip names both, a script bundle is Node's index.mjs.
+func buildSettings(spec jsonx.Object, id string) (runtime, entryPoint string, err error) {
+	runtime, entryPoint = text(spec, "runtime"), "handler"
+	archive, _ := spec.MustGet("archive").(jsonx.Bool)
+	if !bool(archive) {
+		return runtime, entryPoint, nil
+	}
+	if !providers.GCPSourceRuntimes[runtime] {
+		return "", "", fmt.Errorf(`Function "%s": runtime "%s" is not a Cloud Functions runtime cloudgear deploys a source zip on`, id, runtime)
+	}
+	entryPoint = text(spec, "handler")
+	if !providers.GCPEntryPoint.MatchString(entryPoint) {
+		return "", "", fmt.Errorf(`Function "%s": the entry point "%s" must be an identifier of up to 128 characters`, id, entryPoint)
+	}
+	return runtime, entryPoint, nil
 }
 
 func (d *functionDriver) serviceConfig(spec jsonx.Object, dc apply.DriverContext, email string) (map[string]any, error) {
@@ -498,6 +518,10 @@ func (d *functionDriver) Create(ctx context.Context, entry plan.DesiredEntry, dc
 	if _, err := desiredGrants(permissions); err != nil {
 		return nil, err
 	}
+	runtime, entryPoint, err := buildSettings(spec, id)
+	if err != nil {
+		return nil, err
+	}
 	project, err := d.projectFor(ctx, spec, id)
 	if err != nil {
 		return nil, err
@@ -575,7 +599,7 @@ func (d *functionDriver) Create(ctx context.Context, entry plan.DesiredEntry, dc
 		body := map[string]any{
 			"environment":   "GEN_2",
 			"labels":        labels,
-			"buildConfig":   map[string]any{"runtime": text(spec, "runtime"), "entryPoint": "handler", "source": map[string]any{"storageSource": storageSource}},
+			"buildConfig":   map[string]any{"runtime": runtime, "entryPoint": entryPoint, "source": map[string]any{"storageSource": storageSource}},
 			"serviceConfig": serviceConfig,
 		}
 		op, err := retried(ctx, d, email, func() (operation, error) {
@@ -640,6 +664,10 @@ func (d *functionDriver) Update(ctx context.Context, entry plan.DesiredEntry, cu
 	id := entry.PhysicalName
 	permissions, _ := spec.MustGet("permissions").(jsonx.Array)
 	if _, err := desiredGrants(permissions); err != nil {
+		return nil, err
+	}
+	runtime, entryPoint, err := buildSettings(spec, id)
+	if err != nil {
 		return nil, err
 	}
 	project := text(current.Outputs, "project")
@@ -714,7 +742,15 @@ func (d *functionDriver) Update(ctx context.Context, entry plan.DesiredEntry, cu
 		}
 		if previous, ok := current.Spec.Get("runtime"); ok && text(spec, "runtime") != string(jsonStringOf(previous)) {
 			mask = append(mask, "buildConfig.runtime")
-			buildConfig["runtime"] = text(spec, "runtime")
+			buildConfig["runtime"] = runtime
+		}
+		previousEntryPoint := "handler"
+		if previous, ok := current.Spec.Get("handler"); ok {
+			previousEntryPoint = string(jsonStringOf(previous))
+		}
+		if entryPoint != previousEntryPoint {
+			mask = append(mask, "buildConfig.entryPoint")
+			buildConfig["entryPoint"] = entryPoint
 		}
 	}
 	if len(buildConfig) > 0 {

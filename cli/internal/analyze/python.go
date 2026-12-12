@@ -75,13 +75,16 @@ func (py *Python) analyze(in Input) (*Model, error) {
 	}
 	model := &Model{publicOf: map[string]bool{}, Authenticated: "iam", Provider: setup.Router.Provider}
 	switch model.Provider {
-	case "aws":
-	case "gcp", "azure":
-		return nil, unsupported("a Python function on provider %q; the CLI deploys Python functions on aws only", model.Provider)
+	case "aws", "gcp":
+	case "azure":
+		return nil, unsupported("a Python function on provider %q; the CLI deploys Python functions on aws and gcp only", model.Provider)
 	default:
 		return nil, fmt.Errorf(`%s: Provider must be "aws", "gcp" or "azure", got %q`, setup.Router.At, model.Provider)
 	}
 	shared := pyNeutral(setup)
+	if err := checkGCPForeign(model.Provider, shared); err != nil {
+		return nil, err
+	}
 	stores, err := foreignStores(model, shared)
 	if err != nil {
 		return nil, err
@@ -113,11 +116,24 @@ func pyFunction(in Input, model *Model, setup *pyfront.Setup, fsOptions []confin
 	if runtime == "" {
 		runtime = DefaultPythonRuntime
 	}
-	if !pythonRuntimes[runtime] {
+	gcp := model.Provider == "gcp"
+	if !gcp && !pythonRuntimes[runtime] {
 		return nil, fmt.Errorf(`%s: runtime "%s" is not a Lambda Python runtime the CLI deploys (python3.11 to python3.15)`, art.At, runtime)
 	}
 	handler := art.Handler
-	if handler == "" {
+	if gcp {
+		if !pythonRuntimes[runtime] {
+			return nil, fmt.Errorf(`%s: runtime "%s" is not a Python runtime the CLI deploys on gcp (python3.11 to python3.15)`, art.At, runtime)
+		}
+		gcpRuntime, entryPoint, err := gcpSourceSettings(art.At, strings.ReplaceAll(runtime, ".", ""), handler, art.Architecture, "", "python")
+		if err != nil {
+			return nil, err
+		}
+		runtime, handler = gcpRuntime, entryPoint
+		if art.Handler == "" && !setup.EntryBindsHandler {
+			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: the default entry point "%s" is not defined in %s; add handler = router.gcp_handler() or pass handler="function_name"`, art.At, handler, setup.EntryModule+".py"))
+		}
+	} else if handler == "" {
 		handler = setup.EntryModule + ".handler"
 		if !pyHandler.MatchString(handler) {
 			return nil, fmt.Errorf(`%s: the setup file name "%s" cannot name a handler module; pass handler="module.function"`, art.At, setup.EntryModule)
@@ -150,7 +166,11 @@ func pyFunction(in Input, model *Model, setup *pyfront.Setup, fsOptions []confin
 	if err != nil || !info.Mode().IsRegular() {
 		return nil, fmt.Errorf(`%s: artifact "%s" not found; build the zip first`, art.At, art.Raw)
 	}
-	if err := checkPythonZip(root, abs, info.Size(), handler); err != nil {
+	check := func() error { return checkPythonZip(root, abs, info.Size(), handler) }
+	if gcp {
+		check = func() error { return checkGCPSourceZip(root, abs, info.Size(), "main.py") }
+	}
+	if err := check(); err != nil {
 		return nil, fmt.Errorf(`%s: artifact "%s" %w`, art.At, art.Raw, err)
 	}
 	fn := foreignFunction(model, foreign)

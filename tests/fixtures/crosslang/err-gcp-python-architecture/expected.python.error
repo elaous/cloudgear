@@ -1,0 +1,1 @@
+setup.py:3:10: the architecture does not apply to provider gcp; Cloud Functions builds the source for its own

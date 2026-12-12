@@ -405,6 +405,7 @@ func (p *Project) readSecretStore(n *newCall, skip map[*Node]bool) (*SecretStore
 }
 
 var (
+	entryPoint    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,127}$`)
 	lambdaHandler = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$`)
 	runtimeName   = regexp.MustCompile(`^python3\.[0-9]{1,2}$`)
 )
@@ -468,21 +469,25 @@ func (p *Project) readRouter(n *newCall, skip map[*Node]bool) (*Router, error) {
 	if artifact.Raw == "" {
 		return nil, fmt.Errorf("%s: the artifact path must not be empty", p.pos(artifactNode))
 	}
-	if err := p.checkArtifact(artifact, artifactNode, call); err != nil {
+	if err := p.checkArtifact(artifact, artifactNode, call, r.Provider); err != nil {
 		return nil, err
 	}
 	r.Artifact = artifact
 	return r, nil
 }
 
-func (p *Project) checkArtifact(art *Artifact, node, call *Node) error {
+func (p *Project) checkArtifact(art *Artifact, node, call *Node, provider string) error {
 	if art.Architecture != "" && art.Architecture != "x86_64" && art.Architecture != "arm64" {
 		return fmt.Errorf(`%s: the artifact architecture must be "x86_64" or "arm64", got "%s"`, p.pos(call.Child("arguments")), art.Architecture)
 	}
 	if art.Runtime != "" && !runtimeName.MatchString(art.Runtime) {
 		return fmt.Errorf(`%s: the runtime "%s" must look like "python3.13"`, p.pos(call.Child("arguments")), art.Runtime)
 	}
-	if art.Handler != "" && (!lambdaHandler.MatchString(art.Handler) || len(art.Handler) > 128) {
+	if art.Handler != "" && provider == "gcp" {
+		if !entryPoint.MatchString(art.Handler) {
+			return fmt.Errorf(`%s: the handler "%s" must be the name of the function in main.py`, p.pos(call.Child("arguments")), art.Handler)
+		}
+	} else if art.Handler != "" && (!lambdaHandler.MatchString(art.Handler) || len(art.Handler) > 128) {
 		return fmt.Errorf(`%s: the handler "%s" must be "module.function", with identifiers for names`, p.pos(call.Child("arguments")), art.Handler)
 	}
 	joined := art.Raw

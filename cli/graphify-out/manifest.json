@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "internal/analyze/blob.go": {
-    "mtime": 1797083085.7981317,
-    "seen": 1797083107.517586,
-    "ast_hash": "f8095c29d10b388c2ae57d8a28729593",
+    "mtime": 1797085074.5784793,
+    "seen": 1797085088.2476103,
+    "ast_hash": "e5441df2e818e8d885b7f7fb33a596ec",
     "semantic_hash": ""
   },
   "internal/analyze/blob_conformance_test.go": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "internal/analyze/edge.go": {
-    "mtime": 1797083085.7983832,
-    "seen": 1797083107.5175924,
-    "ast_hash": "71762aefa9b35ef095b04c6d9aa476cc",
+    "mtime": 1797085074.5784793,
+    "seen": 1797085088.2476175,
+    "ast_hash": "d911ff8d3f8f1389cccca7c0f753cf9e",
     "semantic_hash": ""
   },
   "internal/analyze/events.go": {
@@ -174,15 +174,15 @@
     "semantic_hash": ""
   },
   "internal/analyze/network.go": {
-    "mtime": 1796140948.0377958,
-    "seen": 1797083107.5176127,
-    "ast_hash": "05ee9abe73c9e9739758f144e2cad1b4",
+    "mtime": 1797085074.5824795,
+    "seen": 1797085088.2476418,
+    "ast_hash": "2b0b1cc103844b80332bcb09af9fa210",
     "semantic_hash": ""
   },
   "internal/analyze/policy.go": {
-    "mtime": 1796473234.8389947,
-    "seen": 1797083107.5176141,
-    "ast_hash": "0c6752b999db381f78fb9bdac7538c0f",
+    "mtime": 1797085074.5824795,
+    "seen": 1797085088.2476432,
+    "ast_hash": "bbf09b73c8e406c7439a3aeaa8f96ada",
     "semantic_hash": ""
   },
   "internal/analyze/resources.go": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "internal/analyze/sites.go": {
-    "mtime": 1796153507.182888,
-    "seen": 1797083107.5176308,
-    "ast_hash": "63767faf9cb715bfd76b16d80f4e863e",
+    "mtime": 1797085074.5824795,
+    "seen": 1797085088.247659,
+    "ast_hash": "a6b4a301c59d7c973e750e409bc58298",
     "semantic_hash": ""
   },
   "internal/analyze/tables.go": {
@@ -1851,6 +1851,12 @@
     "mtime": 1797083085.8037615,
     "seen": 1797083107.5178685,
     "ast_hash": "75e17469c1d80ef9fee7727797b25899",
+    "semantic_hash": ""
+  },
+  "internal/analyze/decl_test.go": {
+    "mtime": 1797085074.5784793,
+    "seen": 1797085088.2476158,
+    "ast_hash": "07735d2b09605b029c701cc7321d830a",
     "semantic_hash": ""
   }
 }

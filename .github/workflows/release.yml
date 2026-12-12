@@ -154,6 +154,7 @@ jobs:
     if: github.event_name == 'push' || !inputs.dry_run
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: release
     permissions:
       contents: write
     env:

@@ -196,7 +196,30 @@ func marshalDetail(detail any) ([]byte, error) {
 	if err := encoder.Encode(detail); err != nil {
 		return nil, err
 	}
-	return bytes.TrimRight(out.Bytes(), "\n"), nil
+	return unescapeLineSeparators(bytes.TrimRight(out.Bytes(), "\n")), nil
+}
+
+// unescapeLineSeparators writes U+2028 and U+2029 raw, which encoding/json always escapes.
+func unescapeLineSeparators(encoded []byte) []byte {
+	out := make([]byte, 0, len(encoded))
+	for i := 0; i < len(encoded); i++ {
+		if encoded[i] != '\\' || i+1 >= len(encoded) {
+			out = append(out, encoded[i])
+			continue
+		}
+		switch {
+		case bytes.HasPrefix(encoded[i:], []byte(`\u2028`)):
+			out = append(out, "\u2028"...)
+			i += 5
+		case bytes.HasPrefix(encoded[i:], []byte(`\u2029`)):
+			out = append(out, "\u2029"...)
+			i += 5
+		default:
+			out = append(out, encoded[i], encoded[i+1])
+			i++
+		}
+	}
+	return out
 }
 
 func (b *Bus) open(ctx context.Context) (Driver, error) {

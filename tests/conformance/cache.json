@@ -1,0 +1,53 @@
+{
+  "declaration": [
+    {"provider": "aws", "name": "sessions", "out": true},
+    {"provider": "aws", "name": "a", "out": true},
+    {"provider": "aws", "name": "a_b-C9", "engine": "redis", "size": "small", "out": true},
+    {"provider": "aws", "name": "x", "engine": "memcached", "size": "medium", "out": true},
+    {"provider": "aws", "name": "valkey-1", "engine": "valkey", "size": "micro", "out": true},
+    {"provider": "aws", "name": {"$repeat": {"unit": "a", "count": 39}}, "out": true},
+    {"provider": "aws", "name": {"$repeat": {"unit": "a", "count": 40}}, "error": "Invalid cache name"},
+    {"provider": "aws", "name": "", "error": "Invalid cache name"},
+    {"provider": "aws", "name": "1abc", "error": "Invalid cache name"},
+    {"provider": "aws", "name": "_abc", "error": "Invalid cache name"},
+    {"provider": "aws", "name": "a b", "error": "Invalid cache name"},
+    {"provider": "aws", "name": "a.b", "error": "Invalid cache name"},
+    {"provider": "aws", "name": "abc\n", "error": "Invalid cache name"},
+    {"provider": "aws", "name": "caf\u00e9", "error": "Invalid cache name"},
+    {"provider": "gcp", "name": "sessions", "error": "is not supported yet"},
+    {"provider": "AWS", "name": "sessions", "error": "is not supported yet"},
+    {"provider": "aws", "name": "sessions", "engine": "memcache", "error": "Unsupported cache engine"},
+    {"provider": "aws", "name": "sessions", "engine": "Redis", "error": "Unsupported cache engine"},
+    {"provider": "aws", "name": "sessions", "engine": "", "error": "Unsupported cache engine"},
+    {"provider": "aws", "name": "sessions", "size": "large", "error": "Unsupported cache size"},
+    {"provider": "aws", "name": "sessions", "size": "", "error": "Unsupported cache size"}
+  ],
+  "envVar": [
+    {"in": "sessions", "out": "CLOUDGEAR_CACHE_SESSIONS"},
+    {"in": "my-cache", "out": "CLOUDGEAR_CACHE_MY_CACHE"},
+    {"in": "a_b-C9", "out": "CLOUDGEAR_CACHE_A_B_C9"}
+  ],
+  "address": [
+    {"name": "sessions", "env": "cache.example.com:6379", "host": "cache.example.com", "port": 6379},
+    {"name": "sessions", "env": "10.0.0.1:11211", "host": "10.0.0.1", "port": 11211},
+    {"name": "sessions", "env": "::1:6379", "host": "::1", "port": 6379},
+    {"name": "sessions", "env": ":6379", "host": "", "port": 6379},
+    {"name": "sessions", "env": "h:0099", "host": "h", "port": 99},
+    {"name": "sessions", "env": "h:0", "host": "h", "port": 0},
+    {"name": "sessions", "env": "h:65535", "host": "h", "port": 65535},
+    {"name": "my-cache", "env": "h:1", "host": "h", "port": 1},
+    {"name": "sessions", "env": "h:65536", "error": "expected host:port"},
+    {"name": "sessions", "env": "h:99999999999999999999", "error": "expected host:port"},
+    {"name": "sessions", "env": "localhost", "error": "expected host:port"},
+    {"name": "sessions", "env": "h:", "error": "expected host:port"},
+    {"name": "sessions", "env": "h:abc", "error": "expected host:port"},
+    {"name": "sessions", "env": "h:80x", "error": "expected host:port"},
+    {"name": "sessions", "env": "h:-1", "error": "expected host:port"},
+    {"name": "sessions", "env": "h:+80", "error": "expected host:port"},
+    {"name": "sessions", "env": "h: 80", "error": "expected host:port"},
+    {"name": "sessions", "env": "h:8.0", "error": "expected host:port"},
+    {"name": "sessions", "env": "h:\u0663", "error": "expected host:port"},
+    {"name": "sessions", "env": null, "error": "is not set"},
+    {"name": "sessions", "env": "", "error": "is not set"}
+  ]
+}

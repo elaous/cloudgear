@@ -43,7 +43,7 @@ class Cache:
 
     def _split(self) -> tuple[str, int]:
         host, sep, port = self.location.rpartition(":")
-        if not sep or not port.isdigit():
+        if not sep or not (port.isascii() and port.isdigit()) or int(port) > 65535:
             raise ValueError(f'{Cache.env_var_for(self.name)} is "{self.location}"; expected host:port')
         return host, int(port)
 

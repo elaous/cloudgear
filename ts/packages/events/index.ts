@@ -52,7 +52,7 @@ export class EventBus {
   }
 
   get location(): string {
-    return process.env[EventBus.envVarFor(this.name)] ?? this.name;
+    return process.env[EventBus.envVarFor(this.name)] || this.name;
   }
 
   event(match: string | EventMatch): EventTrigger {

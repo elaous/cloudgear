@@ -23,7 +23,7 @@ ROUTE_HEADER = "x-cloudgear-route"
 MAX_TRACKED_CLIENTS = 10_000
 
 _PARAM = re.compile(r"\{([A-Za-z_$][A-Za-z0-9_$]*)\}")
-_SCHEME_URL = re.compile(r"^[a-z][a-z\d+.-]*://", re.IGNORECASE)
+_SCHEME_URL = re.compile(r"^[a-z][a-z\d+.-]*://", re.IGNORECASE | re.ASCII)
 
 
 @dataclass

@@ -171,6 +171,7 @@ export class FunctionRouter {
     if (limit && !limit.key && !limit.trustProxy) {
       throw new Error("rateLimit needs a key(req) function, or trustProxy: true to use X-Forwarded-For");
     }
+    if (limit && (!(limit.limit >= 1) || !(limit.windowMs > 0))) throw new Error("rateLimit needs a positive limit and windowMs");
   }
 
   url<P extends string>(method: RouteMethod | Lowercase<Method>, path: P, script: string, options?: RouteOptions): this;

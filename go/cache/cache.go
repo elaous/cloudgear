@@ -20,7 +20,10 @@ var (
 var (
 	cacheName       = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,38}$`)
 	nonAlphanumeric = regexp.MustCompile(`[^A-Z0-9]`)
+	digitsOnly      = regexp.MustCompile(`^[0-9]+$`)
 )
+
+const maxPort = 65535
 
 // Defaults of the declaration options.
 const (
@@ -108,7 +111,7 @@ func (c *Cache) split() (string, int, error) {
 		return "", 0, fmt.Errorf("%s is %q; expected host:port", EnvVarFor(c.name), location)
 	}
 	port, err := strconv.Atoi(location[cut+1:])
-	if err != nil {
+	if err != nil || port < 0 || port > maxPort || !digitsOnly.MatchString(location[cut+1:]) {
 		return "", 0, fmt.Errorf("%s is %q; expected host:port", EnvVarFor(c.name), location)
 	}
 	return location[:cut], port, nil

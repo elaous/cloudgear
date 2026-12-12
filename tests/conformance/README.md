@@ -11,6 +11,12 @@ The TypeScript package is the oracle: a case MUST pass `bun test` before it is a
 | `functions.json` | `ts/tests/conformance-functions.test.ts` | `go/functions/conformance_test.go` | `python/tests/test_conformance_functions.py` |
 | `declarations.json` | `ts/tests/conformance-declarations.test.ts` | `go/declarations_conformance_test.go` | `python/tests/test_conformance_declarations.py` |
 | `blob.json` | `ts/tests/conformance-blob.test.ts` | `go/blob/conformance_test.go` | `python/tests/test_conformance_blob.py` |
+| `cache.json` | `ts/tests/conformance-cache.test.ts` | `go/cache/conformance_test.go` | `python/tests/test_conformance_cache.py` |
+| `events.json` | `ts/tests/conformance-events.test.ts` | `go/events/conformance_test.go` | `python/tests/test_conformance_events.py` |
+| `mail.json` | `ts/tests/conformance-mail.test.ts` | `go/mail/conformance_test.go` | `python/tests/test_conformance_mail.py` |
+| `table.json` | `ts/tests/conformance-table.test.ts` | `go/table/conformance_test.go` | `python/tests/test_conformance_table.py` |
+| `cron.json` | `ts/tests/conformance-cron.test.ts` | `go/functions/cron_router_conformance_test.go` | `python/tests/test_conformance_cron_router.py` |
+| `router.json` | `ts/tests/conformance-router.test.ts` | `go/functions/cron_router_conformance_test.go` | `python/tests/test_conformance_cron_router.py` |
 
 The Go CLI keeps its own copies of the blob URI, bucket-name and path checks; `cli/internal/analyze/blob_conformance_test.go` runs `blob.json` against them.
 
@@ -23,3 +29,9 @@ JSON cannot carry a lone surrogate, so `cdn.json` omits it; Python replaces it w
 `declarations.json` covers the declaration half of `instance`, `network`, `registry`, `stream`, `database` and `iam`, plus `redact` of `debug`. Name validators map `in` to `out` (the name itself). A constructor case holds `{provider, name, options}` (`{provider, options}` for `network`, `{provider, name, document}` for `policy`) with camelCase options as in TypeScript, and `out` is `true` when construction succeeds. Go builds the options with `With...` functions and Python passes snake_case keyword arguments. Whole-number options are integers in the fixture, and the size limits of `userData` and a policy document are covered by each language's own tests.
 
 `functions.json` also holds `gcp` (a Cloud Functions request, with `rawBody` as UTF-8 text or `rawBase64`, normalized to the function URL event; `out.headers` are lower-cased), `result` (a handler output with optional `status` and `headers` mapped to the wire result; an absent `body` is no body) and `region` (the AWS region a function URL names, or null). Parsed object bodies of Express requests are covered only by the TypeScript tests.
+
+`cache.json`, `events.json`, `mail.json`, `table.json`, `cron.json` and `router.json` run the clients with a recording or no-op driver, so no case needs the network or credentials. Placeholders keep large inputs out of the files: `{"$repeat": {"unit", "count", "suffix"}}` is a string, `{"$list": {"unit", "count"}}` an array, `{"$hex": "00ff"}` bytes, `{"$number": "NaN"}` a non-finite number and `{"$tags": n}` a map of n tags. The runners expand them with `ts/tests/conformance-support.ts`, `go/internal/conformance` and `python/tests/conformance_support.py`.
+
+Table attribute names reject the whitespace JavaScript's `\s` matches: Python now accepts U+001C to U+001F, which its own `\s` rejected, and Go now rejects U+000B, which its `\s` lacked. Route names are matched against URL schemes with ASCII letters and digits only, so `\u212a://x` is a plain name in all three.
+
+The fixtures leave out what the languages cannot share: Go treats an empty string option, body or `SortBeginsWith` as unset and a query `Limit` of 0 as no limit, Python requires bytes for a binary-key `sort_begins_with`, `toEventBridgeCron` exists only in TypeScript, and TypeScript does not validate schedules when a route is declared because it reads them from decorators.

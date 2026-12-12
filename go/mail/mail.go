@@ -161,8 +161,14 @@ func New(provider, domain string, options ...Option) (*Mailer, error) {
 	for _, option := range options {
 		option(m)
 	}
-	if m.from != "" && !m.onDomain(m.from) {
-		return nil, fmt.Errorf("The sender %q is not on the domain %s", m.from, domain)
+	if m.from != "" {
+		onDomain, err := m.onDomain(m.from)
+		if err != nil {
+			return nil, err
+		}
+		if !onDomain {
+			return nil, fmt.Errorf("The sender %q is not on the domain %s", m.from, domain)
+		}
 	}
 	if m.mailFromSubdomain != "" && !subdomainLabel.MatchString(m.mailFromSubdomain) {
 		return nil, fmt.Errorf(`Invalid mail-from subdomain %q: use one label of lower case letters, digits and "-"`, m.mailFromSubdomain)
@@ -201,9 +207,12 @@ func (m *Mailer) From() string {
 	return "noreply@" + m.domain
 }
 
-func (m *Mailer) onDomain(value string) bool {
+func (m *Mailer) onDomain(value string) (bool, error) {
 	domain, err := AddressDomain(value)
-	return err == nil && (domain == m.domain || strings.HasSuffix(domain, "."+m.domain))
+	if err != nil {
+		return false, err
+	}
+	return domain == m.domain || strings.HasSuffix(domain, "."+m.domain), nil
 }
 
 func (m *Mailer) check(in Message) (Checked, error) {
@@ -226,7 +235,11 @@ func (m *Mailer) check(in Message) (Checked, error) {
 		from = m.From()
 		fromEnvironment = os.Getenv(EnvVarFor(m.domain)) != ""
 	}
-	if !m.onDomain(from) {
+	onDomain, err := m.onDomain(from)
+	if err != nil {
+		return Checked{}, err
+	}
+	if !onDomain {
 		source := ""
 		if fromEnvironment {
 			source = " (from " + EnvVarFor(m.domain) + ")"

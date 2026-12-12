@@ -1,0 +1,38 @@
+from conformance_support import load, run
+
+from cloudgear.functions import RateLimit, Router, normalize_cron
+
+
+def handler(request):
+    return {}
+
+
+def test_normalize_cron():
+    for c in load("cron")["normalizeCron"]:
+        got = run(c, normalize_cron, c["in"])
+        if "error" not in c:
+            assert got == c["out"], c["in"]
+
+
+def declare(routes):
+    router = Router("aws")
+    for route in routes:
+        router.url(route["method"], route["path"], lambda request: {}, **({"name": route["name"]} if "name" in route else {}))
+    return [r.name for r in router._routes]
+
+
+def test_routes():
+    for c in load("router")["routes"]:
+        got = run(c, declare, c["routes"])
+        if "error" not in c:
+            assert got == c["out"], c["routes"]
+
+
+def rate_limited(case):
+    key = (lambda request: "client") if case.get("key") else None
+    return Router("aws", rate_limit=RateLimit(case["limit"], case["windowMs"] / 1000, key, bool(case.get("trustProxy"))))
+
+
+def test_rate_limit():
+    for c in load("router")["rateLimit"]:
+        run(c, rate_limited, c)

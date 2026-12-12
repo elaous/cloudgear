@@ -21,7 +21,8 @@ def register_table_driver(provider: str, factory: Callable[[str, "TableSchema", 
 
 
 _TABLE_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,254}$")
-_ATTRIBUTE = re.compile(r"^[^\s.#:\[\]]{1,255}$")
+# Excludes the whitespace JavaScript matches, not Python's \s.
+_ATTRIBUTE = re.compile(r"[^\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff.#:\[\]]{1,255}")
 
 
 @dataclass(frozen=True)
@@ -72,7 +73,7 @@ def item_bytes(value: Any) -> int:
         return 21
     if isinstance(value, (list, tuple, set, frozenset)):
         return sum(item_bytes(v) + 1 for v in value) + 3
-    return sum(item_bytes(k) + item_bytes(v) for k, v in value.items() if v is not None) + 3
+    return sum(item_bytes(k) + item_bytes(v) for k, v in value.items()) + 3
 
 
 def _text(value: Any) -> str:

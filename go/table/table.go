@@ -110,7 +110,8 @@ type Table struct {
 
 var (
 	tableName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,254}$`)
-	attribute = regexp.MustCompile(`^[^\s.#:\[\]]{1,255}$`)
+	// Excludes the whitespace JavaScript matches, not just ASCII.
+	attribute = regexp.MustCompile(`^[^\t\n\v\f\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}.#:\[\]]{1,255}$`)
 
 	nonAlphanumeric = regexp.MustCompile(`[^A-Z0-9]`)
 )

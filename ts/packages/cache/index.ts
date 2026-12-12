@@ -52,10 +52,18 @@ export class Cache {
   }
 
   get host(): string {
-    return this.location.slice(0, this.location.lastIndexOf(":"));
+    return this.address().host;
   }
 
   get port(): number {
-    return Number(this.location.slice(this.location.lastIndexOf(":") + 1));
+    return this.address().port;
+  }
+
+  private address(): { host: string; port: number } {
+    const location = this.location;
+    const cut = location.lastIndexOf(":");
+    const port = location.slice(cut + 1);
+    if (cut < 0 || !/^\d+$/.test(port) || Number(port) > 65535) throw new Error(`${Cache.envVarFor(this.name)} is "${location}"; expected host:port`);
+    return { host: location.slice(0, cut), port: Number(port) };
   }
 }

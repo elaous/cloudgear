@@ -350,13 +350,8 @@ func (p *Project) fromBindings(scope *Scope, binds []*Binding, depth int) Ref {
 		return p.fromImport(binds[0].Import, depth+1)
 	}
 	if len(binds) > 1 {
-		if r, ok := p.sameImports(binds, depth); ok {
+		if r, handled := p.envBindings(binds, depth); handled {
 			return r
-		}
-		for _, b := range binds {
-			if b.Kind == bindImport {
-				return Ref{Kind: refAmbiguous, Binds: binds}
-			}
 		}
 	}
 	if scope.Module {
@@ -365,21 +360,43 @@ func (p *Project) fromBindings(scope *Scope, binds []*Binding, depth int) Ref {
 	return Ref{Kind: refLocal, Binds: binds}
 }
 
-// sameImports resolves a name bound only by imports that all mean the same thing.
-func (p *Project) sameImports(binds []*Binding, depth int) (Ref, bool) {
-	var first Ref
-	for i, b := range binds {
+// envBindings resolves a name with several bindings when one of them is an import of an environment-relevant module:
+// the import wins when the others are identical imports or plain literals, and the name is ambiguous otherwise.
+func (p *Project) envBindings(binds []*Binding, depth int) (Ref, bool) {
+	var env Ref
+	found := false
+	for _, b := range binds {
 		if b.Kind != bindImport {
-			return Ref{}, false
+			continue
 		}
-		r := p.fromImport(b.Import, depth+1)
-		if i == 0 {
-			first = r
-		} else if r.Kind != first.Kind || r.Dotted != first.Dotted || r.Mod != first.Mod {
-			return Ref{}, false
+		if r := p.fromImport(b.Import, depth+1); r.Kind == refExternal && envModules[strings.SplitN(r.Dotted, ".", 2)[0]] {
+			env, found = r, true
+			break
 		}
 	}
-	return first, true
+	if !found {
+		return Ref{}, false
+	}
+	for _, b := range binds {
+		switch {
+		case b.Kind == bindImport:
+			if r := p.fromImport(b.Import, depth+1); r.Kind != env.Kind || r.Dotted != env.Dotted || r.Mod != env.Mod {
+				return Ref{Kind: refAmbiguous, Binds: binds}, true
+			}
+		case b.Kind == bindAssign && b.Value != nil && isLiteral(b.Value):
+		default:
+			return Ref{Kind: refAmbiguous, Binds: binds}, true
+		}
+	}
+	return env, true
+}
+
+func isLiteral(n *Node) bool {
+	switch n.Unparen().Type {
+	case "none", "true", "false", "integer", "float", "string":
+		return true
+	}
+	return false
 }
 
 func (p *Project) fromImport(ir *ImportRef, depth int) Ref {

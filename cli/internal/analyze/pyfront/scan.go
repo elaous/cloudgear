@@ -97,30 +97,83 @@ var environRead = map[string]bool{"get": false, "setdefault": false, "pop": fals
 // environWrite lists the members of os.environ that only write.
 var environWrite = map[string]bool{"update": true, "clear": true, "__setitem__": true, "__delitem__": true}
 
-var reflective = map[string]bool{"getattr": true, "setattr": true, "delattr": true, "vars": true, "globals": true, "locals": true, "dir": true, "__builtins__": true}
-
 // envModules are modules whose bare use as a value can reach os.environ by any route.
 var envModules = map[string]bool{"os": true, "posix": true, "sys": true, "builtins": true, "nt": true}
 
+// leakyModules import os or sys, so an attribute of them named like one reaches it.
+var leakyModules = map[string]bool{"os": true, "posix": true, "nt": true, "sys": true, "builtins": true, "posixpath": true, "ntpath": true,
+	"genericpath": true, "subprocess": true, "shutil": true, "tempfile": true, "glob": true, "pathlib": true, "platform": true}
+
+// dangerAttrs are attributes that reach a namespace, a code object or a loader from any object.
+var dangerAttrs = map[string]bool{"__dict__": true, "__builtins__": true, "__globals__": true, "__closure__": true, "__code__": true,
+	"__loader__": true, "__spec__": true, "__wrapped__": true}
+
+// reflectiveExternal lists calls that reach live objects or frames.
+var reflectiveExternal = map[string]bool{"inspect.getmodule": true, "inspect.currentframe": true, "inspect.stack": true, "inspect.trace": true,
+	"inspect.getmembers": true, "inspect.getframeinfo": true, "inspect.unwrap": true, "inspect.getouterframes": true, "inspect.getinnerframes": true,
+	"gc.get_objects": true, "gc.get_referrers": true, "gc.get_referents": true, "sys._getframe": true, "sys._current_frames": true,
+	"operator.attrgetter": true, "operator.methodcaller": true}
+
+// safePath lists the os.path members that read no environment and reach no module.
+var safePath = map[string]bool{"join": true, "exists": true, "lexists": true, "dirname": true, "basename": true, "abspath": true, "isfile": true,
+	"isdir": true, "islink": true, "isabs": true, "split": true, "splitext": true, "splitdrive": true, "normpath": true, "normcase": true,
+	"relpath": true, "realpath": true, "commonpath": true, "commonprefix": true, "getsize": true, "getmtime": true, "getatime": true,
+	"getctime": true, "samefile": true, "sep": true, "pathsep": true, "curdir": true, "pardir": true, "extsep": true, "altsep": true,
+	"devnull": true, "defpath": true, "ismount": true}
+
 // envEscape says why a reference to dotted can reach the environment without naming a variable; "" when it cannot.
 func envEscape(dotted string) string {
-	head, rest, _ := strings.Cut(dotted, ".")
-	switch {
-	case dotted == "operator.attrgetter" || dotted == "operator.methodcaller":
-		return "looks a name up by string"
-	case !envModules[head]:
-		return ""
-	case rest == "":
-		return "the module is used as a value"
-	case head == "sys" && (rest == "modules" || strings.HasPrefix(rest, "modules.")):
-		return "reaches every loaded module"
-	case head == "builtins" && (reflective[rest] || rest == "eval" || rest == "exec" || rest == "compile" || rest == "__import__"):
+	if reflectiveExternal[dotted] {
 		return "reflection"
-	case strings.HasPrefix(rest, "__"):
-		return "reaches the module namespace"
+	}
+	parts := strings.Split(dotted, ".")
+	head, rest := parts[0], parts[1:]
+	if !leakyModules[head] {
+		return ""
+	}
+	if len(rest) == 0 {
+		if envModules[head] {
+			return "the module is used as a value"
+		}
+		return ""
+	}
+	for _, p := range rest {
+		if envModules[p] {
+			return "reaches " + p + " through another module"
+		}
+	}
+	switch {
+	case head == "sys" && rest[0] == "modules":
+		return "reaches every loaded module"
+	case head == "builtins" && (reflective[rest[0]] || rest[0] == "eval" || rest[0] == "exec" || rest[0] == "compile" || rest[0] == "__import__"):
+		return "reflection"
+	case head == "os" && (rest[0] == "abc" || rest[0] == "st"):
+		return "reaches a module through os"
+	case head == "os" && rest[0] == "path" || head == "posixpath" || head == "ntpath":
+		member := rest
+		if head == "os" {
+			member = rest[1:]
+		}
+		switch {
+		case implicitEnv[dotted] != "":
+		case len(member) == 0 || !safePath[member[0]] || len(member) > 1:
+			return "reaches the path module"
+		}
 	}
 	return ""
 }
+
+// dangerAt reports an attribute of the chain that reaches a namespace, wherever the chain starts.
+func (w *walker) dangerAt(n *Node) {
+	for n != nil && n.Type == "attribute" {
+		if attr := n.Child("attribute"); attr != nil && dangerAttrs[attr.Text()] {
+			w.dynamicAt(attr, attr.Text()+" reaches a namespace")
+		}
+		n = n.Child("object")
+	}
+}
+
+var reflective = map[string]bool{"getattr": true, "setattr": true, "delattr": true, "vars": true, "globals": true, "locals": true, "dir": true, "__builtins__": true}
 
 type pathVar struct {
 	store *SecretStore
@@ -551,6 +604,7 @@ func (w *walker) attribute(n *Node) {
 	if w.claimed[n] {
 		return
 	}
+	w.dangerAt(n)
 	object, attr := n.Child("object"), n.Child("attribute")
 	if object == nil || attr == nil {
 		return
@@ -731,6 +785,7 @@ func localFunc(binds []*Binding) bool {
 }
 
 func (w *walker) callAttribute(call, callee *Node) {
+	w.dangerAt(callee)
 	object, attr := callee.Child("object"), callee.Child("attribute")
 	name := attr.Text()
 	obj := w.p.resolveExpr(object)

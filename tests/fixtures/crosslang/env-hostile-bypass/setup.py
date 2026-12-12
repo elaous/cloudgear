@@ -1,7 +1,14 @@
 import builtins
+import gc
+import inspect
 import operator
 import os
+import os.path as osp
+import posixpath
+import shutil
+import subprocess
 import sys
+from os import path
 
 from cloudgear import functions
 
@@ -63,6 +70,31 @@ def shadowed():
     return json
 
 
+def submodules():
+    os.path.os.environ["A"]
+    os.sys.modules["os"]
+    os.path.sys.modules
+    osp.os.environ
+    path.os.environ
+    subprocess.os
+    shutil.os
+    posixpath.os
+
+
+def namespaces():
+    os.path.__dict__["os"]
+    os.path.__builtins__
+    os.path.join.__globals__["os"]
+    alias.__globals__["os"]
+    Session.__dict__
+    inspect.getmodule(alias)
+    gc.get_objects()
+
+
+def harmless():
+    return os.__name__, os.__file__, sys.__stdout__, os.path.join("a", "b")
+
+
 @router.url("GET", "/x", name="x")
 def handler(event, context):
     alias()
@@ -72,6 +104,9 @@ def handler(event, context):
     lookup()
     getter()
     shadowed()
+    submodules()
+    namespaces()
+    harmless()
     with Session() as session:
         str(session)
     return None

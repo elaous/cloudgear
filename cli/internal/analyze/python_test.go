@@ -177,6 +177,71 @@ func TestPythonEnvironmentBypassesAreReported(t *testing.T) {
 	}
 }
 
+func TestPythonModuleLeaksAndNamespacesAreReported(t *testing.T) {
+	for name, body := range map[string]string{
+		"os.path.os":          "os.path.os.environ['A']",
+		"os.sys":              "os.sys.modules['os']",
+		"os.path.sys":         "os.path.sys.modules",
+		"aliased path":        "import os.path as osp\n    osp.os.environ",
+		"from os import path": "from os import path\n    path.os.environ",
+		"path dict":           "os.path.__dict__['os']",
+		"path builtins":       "os.path.__builtins__",
+		"function globals":    "os.path.join.__globals__['os']",
+		"project globals":     "g.__globals__['os']",
+		"class dict":          "G.__dict__",
+		"getmodule":           "inspect.getmodule(g)",
+		"gc":                  "gc.get_objects()",
+		"subprocess.os":       "subprocess.os",
+		"shutil.os":           "shutil.os",
+		"posixpath.os":        "posixpath.os",
+		"bare os.path":        "p = os.path",
+		"unsafe path member":  "os.path.genericpath",
+	} {
+		t.Run(name, func(t *testing.T) {
+			use := pyEnv(t, "import gc, inspect, posixpath, shutil, subprocess\n\n\ndef g():\n    return 1\n\n\nclass G:\n    pass\n\n\ndef f():\n    "+strings.ReplaceAll(body, "\n    ", "\n    ")+"\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+			if len(use.Dynamic)+len(use.Unresolved) == 0 {
+				t.Fatalf("nothing reported: %+v", use)
+			}
+		})
+	}
+}
+
+func TestPythonHarmlessModuleUsesAreNotReported(t *testing.T) {
+	for name, body := range map[string]string{
+		"dunder names": "os.__name__, os.__file__, sys.__stdout__",
+		"path members": "os.path.join('a', 'b'), os.path.exists('x'), os.path.dirname(__file__), os.path.sep",
+		"sys members":  "sys.version_info, sys.argv, sys.exit",
+	} {
+		t.Run(name, func(t *testing.T) {
+			use := pyEnv(t, "import sys\n\n\ndef f():\n    return "+body+"\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+			if len(use.Dynamic)+len(use.Unresolved) != 0 {
+				t.Fatalf("reported: %+v", use)
+			}
+		})
+	}
+}
+
+func TestPythonHarmlessMultipleBindingsAreNotAmbiguous(t *testing.T) {
+	for name, head := range map[string]string{
+		"json fallback":    "try:\n    import ujson as json\nexcept ImportError:\n    import json\n",
+		"os or None":       "try:\n    import os\nexcept ImportError:\n    os = None\n",
+		"tomllib fallback": "if sys.version_info >= (3, 11):\n    import tomllib\nelse:\n    import tomli as tomllib\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			use := pyEnv(t, "import sys\n"+head+"\n\ndef f():\n    return 1\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+			for _, u := range use.Unresolved {
+				if strings.Contains(u, "ambiguous") {
+					t.Fatalf("%v", use.Unresolved)
+				}
+			}
+		})
+	}
+	use := pyEnv(t, "try:\n    import os\nexcept ImportError:\n    os = None\n\n\ndef f():\n    return os.environ['A']\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+	if _, ok := use.Variables["A"]; !ok || len(use.Unresolved) != 0 {
+		t.Fatalf("os or None not read: %+v", use)
+	}
+}
+
 func TestPythonAmbiguousModuleNamesAreUnresolved(t *testing.T) {
 	for name, head := range map[string]string{
 		"self assignment": "os = os\n",

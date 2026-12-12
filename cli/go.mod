@@ -23,7 +23,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.51.3
 	github.com/aws/aws-sdk-go-v2/service/sesv2 v1.80.3
 	github.com/aws/aws-sdk-go-v2/service/ssm v1.84.3
-	github.com/aws/smithy-go v1.28.11
+	github.com/aws/smithy-go v1.29.0
 	github.com/cgofree/tree-sitter v0.1.0
 	github.com/cgofree/tree-sitter-python v0.1.0
 	github.com/cgofree/tree-sitter-typescript v0.1.0

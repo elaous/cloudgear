@@ -326,6 +326,7 @@ type BlobDecl struct {
 	At, URI, StorePath, Provider, Region string
 	HasRegion, IsSite, HasDir            bool
 	Options, SiteOptions                 []Option
+	Site                                 *WebSiteDecl
 	SiteDir                              string
 	Directives                           map[string]bool
 }
@@ -360,16 +361,20 @@ func (a *Analyzer) readBlobArgs(expr *tsfront.Node, at string, isSite bool) (*Bl
 		return nil, err
 	}
 	if isSite {
-		if d.SiteOptions, d.SiteDir, d.HasDir, err = a.readWebSiteOptions(optionsArg, d.Provider, at, expr.File.Path); err != nil {
+		if d.Site, err = a.readWebSiteDecl(optionsArg, d.Provider, at, expr.File.Path); err != nil {
 			return nil, err
 		}
 	}
 	return d, nil
 }
 
-func (d *BlobDecl) mergeSiteOptions() error {
+func (d *BlobDecl) mergeSiteOptions(build func(command, dir string) error) error {
 	if !d.IsSite {
 		return nil
+	}
+	var err error
+	if d.SiteOptions, d.SiteDir, d.HasDir, err = d.Site.validate(build); err != nil {
+		return err
 	}
 	for _, o := range d.SiteOptions {
 		if _, ok := lookup(d.Options, o.Key); ok {
@@ -399,7 +404,7 @@ func (a *Analyzer) readBlobStores(model *Model, news []*tsfront.Node) error {
 		if err != nil {
 			return err
 		}
-		if err := d.mergeSiteOptions(); err != nil {
+		if err := d.mergeSiteOptions(a.Build); err != nil {
 			return err
 		}
 		decl := expr.Parent

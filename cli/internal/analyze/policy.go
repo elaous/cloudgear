@@ -323,6 +323,95 @@ func (a *Analyzer) readPolicyDocument(n *tsfront.Node, at string) (jsonx.Value, 
 	return nil, fmt.Errorf(`%s: a policy document must be an object literal or a default import of a .json file (import document from "./policies/x.json")`, at)
 }
 
+// Document is nil when none was given.
+type PolicyDecl struct {
+	At, Provider, Name string
+	Document           jsonx.Value
+}
+
+func (d *PolicyDecl) wrap(err error) error {
+	if _, ok := err.(*Unsupported); ok {
+		return err
+	}
+	if strings.HasPrefix(err.Error(), d.At) {
+		return err
+	}
+	return fmt.Errorf("%s: %s", d.At, err.Error())
+}
+
+// validate adds broad-statement warnings to the model.
+func (d *PolicyDecl) validate(model *Model, names map[string]string) (*Policy, error) {
+	if d.Provider != "aws" {
+		return nil, fmt.Errorf(`%s: Policy provider must be "aws"`, d.At)
+	}
+	if d.Name == "" {
+		return nil, fmt.Errorf("%s: a Policy needs a name", d.At)
+	}
+	if d.Document == nil {
+		return nil, fmt.Errorf("%s: a Policy needs a document", d.At)
+	}
+	if err := assertPolicyName(d.Name); err != nil {
+		return nil, d.wrap(err)
+	}
+	if err := assertPolicyDocument(d.Document, d.Name); err != nil {
+		return nil, d.wrap(err)
+	}
+	if earlier, ok := names[d.Name]; ok {
+		return nil, d.wrap(fmt.Errorf(`a policy named "%s" is also declared at %s`, d.Name, earlier))
+	}
+	names[d.Name] = d.At
+	for _, finding := range broadStatements(d.Document.(jsonx.Object)) {
+		model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: policy "%s": %s`, d.At, d.Name, finding))
+	}
+	return &Policy{Name: d.Name, Document: jsonx.MarshalCompact(jsonx.SortKeys(d.Document))}, nil
+}
+
+// readPolicyDecl requires the Policy to be assigned to a variable.
+func (a *Analyzer) readPolicyDecl(expr *tsfront.Node) (*PolicyDecl, error) {
+	at := a.where(expr)
+	decl := expr.Parent
+	if decl == nil || decl.Type != "variable_declarator" || decl.ChildByField("value") != expr {
+		return nil, fmt.Errorf("%s: assign new Policy(...) to a variable so it can be attached", at)
+	}
+	args := arguments(expr)
+	var providerArg, optionsArg *tsfront.Node
+	if len(args) > 0 {
+		providerArg = args[0]
+	}
+	if len(args) > 1 {
+		optionsArg = args[1]
+	}
+	provider, err := stringLiteral(providerArg, at+": Policy provider")
+	if err != nil {
+		return nil, err
+	}
+	d := &PolicyDecl{At: at, Provider: provider}
+	if optionsArg == nil || optionsArg.Type != "object" {
+		return nil, fmt.Errorf("%s: Policy options must be an object literal with a name and a document", at)
+	}
+	if d.Name, _, err = a.readStringOption(optionsArg, "name", at+": Policy options"); err != nil {
+		return nil, err
+	}
+	documentProp, err := a.namedProperty(optionsArg, "document")
+	if err != nil {
+		return nil, err
+	}
+	if documentProp == nil {
+		return d, nil
+	}
+	var documentNode *tsfront.Node
+	switch documentProp.Type {
+	case "pair":
+		documentNode = documentProp.ChildByField("value")
+	case "shorthand_property_identifier":
+		documentNode = documentProp
+	}
+	if d.Document, err = a.readPolicyDocument(documentNode, at); err != nil {
+		return nil, d.wrap(err)
+	}
+	return d, nil
+}
+
 // readPolicyDecls reads every `new Policy(...)`.
 func (a *Analyzer) readPolicyDecls(model *Model, news []*tsfront.Node) error {
 	a.policies = map[*tsfront.Node]*Policy{}
@@ -331,77 +420,15 @@ func (a *Analyzer) readPolicyDecls(model *Model, news []*tsfront.Node) error {
 		if !isClassNew(a.P, expr, "@cloudgear/iam", "Policy") {
 			continue
 		}
-		at := a.where(expr)
-		decl := expr.Parent
-		if decl == nil || decl.Type != "variable_declarator" || decl.ChildByField("value") != expr {
-			return fmt.Errorf("%s: assign new Policy(...) to a variable so it can be attached", at)
-		}
-		args := arguments(expr)
-		var providerArg, optionsArg *tsfront.Node
-		if len(args) > 0 {
-			providerArg = args[0]
-		}
-		if len(args) > 1 {
-			optionsArg = args[1]
-		}
-		provider, err := stringLiteral(providerArg, at+": Policy provider")
+		d, err := a.readPolicyDecl(expr)
 		if err != nil {
 			return err
 		}
-		if provider != "aws" {
-			return fmt.Errorf(`%s: Policy provider must be "aws"`, at)
-		}
-		if optionsArg == nil || optionsArg.Type != "object" {
-			return fmt.Errorf("%s: Policy options must be an object literal with a name and a document", at)
-		}
-		name, _, err := a.readStringOption(optionsArg, "name", at+": Policy options")
+		policy, err := d.validate(model, names)
 		if err != nil {
 			return err
 		}
-		if name == "" {
-			return fmt.Errorf("%s: a Policy needs a name", at)
-		}
-		documentProp, err := a.namedProperty(optionsArg, "document")
-		if err != nil {
-			return err
-		}
-		if documentProp == nil {
-			return fmt.Errorf("%s: a Policy needs a document", at)
-		}
-		var documentNode *tsfront.Node
-		switch documentProp.Type {
-		case "pair":
-			documentNode = documentProp.ChildByField("value")
-		case "shorthand_property_identifier":
-			documentNode = documentProp
-		}
-		wrap := func(err error) error {
-			if _, ok := err.(*Unsupported); ok {
-				return err
-			}
-			if strings.HasPrefix(err.Error(), at) {
-				return err
-			}
-			return fmt.Errorf("%s: %s", at, err.Error())
-		}
-		if err := assertPolicyName(name); err != nil {
-			return wrap(err)
-		}
-		document, err := a.readPolicyDocument(documentNode, at)
-		if err != nil {
-			return wrap(err)
-		}
-		if err := assertPolicyDocument(document, name); err != nil {
-			return wrap(err)
-		}
-		if earlier, ok := names[name]; ok {
-			return wrap(fmt.Errorf(`a policy named "%s" is also declared at %s`, name, earlier))
-		}
-		names[name] = at
-		a.policies[decl] = &Policy{Name: name, Document: jsonx.MarshalCompact(jsonx.SortKeys(document))}
-		for _, finding := range broadStatements(document.(jsonx.Object)) {
-			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: policy "%s": %s`, at, name, finding))
-		}
+		a.policies[expr.Parent] = policy
 	}
 	return nil
 }

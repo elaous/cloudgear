@@ -435,7 +435,7 @@ passed to `generate`), usually ending in `handler = router.lambda_handler()`. Th
   directory of the file that holds the call unless absolute, and MUST resolve inside the project root. It is the only
   function behind every route of the router. `architecture` is `"x86_64"` or `"arm64"` and is written to the config only
   when given (Lambda's default is x86_64, as for Go). `function_name` defaults to the zip's file name without its
-  extension. `runtime` is one of `python3.10` to `python3.14` and defaults to `python3.13`. `handler` is
+  extension. `runtime` is one of `python3.11` to `python3.15` (the Lambda Python runtimes that were neither deprecated nor blocked for create on 2026-12-12; `python3.10` is excluded) and defaults to `python3.13`. `handler` is
   `module.function` and defaults to `<setup file name without .py>.handler`, so `handler = router.lambda_handler()` in
   `setup.py` is `setup.handler`. The function is deployed through the foreign-zip path: the zip is copied to
   `build/<name>/function.zip` and hashed with SHA-256. `architecture`, `function_name`, `runtime` and `handler` without
@@ -512,6 +512,16 @@ name that is not a valid distribution name are errors.
 - Threat model: analysing an untrusted project is safe, because the front end only parses files under the root and
   never runs them. A module is read from the filesystem only when an import statement reaches it; code that loads
   files by other means (`open`, `exec`, plugin directories) is not followed.
+- A bare `os`, `sys`, `builtins` or `posix` used as a value (an alias, an argument, `sys.modules`, `os.__dict__`,
+  `builtins.getattr`, `operator.attrgetter`) is reported as a dynamic or unresolved read. A name bound more than once
+  where one binding is an import, such as `os = os` or a `try`/`except ImportError` fallback, is reported as an
+  ambiguous name. Two imports that mean the same thing are not ambiguous.
+- Annotations are scanned, because Python 3.10 to 3.13 evaluates them; naming a class in an annotation does not run
+  its constructor. A string annotation is not evaluated by the front end.
+- The special methods `__enter__`, `__exit__`, `__str__`, `__del__`, `__getitem__`, `__call__` and the like are read
+  when a class is constructed, and a module-level `__getattr__` is read whenever its module is loaded.
+- A setup is read within 2,000,000 syntax nodes across all modules and 30 seconds; a source file MUST be valid UTF-8,
+  and the setup file, every module and `pyproject.toml` MUST be regular files.
 - Windows is not tested: `os.Root` link handling and the path checks have only been run on Linux.
 - Only the entry directory is searched for project modules. A `src/` layout, a `sys.path` change, an editable install
   and a `.pth` file are not read, and the imported name is then external and reported as unresolved when called.

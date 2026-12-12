@@ -1,0 +1,18 @@
+warnings:
+- build/python/app.zip: "app" reads the environment in ways that cannot be listed (setup.py:38:12: os used as a value (the module is used as a value), setup.py:42:22: os used as a value (the module is used as a value), setup.py:46:12: sys.modules used as a value (reaches every loaded module), setup.py:50:12: os.__dict__ used as a value (reaches the module namespace), setup.py:54:12: builtins.getattr (reflection), setup.py:54:29: os used as a value (the module is used as a value), setup.py:58:12: operator.attrgetter (looks a name up by string)); those variables are not checked
+notices:
+- build/python/app.zip: "app": could not follow setup.py:63:12: json (ambiguous name), so an environment variable may be missed
+env:
+- app
+  ANNOTATION_VAR required=false provided="" files=setup.py
+  DEL_VAR required=false provided="" files=setup.py
+  ENTER_VAR required=true provided="" files=setup.py
+  GETITEM_VAR required=true provided="" files=setup.py
+  STR_VAR required=true provided="" files=setup.py
+  dynamic setup.py:38:12: os used as a value (the module is used as a value)
+  dynamic setup.py:42:22: os used as a value (the module is used as a value)
+  dynamic setup.py:46:12: sys.modules used as a value (reaches every loaded module)
+  dynamic setup.py:50:12: os.__dict__ used as a value (reaches the module namespace)
+  dynamic setup.py:54:12: builtins.getattr (reflection)
+  dynamic setup.py:54:29: os used as a value (the module is used as a value)
+  dynamic setup.py:58:12: operator.attrgetter (looks a name up by string)

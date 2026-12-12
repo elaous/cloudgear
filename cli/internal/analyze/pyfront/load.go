@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"syscall"
+	"unicode/utf8"
 
 	"github.com/elaous/cloudgear/cli/internal/confine"
 )
@@ -58,6 +59,7 @@ type Project struct {
 	Modules         []*Module
 	byName          map[string]*Module
 	totalBytes      int
+	spend           *budget
 	scopes          map[*Node]*Scope
 }
 
@@ -88,7 +90,7 @@ func Load(root, entry string, fsOptions ...confine.Option) (project *Project, er
 		return nil, err
 	}
 	defer c.Close()
-	p := &Project{Root: root, lexRoot: lexRoot, lexDir: lexDir, Dir: filepath.Dir(entry), fs: c, byName: map[string]*Module{}, scopes: map[*Node]*Scope{}}
+	p := &Project{Root: root, lexRoot: lexRoot, lexDir: lexDir, Dir: filepath.Dir(entry), fs: c, spend: newSpend(), byName: map[string]*Module{}, scopes: map[*Node]*Scope{}}
 	stem := strings.TrimSuffix(filepath.Base(entry), filepath.Ext(entry))
 	if p.Entry, err = p.loadFile(entry, stem, "", ""); err != nil {
 		return nil, err
@@ -149,11 +151,14 @@ func (p *Project) loadFile(path, name, pkg, dir string) (*Module, error) {
 	if p.totalBytes += len(src); p.totalBytes > maxTotalBytes {
 		return nil, fmt.Errorf("%s: the modules of the setup hold more than %d MB", p.rel(path), maxTotalBytes>>20)
 	}
+	if !utf8.Valid(src) {
+		return nil, fmt.Errorf("%s: the source is not valid UTF-8", p.rel(path))
+	}
 	if bytes.IndexByte(src, 0) >= 0 {
 		return nil, fmt.Errorf("%s: the source contains a null byte", p.rel(path))
 	}
 	m := &Module{Name: name, Pkg: pkg, Path: path, Dir: dir, Src: src, imports: map[*Node][]importBinding{}, globals: map[string]bool{}}
-	root, syntax, err := parseSource(src, m)
+	root, syntax, err := parseSource(src, m, p.spend)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", p.rel(path), err)
 	}
@@ -483,7 +488,7 @@ func (p *Project) checkDynamic(m *Module) error {
 			return false
 		}
 		switch n.Type {
-		case "import_statement", "import_from_statement", "type":
+		case "import_statement", "import_from_statement":
 			return false
 		case "identifier":
 			if !isLoad(n) {

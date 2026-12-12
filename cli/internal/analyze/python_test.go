@@ -156,6 +156,105 @@ func TestPythonDynamicEnvironmentReads(t *testing.T) {
 	}
 }
 
+func TestPythonEnvironmentBypassesAreReported(t *testing.T) {
+	for name, body := range map[string]string{
+		"alias":         "m = os\n    m.environ['A']",
+		"argument":      "dict.get(os, 'environ')",
+		"sys modules":   "sys.modules['os'].environ['A']",
+		"sys modules 2": "sys.modules.get('os')",
+		"dict":          "os.__dict__['environ']",
+		"builtins":      "builtins.getattr(os, 'environ')",
+		"builtins name": "__builtins__",
+		"attrgetter":    "operator.attrgetter('environ')(os)",
+		"os as value":   "return os",
+	} {
+		t.Run(name, func(t *testing.T) {
+			use := pyEnv(t, "import builtins, operator, sys\n\n\ndef f():\n    "+body+"\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+			if len(use.Dynamic)+len(use.Unresolved) == 0 {
+				t.Fatalf("nothing reported: %+v", use)
+			}
+		})
+	}
+}
+
+func TestPythonAmbiguousModuleNamesAreUnresolved(t *testing.T) {
+	for name, head := range map[string]string{
+		"self assignment": "os = os\n",
+		"comprehension":   "_ = [os for os in range(2)]\n",
+		"try fallback":    "try:\n    import json as os\nexcept ImportError:\n    import simplejson as os\n",
+		"later def":       "def os():\n    return 1\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			use := pyEnv(t, head+"\n\ndef f():\n    return os.environ['A']\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+			if len(use.Unresolved) == 0 {
+				t.Fatalf("not reported: %+v", use)
+			}
+		})
+	}
+}
+
+func TestPythonRepeatedIdenticalImportsAreNotAmbiguous(t *testing.T) {
+	use := pyEnv(t, "import os\n\n\ndef f():\n    import os\n    return os.environ['A']\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+	if len(use.Unresolved) != 0 || use.Variables["A"].Files == nil {
+		t.Fatalf("%+v", use)
+	}
+}
+
+func TestPythonImplicitMethodsAreFollowed(t *testing.T) {
+	for _, method := range []string{"__enter__", "__str__", "__del__", "__getitem__", "__call__", "__repr__"} {
+		t.Run(method, func(t *testing.T) {
+			use := pyEnv(t, "class C:\n    def "+method+"(self, *a):\n        return os.environ['IMPLICIT']\n\n\ndef f():\n    c = C()\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+			if _, ok := use.Variables["IMPLICIT"]; !ok {
+				t.Fatalf("%s not followed: %+v", method, use)
+			}
+		})
+	}
+}
+
+func TestPythonModuleGetattrIsFollowed(t *testing.T) {
+	root := pyProject(t, map[string]string{
+		"setup.py": pyHeader + "import lazy\n",
+		"lazy.py":  "import os\n\n\ndef __getattr__(name):\n    return os.environ['LAZY']\n",
+	}, "setup.py")
+	py := NewPython(root)
+	model, err := analyzePython(root, Input{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := py.EnvUse(model.Functions[0]).Variables["LAZY"]; !ok {
+		t.Fatal("module __getattr__ not followed")
+	}
+}
+
+func TestPythonAnnotationsAreScanned(t *testing.T) {
+	for name, body := range map[string]string{
+		"parameter": "def f(a: os.environ['ANNOTATED'] = None):\n    return a\n",
+		"return":    "def f() -> os.environ['ANNOTATED']:\n    return 1\n",
+		"variable":  "def f():\n    x: os.environ['ANNOTATED'] = 1\n    return x\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			use := pyEnv(t, body+"\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+			if _, ok := use.Variables["ANNOTATED"]; !ok {
+				t.Fatalf("%+v", use)
+			}
+		})
+	}
+}
+
+func TestPythonAnnotatedNamesDoNotRunTheClass(t *testing.T) {
+	use := pyEnv(t, "class C:\n    def __init__(self):\n        os.environ['CLASS_VAR']\n\n\ndef f(a: C):\n    return a\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+	if _, ok := use.Variables["CLASS_VAR"]; ok {
+		t.Fatalf("%+v", use)
+	}
+}
+
+func TestPythonDynamicImportsInAnnotationsAreRefused(t *testing.T) {
+	root := pyProject(t, map[string]string{"setup.py": pyHeader + "def f(a: __import__('os')):\n    return a\n"}, "setup.py")
+	if _, err := analyzePython(root, Input{}); err == nil || !strings.Contains(err.Error(), "dynamic import") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestPythonUnresolvedCalls(t *testing.T) {
 	for name, body := range map[string]string{
 		"external call":    "import boto3\n    boto3.client('s3')",
@@ -690,6 +789,10 @@ func TestPythonProjectName(t *testing.T) {
 		"garbage":         {"[project]\nname = \"a\" junk\n", "", "unexpected text"},
 		"unclosed array":  {"[project]\nname = \"a\"\nx = [1, 2\n", "", "array"},
 		"null":            {"[project]\nname = \"a\"\x00\n", "", "null byte"},
+		"bom":             {"\ufeff[project]\nname = \"bom\"\n", "bom", ""},
+		"space datetime":  {"[tool.x]\nwhen = 1979-05-27 07:32:00Z\nlocal = 1979-05-27 07:32:00.5\n[project]\nname = \"dt\"\n", "dt", ""},
+		"project array":   {"[[project]]\nname = \"a\"\n", "", "not an array"},
+		"garbage date":    {"[tool.x]\nwhen = 1979-05-27 07:32:00 junk\n[project]\nname = \"a\"\n", "", "unexpected text"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			root := pyProject(t, map[string]string{"setup.py": "", "pyproject.toml": tc.toml})
@@ -730,6 +833,83 @@ func TestPythonProjectName(t *testing.T) {
 			t.Fatalf("read %q through a link out of the root", got)
 		}
 	})
+}
+
+func TestPythonTotalNodeBudgetStopsManyLargeModules(t *testing.T) {
+	big := strings.Repeat("a = 1\n", 150000)
+	files := map[string]string{"setup.py": pyHeader}
+	imports := ""
+	for i := 0; i < 15; i++ {
+		name := "m" + itoa(i)
+		files[name+".py"] = big
+		imports += "import " + name + "\n"
+	}
+	files["setup.py"] = pyHeader + imports
+	root := pyProject(t, files, "setup.py")
+	start := time.Now()
+	_, err := analyzePython(root, Input{})
+	if err == nil || !strings.Contains(err.Error(), "syntax nodes together") {
+		t.Fatalf("got %v", err)
+	}
+	if time.Since(start) > 30*time.Second {
+		t.Fatalf("took %v", time.Since(start))
+	}
+}
+
+func TestPythonRefusesSourceThatIsNotUTF8(t *testing.T) {
+	root := pyProject(t, map[string]string{"setup.py": pyHeader + "X = '\xff\xfe'\n"}, "setup.py")
+	if _, err := analyzePython(root, Input{}); err == nil || !strings.Contains(err.Error(), "not valid UTF-8") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestPythonWarnsOnAnUnreadBlobMember(t *testing.T) {
+	root := pyProject(t, map[string]string{"setup.py": pyHeader + `
+data = BlobStore("aws", "s3://shop-data")
+
+
+def f():
+    data.copy("a", "b")
+
+
+router.url("GET", "/z", f, name="z")
+`}, "setup.py")
+	model, err := analyzePython(root, Input{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(model.Warnings, "\n"), "BlobStore is used through copy") {
+		t.Fatalf("warnings: %v", model.Warnings)
+	}
+}
+
+func TestPythonWarnsWhenTheDefaultHandlerIsNotDefined(t *testing.T) {
+	for name, tc := range map[string]struct {
+		extra string
+		warn  bool
+	}{
+		"missing": {"", true},
+		"defined": {"handler = router.lambda_handler()\n", false},
+		"named":   {"", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			src := strings.Replace(pyHeader, "def handler(", "def run(", 1) + tc.extra
+			entry := "setup.py"
+			if name == "named" {
+				src = strings.Replace(src, `artifact="app.zip"`, `artifact="app.zip", handler="app.run"`, 1)
+				entry = "app.py"
+			}
+			root := pyProject(t, map[string]string{"setup.py": src}, entry)
+			model, err := analyzePython(root, Input{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := strings.Contains(strings.Join(model.Warnings, "\n"), "default handler")
+			if got != tc.warn {
+				t.Fatalf("warned=%v, want %v: %v", got, tc.warn, model.Warnings)
+			}
+		})
+	}
 }
 
 func TestPythonBlobAndSecretUses(t *testing.T) {

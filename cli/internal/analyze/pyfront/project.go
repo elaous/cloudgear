@@ -12,6 +12,8 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/confine"
 )
 
+var dateOnly = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+
 var distributionName = regexp.MustCompile(`^([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9._-]*[A-Za-z0-9])$`)
 
 // ProjectName is `[project].name` of the pyproject.toml found from dir up to limit; "" when there is none or the
@@ -30,7 +32,10 @@ func ProjectName(dir, limit string, fsOptions ...confine.Option) (string, error)
 	}
 	for d := dir; ; d = filepath.Dir(d) {
 		file := filepath.Join(d, "pyproject.toml")
-		if _, err := c.Lstat(file); err == nil {
+		if info, err := c.Stat(file); err == nil {
+			if !info.Mode().IsRegular() {
+				return "", fmt.Errorf("%s: not a regular file", file)
+			}
 			raw, err := c.ReadFile(file, maxSourceBytes)
 			if err != nil {
 				return "", fmt.Errorf("pyproject.toml: %w", err)
@@ -96,7 +101,7 @@ func (r *tomlReader) skipBlank() {
 // projectNameOf reads the name from the [project] table with a strict reader of the subset of TOML it needs. Every
 // construct is parsed, so a file that is not valid TOML is refused instead of read in part.
 func projectNameOf(raw []byte) (string, error) {
-	r := &tomlReader{src: strings.ReplaceAll(string(raw), "\r\n", "\n"), line: 1}
+	r := &tomlReader{src: strings.ReplaceAll(strings.TrimPrefix(string(raw), "\ufeff"), "\r\n", "\n"), line: 1}
 	if strings.ContainsRune(r.src, 0) {
 		return "", errors.New("the file contains a null byte")
 	}
@@ -129,6 +134,9 @@ func projectNameOf(raw []byte) (string, error) {
 			}
 			r.pos += len(closer)
 			table = strings.Join(keys, ".")
+			if array && table == "project" {
+				return "", r.fail("[project] is a table, not an array of tables")
+			}
 			if array {
 				table = "[[" + table + "]]"
 			} else {
@@ -401,6 +409,12 @@ func (r *tomlReader) value() (text string, isString bool, err error) {
 	}
 	if r.pos == start {
 		return "", false, r.fail("a value is expected")
+	}
+	if r.pos-start == len("2006-01-02") && dateOnly.MatchString(r.src[start:r.pos]) && r.pos+1 < len(r.src) && r.src[r.pos] == ' ' && r.src[r.pos+1] >= '0' && r.src[r.pos+1] <= '9' {
+		r.pos++
+		for !r.eof() && (r.src[r.pos] >= '0' && r.src[r.pos] <= '9' || strings.IndexByte("+-.:Zz", r.src[r.pos]) >= 0) {
+			r.pos++
+		}
 	}
 	return r.src[start:r.pos], false, nil
 }

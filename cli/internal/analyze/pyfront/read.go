@@ -75,6 +75,8 @@ type Setup struct {
 	Root, EntryDir string
 	// EntryModule is the import name of the setup file.
 	EntryModule string
+	// EntryBindsHandler says whether the setup file binds the name handler at module level.
+	EntryBindsHandler bool
 }
 
 // maxRoutes and maxDecls bound what one setup may declare, as the derivation compares them pairwise.
@@ -113,6 +115,9 @@ type newCall struct {
 func (p *Project) Read() (result *Setup, err error) {
 	defer recoverTo(&err)
 	setup := &Setup{Root: p.Root, EntryDir: p.Dir, EntryModule: p.Entry.Name}
+	if p.Entry.Root != nil {
+		setup.EntryBindsHandler = len(p.scopeOf(p.Entry.Root).names["handler"]) > 0
+	}
 	var news []*newCall
 	for _, m := range p.Modules {
 		if m.Root == nil {

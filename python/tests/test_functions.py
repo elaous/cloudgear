@@ -37,6 +37,9 @@ def test_artifact_options_are_checked():
         ({"artifact": "a.zip", "function_name": "1api"}, "must start with a letter"),
         ({"artifact": "a.zip", "runtime": "nodejs22.x"}, 'must look like "python3.13"'),
         ({"artifact": "a.zip", "handler": "handler"}, 'must be "module.function"'),
+        ({"artifact": "a.zip", "function_name": "api\n"}, "must start with a letter"),
+        ({"artifact": "a.zip", "runtime": "python3.13\n"}, 'must look like "python3.13"'),
+        ({"artifact": "a.zip", "handler": "app.handler\n"}, 'must be "module.function"'),
         ({"architecture": "arm64"}, "needs artifact"),
         ({"function_name": "api"}, "needs artifact"),
     ):

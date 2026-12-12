@@ -97,7 +97,30 @@ var environRead = map[string]bool{"get": false, "setdefault": false, "pop": fals
 // environWrite lists the members of os.environ that only write.
 var environWrite = map[string]bool{"update": true, "clear": true, "__setitem__": true, "__delitem__": true}
 
-var reflective = map[string]bool{"getattr": true, "setattr": true, "delattr": true, "vars": true, "globals": true, "locals": true, "dir": true}
+var reflective = map[string]bool{"getattr": true, "setattr": true, "delattr": true, "vars": true, "globals": true, "locals": true, "dir": true, "__builtins__": true}
+
+// envModules are modules whose bare use as a value can reach os.environ by any route.
+var envModules = map[string]bool{"os": true, "posix": true, "sys": true, "builtins": true, "nt": true}
+
+// envEscape says why a reference to dotted can reach the environment without naming a variable; "" when it cannot.
+func envEscape(dotted string) string {
+	head, rest, _ := strings.Cut(dotted, ".")
+	switch {
+	case dotted == "operator.attrgetter" || dotted == "operator.methodcaller":
+		return "looks a name up by string"
+	case !envModules[head]:
+		return ""
+	case rest == "":
+		return "the module is used as a value"
+	case head == "sys" && (rest == "modules" || strings.HasPrefix(rest, "modules.")):
+		return "reaches every loaded module"
+	case head == "builtins" && (reflective[rest] || rest == "eval" || rest == "exec" || rest == "compile" || rest == "__import__"):
+		return "reflection"
+	case strings.HasPrefix(rest, "__"):
+		return "reaches the module namespace"
+	}
+	return ""
+}
 
 type pathVar struct {
 	store *SecretStore
@@ -121,6 +144,7 @@ type walker struct {
 	warned              map[string]bool
 	methods             map[string]bool
 	inFunc              int
+	inType              int
 	err                 error
 }
 
@@ -134,6 +158,16 @@ func (p *Project) scan(setup *Setup, router *Binding, blobs map[*Binding]*Blob, 
 	for _, m := range p.Modules {
 		if m.Root != nil {
 			w.walk(m.Root)
+		}
+	}
+	for _, m := range p.Modules {
+		if m.Root == nil {
+			continue
+		}
+		for _, b := range p.scopeOf(m.Root).names["__getattr__"] {
+			if b.Kind == bindDef && b.TopLevel {
+				w.walkFunc(b.Node)
+			}
 		}
 	}
 	for _, r := range setup.Routes {
@@ -315,7 +349,14 @@ func (w *walker) visit(n *Node) bool {
 		return false
 	}
 	switch n.Type {
-	case "import_statement", "import_from_statement", "type":
+	case "import_statement", "import_from_statement":
+		return false
+	case "type":
+		w.inType++
+		for _, c := range n.Children {
+			w.walk(c)
+		}
+		w.inType--
 		return false
 	case "function_definition":
 		if w.inFunc == 0 {
@@ -428,9 +469,15 @@ func (w *walker) walkFunc(def *Node) {
 	w.inFunc--
 }
 
+// implicitMethods run without being called by name when an instance is built, used or dropped.
+var implicitMethods = []string{"__init__", "__new__", "__post_init__", "__init_subclass__", "__set_name__", "__enter__", "__exit__",
+	"__aenter__", "__aexit__", "__str__", "__repr__", "__format__", "__del__", "__getitem__", "__setitem__", "__delitem__",
+	"__getattr__", "__getattribute__", "__setattr__", "__delattr__", "__call__", "__iter__", "__next__", "__len__", "__bool__",
+	"__contains__", "__eq__", "__hash__", "__lt__", "__add__", "__get__", "__set__", "__class_getitem__"}
+
 // walkClass reads what constructing an instance runs.
 func (w *walker) walkClass(class *Node) {
-	for _, name := range []string{"__init__", "__new__", "__post_init__"} {
+	for _, name := range implicitMethods {
 		for _, m := range w.classMethods(class, name, map[*Node]bool{}) {
 			w.walkFunc(m)
 		}
@@ -486,7 +533,11 @@ func (w *walker) ident(n *Node) {
 	ref := w.p.resolveExpr(n)
 	switch ref.Kind {
 	case refDecl:
-		w.declValue(ref.Binds, n)
+		if w.inType == 0 {
+			w.declValue(ref.Binds, n)
+		}
+	case refAmbiguous:
+		w.unresolvedAt(n, n.Text(), "ambiguous name")
 	case refExternal:
 		w.externalValue(n, ref.Dotted)
 	case refBuiltin:
@@ -520,6 +571,8 @@ func (w *walker) attribute(n *Node) {
 				w.use(blob)
 			case name == "client":
 				w.widen(blob, n, "uses its raw client()")
+			default:
+				w.warn("%s: BlobStore is used through %s, which the front end does not read; access through it is not granted", w.p.pos(n), name)
 			}
 			return
 		case w.stores[b] != nil:
@@ -548,7 +601,12 @@ func (w *walker) attribute(n *Node) {
 		}
 	case refDecl:
 		w.claimChain(n)
-		w.declValue(ref.Binds, n)
+		if w.inType == 0 {
+			w.declValue(ref.Binds, n)
+		}
+	case refAmbiguous:
+		w.claimChain(n)
+		w.unresolvedAt(n, w.p.exprText(n), "ambiguous name")
 	case refModule, refLocal, refBuiltin:
 		w.claimChain(n)
 	default:
@@ -576,6 +634,8 @@ func (w *walker) methodValue(n *Node) {
 // externalValue reads a reference to something outside the project that is not called.
 func (w *walker) externalValue(n *Node, dotted string) {
 	switch {
+	case envEscape(dotted) != "" && dotted != "os.environ" && !strings.HasPrefix(dotted, "os.environ."):
+		w.dynamicAt(n, fmt.Sprintf("%s used as a value (%s)", dotted, envEscape(dotted)))
 	case dotted == "os.environ" || dotted == "os.environb":
 		w.dynamicAt(n, dotted+" used as a value")
 	case strings.HasPrefix(dotted, "os.environ.") || strings.HasPrefix(dotted, "os.environb."):
@@ -634,6 +694,8 @@ func (w *walker) callName(call, id *Node) {
 		}
 	case refModule:
 		w.unresolvedAt(id, id.Text(), "value")
+	case refAmbiguous:
+		w.unresolvedAt(id, id.Text(), "ambiguous name")
 	default:
 		w.unresolvedAt(id, id.Text(), "identifier")
 	}
@@ -701,6 +763,10 @@ func (w *walker) callAttribute(call, callee *Node) {
 		w.claimChain(callee)
 		w.unresolvedAt(callee, w.p.exprText(callee), "value")
 		return
+	case refAmbiguous:
+		w.claimChain(callee)
+		w.unresolvedAt(callee, w.p.exprText(callee), "ambiguous name")
+		return
 	}
 	if obj.Kind == refModule {
 		w.unresolvedAt(callee, w.p.exprText(callee), "identifier")
@@ -754,6 +820,8 @@ func (w *walker) pathCall(call *Node, name string, pv *pathVar) {
 // externalCall reads a call of something outside the project.
 func (w *walker) externalCall(call, callee *Node, dotted string) {
 	switch {
+	case envEscape(dotted) != "" && dotted != "os":
+		w.dynamicAt(call, fmt.Sprintf("%s (%s)", dotted, envEscape(dotted)))
 	case dotted == "os.getenv" || dotted == "os.getenvb":
 		w.envKey(call, dotted, 0, "key", false, dotted == "os.getenv")
 	case strings.HasPrefix(dotted, "os.environ."):

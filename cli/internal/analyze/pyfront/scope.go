@@ -281,6 +281,7 @@ const (
 	refDecl
 	refLocal
 	refBuiltin
+	refAmbiguous
 )
 
 // Ref is what a name or a chain of attributes stands for.
@@ -348,10 +349,37 @@ func (p *Project) fromBindings(scope *Scope, binds []*Binding, depth int) Ref {
 	if len(binds) == 1 && binds[0].Kind == bindImport {
 		return p.fromImport(binds[0].Import, depth+1)
 	}
+	if len(binds) > 1 {
+		if r, ok := p.sameImports(binds, depth); ok {
+			return r
+		}
+		for _, b := range binds {
+			if b.Kind == bindImport {
+				return Ref{Kind: refAmbiguous, Binds: binds}
+			}
+		}
+	}
 	if scope.Module {
 		return Ref{Kind: refDecl, Mod: scope.Node.Mod, Binds: binds}
 	}
 	return Ref{Kind: refLocal, Binds: binds}
+}
+
+// sameImports resolves a name bound only by imports that all mean the same thing.
+func (p *Project) sameImports(binds []*Binding, depth int) (Ref, bool) {
+	var first Ref
+	for i, b := range binds {
+		if b.Kind != bindImport {
+			return Ref{}, false
+		}
+		r := p.fromImport(b.Import, depth+1)
+		if i == 0 {
+			first = r
+		} else if r.Kind != first.Kind || r.Dotted != first.Dotted || r.Mod != first.Mod {
+			return Ref{}, false
+		}
+	}
+	return first, true
 }
 
 func (p *Project) fromImport(ir *ImportRef, depth int) Ref {
@@ -372,6 +400,8 @@ func (p *Project) step(base Ref, attr string, depth int) Ref {
 		return Ref{}
 	}
 	switch base.Kind {
+	case refAmbiguous:
+		return base
 	case refExternal:
 		return Ref{Kind: refExternal, Dotted: base.Dotted + "." + attr}
 	case refModule:

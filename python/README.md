@@ -132,7 +132,7 @@ lambda_handler = router.lambda_handler()
 router = Router("aws", artifact="build/app.zip", architecture="arm64", function_name="api", runtime="python3.13", handler="setup.handler")
 ```
 
-- `artifact` is a string literal or a module constant, relative to the file that holds the call, and MUST be inside the project. `architecture` is `x86_64` (Lambda's default) or `arm64`; `function_name` defaults to the zip's name without its extension; `runtime` is `python3.10` to `python3.14` (default `python3.13`); `handler` is `module.function` (default `<setup file>.handler`, so `handler = router.lambda_handler()` in `setup.py` needs none).
+- `artifact` is a string literal or a module constant, relative to the file that holds the call, and MUST be inside the project. `architecture` is `x86_64` (Lambda's default) or `arm64`; `function_name` defaults to the zip's name without its extension; `runtime` is `python3.11` to `python3.15` (default `python3.13`); `handler` is `module.function` (default `<setup file>.handler`, so `handler = router.lambda_handler()` in `setup.py` needs none).
 - You MUST build the zip: `generate --build` does not build Python. For example, `pip install -t build/package -r requirements.txt`, copy your code into `build/package`, and zip its contents so the handler module (`setup.py`) is at the top level of the zip.
 - The route options `name=`, `public=`, `schedule=` and `on=` are read; `authenticate=`, `rate_limit=`, `router.foreign`, star imports and dynamic imports are refused. A route without `name=` is named after its function. The full list of what is read and refused is in [docs/go-cli.md](../docs/go-cli.md), "The Python front end".
 

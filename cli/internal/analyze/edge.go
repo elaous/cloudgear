@@ -310,6 +310,317 @@ func hasProperty(options *tsfront.Node, name string) bool {
 	return false
 }
 
+// CertDecl is a Cert declaration as written.
+type CertDecl struct {
+	At, Provider string
+	DNS          Dns
+	Region       string
+	Options      []Option
+}
+
+func (d *CertDecl) validate(earlier []*Certificate) (*Certificate, error) {
+	if d.Provider != "aws" && d.Provider != "gcp" {
+		return nil, fmt.Errorf(`%s: Cert provider must be "aws" or "gcp"`, d.At)
+	}
+	if d.Provider == "gcp" && d.Region != "" {
+		return nil, fmt.Errorf("%s: a gcp Cert is global; remove its region", d.At)
+	}
+	for _, c := range earlier {
+		if c.Domain == d.DNS.Domain {
+			return nil, fmt.Errorf(`%s: a certificate for "%s" is already declared`, d.At, d.DNS.Domain)
+		}
+	}
+	return &Certificate{Provider: d.Provider, Domain: d.DNS.Domain, DNS: d.DNS, Region: d.Region, Options: d.Options}, nil
+}
+
+// CDNDecl is a CDN serving a bucket, as written. Cert and Bucket are the declarations it names.
+type CDNDecl struct {
+	At, Provider string
+	Cert         *Certificate
+	Domain       OptionalString
+	Bucket       *Store
+	Options      []Option
+}
+
+// RouterCDNDecl is a CDN serving the router, as written.
+type RouterCDNDecl struct {
+	At, Provider string
+	Cert         *Certificate
+	Domain       OptionalString
+	// NamesBucket is set when the options also name a bucket.
+	NamesBucket bool
+	// ServesAppRouter is set when the router option is the app's own FunctionRouter.
+	ServesAppRouter bool
+	MethodRouting   OptionalString
+	Options         []Option
+}
+
+// edgeValidator holds what the edge declarations claim between them.
+type edgeValidator struct {
+	model     *Model
+	hostnames map[string]string
+	cdnCerts  map[*Certificate]bool
+}
+
+func (v *edgeValidator) claimHost(host, at string) error {
+	if earlier, ok := v.hostnames[host]; ok {
+		return fmt.Errorf(`%s: "%s" is already served by the CDN at %s`, at, host, earlier)
+	}
+	v.hostnames[host] = at
+	return nil
+}
+
+func (v *edgeValidator) claimCert(cert *Certificate, at string) error {
+	if v.cdnCerts[cert] && !isWildcardDomain(cert.Domain) {
+		return fmt.Errorf("%s: two CDNs cannot share a Cert unless it is a wildcard (*.example.com); give each its own domain", at)
+	}
+	v.cdnCerts[cert] = true
+	return nil
+}
+
+func subdomain(domain string, cert *Certificate, at, what string) error {
+	if domain == cert.DNS.Zone {
+		return fmt.Errorf(`%s: "%s" is the zone apex, which cannot be a CNAME; serve %s from a subdomain`, at, domain, what)
+	}
+	return nil
+}
+
+func servedHost(cert *Certificate, given OptionalString, at string) (string, error) {
+	host := cert.Domain
+	if given.Set {
+		var err error
+		if host, err = normalizeHostname(given.Value); err != nil {
+			if _, ok := err.(*Unsupported); ok {
+				return "", err
+			}
+			return "", fmt.Errorf("%s: %s", at, err.Error())
+		}
+	}
+	if isWildcardDomain(cert.Domain) {
+		if !given.Set {
+			return "", fmt.Errorf(`%s: the Cert is for "%s", so the CDN needs the hostname it serves: { domain: "files%s" }`, at, cert.Domain, cert.Domain[1:])
+		}
+		if !wildcardCovers(cert.Domain, host) {
+			return "", fmt.Errorf(`%s: "%s" is not covered by "%s"; a wildcard covers exactly one label`, at, host, cert.Domain)
+		}
+	} else if given.Set && host != cert.Domain {
+		return "", fmt.Errorf(`%s: the CDN's domain "%s" is not the Cert's "%s"; use a wildcard Cert to serve other hostnames`, at, host, cert.Domain)
+	}
+	return host, nil
+}
+
+func (d *CDNDecl) validate(v *edgeValidator) (*CDN, error) {
+	at, model := d.At, v.model
+	if d.Provider != "aws" && d.Provider != "gcp" {
+		return nil, fmt.Errorf(`%s: CDN provider must be "aws" or "gcp"`, at)
+	}
+	if d.Cert.Provider != d.Provider {
+		return nil, fmt.Errorf(`%s: the CDN uses provider "%s" but its Cert uses "%s"`, at, d.Provider, d.Cert.Provider)
+	}
+	if err := v.claimCert(d.Cert, at); err != nil {
+		return nil, err
+	}
+	host, err := servedHost(d.Cert, d.Domain, at)
+	if err != nil {
+		return nil, err
+	}
+	if err := v.claimHost(host, at); err != nil {
+		return nil, err
+	}
+	if err := subdomain(host, d.Cert, at, "the site"); err != nil {
+		return nil, err
+	}
+	store := d.Bucket
+	resource := store.Resource
+	if resource.Provider != d.Provider {
+		return nil, fmt.Errorf(`%s: the CDN's bucket must use provider "%s"`, at, d.Provider)
+	}
+	if d.Provider == "gcp" {
+		public := false
+		for _, o := range resource.Options {
+			if o.Key == "public_read" && o.Value == "true" {
+				public = true
+			}
+		}
+		if !public {
+			return nil, fmt.Errorf(`%s: a gcp CDN serves its bucket to anyone, so the bucket MUST say so: options: { public_read: "true" } makes every object in "%s" readable by everyone`, at, resource.Name)
+		}
+		indexed := false
+		for _, o := range resource.Options {
+			if o.Key == "index_document" && o.Value != "" {
+				indexed = true
+			}
+		}
+		if resource.SiteDir == "" && !indexed {
+			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: bucket "%s" is not a BlobStoreWebSite, so the CDN serves objects by exact path only`, at, resource.Name))
+		}
+	}
+	if d.Provider == "aws" && strings.Contains(resource.Name, ".") {
+		model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: bucket "%s" contains dots; CloudFront's HTTPS connection to its S3 endpoint may fail certificate checks`, at, resource.Name))
+	}
+	if resource.Dry {
+		model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: bucket "%s" is dry, but the CDN adds one statement to its bucket policy`, at, resource.Name))
+	}
+	for _, fn := range model.Functions {
+		for _, use := range fn.Uses {
+			overlaps := strings.HasPrefix(use.Path, store.Path) || strings.HasPrefix(store.Path, use.Path)
+			if use.Resource == resource.Name && overlaps {
+				under := ""
+				if use.Path != "" {
+					under = fmt.Sprintf(` under "%s"`, use.Path)
+				}
+				model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: "%s" also uses the CDN's bucket "%s"%s; files there are public through the CDN`, at, fn.Name, use.Resource, under))
+			}
+		}
+	}
+	if d.Provider == "aws" && d.Cert.Region != "" && d.Cert.Region != "us-east-1" {
+		return nil, fmt.Errorf("%s: a CDN needs its certificate in us-east-1, but the Cert says %s", at, d.Cert.Region)
+	}
+	d.Cert.Usage = "cdn"
+	return &CDN{Provider: d.Provider, Domain: host, Certificate: d.Cert.Domain, Options: d.Options, Bucket: resource.Name, Path: store.Path}, nil
+}
+
+// validateRouterCert checks a Cert that serves the router through API Gateway.
+func (v *edgeValidator) validateRouterCert(cert *Certificate, routerAt string) (*API, error) {
+	model := v.model
+	if v.cdnCerts[cert] {
+		return nil, fmt.Errorf("%s: the router and the CDN cannot share a Cert; give each its own domain", routerAt)
+	}
+	if isWildcardDomain(cert.Domain) {
+		return nil, fmt.Errorf("%s: a wildcard Cert cannot serve the router through API Gateway; use a Cert for the exact domain, or serve the router through a CDN", routerAt)
+	}
+	if err := subdomain(cert.Domain, cert, routerAt, "the API"); err != nil {
+		return nil, err
+	}
+	if err := v.claimHost(cert.Domain, routerAt); err != nil {
+		return nil, err
+	}
+	if model.Provider != "aws" {
+		return nil, fmt.Errorf(`%s: serving the router on a Cert's domain uses API Gateway, which needs provider "aws", but the router uses "%s"`, routerAt, model.Provider)
+	}
+	if cert.Region != "" && cert.Region != model.Region {
+		where := model.Region
+		if where == "" {
+			where = "the deploy region"
+		}
+		return nil, fmt.Errorf("%s: the router's Cert must be in the function region (%s), but it says %s", routerAt, where, cert.Region)
+	}
+	if err := directCalls(model, routerAt, "a cert on the router", "drop the cert", "the cert's domain"); err != nil {
+		return nil, err
+	}
+	cert.Usage = "api"
+	return &API{Provider: "aws", Domain: cert.Domain}, nil
+}
+
+func (d *RouterCDNDecl) validate(v *edgeValidator, routerAt string) (*API, error) {
+	at, model := d.At, v.model
+	if d.Provider == "gcp" {
+		return nil, fmt.Errorf("%s: a gcp CDN serves a bucket only; a router origin is not supported", at)
+	}
+	if d.Provider != "aws" {
+		return nil, fmt.Errorf(`%s: CDN provider must be "aws"`, at)
+	}
+	cert := d.Cert
+	if err := v.claimCert(cert, at); err != nil {
+		return nil, err
+	}
+	host, err := servedHost(cert, d.Domain, at)
+	if err != nil {
+		return nil, err
+	}
+	if err := v.claimHost(host, at); err != nil {
+		return nil, err
+	}
+	if err := subdomain(host, cert, at, "the API"); err != nil {
+		return nil, err
+	}
+	if cert.Region != "" && cert.Region != "us-east-1" {
+		return nil, fmt.Errorf("%s: a CDN needs its certificate in us-east-1, but the Cert says %s", at, cert.Region)
+	}
+	if d.NamesBucket {
+		return nil, fmt.Errorf("%s: a CDN serves either a bucket or a router, not both", at)
+	}
+	if !d.ServesAppRouter {
+		return nil, fmt.Errorf("%s: the CDN's router must be the app's FunctionRouter, passed as a variable", at)
+	}
+	if d.MethodRouting.Set && d.MethodRouting.Value != "function" {
+		return nil, fmt.Errorf(`%s: methodRouting must be "function"`, at)
+	}
+	if model.Authenticated != "iam" {
+		return nil, fmt.Errorf(`%s: a CDN reaches functions through CloudFront origin access control, which needs authenticated: "iam"`, routerAt)
+	}
+	if model.jwt != nil && model.jwt.Header == "authorization" {
+		return nil, fmt.Errorf(`%s: with a CDN, jwtAuth needs a header other than "authorization" (for example { header: "x-auth-token" }); CloudFront origin access control signs requests to functions with that header`, routerAt)
+	}
+	if err := directCalls(model, routerAt, "a CDN", "drop the CDN", "the CDN's domain"); err != nil {
+		return nil, err
+	}
+	var routeList []routes.Route
+	for _, fn := range model.Functions {
+		for _, r := range fn.Routes {
+			routeList = append(routeList, routes.Route{Method: r.Method, Path: r.Path, Function: fn.Name})
+		}
+	}
+	conflicts, err := routes.Conflicts(routeList)
+	if err != nil {
+		return nil, mapRoutes(err)
+	}
+	routedByFunction := d.MethodRouting.Set && d.MethodRouting.Value == "function"
+	if len(conflicts) > 0 && !routedByFunction {
+		lines := make([]string, len(conflicts))
+		for i, g := range conflicts {
+			names := make([]string, len(g.Functions))
+			for j, f := range g.Functions {
+				names[j] = `"` + f + `"`
+			}
+			lines[i] = fmt.Sprintf("  %s is served by %s (%s)", g.Pattern, strings.Join(names, " and "), strings.Join(g.Methods, ", "))
+		}
+		message := append([]string{fmt.Sprintf("%s: CloudFront routes by path only, but these paths reach different functions:", at)}, lines...)
+		message = append(message,
+			"Choose one:",
+			"  - serve the router through API Gateway: pass { cert } to the router instead of a CDN (about $1 per million requests, no extra charge for method routing);",
+			"  - give each of those paths one function that handles every method;",
+			`  - set methodRouting: "function" on the CDN: a CloudFront Function picks the function by method and path on every request (about $0.10 per million invocations after 2 million free a month, plus a little latency; check current CloudFront pricing).`,
+		)
+		return nil, fmt.Errorf("%s", strings.Join(message, "\n"))
+	}
+	behaviors := 0
+	if !routedByFunction {
+		if behaviors, err = behaviorCount(routeList); err != nil {
+			return nil, mapRoutes(err)
+		}
+	}
+	functions := map[string]bool{}
+	for _, r := range routeList {
+		functions[r.Function] = true
+	}
+	if behaviors > 25 || len(functions) > 25 {
+		model.Warnings = append(model.Warnings, fmt.Sprintf("%s: %d behaviors and %d origins; a CloudFront distribution allows 25 of each by default, so request a quota increase", at, behaviors, len(functions)))
+	}
+	bodied := map[string]bool{}
+	for _, r := range routeList {
+		if r.Method == "*" {
+			bodied["POST"], bodied["PUT"] = true, true
+		} else if r.Method == "POST" || r.Method == "PUT" {
+			bodied[r.Method] = true
+		}
+	}
+	if len(bodied) > 0 {
+		var names []string
+		for m := range bodied {
+			names = append(names, m)
+		}
+		sort.Strings(names)
+		model.Warnings = append(model.Warnings, fmt.Sprintf("%s: %s requests through the CDN MUST carry an x-amz-content-sha256 header holding the SHA-256 hex digest of the body (origin access control for Lambda requires it)", at, strings.Join(names, " and ")))
+	}
+	cert.Usage = "cdn"
+	api := &API{Provider: "aws", Domain: host, Via: "cloudfront", MethodRouting: routedByFunction, Options: d.Options}
+	if host != cert.Domain {
+		api.Certificate = cert.Domain
+	}
+	return api, nil
+}
+
 // analyzeEdge reads the Cert, CDN and router-domain declarations.
 func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, routerOptions *tsfront.Node) error {
 	var dnsExprs, certExprs, cdnExprs []*tsfront.Node
@@ -355,12 +666,6 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		}
 		return fmt.Errorf("Only one CDN per app can serve the router, found: %s", strings.Join(places, ", "))
 	}
-	arg := func(args []*tsfront.Node, i int) *tsfront.Node {
-		if i < len(args) {
-			return args[i]
-		}
-		return nil
-	}
 	isDNS := func(n *tsfront.Node) bool {
 		for _, d := range dnsExprs {
 			if d == n {
@@ -370,48 +675,17 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		return false
 	}
 
-	dnsOf := a.dnsDecl
-
 	certificates := map[*tsfront.Node]*Certificate{}
 	var certOrder []*Certificate
 	for _, certExpr := range certExprs {
-		at := a.where(certExpr)
-		args := arguments(certExpr)
-		certProvider, err := stringLiteral(arg(args, 0), at+": Cert provider")
+		d, err := a.readCertDecl(certExpr, isDNS)
 		if err != nil {
 			return err
 		}
-		if certProvider != "aws" && certProvider != "gcp" {
-			return fmt.Errorf(`%s: Cert provider must be "aws" or "gcp"`, at)
-		}
-		dnsExpr, err := a.initializerOf(a.bindingOfArg(arg(args, 1)), "the Cert's DNS", at)
+		c, err := d.validate(certOrder)
 		if err != nil {
 			return err
 		}
-		if !isDNS(dnsExpr) {
-			return fmt.Errorf("%s: the Cert's DNS must be a new DNS(...) declared in your project", at)
-		}
-		dns, err := dnsOf(dnsExpr)
-		if err != nil {
-			return err
-		}
-		region, _, err := a.readRegion(arg(args, 2), at+": Cert", "aws")
-		if err != nil {
-			return err
-		}
-		if certProvider == "gcp" && region != "" {
-			return fmt.Errorf("%s: a gcp Cert is global; remove its region", at)
-		}
-		for _, c := range certOrder {
-			if c.Domain == dns.Domain {
-				return fmt.Errorf(`%s: a certificate for "%s" is already declared`, at, dns.Domain)
-			}
-		}
-		options, err := a.readOptionsMap(arg(args, 2), "options", at+": Cert")
-		if err != nil {
-			return err
-		}
-		c := &Certificate{Provider: certProvider, Domain: dns.Domain, DNS: dns, Region: region, Options: options}
 		certificates[certExpr] = c
 		certOrder = append(certOrder, c)
 	}
@@ -427,153 +701,19 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		}
 		return c, nil
 	}
-	subdomain := func(domain string, cert *Certificate, at, what string) error {
-		if domain == cert.DNS.Zone {
-			return fmt.Errorf(`%s: "%s" is the zone apex, which cannot be a CNAME; serve %s from a subdomain`, at, domain, what)
-		}
-		return nil
-	}
-	servedHost := func(cert *Certificate, optionsArg *tsfront.Node, at string) (string, error) {
-		given, hasGiven, err := a.readStringOption(optionsArg, "domain", at+": CDN options")
-		if err != nil {
-			return "", err
-		}
-		host := cert.Domain
-		if hasGiven {
-			if host, err = normalizeHostname(given); err != nil {
-				if _, ok := err.(*Unsupported); ok {
-					return "", err
-				}
-				return "", fmt.Errorf("%s: %s", at, err.Error())
-			}
-		}
-		if isWildcardDomain(cert.Domain) {
-			if !hasGiven {
-				return "", fmt.Errorf(`%s: the Cert is for "%s", so the CDN needs the hostname it serves: { domain: "files%s" }`, at, cert.Domain, cert.Domain[1:])
-			}
-			if !wildcardCovers(cert.Domain, host) {
-				return "", fmt.Errorf(`%s: "%s" is not covered by "%s"; a wildcard covers exactly one label`, at, host, cert.Domain)
-			}
-		} else if hasGiven && host != cert.Domain {
-			return "", fmt.Errorf(`%s: the CDN's domain "%s" is not the Cert's "%s"; use a wildcard Cert to serve other hostnames`, at, host, cert.Domain)
-		}
-		return host, nil
-	}
-	hostnames := map[string]string{}
-	claimHost := func(host, at string) error {
-		if earlier, ok := hostnames[host]; ok {
-			return fmt.Errorf(`%s: "%s" is already served by the CDN at %s`, at, host, earlier)
-		}
-		hostnames[host] = at
-		return nil
-	}
-	cdnCerts := map[*Certificate]bool{}
+	v := &edgeValidator{model: model, hostnames: map[string]string{}, cdnCerts: map[*Certificate]bool{}}
 
 	var cdns []*CDN
 	for _, cdnExpr := range siteCdns {
-		at := a.where(cdnExpr)
-		args := arguments(cdnExpr)
-		optionsArg := arg(args, 2)
-		cdnProvider, err := stringLiteral(arg(args, 0), at+": CDN provider")
+		d, err := a.readCDNDecl(cdnExpr, certOf)
 		if err != nil {
 			return err
 		}
-		if cdnProvider != "aws" && cdnProvider != "gcp" {
-			return fmt.Errorf(`%s: CDN provider must be "aws" or "gcp"`, at)
-		}
-		cdnCert, err := certOf(a.bindingOfArg(arg(args, 1)), "the CDN's cert", at)
+		cdn, err := d.validate(v)
 		if err != nil {
 			return err
 		}
-		if cdnCert.Provider != cdnProvider {
-			return fmt.Errorf(`%s: the CDN uses provider "%s" but its Cert uses "%s"`, at, cdnProvider, cdnCert.Provider)
-		}
-		if cdnCerts[cdnCert] && !isWildcardDomain(cdnCert.Domain) {
-			return fmt.Errorf("%s: two CDNs cannot share a Cert unless it is a wildcard (*.example.com); give each its own domain", at)
-		}
-		cdnCerts[cdnCert] = true
-		host, err := servedHost(cdnCert, optionsArg, at)
-		if err != nil {
-			return err
-		}
-		if err := claimHost(host, at); err != nil {
-			return err
-		}
-		if err := subdomain(host, cdnCert, at, "the site"); err != nil {
-			return err
-		}
-		if optionsArg == nil || optionsArg.Type != "object" {
-			return fmt.Errorf("%s: CDN options must be an object literal with a bucket", at)
-		}
-		var store *Store
-		for _, prop := range optionsArg.NamedChildren() {
-			if prop.Type == "comment" {
-				continue
-			}
-			if prop.Type == "spread_element" {
-				return fmt.Errorf("%s: spread in CDN options cannot be analyzed", at)
-			}
-			if name, _ := propName(prop); name == "bucket" {
-				store = nil
-				if b := a.valueBinding(prop); b != nil && b.Decl != nil {
-					store = a.stores[b.Decl]
-				}
-			}
-		}
-		if store == nil {
-			return fmt.Errorf("%s: the CDN's bucket must be a BlobStore variable declared in your project", at)
-		}
-		resource := store.Resource
-		if resource.Provider != cdnProvider {
-			return fmt.Errorf(`%s: the CDN's bucket must use provider "%s"`, at, cdnProvider)
-		}
-		if cdnProvider == "gcp" {
-			public := false
-			for _, o := range resource.Options {
-				if o.Key == "public_read" && o.Value == "true" {
-					public = true
-				}
-			}
-			if !public {
-				return fmt.Errorf(`%s: a gcp CDN serves its bucket to anyone, so the bucket MUST say so: options: { public_read: "true" } makes every object in "%s" readable by everyone`, at, resource.Name)
-			}
-			indexed := false
-			for _, o := range resource.Options {
-				if o.Key == "index_document" && o.Value != "" {
-					indexed = true
-				}
-			}
-			if resource.SiteDir == "" && !indexed {
-				model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: bucket "%s" is not a BlobStoreWebSite, so the CDN serves objects by exact path only`, at, resource.Name))
-			}
-		}
-		if cdnProvider == "aws" && strings.Contains(resource.Name, ".") {
-			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: bucket "%s" contains dots; CloudFront's HTTPS connection to its S3 endpoint may fail certificate checks`, at, resource.Name))
-		}
-		if resource.Dry {
-			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: bucket "%s" is dry, but the CDN adds one statement to its bucket policy`, at, resource.Name))
-		}
-		for _, fn := range model.Functions {
-			for _, use := range fn.Uses {
-				overlaps := strings.HasPrefix(use.Path, store.Path) || strings.HasPrefix(store.Path, use.Path)
-				if use.Resource == resource.Name && overlaps {
-					under := ""
-					if use.Path != "" {
-						under = fmt.Sprintf(` under "%s"`, use.Path)
-					}
-					model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: "%s" also uses the CDN's bucket "%s"%s; files there are public through the CDN`, at, fn.Name, use.Resource, under))
-				}
-			}
-		}
-		if cdnProvider == "aws" && cdnCert.Region != "" && cdnCert.Region != "us-east-1" {
-			return fmt.Errorf("%s: a CDN needs its certificate in us-east-1, but the Cert says %s", at, cdnCert.Region)
-		}
-		cdnCert.Usage = "cdn"
-		options, err := a.readCdnOptions(optionsArg, at+": CDN")
-		if err != nil {
-			return err
-		}
-		cdns = append(cdns, &CDN{Provider: cdnProvider, Domain: host, Certificate: cdnCert.Domain, Options: options, Bucket: resource.Name, Path: store.Path})
+		cdns = append(cdns, cdn)
 	}
 
 	var routerCdn *tsfront.Node
@@ -589,177 +729,147 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		if err != nil {
 			return err
 		}
-		if cdnCerts[cert] {
-			return fmt.Errorf("%s: the router and the CDN cannot share a Cert; give each its own domain", routerAt)
-		}
-		if isWildcardDomain(cert.Domain) {
-			return fmt.Errorf("%s: a wildcard Cert cannot serve the router through API Gateway; use a Cert for the exact domain, or serve the router through a CDN", routerAt)
-		}
-		if err := subdomain(cert.Domain, cert, routerAt, "the API"); err != nil {
+		if api, err = v.validateRouterCert(cert, routerAt); err != nil {
 			return err
 		}
-		if err := claimHost(cert.Domain, routerAt); err != nil {
-			return err
-		}
-		if model.Provider != "aws" {
-			return fmt.Errorf(`%s: serving the router on a Cert's domain uses API Gateway, which needs provider "aws", but the router uses "%s"`, routerAt, model.Provider)
-		}
-		if cert.Region != "" && cert.Region != model.Region {
-			where := model.Region
-			if where == "" {
-				where = "the deploy region"
-			}
-			return fmt.Errorf("%s: the router's Cert must be in the function region (%s), but it says %s", routerAt, where, cert.Region)
-		}
-		if err := a.directCalls(model, routerAt, "a cert on the router", "drop the cert", "the cert's domain"); err != nil {
-			return err
-		}
-		cert.Usage = "api"
-		api = &API{Provider: "aws", Domain: cert.Domain}
 	}
 	if routerCdn != nil {
-		at := a.where(routerCdn)
-		args := arguments(routerCdn)
-		optionsArg := arg(args, 2)
-		provider, err := stringLiteral(arg(args, 0), at+": CDN provider")
+		d, err := a.readRouterCDNDecl(routerCdn, router, certOf)
 		if err != nil {
 			return err
 		}
-		if provider == "gcp" {
-			return fmt.Errorf("%s: a gcp CDN serves a bucket only; a router origin is not supported", at)
-		}
-		if provider != "aws" {
-			return fmt.Errorf(`%s: CDN provider must be "aws"`, at)
-		}
-		cert, err := certOf(a.bindingOfArg(arg(args, 1)), "the CDN's cert", at)
-		if err != nil {
+		if api, err = d.validate(v, routerAt); err != nil {
 			return err
-		}
-		if cdnCerts[cert] && !isWildcardDomain(cert.Domain) {
-			return fmt.Errorf("%s: two CDNs cannot share a Cert unless it is a wildcard (*.example.com); give each its own domain", at)
-		}
-		cdnCerts[cert] = true
-		host, err := servedHost(cert, optionsArg, at)
-		if err != nil {
-			return err
-		}
-		if err := claimHost(host, at); err != nil {
-			return err
-		}
-		if err := subdomain(host, cert, at, "the API"); err != nil {
-			return err
-		}
-		if cert.Region != "" && cert.Region != "us-east-1" {
-			return fmt.Errorf("%s: a CDN needs its certificate in us-east-1, but the Cert says %s", at, cert.Region)
-		}
-		if optionsArg == nil || optionsArg.Type != "object" {
-			return fmt.Errorf("%s: CDN options must be an object literal with a router", at)
-		}
-		routerOK := false
-		for _, prop := range optionsArg.NamedChildren() {
-			if prop.Type == "comment" {
-				continue
-			}
-			if prop.Type == "spread_element" {
-				return fmt.Errorf("%s: spread in CDN options cannot be analyzed", at)
-			}
-			switch name, _ := propName(prop); name {
-			case "bucket":
-				return fmt.Errorf("%s: a CDN serves either a bucket or a router, not both", at)
-			case "router":
-				b := a.valueBinding(prop)
-				routerOK = b != nil && (b.Kind == "const" || b.Kind == "let" || b.Kind == "var") && b.Init != nil && chainRoot(b.Init) == router
-			}
-		}
-		if !routerOK {
-			return fmt.Errorf("%s: the CDN's router must be the app's FunctionRouter, passed as a variable", at)
-		}
-		methodRouting, hasMethodRouting, err := a.readStringOption(optionsArg, "methodRouting", at+": CDN options")
-		if err != nil {
-			return err
-		}
-		if hasMethodRouting && methodRouting != "function" {
-			return fmt.Errorf(`%s: methodRouting must be "function"`, at)
-		}
-		if model.Authenticated != "iam" {
-			return fmt.Errorf(`%s: a CDN reaches functions through CloudFront origin access control, which needs authenticated: "iam"`, routerAt)
-		}
-		if model.jwt != nil && model.jwt.Header == "authorization" {
-			return fmt.Errorf(`%s: with a CDN, jwtAuth needs a header other than "authorization" (for example { header: "x-auth-token" }); CloudFront origin access control signs requests to functions with that header`, routerAt)
-		}
-		if err := a.directCalls(model, routerAt, "a CDN", "drop the CDN", "the CDN's domain"); err != nil {
-			return err
-		}
-		var routeList []routes.Route
-		for _, fn := range model.Functions {
-			for _, r := range fn.Routes {
-				routeList = append(routeList, routes.Route{Method: r.Method, Path: r.Path, Function: fn.Name})
-			}
-		}
-		conflicts, err := routes.Conflicts(routeList)
-		if err != nil {
-			return mapRoutes(err)
-		}
-		if len(conflicts) > 0 && !(hasMethodRouting && methodRouting == "function") {
-			lines := make([]string, len(conflicts))
-			for i, g := range conflicts {
-				names := make([]string, len(g.Functions))
-				for j, f := range g.Functions {
-					names[j] = `"` + f + `"`
-				}
-				lines[i] = fmt.Sprintf("  %s is served by %s (%s)", g.Pattern, strings.Join(names, " and "), strings.Join(g.Methods, ", "))
-			}
-			message := append([]string{fmt.Sprintf("%s: CloudFront routes by path only, but these paths reach different functions:", at)}, lines...)
-			message = append(message,
-				"Choose one:",
-				"  - serve the router through API Gateway: pass { cert } to the router instead of a CDN (about $1 per million requests, no extra charge for method routing);",
-				"  - give each of those paths one function that handles every method;",
-				`  - set methodRouting: "function" on the CDN: a CloudFront Function picks the function by method and path on every request (about $0.10 per million invocations after 2 million free a month, plus a little latency; check current CloudFront pricing).`,
-			)
-			return fmt.Errorf("%s", strings.Join(message, "\n"))
-		}
-		routedByFunction := hasMethodRouting && methodRouting == "function"
-		behaviors := 0
-		if !routedByFunction {
-			if behaviors, err = behaviorCount(routeList); err != nil {
-				return mapRoutes(err)
-			}
-		}
-		functions := map[string]bool{}
-		for _, r := range routeList {
-			functions[r.Function] = true
-		}
-		if behaviors > 25 || len(functions) > 25 {
-			model.Warnings = append(model.Warnings, fmt.Sprintf("%s: %d behaviors and %d origins; a CloudFront distribution allows 25 of each by default, so request a quota increase", at, behaviors, len(functions)))
-		}
-		bodied := map[string]bool{}
-		for _, r := range routeList {
-			if r.Method == "*" {
-				bodied["POST"], bodied["PUT"] = true, true
-			} else if r.Method == "POST" || r.Method == "PUT" {
-				bodied[r.Method] = true
-			}
-		}
-		if len(bodied) > 0 {
-			var names []string
-			for m := range bodied {
-				names = append(names, m)
-			}
-			sort.Strings(names)
-			model.Warnings = append(model.Warnings, fmt.Sprintf("%s: %s requests through the CDN MUST carry an x-amz-content-sha256 header holding the SHA-256 hex digest of the body (origin access control for Lambda requires it)", at, strings.Join(names, " and ")))
-		}
-		cert.Usage = "cdn"
-		options, err := a.readCdnOptions(optionsArg, at+": CDN")
-		if err != nil {
-			return err
-		}
-		api = &API{Provider: "aws", Domain: host, Via: "cloudfront", MethodRouting: routedByFunction, Options: options}
-		if host != cert.Domain {
-			api.Certificate = cert.Domain
 		}
 	}
 	model.Certificates, model.CDNs, model.API = certOrder, cdns, api
 	return nil
+}
+
+func argAt(args []*tsfront.Node, i int) *tsfront.Node {
+	if i < len(args) {
+		return args[i]
+	}
+	return nil
+}
+
+// readCertDecl reads one `new Cert(...)`.
+func (a *Analyzer) readCertDecl(expr *tsfront.Node, isDNS func(*tsfront.Node) bool) (*CertDecl, error) {
+	at := a.where(expr)
+	args := arguments(expr)
+	provider, err := stringLiteral(argAt(args, 0), at+": Cert provider")
+	if err != nil {
+		return nil, err
+	}
+	dnsExpr, err := a.initializerOf(a.bindingOfArg(argAt(args, 1)), "the Cert's DNS", at)
+	if err != nil {
+		return nil, err
+	}
+	if !isDNS(dnsExpr) {
+		return nil, fmt.Errorf("%s: the Cert's DNS must be a new DNS(...) declared in your project", at)
+	}
+	dns, err := a.dnsDecl(dnsExpr)
+	if err != nil {
+		return nil, err
+	}
+	region, _, err := a.readRegion(argAt(args, 2), at+": Cert", "aws")
+	if err != nil {
+		return nil, err
+	}
+	options, err := a.readOptionsMap(argAt(args, 2), "options", at+": Cert")
+	if err != nil {
+		return nil, err
+	}
+	return &CertDecl{At: at, Provider: provider, DNS: dns, Region: region, Options: options}, nil
+}
+
+type certResolver func(b *tsfront.Binding, what, at string) (*Certificate, error)
+
+// readCDNDecl reads one `new CDN(...)` that serves a bucket.
+func (a *Analyzer) readCDNDecl(expr *tsfront.Node, certOf certResolver) (*CDNDecl, error) {
+	at := a.where(expr)
+	args := arguments(expr)
+	optionsArg := argAt(args, 2)
+	provider, err := stringLiteral(argAt(args, 0), at+": CDN provider")
+	if err != nil {
+		return nil, err
+	}
+	cert, err := certOf(a.bindingOfArg(argAt(args, 1)), "the CDN's cert", at)
+	if err != nil {
+		return nil, err
+	}
+	d := &CDNDecl{At: at, Provider: provider, Cert: cert}
+	if d.Domain.Value, d.Domain.Set, err = a.readStringOption(optionsArg, "domain", at+": CDN options"); err != nil {
+		return nil, err
+	}
+	if optionsArg == nil || optionsArg.Type != "object" {
+		return nil, fmt.Errorf("%s: CDN options must be an object literal with a bucket", at)
+	}
+	for _, prop := range optionsArg.NamedChildren() {
+		if prop.Type == "comment" {
+			continue
+		}
+		if prop.Type == "spread_element" {
+			return nil, fmt.Errorf("%s: spread in CDN options cannot be analyzed", at)
+		}
+		if name, _ := propName(prop); name == "bucket" {
+			d.Bucket = nil
+			if b := a.valueBinding(prop); b != nil && b.Decl != nil {
+				d.Bucket = a.stores[b.Decl]
+			}
+		}
+	}
+	if d.Bucket == nil {
+		return nil, fmt.Errorf("%s: the CDN's bucket must be a BlobStore variable declared in your project", at)
+	}
+	if d.Options, err = a.readCdnOptions(optionsArg, at+": CDN"); err != nil {
+		return nil, err
+	}
+	return d, nil
+}
+
+// readRouterCDNDecl reads the `new CDN(...)` that serves the app's router.
+func (a *Analyzer) readRouterCDNDecl(expr, router *tsfront.Node, certOf certResolver) (*RouterCDNDecl, error) {
+	at := a.where(expr)
+	args := arguments(expr)
+	optionsArg := argAt(args, 2)
+	provider, err := stringLiteral(argAt(args, 0), at+": CDN provider")
+	if err != nil {
+		return nil, err
+	}
+	cert, err := certOf(a.bindingOfArg(argAt(args, 1)), "the CDN's cert", at)
+	if err != nil {
+		return nil, err
+	}
+	d := &RouterCDNDecl{At: at, Provider: provider, Cert: cert}
+	if d.Domain.Value, d.Domain.Set, err = a.readStringOption(optionsArg, "domain", at+": CDN options"); err != nil {
+		return nil, err
+	}
+	if optionsArg == nil || optionsArg.Type != "object" {
+		return nil, fmt.Errorf("%s: CDN options must be an object literal with a router", at)
+	}
+	for _, prop := range optionsArg.NamedChildren() {
+		if prop.Type == "comment" {
+			continue
+		}
+		if prop.Type == "spread_element" {
+			return nil, fmt.Errorf("%s: spread in CDN options cannot be analyzed", at)
+		}
+		switch name, _ := propName(prop); name {
+		case "bucket":
+			d.NamesBucket = true
+		case "router":
+			b := a.valueBinding(prop)
+			d.ServesAppRouter = b != nil && (b.Kind == "const" || b.Kind == "let" || b.Kind == "var") && b.Init != nil && chainRoot(b.Init) == router
+		}
+	}
+	if d.MethodRouting.Value, d.MethodRouting.Set, err = a.readStringOption(optionsArg, "methodRouting", at+": CDN options"); err != nil {
+		return nil, err
+	}
+	if d.Options, err = a.readCdnOptions(optionsArg, at+": CDN"); err != nil {
+		return nil, err
+	}
+	return d, nil
 }
 
 // rejectComputedKeys fails on the first computed key of an object literal, as propName does in the TypeScript.
@@ -779,7 +889,7 @@ func (a *Analyzer) rejectComputedKeys(options *tsfront.Node) error {
 }
 
 // directCalls checks what changes when functions are called directly, with no router in front of them.
-func (a *Analyzer) directCalls(model *Model, at, how, advice, domainOf string) error {
+func directCalls(model *Model, at, how, advice, domainOf string) error {
 	if model.hasAuthenticate && model.jwt == nil {
 		for _, key := range model.publicOrder {
 			if !model.publicOf[key] {
@@ -796,58 +906,74 @@ func (a *Analyzer) directCalls(model *Model, at, how, advice, domainOf string) e
 // LocaleCompare orders ASCII text the way String.prototype.localeCompare does.
 func LocaleCompare(a, b string) int { return collate.Compare(a, b) }
 
-// dnsDecl reads a `new DNS(...)`: its provider, the normalized domain and zone, and the token secret.
-func (a *Analyzer) dnsDecl(expr *tsfront.Node) (Dns, error) {
-	arg := func(args []*tsfront.Node, i int) *tsfront.Node {
-		if i < len(args) {
-			return args[i]
-		}
-		return nil
+// DNSDecl is a DNS declaration as written.
+type DNSDecl struct {
+	At, Provider, Domain string
+	Zone                 OptionalString
+	// Token is the secret the DNS API is called with.
+	Token      *SecretBinding
+	ManageZone bool
+}
+
+func (d *DNSDecl) validate() (Dns, error) {
+	if d.Provider != "gandi" && d.Provider != "aws" {
+		return Dns{}, fmt.Errorf(`%s: DNS provider must be "gandi" or "aws"`, d.At)
 	}
+	if d.ManageZone && d.Provider != "aws" {
+		return Dns{}, fmt.Errorf(`%s: manageZone is only supported for the aws DNS provider, not "%s"`, d.At, d.Provider)
+	}
+	parsed, err := newDNS(d.Domain, d.Zone.Value)
+	if err != nil {
+		return Dns{}, wrapAt(d.At, err)
+	}
+	parsed.Provider = d.Provider
+	parsed.Token = d.Token
+	parsed.ManageZone = d.ManageZone
+	return parsed, nil
+}
+
+// readDNSDecl reads a `new DNS(...)`: its provider, domain, zone and token secret.
+func (a *Analyzer) readDNSDecl(expr *tsfront.Node) (*DNSDecl, error) {
 	at := a.where(expr)
 	args := arguments(expr)
-	providerName, err := stringLiteral(arg(args, 0), at+": DNS provider")
+	options := argAt(args, 2)
+	provider, err := stringLiteral(argAt(args, 0), at+": DNS provider")
+	if err != nil {
+		return nil, err
+	}
+	d := &DNSDecl{At: at, Provider: provider}
+	if d.Zone.Value, d.Zone.Set, err = a.readStringOption(options, "zone", at+": DNS options"); err != nil {
+		return nil, err
+	}
+	if d.Token, err = a.readSecretToken(options, at); err != nil {
+		return nil, err
+	}
+	if d.ManageZone, err = a.readManageZone(options, at); err != nil {
+		return nil, err
+	}
+	if d.Domain, err = a.ConfigString(argAt(args, 1), at+": DNS domain"); err != nil {
+		return nil, wrapAt(at, err)
+	}
+	return d, nil
+}
+
+// dnsDecl reads and validates a `new DNS(...)`, and records the zone it asks the project to create.
+func (a *Analyzer) dnsDecl(expr *tsfront.Node) (Dns, error) {
+	d, err := a.readDNSDecl(expr)
 	if err != nil {
 		return Dns{}, err
 	}
-	if providerName != "gandi" && providerName != "aws" {
-		return Dns{}, fmt.Errorf(`%s: DNS provider must be "gandi" or "aws"`, at)
-	}
-	zone, _, err := a.readStringOption(arg(args, 2), "zone", at+": DNS options")
+	dns, err := d.validate()
 	if err != nil {
 		return Dns{}, err
 	}
-	token, err := a.readSecretToken(arg(args, 2), at)
-	if err != nil {
-		return Dns{}, err
-	}
-	manageZone, err := a.readManageZone(arg(args, 2), at)
-	if err != nil {
-		return Dns{}, err
-	}
-	if manageZone && providerName != "aws" {
-		return Dns{}, fmt.Errorf(`%s: manageZone is only supported for the aws DNS provider, not "%s"`, at, providerName)
-	}
-	domain, err := a.ConfigString(arg(args, 1), at+": DNS domain")
-	if err == nil {
-		var parsed Dns
-		if parsed, err = newDNS(domain, zone); err == nil {
-			parsed.Provider = providerName
-			parsed.Token = token
-			parsed.ManageZone = manageZone
-			if manageZone {
-				if a.zones == nil {
-					a.zones = map[string]Zone{}
-				}
-				a.zones[providerName+" "+parsed.Zone] = Zone{Provider: providerName, Name: parsed.Zone}
-			}
-			return parsed, nil
+	if dns.ManageZone {
+		if a.zones == nil {
+			a.zones = map[string]Zone{}
 		}
+		a.zones[dns.Provider+" "+dns.Zone] = Zone{Provider: dns.Provider, Name: dns.Zone}
 	}
-	if _, ok := err.(*Unsupported); ok {
-		return Dns{}, err
-	}
-	return Dns{}, fmt.Errorf("%s: %s", at, err.Error())
+	return dns, nil
 }
 
 // Zone is a hosted zone the project creates.

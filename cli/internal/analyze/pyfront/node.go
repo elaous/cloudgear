@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"fmt"
 	"strings"
+	"time"
 
 	ts "github.com/cgofree/tree-sitter"
 	python "github.com/cgofree/tree-sitter-python"
@@ -23,7 +24,29 @@ const (
 	maxSourceBytes = 2 << 20
 	maxNodeDepth   = 5000
 	maxNodes       = 1_000_000
+	maxTotalNodes  = 2_000_000
 )
+
+// loadTimeout bounds the wall-clock time Load spends parsing.
+var loadTimeout = 30 * time.Second
+
+// budget is what a Load may still spend across all its files.
+type budget struct {
+	nodes    int
+	deadline time.Time
+}
+
+func newSpend() *budget { return &budget{nodes: maxTotalNodes, deadline: time.Now().Add(loadTimeout)} }
+
+func (b *budget) check() error {
+	if b.nodes <= 0 {
+		return fmt.Errorf("the modules of the setup have more than %d syntax nodes together", maxTotalNodes)
+	}
+	if time.Now().After(b.deadline) {
+		return fmt.Errorf("reading the setup took longer than %s", loadTimeout)
+	}
+	return nil
+}
 
 // Node is a tree-sitter node copied into plain Go values.
 type Node struct {
@@ -87,7 +110,10 @@ func (n *Node) Unparen() *Node {
 }
 
 // parseSource parses src and returns the first syntax error as an error without a file name.
-func parseSource(src []byte, mod *Module) (*Node, *syntaxError, error) {
+func parseSource(src []byte, mod *Module, spend *budget) (*Node, *syntaxError, error) {
+	if err := spend.check(); err != nil {
+		return nil, nil, err
+	}
 	p := ts.NewParser()
 	if err := p.SetLanguage(python.Language()); err != nil {
 		return nil, nil, err
@@ -97,19 +123,28 @@ func parseSource(src []byte, mod *Module) (*Node, *syntaxError, error) {
 		return nil, nil, err
 	}
 	count := 0
-	root, err := convert(tree.RootNode(), nil, "", src, mod, 0, &count)
+	root, err := convert(tree.RootNode(), nil, "", src, mod, 0, &count, spend)
+	spend.nodes -= count
+	if err == nil {
+		err = spend.check()
+	}
 	if err != nil {
 		return nil, nil, err
 	}
 	return root, firstSyntaxError(root), nil
 }
 
-func convert(n ts.Node, parent *Node, field string, src []byte, mod *Module, depth int, count *int) (*Node, error) {
+func convert(n ts.Node, parent *Node, field string, src []byte, mod *Module, depth int, count *int, spend *budget) (*Node, error) {
 	if depth > maxNodeDepth {
 		return nil, fmt.Errorf("the source nests more than %d levels deep", maxNodeDepth)
 	}
 	if *count++; *count > maxNodes {
 		return nil, fmt.Errorf("the source has more than %d syntax nodes", maxNodes)
+	}
+	if *count%4096 == 0 {
+		if err := spend.check(); err != nil {
+			return nil, err
+		}
 	}
 	out := &Node{Type: n.Type(), Start: n.StartByte(), End: n.EndByte(), Field: field, Named: n.IsNamed(), Missing: n.IsMissing(), Parent: parent, Src: src, Mod: mod}
 	if n.IsError() {
@@ -121,7 +156,7 @@ func convert(n ts.Node, parent *Node, field string, src []byte, mod *Module, dep
 			continue
 		}
 		name, _ := n.FieldNameForChild(i)
-		child, err := convert(c, out, name, src, mod, depth+1, count)
+		child, err := convert(c, out, name, src, mod, depth+1, count, spend)
 		if err != nil {
 			return nil, err
 		}

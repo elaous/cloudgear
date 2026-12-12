@@ -14,7 +14,7 @@ import (
 )
 
 // pythonRuntimes are the Lambda Python runtimes a function may declare.
-var pythonRuntimes = map[string]bool{"python3.10": true, "python3.11": true, "python3.12": true, "python3.13": true, "python3.14": true}
+var pythonRuntimes = map[string]bool{"python3.11": true, "python3.12": true, "python3.13": true, "python3.14": true, "python3.15": true}
 
 // DefaultPythonRuntime is the runtime of a function that declares none.
 const DefaultPythonRuntime = "python3.13"
@@ -114,13 +114,16 @@ func pyFunction(in Input, model *Model, setup *pyfront.Setup, fsOptions []confin
 		runtime = DefaultPythonRuntime
 	}
 	if !pythonRuntimes[runtime] {
-		return nil, fmt.Errorf(`%s: runtime "%s" is not a Lambda Python runtime the CLI deploys (python3.10 to python3.14)`, art.At, runtime)
+		return nil, fmt.Errorf(`%s: runtime "%s" is not a Lambda Python runtime the CLI deploys (python3.11 to python3.15)`, art.At, runtime)
 	}
 	handler := art.Handler
 	if handler == "" {
 		handler = setup.EntryModule + ".handler"
 		if !pyHandler.MatchString(handler) {
 			return nil, fmt.Errorf(`%s: the setup file name "%s" cannot name a handler module; pass handler="module.function"`, art.At, setup.EntryModule)
+		}
+		if !setup.EntryBindsHandler {
+			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: the default handler "%s" is not defined in %s; add handler = router.lambda_handler() or pass handler="module.function"`, art.At, handler, setup.EntryModule+".py"))
 		}
 	}
 	foreign := &Foreign{Name: art.Name, Zip: art.Abs, Root: in.Root, Handler: handler, Architecture: art.Architecture, Runtime: runtime}

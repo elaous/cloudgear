@@ -281,6 +281,7 @@ const (
 	refDecl
 	refLocal
 	refBuiltin
+	refAmbiguous
 )
 
 // Ref is what a name or a chain of attributes stands for.
@@ -348,10 +349,54 @@ func (p *Project) fromBindings(scope *Scope, binds []*Binding, depth int) Ref {
 	if len(binds) == 1 && binds[0].Kind == bindImport {
 		return p.fromImport(binds[0].Import, depth+1)
 	}
+	if len(binds) > 1 {
+		if r, handled := p.envBindings(binds, depth); handled {
+			return r
+		}
+	}
 	if scope.Module {
 		return Ref{Kind: refDecl, Mod: scope.Node.Mod, Binds: binds}
 	}
 	return Ref{Kind: refLocal, Binds: binds}
+}
+
+// envBindings resolves a name with several bindings when one of them is an import of an environment-relevant module:
+// the import wins when the others are identical imports or plain literals, and the name is ambiguous otherwise.
+func (p *Project) envBindings(binds []*Binding, depth int) (Ref, bool) {
+	var env Ref
+	found := false
+	for _, b := range binds {
+		if b.Kind != bindImport {
+			continue
+		}
+		if r := p.fromImport(b.Import, depth+1); r.Kind == refExternal && envModules[strings.SplitN(r.Dotted, ".", 2)[0]] {
+			env, found = r, true
+			break
+		}
+	}
+	if !found {
+		return Ref{}, false
+	}
+	for _, b := range binds {
+		switch {
+		case b.Kind == bindImport:
+			if r := p.fromImport(b.Import, depth+1); r.Kind != env.Kind || r.Dotted != env.Dotted || r.Mod != env.Mod {
+				return Ref{Kind: refAmbiguous, Binds: binds}, true
+			}
+		case b.Kind == bindAssign && b.Value != nil && isLiteral(b.Value):
+		default:
+			return Ref{Kind: refAmbiguous, Binds: binds}, true
+		}
+	}
+	return env, true
+}
+
+func isLiteral(n *Node) bool {
+	switch n.Unparen().Type {
+	case "none", "true", "false", "integer", "float", "string":
+		return true
+	}
+	return false
 }
 
 func (p *Project) fromImport(ir *ImportRef, depth int) Ref {
@@ -372,6 +417,8 @@ func (p *Project) step(base Ref, attr string, depth int) Ref {
 		return Ref{}
 	}
 	switch base.Kind {
+	case refAmbiguous:
+		return base
 	case refExternal:
 		return Ref{Kind: refExternal, Dotted: base.Dotted + "." + attr}
 	case refModule:

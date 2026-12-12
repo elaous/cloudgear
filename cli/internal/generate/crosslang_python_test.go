@@ -60,7 +60,7 @@ func TestPythonCrossLanguageFixtures(t *testing.T) {
 //   - resource.source: the line of the store declaration, which moves with the language's syntax;
 //   - the line, column and file extension of every position in a warning, notice or env file name.
 var (
-	ignoredLines = regexp.MustCompile(`(?m)^(\s*(file|sha256|runtime|handler|export|source): ).*$`)
+	ignoredLines = regexp.MustCompile(`(?m)^((?:  (?:runtime|handler|source)|    (?:file|export|sha256)): ).*$`)
 	positions    = regexp.MustCompile(`\b(\w+)\.(go|py):\d+:\d+`)
 	filesField   = regexp.MustCompile(`files=\S+`)
 	zipPath      = regexp.MustCompile(`build/(python/)?app\.zip`)

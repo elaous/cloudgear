@@ -1,0 +1,35 @@
+warnings:
+- build/python/app.zip: "app" reads the environment in ways that cannot be listed (setup.py:45:12: os used as a value (the module is used as a value), setup.py:49:22: os used as a value (the module is used as a value), setup.py:53:12: sys.modules used as a value (reaches every loaded module), setup.py:57:15: __dict__ reaches a namespace, setup.py:61:12: builtins.getattr (reflection), setup.py:61:29: os used as a value (the module is used as a value), setup.py:65:12: operator.attrgetter (reflection), setup.py:74:5: os.path.os.environ used as a value (reaches os through another module), setup.py:75:5: os.sys.modules used as a value (reaches sys through another module), setup.py:76:5: os.path.sys.modules used as a value (reaches sys through another module), setup.py:77:5: os.path.os.environ used as a value (reaches os through another module), setup.py:78:5: os.path.os.environ used as a value (reaches os through another module), setup.py:79:5: subprocess.os used as a value (reaches os through another module), setup.py:80:5: shutil.os used as a value (reaches os through another module), setup.py:81:5: posixpath.os used as a value (reaches os through another module), setup.py:85:13: __dict__ reaches a namespace, setup.py:85:5: os.path.__dict__ used as a value (reaches the path module), setup.py:86:13: __builtins__ reaches a namespace, setup.py:86:5: os.path.__builtins__ used as a value (reaches the path module), setup.py:87:18: __globals__ reaches a namespace, setup.py:87:5: os.path.join.__globals__ used as a value (reaches the path module), setup.py:88:11: __globals__ reaches a namespace, setup.py:89:13: __dict__ reaches a namespace, setup.py:90:5: inspect.getmodule (reflection), setup.py:91:5: gc.get_objects (reflection)); those variables are not checked
+notices:
+env:
+- app
+  ANNOTATION_VAR required=false provided="" files=setup.py
+  DEL_VAR required=false provided="" files=setup.py
+  ENTER_VAR required=true provided="" files=setup.py
+  GETITEM_VAR required=true provided="" files=setup.py
+  STR_VAR required=true provided="" files=setup.py
+  dynamic setup.py:45:12: os used as a value (the module is used as a value)
+  dynamic setup.py:49:22: os used as a value (the module is used as a value)
+  dynamic setup.py:53:12: sys.modules used as a value (reaches every loaded module)
+  dynamic setup.py:57:15: __dict__ reaches a namespace
+  dynamic setup.py:61:12: builtins.getattr (reflection)
+  dynamic setup.py:61:29: os used as a value (the module is used as a value)
+  dynamic setup.py:65:12: operator.attrgetter (reflection)
+  dynamic setup.py:74:5: os.path.os.environ used as a value (reaches os through another module)
+  dynamic setup.py:75:5: os.sys.modules used as a value (reaches sys through another module)
+  dynamic setup.py:76:5: os.path.sys.modules used as a value (reaches sys through another module)
+  dynamic setup.py:77:5: os.path.os.environ used as a value (reaches os through another module)
+  dynamic setup.py:78:5: os.path.os.environ used as a value (reaches os through another module)
+  dynamic setup.py:79:5: subprocess.os used as a value (reaches os through another module)
+  dynamic setup.py:80:5: shutil.os used as a value (reaches os through another module)
+  dynamic setup.py:81:5: posixpath.os used as a value (reaches os through another module)
+  dynamic setup.py:85:13: __dict__ reaches a namespace
+  dynamic setup.py:85:5: os.path.__dict__ used as a value (reaches the path module)
+  dynamic setup.py:86:13: __builtins__ reaches a namespace
+  dynamic setup.py:86:5: os.path.__builtins__ used as a value (reaches the path module)
+  dynamic setup.py:87:18: __globals__ reaches a namespace
+  dynamic setup.py:87:5: os.path.join.__globals__ used as a value (reaches the path module)
+  dynamic setup.py:88:11: __globals__ reaches a namespace
+  dynamic setup.py:89:13: __dict__ reaches a namespace
+  dynamic setup.py:90:5: inspect.getmodule (reflection)
+  dynamic setup.py:91:5: gc.get_objects (reflection)

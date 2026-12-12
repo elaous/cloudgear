@@ -991,9 +991,9 @@ def _gcp_response(result: Result) -> tuple[bytes, int, list[tuple[str, str]]]:
     return (result.raw if result.raw is not None else result.body.encode("utf-8")), result.status, headers
 
 
-_FUNCTION_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
-_RUNTIME = re.compile(r"^python3\.[0-9]{1,2}$")
-_HANDLER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$")
+_FUNCTION_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,63}")
+_RUNTIME = re.compile(r"python3\.[0-9]{1,2}")
+_HANDLER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+")
 
 
 def _check_artifact(artifact: str | None, architecture: str | None, function_name: str | None, runtime: str | None, handler: str | None) -> None:
@@ -1006,11 +1006,11 @@ def _check_artifact(artifact: str | None, architecture: str | None, function_nam
         raise ValueError("Artifact path must not be empty")
     if architecture not in (None, "x86_64", "arm64"):
         raise ValueError(f'Artifact architecture must be "x86_64" or "arm64", got "{architecture}"')
-    if function_name is not None and not _FUNCTION_NAME.match(function_name):
+    if function_name is not None and not _FUNCTION_NAME.fullmatch(function_name):
         raise ValueError(f'Artifact function name "{function_name}" must start with a letter and use up to 64 letters, digits, "_" or "-"')
-    if runtime is not None and not _RUNTIME.match(runtime):
+    if runtime is not None and not _RUNTIME.fullmatch(runtime):
         raise ValueError(f'Artifact runtime "{runtime}" must look like "python3.13"')
-    if handler is not None and (not _HANDLER.match(handler) or len(handler) > 128):
+    if handler is not None and (not _HANDLER.fullmatch(handler) or len(handler) > 128):
         raise ValueError(f'Artifact handler "{handler}" must be "module.function"')
 
 

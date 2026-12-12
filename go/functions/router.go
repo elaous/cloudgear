@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-var schemeURL = regexp.MustCompile(`(?i)^[a-z][a-z\d+.-]*://`)
+var schemeURL = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://`)
 
 // Handler answers a route. A *Response, an *Error or any JSON-encodable value is a valid outcome.
 type Handler func(ctx context.Context, req *Request) (any, error)

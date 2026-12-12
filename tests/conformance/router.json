@@ -20,6 +20,7 @@
     {"routes": [{"method": "GET", "path": "/users/{id}"}, {"method": "GET", "path": "/users/{id}/posts/{post}"}], "out": ["GET /users/{id}", "GET /users/{id}/posts/{post}"]},
     {"routes": [{"method": "GET", "path": "/a", "name": "has space"}, {"method": "GET", "path": "/b", "name": "a:b"}, {"method": "GET", "path": "/c", "name": "1x://y"}, {"method": "GET", "path": "/d", "name": "x/y"}], "out": ["has space", "a:b", "1x://y", "x/y"]},
     {"routes": [{"method": "GET", "path": "/a", "name": "a\u0663://b"}], "out": ["a\u0663://b"]},
+    {"routes": [{"method": "GET", "path": "/a", "name": "\u212a://x"}, {"method": "GET", "path": "/b", "name": "\u017f://x"}], "out": ["\u212a://x", "\u017f://x"]},
     {"routes": [{"method": "GET", "path": "/a"}, {"method": "GET", "path": "/a"}], "error": "Route \"GET /a\" is already registered"},
     {"routes": [{"method": "GET", "path": "/a"}, {"method": "get", "path": "/a"}], "error": "Route \"GET /a\" is already registered"},
     {"routes": [{"method": "*", "path": "/a"}, {"method": "*", "path": "/a", "name": "other"}], "error": "Route \"* /a\" is already registered"},

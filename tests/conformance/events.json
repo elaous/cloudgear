@@ -92,6 +92,8 @@
     {"type": "x", "detail": {"$repeat": {"unit": "\u00e9", "count": 125000}}, "error": "over 250000 bytes"},
     {"type": "x", "detail": {"$repeat": {"unit": "\ud83d\ude00", "count": 62499}}, "out": true},
     {"type": "x", "detail": {"$repeat": {"unit": "\ud83d\ude00", "count": 62500}}, "error": "over 250000 bytes"},
+    {"type": "x", "detail": {"$repeat": {"unit": "\u2028", "count": 83332}}, "out": true},
+    {"type": "x", "detail": {"$repeat": {"unit": "\u2028", "count": 83333}}, "error": "over 250000 bytes"},
     {"type": "x", "detail": {"$repeat": {"unit": "\n", "count": 124999}}, "out": true},
     {"type": "x", "detail": {"$repeat": {"unit": "\n", "count": 125000}}, "error": "over 250000 bytes"},
     {"type": "bad;type", "detail": {}, "error": "Invalid event type"},

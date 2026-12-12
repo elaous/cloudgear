@@ -32,7 +32,7 @@ func keyOf(value any) Key {
 }
 
 func TestConformance(t *testing.T) {
-	cases := conformance.Load(t, "table")
+	cases := conformance.Load(t, "table", "declaration", "envVar", "tableName", "operation")
 
 	for _, c := range cases["declaration"] {
 		_, err := New(c["provider"].(string), c["name"].(string), schemaOf(c))
@@ -52,8 +52,7 @@ func TestConformance(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			env, _ := c["env"].(string)
-			t.Setenv(EnvVarFor(name), env)
+			conformance.SetEnv(t, EnvVarFor(name), c["env"])
 			got, err := table.Name()
 			if c.Check(t, name, err) && got != c["out"] {
 				t.Errorf("got %q, want %q", got, c["out"])

@@ -57,7 +57,10 @@ def test_env_var():
 def test_sender(monkeypatch):
     for c in CASES["sender"]:
         mailer = Mailer("aws", c["domain"], **options_of(c))
-        monkeypatch.setenv(Mailer.env_var_for(c["domain"]), c.get("env", ""))
+        if "env" in c:
+            monkeypatch.setenv(Mailer.env_var_for(c["domain"]), c["env"])
+        else:
+            monkeypatch.delenv(Mailer.env_var_for(c["domain"]), raising=False)
         assert mailer.sender == c["out"]
 
 
@@ -65,7 +68,10 @@ def test_send(monkeypatch):
     for c in CASES["send"]:
         driver = Recording()
         mailer = Mailer("aws", c["domain"], driver=driver, **options_of(c))
-        monkeypatch.setenv(Mailer.env_var_for(c["domain"]), c.get("env", ""))
+        if "env" in c:
+            monkeypatch.setenv(Mailer.env_var_for(c["domain"]), c["env"])
+        else:
+            monkeypatch.delenv(Mailer.env_var_for(c["domain"]), raising=False)
         message = {"to": [], **{MESSAGE_NAMES.get(k, k): v for k, v in c["message"].items()}}
         got = run(c, mailer.send, **message)
         if "error" in c:

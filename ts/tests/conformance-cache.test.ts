@@ -21,7 +21,8 @@ describe("cache conformance", () => {
 
   test("address", () => {
     expect(cases.address.length).toBeGreaterThan(0);
-    for (const c of cases.address) {
+    for (const raw of cases.address) {
+      const c = expand(raw);
       const cache = new Cache("aws", c.name);
       withEnv(Cache.envVarFor(c.name), c.env, () => {
         if ("error" in c) expect(() => ({ host: cache.host, port: cache.port }), String(c.env)).toThrow(c.error);

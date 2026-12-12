@@ -16,7 +16,7 @@ func (d *recordingDriver) Publish(_ context.Context, event Event) (string, error
 }
 
 func TestConformance(t *testing.T) {
-	cases := conformance.Load(t, "events")
+	cases := conformance.Load(t, "events", "busName", "eventType", "eventSource", "bus", "envVar", "location", "publish")
 
 	check := func(table string, validate func(string) error) {
 		for _, c := range cases[table] {
@@ -56,8 +56,7 @@ func TestConformance(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			env, _ := c["env"].(string)
-			t.Setenv(EnvVarFor(bus.Name()), env)
+			conformance.SetEnv(t, EnvVarFor(bus.Name()), c["env"])
 			if got := bus.Location(); got != c["out"] {
 				t.Errorf("got %q, want %q", got, c["out"])
 			}

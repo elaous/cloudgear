@@ -16,20 +16,25 @@ import (
 // Case is one fixture case with its placeholders expanded.
 type Case map[string]any
 
-// Load reads tests/conformance/<name>.json as a map of case tables.
-func Load(t testing.TB, name string) map[string][]Case {
+// Load reads a fixture file; every named table must be present and non-empty.
+func Load(t testing.TB, name string, tables ...string) map[string][]Case {
 	t.Helper()
 	_, file, _, _ := runtime.Caller(0)
 	data, err := os.ReadFile(filepath.Join(filepath.Dir(file), "..", "..", "..", "tests", "conformance", name+".json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var tables map[string][]map[string]any
-	if err := json.Unmarshal(data, &tables); err != nil {
+	var raw map[string][]map[string]any
+	if err := json.Unmarshal(data, &raw); err != nil {
 		t.Fatal(err)
 	}
+	for _, key := range tables {
+		if len(raw[key]) == 0 {
+			t.Fatalf("no %s cases in %s.json", key, name)
+		}
+	}
 	out := map[string][]Case{}
-	for key, cases := range tables {
+	for key, cases := range raw {
 		if len(cases) == 0 {
 			t.Fatalf("no %s cases", key)
 		}
@@ -40,7 +45,7 @@ func Load(t testing.TB, name string) map[string][]Case {
 	return out
 }
 
-// Expand replaces the $repeat, $list, $hex, $number and $tags placeholders.
+// Expand resolves the fixture placeholders.
 func Expand(value any) any {
 	switch v := value.(type) {
 	case []any:
@@ -70,8 +75,9 @@ func expandPlaceholder(key string, arg any) (any, bool) {
 	switch key {
 	case "$repeat":
 		a := arg.(map[string]any)
+		prefix, _ := a["prefix"].(string)
 		suffix, _ := a["suffix"].(string)
-		return strings.Repeat(a["unit"].(string), int(a["count"].(float64))) + suffix, true
+		return prefix + strings.Repeat(a["unit"].(string), int(a["count"].(float64))) + suffix, true
 	case "$list":
 		a := arg.(map[string]any)
 		out := make([]any, int(a["count"].(float64)))
@@ -105,13 +111,13 @@ func expandPlaceholder(key string, arg any) (any, bool) {
 	return nil, false
 }
 
-// ErrorOf is the expected error substring, or "" when the case expects success.
+// ErrorOf returns the expected error substring and whether the case expects one.
 func (c Case) ErrorOf() (string, bool) {
 	text, ok := c["error"].(string)
 	return text, ok
 }
 
-// Check fails the test unless err matches the case: a substring of the expected error, or no error.
+// Check reports a mismatch between err and the case; true means success was expected.
 func (c Case) Check(t testing.TB, label string, err error) bool {
 	t.Helper()
 	want, expectsError := c.ErrorOf()
@@ -124,4 +130,21 @@ func (c Case) Check(t testing.TB, label string, err error) bool {
 		return !expectsError
 	}
 	return false
+}
+
+// SetEnv sets the variable to a string value, or unsets it for any other value.
+func SetEnv(t *testing.T, name string, value any) {
+	t.Helper()
+	text, ok := value.(string)
+	if ok {
+		t.Setenv(name, text)
+		return
+	}
+	prior, had := os.LookupEnv(name)
+	os.Unsetenv(name)
+	t.Cleanup(func() {
+		if had {
+			os.Setenv(name, prior)
+		}
+	})
 }

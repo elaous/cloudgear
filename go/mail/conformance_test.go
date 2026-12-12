@@ -99,7 +99,7 @@ func shape(c Checked) map[string]any {
 }
 
 func TestConformance(t *testing.T) {
-	cases := conformance.Load(t, "mail")
+	cases := conformance.Load(t, "mail", "addressDomain", "mailer", "envVar", "sender", "send")
 
 	for _, c := range cases["addressDomain"] {
 		in := c["in"].(string)
@@ -127,8 +127,7 @@ func TestConformance(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			env, _ := c["env"].(string)
-			t.Setenv(EnvVarFor(domain), env)
+			conformance.SetEnv(t, EnvVarFor(domain), c["env"])
 			if got := mailer.From(); got != c["out"] {
 				t.Errorf("got %q, want %q", got, c["out"])
 			}
@@ -143,8 +142,7 @@ func TestConformance(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			env, _ := c["env"].(string)
-			t.Setenv(EnvVarFor(domain), env)
+			conformance.SetEnv(t, EnvVarFor(domain), c["env"])
 			id, err := mailer.Send(context.Background(), messageOf(c["message"].(map[string]any)))
 			if !c.Check(t, "send", err) {
 				if len(driver.sent) != 0 {

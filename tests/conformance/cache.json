@@ -37,6 +37,7 @@
     {"name": "sessions", "env": "h:65535", "host": "h", "port": 65535},
     {"name": "my-cache", "env": "h:1", "host": "h", "port": 1},
     {"name": "sessions", "env": "h:65536", "error": "expected host:port"},
+    {"name": "sessions", "env": {"$repeat": {"unit": "9", "count": 5000, "prefix": "h:"}}, "error": "expected host:port"},
     {"name": "sessions", "env": "h:99999999999999999999", "error": "expected host:port"},
     {"name": "sessions", "env": "localhost", "error": "expected host:port"},
     {"name": "sessions", "env": "h:", "error": "expected host:port"},

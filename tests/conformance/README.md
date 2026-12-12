@@ -32,4 +32,6 @@ JSON cannot carry a lone surrogate, so `cdn.json` omits it; Python replaces it w
 
 `cache.json`, `events.json`, `mail.json`, `table.json`, `cron.json` and `router.json` run the clients with a recording or no-op driver, so no case needs the network or credentials. Placeholders keep large inputs out of the files: `{"$repeat": {"unit", "count", "suffix"}}` is a string, `{"$list": {"unit", "count"}}` an array, `{"$hex": "00ff"}` bytes, `{"$number": "NaN"}` a non-finite number and `{"$tags": n}` a map of n tags. The runners expand them with `ts/tests/conformance-support.ts`, `go/internal/conformance` and `python/tests/conformance_support.py`.
 
+Table attribute names reject the whitespace JavaScript's `\s` matches: Python now accepts U+001C to U+001F, which its own `\s` rejected, and Go now rejects U+000B, which its `\s` lacked. Route names are matched against URL schemes with ASCII letters and digits only, so `\u212a://x` is a plain name in all three.
+
 The fixtures leave out what the languages cannot share: Go treats an empty string option, body or `SortBeginsWith` as unset and a query `Limit` of 0 as no limit, Python requires bytes for a binary-key `sort_begins_with`, `toEventBridgeCron` exists only in TypeScript, and TypeScript does not validate schedules when a route is declared because it reads them from decorators.

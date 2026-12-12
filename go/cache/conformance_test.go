@@ -8,7 +8,7 @@ import (
 )
 
 func TestConformance(t *testing.T) {
-	cases := conformance.Load(t, "cache")
+	cases := conformance.Load(t, "cache", "declaration", "envVar", "address")
 
 	for _, c := range cases["declaration"] {
 		var options []Option
@@ -35,15 +35,14 @@ func TestConformance(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			env, _ := c["env"].(string)
-			t.Setenv(EnvVarFor(name), env)
+			conformance.SetEnv(t, EnvVarFor(name), c["env"])
 			host, hostErr := cache.Host()
 			port, portErr := cache.Port()
-			if !c.Check(t, env, hostErr) {
+			if !c.Check(t, fmt.Sprint(c["env"]), hostErr) {
 				return
 			}
 			if portErr != nil || host != c["host"] || float64(port) != c["port"] {
-				t.Errorf("%q: got %q %d %v, want %v %v", env, host, port, portErr, c["host"], c["port"])
+				t.Errorf("%v: got %q %d %v, want %v %v", c["env"], host, port, portErr, c["host"], c["port"])
 			}
 		})
 	}

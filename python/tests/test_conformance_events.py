@@ -40,7 +40,10 @@ def test_env_var():
 def test_location(monkeypatch):
     for c in CASES["location"]:
         bus = EventBus("aws", **({"name": c["name"]} if "name" in c else {}))
-        monkeypatch.setenv(EventBus.env_var_for(bus.name), c.get("env", ""))
+        if "env" in c:
+            monkeypatch.setenv(EventBus.env_var_for(bus.name), c["env"])
+        else:
+            monkeypatch.delenv(EventBus.env_var_for(bus.name), raising=False)
         assert bus.location == c["out"]
 
 

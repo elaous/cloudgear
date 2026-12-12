@@ -12,7 +12,7 @@ import (
 )
 
 func TestConformanceCron(t *testing.T) {
-	for _, c := range conformance.Load(t, "cron")["normalizeCron"] {
+	for _, c := range conformance.Load(t, "cron", "normalizeCron")["normalizeCron"] {
 		got, err := NormalizeCron(c["in"].(string))
 		if c.Check(t, fmt.Sprintf("%q", c["in"]), err) && got != c["out"] {
 			t.Errorf("NormalizeCron(%q) = %q, want %q", c["in"], got, c["out"])
@@ -22,7 +22,7 @@ func TestConformanceCron(t *testing.T) {
 
 func TestConformanceRouterRoutes(t *testing.T) {
 	handler := func(context.Context, *Request) (any, error) { return nil, nil }
-	for _, c := range conformance.Load(t, "router")["routes"] {
+	for _, c := range conformance.Load(t, "router", "routes")["routes"] {
 		router, err := New("aws")
 		if err != nil {
 			t.Fatal(err)
@@ -51,7 +51,7 @@ func TestConformanceRouterRoutes(t *testing.T) {
 }
 
 func TestConformanceRouterRateLimit(t *testing.T) {
-	for _, c := range conformance.Load(t, "router")["rateLimit"] {
+	for _, c := range conformance.Load(t, "router", "rateLimit")["rateLimit"] {
 		limit := RateLimit{Limit: int(c["limit"].(float64)), Window: time.Duration(c["windowMs"].(float64)) * time.Millisecond}
 		if c["key"] == true {
 			limit.Key = func(*http.Request) string { return "client" }

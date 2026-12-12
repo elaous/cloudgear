@@ -58,112 +58,147 @@ func onDomain(address, domain string) (bool, error) {
 	return d == domain || strings.HasSuffix(d, "."+domain), nil
 }
 
-// readMailerDecls reads every `new Mailer(...)`, which must be assigned to a variable so its sends can be traced.
+// MailerDecl is a Mailer declaration as written.
+type MailerDecl struct {
+	At                                                             string
+	Provider                                                       string
+	DNS                                                            Dns
+	From, Region, MailFromSubdomain, DmarcPolicy, ConfigurationSet OptionalString
+	File                                                           string
+	Line                                                           int
+}
+
+// OptionalString is a string option and whether it was given.
+type OptionalString struct {
+	Value string
+	Set   bool
+}
+
+func (d *MailerDecl) validate(model *Model) (*Mailer, error) {
+	at := d.At
+	if d.Provider != "aws" {
+		return nil, fmt.Errorf(`%s: Mailer provider must be "aws"`, at)
+	}
+	if isWildcardDomain(d.DNS.Domain) {
+		return nil, fmt.Errorf(`%s: a wildcard domain cannot send mail; use "%s"`, at, d.DNS.Domain[2:])
+	}
+	mailer := &Mailer{Provider: d.Provider, Domain: d.DNS.Domain, DNS: d.DNS, File: d.File, Line: d.Line}
+	if d.From.Set {
+		ok, err := onDomain(d.From.Value, d.DNS.Domain)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %s", at, err.Error())
+		}
+		if !ok {
+			return nil, fmt.Errorf(`%s: the sender "%s" is not on the domain %s`, at, d.From.Value, d.DNS.Domain)
+		}
+		mailer.From = d.From.Value
+	} else {
+		mailer.From = "noreply@" + d.DNS.Domain
+	}
+	if d.Region.Set {
+		if !awsRegion.MatchString(d.Region.Value) {
+			return nil, fmt.Errorf(`%s: Mailer: "%s" is not an AWS region such as "eu-west-1"`, at, d.Region.Value)
+		}
+		mailer.Region = d.Region.Value
+	}
+	if d.MailFromSubdomain.Set {
+		if !mailSubdomain.MatchString(d.MailFromSubdomain.Value) {
+			return nil, fmt.Errorf(`%s: Invalid mail-from subdomain "%s": use one label of lower case letters, digits and "-"`, at, d.MailFromSubdomain.Value)
+		}
+		mailer.MailFromSubdomain = d.MailFromSubdomain.Value
+	}
+	if d.DmarcPolicy.Set {
+		if !contains2(dmarcPolicies, d.DmarcPolicy.Value) {
+			return nil, fmt.Errorf(`%s: Invalid DMARC policy "%s": use %s`, at, d.DmarcPolicy.Value, strings.Join(dmarcPolicies, ", "))
+		}
+		mailer.DmarcPolicy = d.DmarcPolicy.Value
+	}
+	if d.ConfigurationSet.Set {
+		if !mailConfigSet.MatchString(d.ConfigurationSet.Value) {
+			return nil, fmt.Errorf(`%s: Invalid configuration set "%s": use letters, digits, "_" and "-", up to 64`, at, d.ConfigurationSet.Value)
+		}
+		mailer.ConfigurationSet = d.ConfigurationSet.Value
+	}
+	for _, earlier := range model.Mailers {
+		if earlier.Domain == mailer.Domain {
+			return nil, fmt.Errorf(`%s: a Mailer for "%s" is already declared at %s:%d; declare each domain once and import it`, at, mailer.Domain, earlier.File, earlier.Line)
+		}
+	}
+	return mailer, nil
+}
+
+// readMailerDecl reads one `new Mailer(...)`, which must be assigned to a variable so its sends can be traced.
+func (a *Analyzer) readMailerDecl(expr *tsfront.Node, at string) (*MailerDecl, error) {
+	decl := expr.Parent
+	if decl == nil || decl.Type != "variable_declarator" || decl.ChildByField("value") != expr {
+		return nil, fmt.Errorf("%s: assign new Mailer(...) to a variable so the functions that use it can be traced", at)
+	}
+	args := arguments(expr)
+	arg := func(i int) *tsfront.Node {
+		if i < len(args) {
+			return args[i]
+		}
+		return nil
+	}
+	provider, err := stringLiteral(arg(0), at+": Mailer provider")
+	if err != nil {
+		return nil, err
+	}
+	dnsExpr, err := a.initializerOf(a.bindingOfArg(arg(1)), "the Mailer's DNS", at)
+	if err != nil {
+		return nil, err
+	}
+	if !isClassNew(a.P, dnsExpr, "@cloudgear/dns", "DNS") {
+		return nil, fmt.Errorf("%s: the Mailer's DNS must be a new DNS(...) declared in your project", at)
+	}
+	dns, err := a.dnsDecl(dnsExpr)
+	if err != nil {
+		return nil, err
+	}
+	options := arg(2)
+	if options != nil && options.Type != "object" {
+		return nil, fmt.Errorf("%s: Mailer options must be an object literal", at)
+	}
+	if err := a.checkOptionKeys(options, "Mailer", at, mailerOptions); err != nil {
+		return nil, err
+	}
+	d := &MailerDecl{At: at, Provider: provider, DNS: dns, File: a.rel(expr.File.Path), Line: expr.Line()}
+	for _, field := range []struct {
+		name string
+		into *OptionalString
+	}{
+		{"from", &d.From},
+		{"region", &d.Region},
+		{"mailFromSubdomain", &d.MailFromSubdomain},
+		{"dmarcPolicy", &d.DmarcPolicy},
+		{"configurationSet", &d.ConfigurationSet},
+	} {
+		value, set, err := a.readStringOption(options, field.name, at+": Mailer options")
+		if err != nil {
+			return nil, err
+		}
+		*field.into = OptionalString{Value: value, Set: set}
+	}
+	return d, nil
+}
+
+// readMailerDecls reads every `new Mailer(...)`.
 func (a *Analyzer) readMailerDecls(model *Model, news []*tsfront.Node) error {
 	a.mailers = map[*tsfront.Node]*Mailer{}
 	for _, expr := range news {
 		if !isClassNew(a.P, expr, "@cloudgear/mail", "Mailer") {
 			continue
 		}
-		at := a.where(expr)
-		decl := expr.Parent
-		if decl == nil || decl.Type != "variable_declarator" || decl.ChildByField("value") != expr {
-			return fmt.Errorf("%s: assign new Mailer(...) to a variable so the functions that use it can be traced", at)
-		}
-		args := arguments(expr)
-		arg := func(i int) *tsfront.Node {
-			if i < len(args) {
-				return args[i]
-			}
-			return nil
-		}
-		provider, err := stringLiteral(arg(0), at+": Mailer provider")
+		d, err := a.readMailerDecl(expr, a.where(expr))
 		if err != nil {
 			return err
 		}
-		if provider != "aws" {
-			return fmt.Errorf(`%s: Mailer provider must be "aws"`, at)
-		}
-		dnsExpr, err := a.initializerOf(a.bindingOfArg(arg(1)), "the Mailer's DNS", at)
+		mailer, err := d.validate(model)
 		if err != nil {
 			return err
-		}
-		if !isClassNew(a.P, dnsExpr, "@cloudgear/dns", "DNS") {
-			return fmt.Errorf("%s: the Mailer's DNS must be a new DNS(...) declared in your project", at)
-		}
-		dns, err := a.dnsDecl(dnsExpr)
-		if err != nil {
-			return err
-		}
-		if isWildcardDomain(dns.Domain) {
-			return fmt.Errorf(`%s: a wildcard domain cannot send mail; use "%s"`, at, dns.Domain[2:])
-		}
-		options := arg(2)
-		if options != nil && options.Type != "object" {
-			return fmt.Errorf("%s: Mailer options must be an object literal", at)
-		}
-		if err := a.checkOptionKeys(options, "Mailer", at, mailerOptions); err != nil {
-			return err
-		}
-		mailer := &Mailer{Provider: provider, Domain: dns.Domain, DNS: dns, File: a.rel(expr.File.Path), Line: expr.Line()}
-		from, hasFrom, err := a.readStringOption(options, "from", at+": Mailer options")
-		if err != nil {
-			return err
-		}
-		if hasFrom {
-			ok, err := onDomain(from, dns.Domain)
-			if err != nil {
-				return fmt.Errorf("%s: %s", at, err.Error())
-			}
-			if !ok {
-				return fmt.Errorf(`%s: the sender "%s" is not on the domain %s`, at, from, dns.Domain)
-			}
-			mailer.From = from
-		} else {
-			mailer.From = "noreply@" + dns.Domain
-		}
-		region, _, err := a.readRegion(options, at+": Mailer", "aws")
-		if err != nil {
-			return err
-		}
-		mailer.Region = region
-		sub, hasSub, err := a.readStringOption(options, "mailFromSubdomain", at+": Mailer options")
-		if err != nil {
-			return err
-		}
-		if hasSub {
-			if !mailSubdomain.MatchString(sub) {
-				return fmt.Errorf(`%s: Invalid mail-from subdomain "%s": use one label of lower case letters, digits and "-"`, at, sub)
-			}
-			mailer.MailFromSubdomain = sub
-		}
-		policy, hasPolicy, err := a.readStringOption(options, "dmarcPolicy", at+": Mailer options")
-		if err != nil {
-			return err
-		}
-		if hasPolicy {
-			if !contains2(dmarcPolicies, policy) {
-				return fmt.Errorf(`%s: Invalid DMARC policy "%s": use %s`, at, policy, strings.Join(dmarcPolicies, ", "))
-			}
-			mailer.DmarcPolicy = policy
-		}
-		set, hasSet, err := a.readStringOption(options, "configurationSet", at+": Mailer options")
-		if err != nil {
-			return err
-		}
-		if hasSet {
-			if !mailConfigSet.MatchString(set) {
-				return fmt.Errorf(`%s: Invalid configuration set "%s": use letters, digits, "_" and "-", up to 64`, at, set)
-			}
-			mailer.ConfigurationSet = set
-		}
-		for _, earlier := range model.Mailers {
-			if earlier.Domain == mailer.Domain {
-				return fmt.Errorf(`%s: a Mailer for "%s" is already declared at %s:%d; declare each domain once and import it`, at, mailer.Domain, earlier.File, earlier.Line)
-			}
 		}
 		model.Mailers = append(model.Mailers, mailer)
-		a.mailers[decl] = mailer
+		a.mailers[expr.Parent] = mailer
 	}
 	return nil
 }

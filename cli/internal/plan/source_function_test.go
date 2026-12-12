@@ -54,3 +54,30 @@ func TestGeneratedGCPSourceConfigsDecodeAndPlan(t *testing.T) {
 		}
 	}
 }
+
+func TestCloudFunctionSourceZipIsValidatedAtPlanTime(t *testing.T) {
+	cases := map[string]struct {
+		fn   config.Function
+		want string
+	}{
+		"handler without archive": {config.Function{Type: "@gcp.CloudFunction", Runtime: "nodejs22", Handler: "api", Bundle: config.Bundle{SHA256: "a"}}, "handler only applies to a source zip"},
+		"node runtime":            {config.Function{Type: "@gcp.CloudFunction", Runtime: "nodejs22", Handler: "api", Bundle: config.Bundle{SHA256: "a", Archive: true}}, `got "nodejs22"`},
+		"old runtime":             {config.Function{Type: "@gcp.CloudFunction", Runtime: "go123", Handler: "api", Bundle: config.Bundle{SHA256: "a", Archive: true}}, `got "go123"`},
+		"empty runtime":           {config.Function{Type: "@gcp.CloudFunction", Handler: "api", Bundle: config.Bundle{SHA256: "a", Archive: true}}, "a source zip needs one of the runtimes"},
+		"bad entry point":         {config.Function{Type: "@gcp.CloudFunction", Runtime: "go127", Handler: "a.b", Bundle: config.Bundle{SHA256: "a", Archive: true}}, `entry point "a.b"`},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := DesiredEntries(sourceConfig(c.fn), state.New("proj", "gcp")); err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("got %v", err)
+			}
+		})
+	}
+}
+
+func TestCloudFunctionScriptBundleIsStillAccepted(t *testing.T) {
+	fn := config.Function{Type: "@gcp.CloudFunction", Runtime: "nodejs22", Bundle: config.Bundle{SHA256: "a"}}
+	if _, err := DesiredEntries(sourceConfig(fn), state.New("proj", "gcp")); err != nil {
+		t.Fatal(err)
+	}
+}

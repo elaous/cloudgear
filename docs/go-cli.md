@@ -477,8 +477,9 @@ passed to `generate`), usually ending in `handler = router.lambda_handler()`. Th
   `main.py` at its top level (and `requirements.txt` for dependencies, which Cloud Functions installs). `runtime` keeps
   the form `python3.11` to `python3.15` (default `python3.13`) and is written to the config as `python311` to
   `python315`, the runtimes that are generally available on 2026-12-12. `handler` is the entry point, a function name in
-  `main.py` matching `^[A-Za-z_][A-Za-z0-9_]{0,127}$` (default `handler`, so `handler = router.gcp_handler()` in the
-  entry module needs none; a default that the setup file does not bind draws a warning). `architecture` is refused. The
+  `main.py` matching `^[A-Za-z_][A-Za-z0-9_]{0,127}$` (default `handler`). The entry point lives in the zip's `main.py`, not in the setup file, so the front end does not read
+  it from the setup file; only when the setup file is itself named `main.py` and does not bind the default
+  `handler`, it warns. `architecture` is refused. The
   rest is as for Go on gcp: a `@gcp.CloudFunction` function with `handler` and an archive bundle, schedules, events,
   secret stores and per-route artifacts refused.
 - Star imports, `__import__`, `exec`, `eval`, `compile`, `importlib.import_module`, `importlib.util`, `runpy`, `imp` and

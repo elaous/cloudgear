@@ -218,7 +218,7 @@ func (d *functionDriver) upload(ctx context.Context, project string, source *con
 	return grant.StorageSource, nil
 }
 
-// buildSettings is the runtime and entry point a function builds with; a source zip names both, a script bundle is Node's index.mjs.
+// buildSettings returns the build runtime and entry point; a source zip names both.
 func buildSettings(spec jsonx.Object, id string) (runtime, entryPoint string, err error) {
 	runtime, entryPoint = text(spec, "runtime"), "handler"
 	archive, _ := spec.MustGet("archive").(jsonx.Bool)

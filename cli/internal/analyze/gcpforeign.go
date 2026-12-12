@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"errors"
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 
@@ -12,10 +11,10 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/providers"
 )
 
-// DefaultGCPGoRuntime is the Cloud Functions runtime of a Go function that declares none.
+// DefaultGCPGoRuntime is the runtime of a Go function that names none.
 const DefaultGCPGoRuntime = "go127"
 
-// gcpSourceSettings validates the runtime and entry point of a source zip deployed to Cloud Functions.
+// gcpSourceSettings validates a source zip's runtime and entry point.
 func gcpSourceSettings(at, runtime, entryPoint, architecture, defaultRuntime, language string) (string, string, error) {
 	if architecture != "" {
 		return "", "", fmt.Errorf("%s: the architecture does not apply to provider gcp; Cloud Functions builds the source for its own", at)
@@ -57,18 +56,29 @@ func checkGCPForeign(provider string, setup *foreignSetup) error {
 	return nil
 }
 
-// checkGCPSourceZip requires a source zip with the build marker file at its top level.
+// checkGCPSourceZip requires exactly one regular marker file at the zip's top level.
 func checkGCPSourceZip(root *confine.Root, path string, size int64, marker string) error {
 	return checkZip(root, path, size, func(files []*zip.File) error {
-		for _, f := range files {
-			if f.Name != marker {
-				continue
-			}
-			if f.Mode()&os.ModeSymlink != 0 {
-				return fmt.Errorf("holds a %s entry that is a symbolic link", marker)
-			}
-			return nil
-		}
-		return errors.New("has no " + marker + " entry at its top level")
+		return checkMarkerEntry(files, marker)
 	})
+}
+
+func checkMarkerEntry(files []*zip.File, marker string) error {
+	found := 0
+	for _, f := range files {
+		if f.Name != marker {
+			continue
+		}
+		if !f.Mode().IsRegular() {
+			return fmt.Errorf("holds a %s entry that is not a regular file", marker)
+		}
+		found++
+	}
+	switch {
+	case found == 0:
+		return errors.New("has no " + marker + " entry at its top level")
+	case found > 1:
+		return fmt.Errorf("holds %s more than once", marker)
+	}
+	return nil
 }

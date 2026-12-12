@@ -130,8 +130,8 @@ func pyFunction(in Input, model *Model, setup *pyfront.Setup, fsOptions []confin
 			return nil, err
 		}
 		runtime, handler = gcpRuntime, entryPoint
-		if art.Handler == "" && !setup.EntryBindsHandler {
-			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: the default entry point "%s" is not defined in %s; add handler = router.gcp_handler() or pass handler="function_name"`, art.At, handler, setup.EntryModule+".py"))
+		if art.Handler == "" && setup.EntryModule == "main" && !setup.EntryBindsHandler {
+			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: the default entry point "%s" is not defined in main.py; add handler = router.gcp_handler() or pass handler="function_name"`, art.At, handler))
 		}
 	} else if handler == "" {
 		handler = setup.EntryModule + ".handler"

@@ -80,7 +80,7 @@ func TestGoOnGCPRefusals(t *testing.T) {
 		"entry point":    {`, functions.WithEntryPoint("a-b")`, []string{"go.mod"}, false, "must be an identifier"},
 		"no go.mod":      {"", []string{"main.go"}, false, "has no go.mod entry at its top level"},
 		"nested go.mod":  {"", []string{"src/go.mod"}, false, "has no go.mod entry at its top level"},
-		"go.mod symlink": {"", []string{"go.mod@link"}, false, "symbolic link"},
+		"go.mod symlink": {"", []string{"go.mod@link"}, false, "not a regular file"},
 		"dotdot entry":   {"", []string{"go.mod", "../x"}, false, "not a path inside the zip"},
 		"missing":        {"", nil, false, "not found; build the zip first"},
 		"build":          {"", []string{"go.mod"}, true, "--build builds a Lambda bootstrap"},
@@ -145,7 +145,7 @@ func TestPythonOnGCPRefusals(t *testing.T) {
 		"old runtime":  {`router = functions.Router("gcp", artifact="app.zip", runtime="python3.9")`, []string{"main.py"}, "is not a Python runtime the CLI deploys on gcp"},
 		"dotted":       {`router = functions.Router("gcp", artifact="app.zip", handler="main.handler")`, []string{"main.py"}, "name of the function in main.py"},
 		"no main":      {`router = functions.Router("gcp", artifact="app.zip")`, []string{"app/main.py"}, "has no main.py entry at its top level"},
-		"main link":    {`router = functions.Router("gcp", artifact="app.zip")`, []string{"main.py@link"}, "symbolic link"},
+		"main link":    {`router = functions.Router("gcp", artifact="app.zip")`, []string{"main.py@link"}, "not a regular file"},
 		"missing":      {`router = functions.Router("gcp", artifact="app.zip")`, nil, "not found; build the zip first"},
 	}
 	for name, c := range cases {
@@ -155,5 +155,47 @@ func TestPythonOnGCPRefusals(t *testing.T) {
 				t.Fatalf("got %v, want %q", err, c.want)
 			}
 		})
+	}
+}
+
+func TestCheckGCPSourceZipMarker(t *testing.T) {
+	cases := map[string]struct {
+		entries []string
+		want    string
+	}{
+		"one":       {[]string{"go.mod", "main.go"}, ""},
+		"duplicate": {[]string{"go.mod", "main.go", "go.mod"}, "go.mod more than once"},
+		"symlink":   {[]string{"go.mod@link"}, "not a regular file"},
+		"missing":   {[]string{"sub/go.mod"}, "has no go.mod entry"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "src.zip")
+			writeEntriesZip(t, path, c.entries...)
+			zr, err := zip.OpenReader(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer zr.Close()
+			err = checkMarkerEntry(zr.File, "go.mod")
+			if (c.want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), c.want)) {
+				t.Fatalf("got %v", err)
+			}
+		})
+	}
+}
+
+func TestPythonOnGCPWarnsOnlyWhenTheSetupFileIsMainPy(t *testing.T) {
+	root := gcpPyProject(t, `router = functions.Router("gcp", artifact="app.zip")`, "main.py")
+	model, err := analyzePython(root, Input{})
+	if err != nil || len(model.Warnings) != 0 {
+		t.Fatalf("%v %v", err, model.Warnings)
+	}
+	src := strings.Replace(pyHeader, `router = functions.Router("aws", artifact="app.zip")`, `router = functions.Router("gcp", artifact="app.zip")`, 1)
+	src = strings.Replace(src, "def handler(", "def other(", 1)
+	root = pyProject(t, map[string]string{"main.py": src}, "main.py")
+	model, err = analyzePython(root, Input{Entry: filepath.Join(root, "main.py")})
+	if err != nil || len(model.Warnings) != 1 || !strings.Contains(model.Warnings[0], "not defined in main.py") {
+		t.Fatalf("%v %v", err, model.Warnings)
 	}
 }

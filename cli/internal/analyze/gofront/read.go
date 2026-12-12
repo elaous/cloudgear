@@ -6,6 +6,8 @@ import (
 	"go/token"
 	"path/filepath"
 	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/confine"
 )
 
 // Artifact is the zip a router names with functions.WithArtifact.
@@ -358,7 +360,7 @@ func (p *Project) readArtifact(f *File, call *ast.CallExpr) (*Artifact, error) {
 	if !filepath.IsAbs(joined) {
 		joined = filepath.Dir(f.Path) + string(filepath.Separator) + filepath.FromSlash(a.Raw)
 	}
-	if a.Abs, err = within(p.Root, joined); err != nil {
+	if a.Abs, err = confine.Within(p.Root, joined); err != nil {
 		return nil, fmt.Errorf(`%s: the artifact "%s" must be inside the project: %w`, p.pos(call.Args[0]), a.Raw, err)
 	}
 	calls, names, err := p.optionCalls(f, call.Args[1:], "functions", "WithArtifact")

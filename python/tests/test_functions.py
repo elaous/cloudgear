@@ -27,6 +27,23 @@ def test_unknown_provider():
         Router("ibm")
 
 
+def test_artifact_options_are_checked():
+    r = Router("aws", artifact="build/app.zip", architecture="arm64", function_name="api", runtime="python3.12", handler="app.handler")
+    assert (r.artifact, r.architecture, r.function_name, r.runtime, r.handler) == ("build/app.zip", "arm64", "api", "python3.12", "app.handler")
+    assert Router("aws").artifact is None
+    for options, message in (
+        ({"artifact": ""}, "must not be empty"),
+        ({"artifact": "a.zip", "architecture": "riscv"}, 'must be "x86_64" or "arm64"'),
+        ({"artifact": "a.zip", "function_name": "1api"}, "must start with a letter"),
+        ({"artifact": "a.zip", "runtime": "nodejs22.x"}, 'must look like "python3.13"'),
+        ({"artifact": "a.zip", "handler": "handler"}, 'must be "module.function"'),
+        ({"architecture": "arm64"}, "needs artifact"),
+        ({"function_name": "api"}, "needs artifact"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            Router("aws", **options)
+
+
 def test_input_precedence_and_content_type():
     r = router()
     r.url("post", "/items/{id}", echo)

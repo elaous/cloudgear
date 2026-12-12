@@ -1,0 +1,1 @@
+not supported by the Go analyzer yet: a star import from "helpers" (setup.py:2:21)

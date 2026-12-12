@@ -1,0 +1,1 @@
+not supported by the Go analyzer yet: a dynamic import or code load (importlib.import_module) at setup.py:6:10

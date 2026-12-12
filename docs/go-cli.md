@@ -23,10 +23,8 @@ carry only types, names and durations, so they hold no secrets. They come from t
 
 What the TypeScript CLI did and the Go CLI does not yet do. Each item MUST be ported, or dropped by a decision of
 the owner, before the Go CLI is called complete. Every command, the stored-secrets check and every apply driver the
-TypeScript CLI had are ported, as are the DynamoDB, SES, RDS and Route 53 zone drivers; what remains is:
-
-- the Python analyzer front end: `generate` reads TypeScript and Go setups (see "The Go front end"), not Python.
- The first had the CLI read a `.polymorph` file; the owner rejected that, because a second
+TypeScript CLI had are ported, as are the DynamoDB, SES, RDS and Route 53 zone drivers; `generate` reads TypeScript, Go and Python setups (see "The Go front end" and "The Python front end"). Nothing
+the TypeScript CLI did remains unported. For the record, the approaches that were rejected: the first had the CLI read a `.polymorph` file; the owner rejected that, because a second
 schema language defeats the purpose of writing infrastructure in real code. The second had Go and Python
 setups dump their declarations by running them; this version replaces that with one static analyzer in Go,
 after a measurement (below) showed that, for the test corpus, the TypeScript analyzer needs name resolution and
@@ -50,7 +48,8 @@ this is adopted.
   Go (`github.com/cgofree/tree-sitter` and its grammars, open question 5), and building with Go 1.26 or later.
   The Go front end is an intentional exception: the owner decided it MUST parse with the standard library
   (`go/parser`, `go/ast`, `go/token`; parse only, no type checking, no new dependency), so the tree-sitter text
-  below does not apply to it.
+  below does not apply to it. The Python front end parses with `github.com/cgofree/tree-sitter-python`, the grammar
+  family the TypeScript front end uses; it never invokes a Python interpreter and needs no Python toolchain.
 - The proto of the configuration is under buf (`proto/cloudgear/config/v1/config.proto`, merged in cloudgear
   PR 110). The Go types are generated from it with `buf generate`; the analyzer builds that message and a
   canonical text emitter writes it.
@@ -412,6 +411,120 @@ runs `GOOS=linux GOARCH=<arch> CGO_ENABLED=0 GOENV=off GOFLAGS= GOWORK=off GOTOO
 `bootstrap`, with a fixed timestamp and mode 0755, to the declared path, which MUST be inside that directory; it writes
 a temporary file and renames it, and refuses a symbolic link as the target (`internal/gobuild`). The zip bytes depend on
 the Go toolchain version, so a hash recorded with one version MAY differ under another.
+
+### The Python front end
+
+`internal/analyze/pyfront` parses a Python setup and the project modules it imports with tree-sitter-python; it never
+imports, executes or type-checks the code, and needs no Python interpreter. `analyze.Python` turns what it reads into
+the shared model through the same derivation as the Go front end (`internal/analyze/foreignmodel.go`), so permissions,
+secrets, schedules and events are derived once for both. A syntax error is reported as `file:line:col: message` from the
+first tree-sitter ERROR or MISSING node (or an empty block), and a construct that cannot be folded is rejected with its
+position. Constructs the front end does not read return the existing `Unsupported` error.
+
+**Declaration shape.** The setup is the application's own Python module (`setup.py` by default, whatever file is
+passed to `generate`), usually ending in `handler = router.lambda_handler()`. The front end reads these forms:
+
+- `router = Router(provider, ...)` or `router = functions.Router(provider, ...)` at module level, exactly one per app.
+  `Router`, `BlobStore` and `SecretStore` MUST each be the whole right side of a single-target assignment at module
+  level, to a name bound nowhere else in that module; any other call or reference to them (in a function, as a value,
+  as a base class) is rejected with its position. They resolve through `from cloudgear import ...`,
+  `from cloudgear.functions import Router`, `import cloudgear.functions as f` and the like; the modules `cloudgear` and
+  `cloudgear.*` are always the library, even when a directory of that name sits beside the setup file.
+- The router options `artifact`, `architecture`, `function_name`, `runtime` and `handler` describe the zip the user
+  built from the program. `artifact` is a string literal or a module constant of the same file, relative to the
+  directory of the file that holds the call unless absolute, and MUST resolve inside the project root. It is the only
+  function behind every route of the router. `architecture` is `"x86_64"` or `"arm64"` and is written to the config only
+  when given (Lambda's default is x86_64, as for Go). `function_name` defaults to the zip's file name without its
+  extension. `runtime` is one of `python3.10` to `python3.14` and defaults to `python3.13`. `handler` is
+  `module.function` and defaults to `<setup file name without .py>.handler`, so `handler = router.lambda_handler()` in
+  `setup.py` is `setup.handler`. The function is deployed through the foreign-zip path: the zip is copied to
+  `build/<name>/function.zip` and hashed with SHA-256. `architecture`, `function_name`, `runtime` and `handler` without
+  `artifact` are errors.
+- `@router.url(method, path, ...)` as a decorator of a `def` or `async def`, and `router.url(method, path, handler,
+  ...)` as a call (also with keywords `method=`, `path=`, `handler=`). The options are `name`, `public`, `request`,
+  `schedule` and `on`; any other keyword is `Unsupported`. Method, path, name, cron and event types MUST fold to strings:
+  literals, implicit concatenation, `+` over those, and a module constant assigned exactly once at module level in the
+  same file (a name that is also assigned in a function with `global`, in a loop, or twice does not fold). `public` and
+  `request` MUST be `True` or `False`. `schedule` is `"cron"`, `("cron", {"k": "v"})` or a list of those; `on` is a string
+  or a list or tuple of strings. As in the runtime, the default route name is the handler's `__name__` (the `def` name),
+  and `<METHOD> <path>` for a lambda; a handler with other decorators, or one whose `def` the front end cannot see, MUST
+  be named with `name=`. The handler MUST be a decorated `def`, a lambda, a function or a bound method declared in the
+  project.
+- `BlobStore(provider, uri, path=..., region=...)` and `SecretStore(provider, service=..., region=..., kms_key=...)`.
+  A secret is read with `p = store.path("/literal")` followed by `p.get("NAME")`; the binding names the secret and
+  sets no environment variable, because a Python function reads its secrets itself (`path.env(...)` is declined). The
+  `driver=` option is declined.
+- Runtime-only router options (`mode`, `endpoints`, `endpoints_file`, `authentication`, `credentials`, `region`,
+  `token_header`, `timeout`) are ignored. `authenticate` and `rate_limit` are declined, as for Go: a router that
+  authenticates MUST be refused for a function that is not TypeScript. `cert_domain` and unknown options are declined.
+  The router's `authenticated` setting is `iam`.
+- Provider `gcp` and `azure` are declined with a message that names the provider; the CLI deploys Python functions on
+  AWS only. `Router.foreign` is declined: declare the zip with `artifact`.
+- Star imports, `__import__`, `exec`, `eval`, `compile`, `importlib.import_module`, `importlib.util`, `runpy`, `imp` and
+  `pkgutil.iter_modules` are declined, because they load or run code the front end cannot see.
+
+**Binding.** Absolute imports resolve inside the directory of the setup file (it plays the part of `sys.path[0]`), in
+Python's order: a package with `__init__.py`, then a module, then a directory without `__init__.py` as a namespace
+package. Every parent package of an imported module is loaded, so its import-time code is scanned. Relative imports
+count from the importing module's package; one that would leave the top-level package, including from the setup file,
+is an error. Import names are plain ASCII identifiers; any other import name is external. `import a.b as x`,
+`from a import b as c`, and re-exports through `__init__.py` are followed. Imports inside functions and `if` blocks are
+loaded and bound where they are written. Names are resolved with Python's scoping rules (parameters, assignments, loop
+and `with` targets, `global`, class scopes), so a local named `os` is not the module. A module named like a standard
+library module that sits beside the setup file shadows it, as in Python.
+
+**Usage and environment scan.** From the handlers and from the import-time code of every loaded module (module-level
+statements, class bodies, decorators and default values, but not function bodies until a function is referenced), the
+scan walks the call graph through project modules. Store methods give the accesses (`get`, `get_text`, `get_json`:
+read; `exists`: read and list; `put`: write; `delete`; `list`). A store used as a value or through `client()` is granted
+every operation, with a warning that names the position. `os.environ["X"]` reads a required variable;
+`os.environ.get("X")`, `os.getenv("X")`, `os.environ.setdefault`, `os.environ.pop("X", default)` and `"X" in os.environ`
+read an optional one (`os.environ.pop("X")` without a default is required). Writes and deletes do not count as reads.
+`os.environ` used as a value, `.copy()`, `.items()`, `.keys()`, `.values()`, `.popitem()`, `os.environb`, any read whose
+name does not fold, and calls that read the environment implicitly (`os.path.expanduser`, `os.path.expandvars`,
+`tempfile.*`, `pathlib.Path.home`, `shutil.which`) or hand it to a child process (`subprocess.*`, `os.system`, `os.popen`,
+`os.exec*`) are reported as dynamic. These are reported as unresolved, never as absent: a call of a name with no
+declaration, of a parameter or other value that is not a nested function or lambda, `getattr`, `setattr`, `vars`,
+`globals`, `locals` and `dir`, a method call whose receiver class is not visible where a project class declares a method
+of that name, a call of an attribute that is not a method of a visible class, and a call into a module outside the
+project that is not a library module or a standard module known to read no environment (`json`, `re`, `os.path`,
+`logging`, `datetime`, `typing`, `dataclasses`, `collections`, `hashlib`, `base64`, `urllib.parse` and a few more).
+Constructing a project class follows `__init__`, `__new__` and `__post_init__`, and a method whose receiver is `self`,
+a variable assigned from a class call, or a parameter annotated with a project class is followed, through project base
+classes. A method value whose receiver class is visible is followed.
+
+**Confinement.** The front end reads only files under the project root (the working directory), through one `os.Root`
+(`internal/confine`) as for Go, so a link swapped in between a check and the read is refused by the operating system.
+A symbolic link that leaves the root is an error, also when a module probe meets it; a link with an absolute target is
+refused even when it points inside the root; a source file over 2 MB is refused, as are a source with a null byte, a
+setup that reaches more than 256 modules or 32 MB of source, a tree with more than a million syntax nodes or nesting
+deeper than 400 levels, and more than 5000 routes. The analyzer recovers from an internal panic and reports it as an
+error. `artifact` MUST name a file inside the root (a path that leaves it, by `..`, an absolute path or a link, is
+rejected). The zip MUST NOT be empty, MUST hold the handler's module at its top level (`module.py` or
+`module/__init__.py`, with dots as directories) as a regular file, MUST NOT hold an entry whose name is absolute or
+contains `..`, and MUST NOT be over 250 MB unzipped; the same checks (apart from the entry) apply to a Go zip. The
+project name is `[project].name` of the `pyproject.toml` found from the setup file's directory up to the root; it is read
+with a strict reader of the TOML subset it needs, and a file the reader does not understand, a name given twice and a
+name that is not a valid distribution name are errors.
+
+**Known limits.**
+
+- Threat model: analysing an untrusted project is safe, because the front end only parses files under the root and
+  never runs them. A module is read from the filesystem only when an import statement reaches it; code that loads
+  files by other means (`open`, `exec`, plugin directories) is not followed.
+- Windows is not tested: `os.Root` link handling and the path checks have only been run on Linux.
+- Only the entry directory is searched for project modules. A `src/` layout, a `sys.path` change, an editable install
+  and a `.pth` file are not read, and the imported name is then external and reported as unresolved when called.
+- Conditional code is read as if every branch ran, and unreachable `def` bodies are read only when referenced.
+- Type information is limited to what is written: `self`, a variable assigned from a class call, and an annotation
+  that names a project class. Anything else is reported as unresolved when a project method of that name exists.
+- Annotations are not scanned. Environment reads through `sys.modules`, `ctypes` or a C extension are not seen.
+- A module constant folds only from the same file, assigned once at module level.
+- `generate --build` does not build Python: the user MUST build the zip, for example `pip install -t build/package -r
+  requirements.txt`, then zip `build/package` together with the application code, and the handler module MUST be at
+  the top level of the zip. `generate` refuses `--build` for a Python setup. The CLI never runs `pip`, `python` or any
+  user code, so a Python setup needs no Python toolchain to analyze; the build of the zip is trusted to the user.
+- A route name that depends on the runtime's `__name__` is derived only for a decorated or named `def`.
 
 ### The settings a function bakes in
 

@@ -1,0 +1,1 @@
+setup.py:8:20: the route path must be a string literal or a constant assigned once at module level in the same file

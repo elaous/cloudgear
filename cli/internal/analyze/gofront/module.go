@@ -64,7 +64,7 @@ func readModuleAt(c *confine.Root, dir, file string) (*Module, error) {
 		if r.Syntax != nil {
 			line = r.Syntax.Start.Line
 		}
-		resolved, err := within(c.Path(), target)
+		resolved, err := confine.Within(c.Path(), target)
 		if err != nil {
 			return nil, fmt.Errorf("go.mod:%d: replace %s => %s leaves the project root: %w", line, r.Old.Path, r.New.Path, err)
 		}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze/gofront"
@@ -86,7 +87,8 @@ func (g *Go) analyze(in Input) (*Model, error) {
 	default:
 		return nil, fmt.Errorf(`%s: Provider must be "aws", "gcp" or "azure", got %q`, setup.Router.At, model.Provider)
 	}
-	stores, err := goStores(model, setup)
+	shared := goNeutral(setup)
+	stores, err := foreignStores(model, shared)
 	if err != nil {
 		return nil, err
 	}
@@ -94,11 +96,11 @@ func (g *Go) analyze(in Input) (*Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := goRoutes(model, fn, setup); err != nil {
+	if err := foreignRoutes(model, fn, shared); err != nil {
 		return nil, err
 	}
-	model.Warnings = append(model.Warnings, setup.Warnings...)
-	if err := goUses(model, fn, setup, stores); err != nil {
+	model.Warnings = append(model.Warnings, shared.Warnings...)
+	if err := foreignUses(model, fn, shared, stores); err != nil {
 		return nil, err
 	}
 	fn.scan = setup.Env
@@ -111,43 +113,6 @@ func readGo(in Input, goarch string, fsOptions []confine.Option) (*gofront.Setup
 		return nil, err
 	}
 	return project.Read()
-}
-
-func goStores(model *Model, setup *gofront.Setup) (map[*gofront.Blob]*Store, error) {
-	out := map[*gofront.Blob]*Store{}
-	for _, b := range setup.Blobs {
-		d := &BlobDecl{At: b.At, URI: b.URI, StorePath: b.Path, Provider: b.Provider, Region: b.Region, HasRegion: b.HasRegion}
-		name, err := d.validate()
-		if err != nil {
-			return nil, fmt.Errorf("%s: %s", b.At, err)
-		}
-		if b.HasRegion {
-			if err := checkRegion(b.At+": BlobStore", b.Provider, b.Region); err != nil {
-				return nil, err
-			}
-		}
-		path, err := normalizeBlobPath(b.Path)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %s", b.At, err)
-		}
-		resource, err := model.addResource(b.At, &Resource{Name: name, Provider: b.Provider, Region: b.Region, HasRegion: b.HasRegion, File: b.File, Line: b.Line})
-		if err != nil {
-			return nil, err
-		}
-		out[b] = &Store{Resource: resource, Path: path}
-	}
-	return out, nil
-}
-
-func checkRegion(at, provider, region string) error {
-	if provider == "gcp" {
-		if !gcpRegion.MatchString(region) {
-			return fmt.Errorf(`%s: "%s" is not a GCP region such as "us-central1"`, at, region)
-		}
-	} else if !awsRegion.MatchString(region) {
-		return fmt.Errorf(`%s: "%s" is not an AWS region such as "eu-west-1"`, at, region)
-	}
-	return nil
 }
 
 func goFunction(in Input, model *Model, setup *gofront.Setup, fsOptions []confine.Option) (*Function, error) {
@@ -165,7 +130,7 @@ func goFunction(in Input, model *Model, setup *gofront.Setup, fsOptions []confin
 	} else if !foreignName.MatchString(foreign.Name) {
 		return nil, fmt.Errorf(`%s: function name "%s" must start with a letter and use up to 64 letters, digits, "_" or "-"`, art.At, foreign.Name)
 	}
-	abs, err := gofront.Within(in.Root, art.Abs)
+	abs, err := confine.Within(in.Root, art.Abs)
 	if err != nil {
 		return nil, fmt.Errorf(`%s: the artifact "%s" must be inside the project: %w`, art.At, art.Raw, err)
 	}
@@ -208,8 +173,11 @@ func goFunction(in Input, model *Model, setup *gofront.Setup, fsOptions []confin
 // maxUnzippedBytes is Lambda's limit for an unzipped package.
 const maxUnzippedBytes = 250 << 20
 
-// checkGoZip requires a readable, non-empty zip with an executable bootstrap entry.
-func checkGoZip(root *confine.Root, path string, size int64) error {
+// maxZipEntries bounds the entries of a zip the front end reads the directory of.
+const maxZipEntries = 100000
+
+// checkZip requires a readable, non-empty zip whose entries stay inside it, and runs entry on the entries.
+func checkZip(root *confine.Root, path string, size int64, entry func([]*zip.File) error) error {
 	f, err := root.Open(path)
 	if err != nil {
 		return fmt.Errorf("cannot be read (%v)", err)
@@ -222,131 +190,70 @@ func checkGoZip(root *confine.Root, path string, size int64) error {
 	if len(zr.File) == 0 {
 		return errors.New("is an empty zip")
 	}
+	if len(zr.File) > maxZipEntries {
+		return fmt.Errorf("holds more than %d entries", maxZipEntries)
+	}
 	var total uint64
 	for _, f := range zr.File {
 		total += f.UncompressedSize64
+		if strings.HasPrefix(f.Name, "/") || strings.Contains(f.Name, "\\") || slices.Contains(strings.Split(f.Name, "/"), "..") {
+			return fmt.Errorf("holds an entry named %q that is not a path inside the zip", f.Name)
+		}
 	}
 	if total > maxUnzippedBytes {
 		return fmt.Errorf("unpacks to more than %d MB", maxUnzippedBytes>>20)
 	}
-	for _, f := range zr.File {
-		if f.Name == "bootstrap" {
-			if f.Mode()&os.ModeSymlink != 0 {
-				return errors.New("holds a bootstrap entry that is a symbolic link")
-			}
-			if f.Mode()&0o111 == 0 {
-				return errors.New("holds a bootstrap entry that is not executable")
-			}
-			return nil
-		}
-	}
-	return errors.New("has no bootstrap entry at its top level")
+	return entry(zr.File)
 }
 
-func goRoutes(model *Model, fn *Function, setup *gofront.Setup) error {
-	names := map[string]string{}
-	var defaultBus *Bus
+// checkGoZip requires a readable, non-empty zip with an executable bootstrap entry.
+func checkGoZip(root *confine.Root, path string, size int64) error {
+	return checkZip(root, path, size, func(files []*zip.File) error {
+		for _, f := range files {
+			if f.Name == "bootstrap" {
+				if f.Mode()&os.ModeSymlink != 0 {
+					return errors.New("holds a bootstrap entry that is a symbolic link")
+				}
+				if f.Mode()&0o111 == 0 {
+					return errors.New("holds a bootstrap entry that is not executable")
+				}
+				return nil
+			}
+		}
+		return errors.New("has no bootstrap entry at its top level")
+	})
+}
+
+// goNeutral turns what the Go front end read into the setup the shared derivation takes.
+func goNeutral(setup *gofront.Setup) *foreignSetup {
+	out := &foreignSetup{Provider: setup.Router.Provider, Warnings: setup.Warnings, RouterFile: setup.Router.File, RouterLine: setup.Router.Line, NameHint: "functions.WithName"}
+	blobs := map[*gofront.Blob]*foreignBlob{}
+	for _, b := range setup.Blobs {
+		nb := &foreignBlob{At: b.At, File: b.File, Line: b.Line, Provider: b.Provider, URI: b.URI, Path: b.Path, Region: b.Region, HasRegion: b.HasRegion}
+		blobs[b] = nb
+		out.Blobs = append(out.Blobs, nb)
+	}
+	stores := map[*gofront.SecretStore]*foreignSecretStore{}
+	for _, s := range setup.Secrets {
+		ns := &foreignSecretStore{At: s.At, Provider: s.Provider, Service: s.Service, Region: s.Region, KMSKey: s.KMSKey}
+		stores[s] = ns
+		out.Secrets = append(out.Secrets, ns)
+	}
 	for _, r := range setup.Routes {
-		key := r.Method + " " + r.Path
-		for _, existing := range fn.Routes {
-			if existing.Method == r.Method && existing.Path == r.Path {
-				return fmt.Errorf(`%s: route "%s" is registered twice`, r.At, key)
-			}
-		}
-		name := r.Name
-		if name == "" {
-			name = key
-		}
-		if clash, ok := names[name]; ok {
-			return fmt.Errorf(`%s: route name "%s" is already used by %s; pass functions.WithName to tell them apart`, r.At, name, clash)
-		}
-		names[name] = key
-		if _, seen := model.publicOf[key]; !seen {
-			model.publicOrder = append(model.publicOrder, key)
-		}
-		model.publicOf[key] = r.Public
-		fn.Routes = append(fn.Routes, Route{r.Method, r.Path, name})
-		for _, s := range r.Schedules {
-			schedule, err := goSchedule(s)
-			if err != nil {
-				return err
-			}
-			addSchedules(fn, []Schedule{schedule})
+		nr := foreignRoute{At: r.At, Method: r.Method, Path: r.Path, Name: r.Name, Public: r.Public}
+		for _, sc := range r.Schedules {
+			nr.Schedules = append(nr.Schedules, foreignSchedule{At: sc.At, Expression: sc.Expression, Query: sc.Query})
 		}
 		for _, e := range r.Events {
-			d := &TriggerDecl{At: e.At, Type: e.Type}
-			if err := d.validate(); err != nil {
-				return err
-			}
-			if defaultBus == nil {
-				defaultBus = &Bus{Name: "default", File: setup.Router.File, Line: setup.Router.Line}
-				model.Buses = append(model.Buses, defaultBus)
-			}
-			addEvents(fn, []EventTrigger{{Bus: "default", Type: e.Type}})
+			nr.Events = append(nr.Events, foreignEvent{At: e.At, Type: e.Type})
 		}
+		out.Routes = append(out.Routes, nr)
 	}
-	return nil
-}
-
-func goSchedule(s gofront.Schedule) (Schedule, error) {
-	d := &ScheduleDecl{Cron: &CronDecl{At: s.At, Text: s.Expression}}
-	for _, kv := range s.Query {
-		name, value := kv[0], kv[1]
-		if name == "" || !queryName.MatchString(name) || !queryValue.MatchString(value) || name == "__proto__" {
-			return Schedule{}, fmt.Errorf("%s: query %s=%s may only use letters, digits and _ . : / -", s.At, name, value)
-		}
-		for _, existing := range d.Query {
-			if existing.Key == name {
-				return Schedule{}, fmt.Errorf("%s: query %s is given twice", s.At, name)
-			}
-		}
-		d.Query = append(d.Query, Option{name, value})
-	}
-	return d.validate()
-}
-
-func goUses(model *Model, fn *Function, setup *gofront.Setup, stores map[*gofront.Blob]*Store) error {
 	for _, u := range setup.Uses {
-		store := stores[u.Blob]
-		accesses := append([]string{}, u.Accesses...)
-		if u.WidenedAt != "" {
-			accesses = append([]string{}, allAccess...)
-			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: BlobStore "%s" %s; granting every operation on it`, u.WidenedAt, store.Resource.Name, u.WidenedHow))
-		}
-		fn.Uses = append(fn.Uses, Use{Resource: store.Resource.Name, Path: store.Path, Accesses: accesses})
+		out.Uses = append(out.Uses, &foreignBlobUse{Blob: blobs[u.Blob], Accesses: u.Accesses, WidenedAt: u.WidenedAt, WidenedHow: u.WidenedHow})
 	}
-	for _, s := range setup.Secrets {
-		d := &SecretDecl{At: s.At, Provider: s.Provider, Service: s.Service}
-		if d.Service == "" {
-			d.Service = "ssm"
-		}
-		if err := d.checkProvider(); err != nil {
-			return err
-		}
-		if err := d.checkService(); err != nil {
-			return err
-		}
-		if s.Region != "" {
-			if err := checkRegion(s.At+": SecretStore", s.Provider, s.Region); err != nil {
-				return err
-			}
-		}
-	}
-	var bindings []SecretBinding
 	for _, u := range setup.SecretUses {
-		prefix, _, err := parseSecretPath(u.Path)
-		if err != nil {
-			return fmt.Errorf("%s: %s", u.At, err)
-		}
-		if !secretSegment.MatchString(u.Name) {
-			return fmt.Errorf(`%s: Invalid secret name "%s": use letters, digits, "_", "." and "-"`, u.At, u.Name)
-		}
-		service := u.Store.Service
-		if service == "" {
-			service = "ssm"
-		}
-		bindings = append(bindings, SecretBinding{Provider: "aws", Service: service, Region: u.Store.Region, KMSKey: u.Store.KMSKey, Path: prefix, Name: u.Name})
+		out.SecretUses = append(out.SecretUses, foreignSecretUse{Store: stores[u.Store], Path: u.Path, At: u.At, Name: u.Name})
 	}
-	fn.Secrets = uniqueSecrets(bindings)
-	return nil
+	return out
 }

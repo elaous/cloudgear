@@ -47,6 +47,18 @@ def test_artifact_options_are_checked():
             Router("aws", **options)
 
 
+def test_gcp_artifact_options_are_checked():
+    r = Router("gcp", artifact="build/src.zip", runtime="python3.13", handler="api_handler")
+    assert (r.artifact, r.runtime, r.handler) == ("build/src.zip", "python3.13", "api_handler")
+    for options, message in (
+        ({"artifact": "a.zip", "architecture": "arm64"}, "does not apply to provider gcp"),
+        ({"artifact": "a.zip", "handler": "app.handler"}, "name of the function in main.py"),
+        ({"artifact": "a.zip", "handler": "bad-name"}, "name of the function in main.py"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            Router("gcp", **options)
+
+
 def test_input_precedence_and_content_type():
     r = router()
     r.url("post", "/items/{id}", echo)

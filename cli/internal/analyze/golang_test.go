@@ -157,7 +157,7 @@ func TestGoDeclinesWhatItCannotRead(t *testing.T) {
 
 import . "os"
 `, "a dot import of os"},
-		"gcp":       {strings.Replace(goHeader, `"aws", functions`, `"gcp", functions`, 1) + "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n", `provider "gcp"`},
+		"azure":     {strings.Replace(goHeader, `"aws", functions`, `"azure", functions`, 1) + "func handler(ctx context.Context, req *functions.Request) (any, error) { return nil, nil }\n", `provider "azure"`},
 		"no router": {"package main\n", "No functions.New(...) found"},
 		"router in function": {`package main
 

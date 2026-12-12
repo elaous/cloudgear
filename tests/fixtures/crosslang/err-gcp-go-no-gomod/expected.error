@@ -1,0 +1,1 @@
+setup.go:9:34: artifact "build/src.zip" has no go.mod entry at its top level

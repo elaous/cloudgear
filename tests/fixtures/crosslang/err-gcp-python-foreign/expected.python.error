@@ -1,0 +1,1 @@
+not supported by the Go analyzer yet: Router.foreign (setup.py:12:1); declare the zip with the artifact option of Router

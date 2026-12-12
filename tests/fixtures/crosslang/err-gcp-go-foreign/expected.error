@@ -1,0 +1,1 @@
+not supported by the Go analyzer yet: Router.Foreign (setup.go:13:6); declare the zip with functions.WithArtifact

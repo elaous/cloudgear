@@ -279,7 +279,15 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 
 	for i := range cfg.Function {
 		fn := &cfg.Function[i]
-		if fn.Type != "@aws.Lambda" && (fn.Bundle.Archive || fn.Handler != "" || fn.Architecture != "") {
+		if fn.Type == "@gcp.CloudFunction" && fn.Architecture != "" {
+			return nil, fmt.Errorf(`cloudgear config: function "%s" is a %s, which has no architecture option`, fn.Name, fn.Type)
+		}
+		if fn.Type == "@gcp.CloudFunction" {
+			if err := checkCloudFunctionSource(fn); err != nil {
+				return nil, err
+			}
+		}
+		if fn.Type != "@aws.Lambda" && fn.Type != "@gcp.CloudFunction" && (fn.Bundle.Archive || fn.Handler != "" || fn.Architecture != "") {
 			return nil, fmt.Errorf(`cloudgear config: function "%s" is a %s, which cannot take a finished zip, a handler or an architecture; only @aws.Lambda can`, fn.Name, fn.Type)
 		}
 		members := []jsonx.Member{
@@ -569,4 +577,28 @@ func validateOptions(cfg *config.Config) error {
 		return &Unsupported{declined.What}
 	}
 	return err
+}
+
+func checkCloudFunctionSource(fn *config.Function) error {
+	isNode := strings.HasPrefix(fn.Runtime, "nodejs")
+	switch {
+	case !fn.Bundle.Archive && fn.Handler != "":
+		return fmt.Errorf(`cloudgear config: function "%s": handler only applies to a source zip (an archive bundle)`, fn.Name)
+	case !fn.Bundle.Archive:
+		return nil
+	case isNode || !providers.GCPSourceRuntimes[fn.Runtime]:
+		return fmt.Errorf(`cloudgear config: function "%s": a source zip needs one of the runtimes %s, got "%s"`, fn.Name, gcpSourceRuntimeList(), fn.Runtime)
+	case !providers.GCPEntryPoint.MatchString(fn.Handler):
+		return fmt.Errorf(`cloudgear config: function "%s": the entry point "%s" must be an identifier of up to 128 characters`, fn.Name, fn.Handler)
+	}
+	return nil
+}
+
+func gcpSourceRuntimeList() string {
+	ids := make([]string, 0, len(providers.GCPSourceRuntimes))
+	for id := range providers.GCPSourceRuntimes {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	return strings.Join(ids, ", ")
 }

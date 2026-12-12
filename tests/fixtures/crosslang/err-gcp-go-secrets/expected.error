@@ -1,0 +1,1 @@
+not supported by the Go analyzer yet: a secret store in a function on provider gcp; the CLI grants secrets on aws only

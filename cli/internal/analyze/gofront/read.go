@@ -12,7 +12,7 @@ import (
 
 // Artifact is the zip a router names with functions.WithArtifact.
 type Artifact struct {
-	At, Raw, Architecture, Name string
+	At, Raw, Architecture, Name, Runtime, EntryPoint string
 	// Abs is the zip's absolute path.
 	Abs string
 }
@@ -375,6 +375,10 @@ func (p *Project) readArtifact(f *File, call *ast.CallExpr) (*Artifact, error) {
 			}
 		case "WithFunctionName":
 			a.Name, err = p.oneString(f, c, "the function name")
+		case "WithRuntime":
+			a.Runtime, err = p.oneString(f, c, "the runtime")
+		case "WithEntryPoint":
+			a.EntryPoint, err = p.oneString(f, c, "the entry point")
 		default:
 			return nil, unsupported("functions.%s as an artifact option (%s)", names[i], p.pos(c))
 		}

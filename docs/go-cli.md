@@ -340,8 +340,21 @@ with its own idioms:
   `WithCredentials`, `WithRegion`, `WithTokenHeader`, `WithHTTPClient`) are ignored. `WithAuthenticator` and
   `WithRateLimit` are declined: until a runtime that verifies tokens exists, a router that authenticates MUST be
   refused for a function that is not TypeScript. The router's `authenticated` setting is `iam`.
-- Provider `gcp` and `azure` are declined with a message that names the provider; the CLI deploys Go functions on
-  AWS only. `Router.Foreign` is declined: declare the zip with `WithArtifact`.
+- Provider `azure` is declined with a message that names the provider. `Router.Foreign` is declined: declare the zip
+  with `WithArtifact`.
+- Provider `gcp` deploys the zip as a Cloud Functions (2nd gen) source deployment, not a binary: the zip MUST be a
+  source zip with `go.mod` at its top level (your packages beside it), which Cloud Functions builds with its Go
+  buildpack, and the program MUST register `functions.HTTP("<entry point>", rt.GcpHandler())` from the Functions
+  Framework. `functions.WithRuntime("go127")` sets the runtime and `functions.WithEntryPoint("name")` the registered
+  name; they MUST be string literals or constants of the same file and apply to provider `gcp` only. The runtime MUST be
+  `go126` or `go127` (default `go127`), the Cloud Functions runtimes that are generally available on 2026-12-12 and
+  not yet deprecated; the entry point MUST match `^[A-Za-z_][A-Za-z0-9_]{0,127}$` (default `handler`).
+  `WithArchitecture` is refused, and so is `generate --build`, which builds a Lambda `bootstrap` binary: the user
+  MUST build the source zip. The config gets a `@gcp.CloudFunction` function with `runtime: "go127"`,
+  `handler: "<entry point>"` and a bundle with `archive: true` and the zip's SHA-256; the CLI uploads the zip as it is
+  and the driver sets `buildConfig.runtime` and `buildConfig.entryPoint` from them, validating both again. Schedules,
+  events, `include`, secret stores and per-route artifacts are refused on gcp: every route belongs to the one function
+  the zip holds, as on aws.
 
 **Binding.** Imports resolve through the `go.mod` module path (project packages), the path of the library module
 (`github.com/elaous/cloudgear/go/...`) and the local alias of each file, across all files of a package. A dot
@@ -458,8 +471,17 @@ passed to `generate`), usually ending in `handler = router.lambda_handler()`. Th
   `token_header`, `timeout`) are ignored. `authenticate` and `rate_limit` are declined, as for Go: a router that
   authenticates MUST be refused for a function that is not TypeScript. `cert_domain` and unknown options are declined.
   The router's `authenticated` setting is `iam`.
-- Provider `gcp` and `azure` are declined with a message that names the provider; the CLI deploys Python functions on
-  AWS only. `Router.foreign` is declined: declare the zip with `artifact`.
+- Provider `azure` is declined with a message that names the provider. `Router.foreign` is declined: declare the zip
+  with `artifact`.
+- Provider `gcp` deploys `artifact` as a Cloud Functions (2nd gen) source deployment: the zip MUST be a source zip with
+  `main.py` at its top level (and `requirements.txt` for dependencies, which Cloud Functions installs). `runtime` keeps
+  the form `python3.11` to `python3.15` (default `python3.13`) and is written to the config as `python311` to
+  `python315`, the runtimes that are generally available on 2026-12-12. `handler` is the entry point, a function name in
+  `main.py` matching `^[A-Za-z_][A-Za-z0-9_]{0,127}$` (default `handler`). The entry point lives in the zip's `main.py`, not in the setup file, so the front end does not read
+  it from the setup file; only when the setup file is itself named `main.py` and does not bind the default
+  `handler`, it warns. `architecture` is refused. The
+  rest is as for Go on gcp: a `@gcp.CloudFunction` function with `handler` and an archive bundle, schedules, events,
+  secret stores and per-route artifacts refused.
 - Star imports, `__import__`, `exec`, `eval`, `compile`, `importlib.import_module`, `importlib.util`, `runpy`, `imp` and
   `pkgutil.iter_modules` are declined, because they load or run code the front end cannot see.
 
@@ -562,9 +584,9 @@ it. Until a runtime that verifies tokens exists, a function that is not TypeScri
 with `jwtAuth` or `authenticated: none`, because it has a public Function URL. Go and Python functions on GCP
 are supported by the runtimes: `Router.GcpHandler` (Go, for the Functions Framework) and `Router.gcp_handler` (Python, for a
 Flask request) normalize a Cloud Functions HTTP request like the TypeScript `createHandler` in `drivers/gcp.ts`, never trust
-the forwarded context, and answer the invoke protocol. The CLI side is future work: until a source-deploy path exists (the
-GCP driver builds its own `index.mjs`), the CLI MUST NOT deploy a Go or Python function on GCP, and a later step SHOULD add the
-artifact and front end for it. A TypeScript
+the forwarded context, and answer the invoke protocol. The CLI deploys them from a user-built source zip through the
+GCP driver's source upload (see "The Go front end" and "The Python front end"); one function serves every route, so
+per-route artifacts on GCP stay refused until a design decides how they map to Cloud Functions. A TypeScript
 function keeps the script-bundle mode (hash of `index.mjs` and includes, handler `index.handler`,
 `NODE_OPTIONS` set); finished-zip mode is for non-TypeScript Lambda functions (a zip goes up in the request,
 50 MB at most). Local mode (`FunctionRouter.listen` and `fetch`) needs the in-process function in Go and

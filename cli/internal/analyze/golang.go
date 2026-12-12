@@ -81,13 +81,16 @@ func (g *Go) analyze(in Input) (*Model, error) {
 	}
 	model := &Model{publicOf: map[string]bool{}, Authenticated: "iam", Provider: setup.Router.Provider}
 	switch model.Provider {
-	case "aws":
-	case "gcp", "azure":
-		return nil, unsupported("a Go function on provider %q; the CLI deploys Go functions on aws only", model.Provider)
+	case "aws", "gcp":
+	case "azure":
+		return nil, unsupported("a Go function on provider %q; the CLI deploys Go functions on aws and gcp only", model.Provider)
 	default:
 		return nil, fmt.Errorf(`%s: Provider must be "aws", "gcp" or "azure", got %q`, setup.Router.At, model.Provider)
 	}
 	shared := goNeutral(setup)
+	if err := checkGCPForeign(model.Provider, shared); err != nil {
+		return nil, err
+	}
 	stores, err := foreignStores(model, shared)
 	if err != nil {
 		return nil, err
@@ -121,6 +124,19 @@ func goFunction(in Input, model *Model, setup *gofront.Setup, fsOptions []confin
 		return nil, fmt.Errorf(`%s: functions.New needs functions.WithArtifact("<zip>") naming the zip you built from this program`, setup.Router.At)
 	}
 	foreign := &Foreign{Name: art.Name, Zip: art.Abs, Root: in.Root, Handler: "bootstrap", Architecture: art.Architecture}
+	gcp := model.Provider == "gcp"
+	if gcp {
+		runtime, entryPoint, err := gcpSourceSettings(art.At, art.Runtime, art.EntryPoint, art.Architecture, DefaultGCPGoRuntime, "go")
+		if err != nil {
+			return nil, err
+		}
+		foreign.Runtime, foreign.Handler, foreign.Architecture = runtime, entryPoint, ""
+		if in.BuildArtifact != nil {
+			return nil, fmt.Errorf("%s: --build builds a Lambda bootstrap binary; zip the source of a gcp function (go.mod and your packages) yourself", art.At)
+		}
+	} else if art.Runtime != "" || art.EntryPoint != "" {
+		return nil, fmt.Errorf("%s: functions.WithRuntime and functions.WithEntryPoint apply to provider gcp only", art.At)
+	}
 	if foreign.Name == "" {
 		name, err := foreignNameOf(art.Abs)
 		if err != nil {
@@ -157,9 +173,16 @@ func goFunction(in Input, model *Model, setup *gofront.Setup, fsOptions []confin
 	defer root.Close()
 	info, err := root.Stat(art.Abs)
 	if err != nil || !info.Mode().IsRegular() {
+		if gcp {
+			return nil, fmt.Errorf(`%s: artifact "%s" not found; build the zip first`, art.At, art.Raw)
+		}
 		return nil, fmt.Errorf(`%s: artifact "%s" not found; build the zip first, or run generate with --build`, art.At, art.Raw)
 	}
-	if err := checkGoZip(root, art.Abs, info.Size()); err != nil {
+	check := checkGoZip
+	if gcp {
+		check = checkGCPGoZip
+	}
+	if err := check(root, art.Abs, info.Size()); err != nil {
 		return nil, fmt.Errorf(`%s: artifact "%s" %w`, art.At, art.Raw, err)
 	}
 	fn := foreignFunction(model, foreign)
@@ -222,6 +245,11 @@ func checkGoZip(root *confine.Root, path string, size int64) error {
 		}
 		return errors.New("has no bootstrap entry at its top level")
 	})
+}
+
+// checkGCPGoZip requires a source zip with go.mod at its top level.
+func checkGCPGoZip(root *confine.Root, path string, size int64) error {
+	return checkGCPSourceZip(root, path, size, "go.mod")
 }
 
 // goNeutral turns what the Go front end read into the setup the shared derivation takes.

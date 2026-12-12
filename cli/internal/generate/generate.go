@@ -446,7 +446,7 @@ func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 			}
 		}
 		if fn.Foreign != nil {
-			if model.Provider != "aws" {
+			if model.Provider != "aws" && !(model.Provider == "gcp" && fn.Foreign.Runtime != "") {
 				return nil, fmt.Errorf(`%s: a foreign handler is a Lambda function and needs provider "aws", but the router uses "%s"`, fn.Foreign.Zip, model.Provider)
 			}
 			if model.JWT != nil && !fn.Anonymous {
@@ -508,7 +508,7 @@ func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 			if err != nil {
 				return nil, err
 			}
-			if size > warnIncludedBytes {
+			if size > warnIncludedBytes && model.Provider == "aws" {
 				warnings = append(warnings, fmt.Sprintf(`%s: the zip of "%s" is %d MB; a zipped package over 50 MB cannot be uploaded directly`, fn.Foreign.Zip, fn.Name, ceilMB(size)))
 			}
 			fields = append(fields, str("handler", fn.Foreign.Handler))

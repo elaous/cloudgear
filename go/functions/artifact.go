@@ -7,10 +7,17 @@ import (
 
 var artifactName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,63}$`)
 
+var (
+	gcpRuntime = regexp.MustCompile(`^go1[0-9]{2}$`)
+	entryPoint = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,127}$`)
+)
+
 type artifact struct {
 	path         string
 	architecture string
 	name         string
+	runtime      string
+	entryPoint   string
 }
 
 // ArtifactOption configures WithArtifact.
@@ -24,6 +31,16 @@ func WithArchitecture(architecture string) ArtifactOption {
 // WithFunctionName names the deployed function; the default is the zip's file name without its extension.
 func WithFunctionName(name string) ArtifactOption {
 	return func(a *artifact) { a.name = name }
+}
+
+// WithRuntime sets the Cloud Functions runtime of a gcp artifact, such as "go127".
+func WithRuntime(runtime string) ArtifactOption {
+	return func(a *artifact) { a.runtime = runtime }
+}
+
+// WithEntryPoint names the function a gcp artifact registers with functions.HTTP; the default is "handler".
+func WithEntryPoint(entryPoint string) ArtifactOption {
+	return func(a *artifact) { a.entryPoint = entryPoint }
 }
 
 // WithArtifact names the zip the user built from this program; cloudgear generate deploys it as the function
@@ -48,6 +65,12 @@ func (a *artifact) check() error {
 	}
 	if a.name != "" && !artifactName.MatchString(a.name) {
 		return fmt.Errorf(`Artifact function name %q must start with a letter and use up to 64 letters, digits, "_" or "-"`, a.name)
+	}
+	if a.runtime != "" && !gcpRuntime.MatchString(a.runtime) {
+		return fmt.Errorf(`Artifact runtime %q must look like "go127"`, a.runtime)
+	}
+	if a.entryPoint != "" && !entryPoint.MatchString(a.entryPoint) {
+		return fmt.Errorf("Artifact entry point %q must be an identifier of up to 128 characters", a.entryPoint)
 	}
 	return nil
 }

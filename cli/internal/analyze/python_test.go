@@ -509,7 +509,6 @@ func TestPythonUnsupportedConstructsAreUnsupportedErrors(t *testing.T) {
 		"rate limit":   `router = functions.Router("aws", artifact="app.zip", rate_limit=None)`,
 		"unknown":      `router = functions.Router("aws", artifact="app.zip", surprise=1)`,
 		"cert domain":  `router = functions.Router("aws", artifact="app.zip", cert_domain="x.example")`,
-		"gcp":          `router = functions.Router("gcp", artifact="app.zip")`,
 		"azure":        `router = functions.Router("azure", artifact="app.zip")`,
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -342,29 +342,14 @@ func run(args []string) error {
 
 // frontendFor picks the front end by the entry's extension; an unknown extension goes to TypeScript.
 func frontendFor(entry string, p *tsfront.Project) analyze.Frontend {
-	fronts := []analyze.Frontend{analyze.NewTypeScript(p), analyze.NewGo(p.Root)}
+	fronts := []analyze.Frontend{analyze.NewTypeScript(p), analyze.NewGo(p.Root), analyze.NewPython(p.Root)}
 	for _, fe := range fronts {
 		if fe.Detect(entry) {
 			return fe
 		}
 	}
-	switch strings.ToLower(filepath.Ext(entry)) {
-	case ".py":
-		return refused{"a Python setup"}
-	}
 	return fronts[0]
 }
-
-// refused is the front end of a language the CLI cannot read yet.
-type refused struct{ what string }
-
-func (r refused) Language() string { return "" }
-func (refused) Detect(string) bool { return false }
-func (r refused) Analyze(analyze.Input) (*analyze.Model, error) {
-	return nil, &analyze.Unsupported{What: r.what}
-}
-func (refused) ProjectName(string) (string, error)      { return "", nil }
-func (refused) EnvUse(*analyze.Function) analyze.EnvUse { return analyze.EnvUse{} }
 
 func runGenerate(opts options, args []string) error {
 	if len(args) == 0 {

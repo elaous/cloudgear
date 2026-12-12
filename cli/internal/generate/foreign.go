@@ -11,9 +11,13 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/confine"
 )
 
-// runtimeOf is the Lambda runtime of a function; a foreign handler is a Go binary on the custom runtime.
+// runtimeOf is the Lambda runtime of a function; a foreign handler runs the runtime it declares, and is a Go binary on
+// the custom runtime when it declares none.
 func runtimeOf(prof *profile, fn *analyze.Function) string {
 	if fn.Foreign != nil {
+		if fn.Foreign.Runtime != "" {
+			return fn.Foreign.Runtime
+		}
 		return "provided.al2023"
 	}
 	return prof.runtime

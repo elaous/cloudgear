@@ -72,6 +72,8 @@ github.com/aws/smithy-go v1.28.11 h1:2aArhkXe0dFld6IFMlaVy47SbSdU/ZGbDaE7X2DjZkI
 github.com/aws/smithy-go v1.28.11/go.mod h1:YE2RhdIuDbA5E5bTdciG9KrW3+TiEONeUWCqxX9i1Fc=
 github.com/cgofree/tree-sitter v0.1.0 h1:cKJnL4+OIphPEn/fes2+Pd7C65FyWYUEcbbGdKRpmgU=
 github.com/cgofree/tree-sitter v0.1.0/go.mod h1:6g9HzBnpiyU6f4bWL9mj4O8SnYPq2jsUdZsN9LEfJoc=
+github.com/cgofree/tree-sitter-python v0.1.0 h1:fYZnFCInjFM3+UjvfIxsHAF3aVTY817qGTKhPp9Zz1w=
+github.com/cgofree/tree-sitter-python v0.1.0/go.mod h1:2MpF93e/xcGiLwZ1BlmZ67ugCtRCc1jolCr5jp0kqEk=
 github.com/cgofree/tree-sitter-typescript v0.1.0 h1:/EytL78NX4Gcb82hkV0tVe7quxcvvSRuPBRVpyFkQeY=
 github.com/cgofree/tree-sitter-typescript v0.1.0/go.mod h1:gOcwLWrsmJtnHaZ1amcCVnLRRmhEuyALuSD3Dn/bwkM=
 github.com/google/go-cmp v0.5.5 h1:Khx7svrCpmxxtHBq5j2mp/xVjsi8hQMfNLvJFAlrGgU=

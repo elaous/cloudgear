@@ -1,0 +1,1 @@
+setup.py:3:10: artifact "build/absent.zip" not found; build the zip first

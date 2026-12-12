@@ -440,9 +440,24 @@ class Router:
         token_header: str | None = None,
         timeout: float = 60,
         cert_domain: str | None = None,
+        artifact: str | None = None,
+        architecture: str | None = None,
+        function_name: str | None = None,
+        runtime: str | None = None,
+        handler: str | None = None,
     ):
+        """`artifact` names the zip you built from this program; `cloudgear generate` deploys it as the one
+        function behind every route. `architecture`, `function_name`, `runtime` (default "python3.13") and
+        `handler` (default "<setup file>.handler") describe it and need `artifact`.
+        """
         if provider not in ("aws", "gcp", "azure"):
             raise ValueError(f'Provider must be "aws", "gcp" or "azure", got "{provider}"')
+        _check_artifact(artifact, architecture, function_name, runtime, handler)
+        self.artifact = artifact
+        self.architecture = architecture
+        self.function_name = function_name
+        self.runtime = runtime
+        self.handler = handler
         self.provider = provider
         self.authenticate = authenticate
         self._limiter = _Limiter(rate_limit) if rate_limit else None
@@ -974,6 +989,29 @@ def _gcp_response(result: Result) -> tuple[bytes, int, list[tuple[str, str]]]:
     if any("\r" in part or "\n" in part for pair in headers for part in pair):
         raise ValueError("response header holds a control character")
     return (result.raw if result.raw is not None else result.body.encode("utf-8")), result.status, headers
+
+
+_FUNCTION_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+_RUNTIME = re.compile(r"^python3\.[0-9]{1,2}$")
+_HANDLER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$")
+
+
+def _check_artifact(artifact: str | None, architecture: str | None, function_name: str | None, runtime: str | None, handler: str | None) -> None:
+    if artifact is None:
+        for option, value in (("architecture", architecture), ("function_name", function_name), ("runtime", runtime), ("handler", handler)):
+            if value is not None:
+                raise ValueError(f"Router {option} needs artifact, the zip you built from this program")
+        return
+    if not artifact:
+        raise ValueError("Artifact path must not be empty")
+    if architecture not in (None, "x86_64", "arm64"):
+        raise ValueError(f'Artifact architecture must be "x86_64" or "arm64", got "{architecture}"')
+    if function_name is not None and not _FUNCTION_NAME.match(function_name):
+        raise ValueError(f'Artifact function name "{function_name}" must start with a letter and use up to 64 letters, digits, "_" or "-"')
+    if runtime is not None and not _RUNTIME.match(runtime):
+        raise ValueError(f'Artifact runtime "{runtime}" must look like "python3.13"')
+    if handler is not None and (not _HANDLER.match(handler) or len(handler) > 128):
+        raise ValueError(f'Artifact handler "{handler}" must be "module.function"')
 
 
 def _schedules(schedule: Any) -> list[tuple[str, dict[str, Any] | None]]:

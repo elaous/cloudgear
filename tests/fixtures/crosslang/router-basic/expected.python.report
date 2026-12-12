@@ -1,0 +1,5 @@
+warnings:
+notices:
+- build/python/app.zip: "api": could not follow setup.py:22:12: next (value), so an environment variable may be missed
+env:
+- api

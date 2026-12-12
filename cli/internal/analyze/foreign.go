@@ -21,6 +21,8 @@ type Foreign struct {
 	Root         string
 	Handler      string
 	Architecture string
+	// Runtime is the Lambda runtime; "" means provided.al2023, the custom runtime of a Go binary.
+	Runtime string
 }
 
 var foreignName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,63}$`)

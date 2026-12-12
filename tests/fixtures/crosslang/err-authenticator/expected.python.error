@@ -1,0 +1,1 @@
+not supported by the Go analyzer yet: Router authenticate= (setup.py:3:80): no verifying runtime exists for a Python function yet

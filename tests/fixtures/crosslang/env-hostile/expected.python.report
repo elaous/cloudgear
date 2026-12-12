@@ -1,0 +1,11 @@
+warnings:
+- build/python/app.zip: "app" reads the environment in ways that cannot be listed (setup.py:25:10: os.environ used as a value); those variables are not checked
+notices:
+- build/python/app.zip: "app": could not follow setup.py:26:5: acme_ext.do (external), so an environment variable may be missed
+- build/python/app.zip: "app": could not follow setup.py:27:12: callback (function field), so an environment variable may be missed
+env:
+- app
+  GET_VAR required=false provided="" files=setup.py
+  INIT_VAR required=true provided="" files=internal/initenv/__init__.py
+  METHOD_VALUE_VAR required=true provided="" files=setup.py
+  dynamic setup.py:25:10: os.environ used as a value

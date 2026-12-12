@@ -75,18 +75,15 @@ func stringsValue(list []string) jsonx.Value {
 	return arr
 }
 
-// CorsRuleDecl is a CORS rule as written.
 type CorsRuleDecl struct {
 	Origins, Methods, Headers, ExposeHeaders OptionalStrings
 	MaxAgeSeconds                            OptionalString
 }
 
-// CacheRuleDecl is a cache-control rule as written.
 type CacheRuleDecl struct{ Match, Value string }
 
-// SiteFilesDecl is the files of a web site as written.
 type SiteFilesDecl struct {
-	// DirText is the directory as written; Dir is where it resolves, and Root the project it must stay inside.
+	// Dir is DirText resolved; it must stay inside Root.
 	DirText, Dir, Root string
 	Include, Exclude   []string
 	Prune              bool
@@ -94,7 +91,6 @@ type SiteFilesDecl struct {
 	CacheControl       []CacheRuleDecl
 }
 
-// WebSiteDecl is the web site settings of a BlobStoreWebSite as written.
 type WebSiteDecl struct {
 	At, Provider                 string
 	IndexDocument, ErrorDocument OptionalString
@@ -103,7 +99,7 @@ type WebSiteDecl struct {
 	Files                        *SiteFilesDecl
 }
 
-// validate checks the site and lists its files: site options as strings, and the directory.
+// validate lists the site files and returns the site options and directory.
 func (d *WebSiteDecl) validate(build func(command, dir string) error) (opts []Option, dir string, hasDir bool, err error) {
 	at := d.At
 	if d.Provider != "aws" && d.Provider != "gcp" {
@@ -212,7 +208,6 @@ func (d *WebSiteDecl) validate(build func(command, dir string) error) (opts []Op
 	return opts, dir, true, nil
 }
 
-// readWebSiteDecl reads the settings of a `new BlobStoreWebSite(...)`.
 func (a *Analyzer) readWebSiteDecl(options *tsfront.Node, provider, at, callerFile string) (*WebSiteDecl, error) {
 	d := &WebSiteDecl{At: at, Provider: provider}
 	if options != nil {

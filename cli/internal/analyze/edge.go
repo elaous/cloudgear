@@ -310,7 +310,6 @@ func hasProperty(options *tsfront.Node, name string) bool {
 	return false
 }
 
-// CertDecl is a Cert declaration as written.
 type CertDecl struct {
 	At, Provider string
 	DNS          Dns
@@ -333,7 +332,7 @@ func (d *CertDecl) validate(earlier []*Certificate) (*Certificate, error) {
 	return &Certificate{Provider: d.Provider, Domain: d.DNS.Domain, DNS: d.DNS, Region: d.Region, Options: d.Options}, nil
 }
 
-// CDNDecl is a CDN serving a bucket, as written. Cert and Bucket are the declarations it names.
+// Cert and Bucket are the declarations the CDN names.
 type CDNDecl struct {
 	At, Provider string
 	Cert         *Certificate
@@ -342,20 +341,18 @@ type CDNDecl struct {
 	Options      []Option
 }
 
-// RouterCDNDecl is a CDN serving the router, as written.
 type RouterCDNDecl struct {
 	At, Provider string
 	Cert         *Certificate
 	Domain       OptionalString
-	// NamesBucket is set when the options also name a bucket.
+	// NamesBucket: the options also name a bucket.
 	NamesBucket bool
-	// ServesAppRouter is set when the router option is the app's own FunctionRouter.
+	// ServesAppRouter: the router option is the app's FunctionRouter.
 	ServesAppRouter bool
 	MethodRouting   OptionalString
 	Options         []Option
 }
 
-// edgeValidator holds what the edge declarations claim between them.
 type edgeValidator struct {
 	model     *Model
 	hostnames map[string]string
@@ -480,7 +477,6 @@ func (d *CDNDecl) validate(v *edgeValidator) (*CDN, error) {
 	return &CDN{Provider: d.Provider, Domain: host, Certificate: d.Cert.Domain, Options: d.Options, Bucket: resource.Name, Path: store.Path}, nil
 }
 
-// validateRouterCert checks a Cert that serves the router through API Gateway.
 func (v *edgeValidator) validateRouterCert(cert *Certificate, routerAt string) (*API, error) {
 	model := v.model
 	if v.cdnCerts[cert] {
@@ -753,7 +749,6 @@ func argAt(args []*tsfront.Node, i int) *tsfront.Node {
 	return nil
 }
 
-// readCertDecl reads one `new Cert(...)`.
 func (a *Analyzer) readCertDecl(expr *tsfront.Node, isDNS func(*tsfront.Node) bool) (*CertDecl, error) {
 	at := a.where(expr)
 	args := arguments(expr)
@@ -785,7 +780,6 @@ func (a *Analyzer) readCertDecl(expr *tsfront.Node, isDNS func(*tsfront.Node) bo
 
 type certResolver func(b *tsfront.Binding, what, at string) (*Certificate, error)
 
-// readCDNDecl reads one `new CDN(...)` that serves a bucket.
 func (a *Analyzer) readCDNDecl(expr *tsfront.Node, certOf certResolver) (*CDNDecl, error) {
 	at := a.where(expr)
 	args := arguments(expr)
@@ -828,7 +822,6 @@ func (a *Analyzer) readCDNDecl(expr *tsfront.Node, certOf certResolver) (*CDNDec
 	return d, nil
 }
 
-// readRouterCDNDecl reads the `new CDN(...)` that serves the app's router.
 func (a *Analyzer) readRouterCDNDecl(expr, router *tsfront.Node, certOf certResolver) (*RouterCDNDecl, error) {
 	at := a.where(expr)
 	args := arguments(expr)
@@ -906,13 +899,11 @@ func directCalls(model *Model, at, how, advice, domainOf string) error {
 // LocaleCompare orders ASCII text the way String.prototype.localeCompare does.
 func LocaleCompare(a, b string) int { return collate.Compare(a, b) }
 
-// DNSDecl is a DNS declaration as written.
 type DNSDecl struct {
 	At, Provider, Domain string
 	Zone                 OptionalString
-	// Token is the secret the DNS API is called with.
-	Token      *SecretBinding
-	ManageZone bool
+	Token                *SecretBinding
+	ManageZone           bool
 }
 
 func (d *DNSDecl) validate() (Dns, error) {
@@ -932,7 +923,6 @@ func (d *DNSDecl) validate() (Dns, error) {
 	return parsed, nil
 }
 
-// readDNSDecl reads a `new DNS(...)`: its provider, domain, zone and token secret.
 func (a *Analyzer) readDNSDecl(expr *tsfront.Node) (*DNSDecl, error) {
 	at := a.where(expr)
 	args := arguments(expr)
@@ -957,7 +947,7 @@ func (a *Analyzer) readDNSDecl(expr *tsfront.Node) (*DNSDecl, error) {
 	return d, nil
 }
 
-// dnsDecl reads and validates a `new DNS(...)`, and records the zone it asks the project to create.
+// dnsDecl also records the zone the project creates.
 func (a *Analyzer) dnsDecl(expr *tsfront.Node) (Dns, error) {
 	d, err := a.readDNSDecl(expr)
 	if err != nil {

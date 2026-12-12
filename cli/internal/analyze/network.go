@@ -92,15 +92,13 @@ func (a *Analyzer) readStringArrayOption(options *tsfront.Node, name, at string)
 	return out, true, nil
 }
 
-// OptionalStrings is a list of strings and whether it was given.
 type OptionalStrings struct {
 	Values []string
 	Set    bool
 }
 
-// NetworkDecl is a Network declaration as written.
 type NetworkDecl struct {
-	// At prefixes its messages: the location and "Network".
+	// At is the location and "Network".
 	At                      string
 	Provider                string
 	VPC                     OptionalString
@@ -140,7 +138,7 @@ func (d *NetworkDecl) validate() ([]Option, error) {
 	return out, nil
 }
 
-// readNetworkDecl reads `network: vpc` where vpc is a `new Network(...)`; nil when there is no network option.
+// readNetworkDecl returns nil when there is no network option.
 func (a *Analyzer) readNetworkDecl(options *tsfront.Node, at string) (*NetworkDecl, error) {
 	prop, err := a.namedProperty(options, "network")
 	if err != nil || prop == nil {
@@ -198,7 +196,6 @@ func (a *Analyzer) readNetworkDecl(options *tsfront.Node, at string) (*NetworkDe
 	return d, nil
 }
 
-// readNetworkOption reads `network: vpc` into the function options it stands for.
 func (a *Analyzer) readNetworkOption(options *tsfront.Node, at string) ([]Option, error) {
 	d, err := a.readNetworkDecl(options, at)
 	if err != nil || d == nil {
@@ -233,7 +230,6 @@ func mergeNetwork(options, network []Option, at string) ([]Option, error) {
 	return append(append([]Option{}, options...), network...), nil
 }
 
-// CacheDecl is a Cache declaration as written.
 type CacheDecl struct {
 	At, Name     string
 	Engine, Size OptionalString
@@ -265,7 +261,7 @@ func (d *CacheDecl) validate(model *Model) (*Cache, error) {
 	return &Cache{Name: d.Name, File: d.File, Line: d.Line, Engine: d.Engine.Value, Size: d.Size.Value, Network: network, AllowDestroy: d.AllowDestroy}, nil
 }
 
-// options are the function options a declared network stands for: the default VPC when there is none.
+// options is the default VPC when there is no network.
 func (d *NetworkDecl) options() ([]Option, error) {
 	if d == nil {
 		return []Option{{"vpc", "default"}}, nil
@@ -273,7 +269,6 @@ func (d *NetworkDecl) options() ([]Option, error) {
 	return d.validate()
 }
 
-// InstanceDecl is an Instance declaration as written.
 type InstanceDecl struct {
 	At, Name                      string
 	Size, Image, KeyName, Profile OptionalString
@@ -285,7 +280,6 @@ type InstanceDecl struct {
 	Line                          int
 }
 
-// OptionalNumber is a number option as written, with its text, and whether it was given.
 type OptionalNumber struct {
 	Text  string
 	Value float64
@@ -333,7 +327,7 @@ func (d *InstanceDecl) validate(model *Model) (*Instance, error) {
 	return in, nil
 }
 
-// readCacheDecl reads one `new Cache(...)`, which must be assigned to a variable so its use can be traced.
+// readCacheDecl requires the Cache to be assigned to a variable.
 func (a *Analyzer) readCacheDecl(expr *tsfront.Node) (*CacheDecl, error) {
 	at := a.where(expr)
 	decl := expr.Parent
@@ -365,7 +359,6 @@ func (a *Analyzer) readCacheDecl(expr *tsfront.Node) (*CacheDecl, error) {
 	return d, nil
 }
 
-// readInstanceDecl reads one `new Instance(...)`.
 func (a *Analyzer) readInstanceDecl(expr *tsfront.Node) (*InstanceDecl, error) {
 	at, name, options, err := a.declaration(expr, "Instance", "aws", []string{"size", "image", "diskGb", "keyName", "profile", "userData", "network", "allowDestroy"})
 	if err != nil {

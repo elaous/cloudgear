@@ -323,7 +323,7 @@ func (a *Analyzer) readPolicyDocument(n *tsfront.Node, at string) (jsonx.Value, 
 	return nil, fmt.Errorf(`%s: a policy document must be an object literal or a default import of a .json file (import document from "./policies/x.json")`, at)
 }
 
-// PolicyDecl is a Policy declaration as written. Document is nil when none was given.
+// Document is nil when none was given.
 type PolicyDecl struct {
 	At, Provider, Name string
 	Document           jsonx.Value
@@ -339,7 +339,7 @@ func (d *PolicyDecl) wrap(err error) error {
 	return fmt.Errorf("%s: %s", d.At, err.Error())
 }
 
-// validate checks the policy against those declared before it, and adds its warnings to the model.
+// validate adds broad-statement warnings to the model.
 func (d *PolicyDecl) validate(model *Model, names map[string]string) (*Policy, error) {
 	if d.Provider != "aws" {
 		return nil, fmt.Errorf(`%s: Policy provider must be "aws"`, d.At)
@@ -366,7 +366,7 @@ func (d *PolicyDecl) validate(model *Model, names map[string]string) (*Policy, e
 	return &Policy{Name: d.Name, Document: jsonx.MarshalCompact(jsonx.SortKeys(d.Document))}, nil
 }
 
-// readPolicyDecl reads one `new Policy(...)`, which must be assigned to a variable so it can be attached.
+// readPolicyDecl requires the Policy to be assigned to a variable.
 func (a *Analyzer) readPolicyDecl(expr *tsfront.Node) (*PolicyDecl, error) {
 	at := a.where(expr)
 	decl := expr.Parent

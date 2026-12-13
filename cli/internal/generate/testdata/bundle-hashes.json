@@ -1,20 +1,20 @@
 {
   "tests/fixtures/router/envvars/wildcard.ts": [
-    "api:9dee1d95f007ef985b2d81d1d96bab3003f5585a5b35365bc7c526ae07a1deea"
+    "api:39de47ecbdec7f6d48175ad1265b60d9c4a534719113255062f05d959003bc96"
   ],
   "tests/fixtures/router/routes/jwt-audience-list.ts": [
-    "items:85509639f81b177d3de5a0bbfe9ac0e2edbd30716f8757a1b8f1f420a0af0daf"
+    "items:629586321de691c38c573b54ccec37ef064e35c43b5603bed8dae843daccb9c1"
   ],
   "tests/fixtures/router/routes/opt-include-array.ts": [
-    "items:0ebe7d0abcf211faab72439c8e6725834e112270fde03b5bbb8837121222aa17"
+    "items:7b81e4ad90661dcebab1812895e6f84cdd7b46d8044c9bc57fb0f871e912afe3"
   ],
   "tests/fixtures/router/routes/opt-response-writer.ts": [
-    "items:bbccf0d82ec3effe1459d5762afdff0d2b5836ca89394a1cfc46c1525f592d5a"
+    "items:b0e605fce59894f54a36346f416dfda560e699c86b8ad6006fdaa253e93e65c5"
   ],
   "tests/fixtures/router/scheduleflow/dec-routed.ts": [
-    "Jobs-nightly:ddd1379a865d31f0cea1d08a81d4de73195331759172f2c8f419fe8f2539a6d5"
+    "Jobs-nightly:d44128f212645899523fe98c490a2c45cb393ab7afbaab6c0dc0316fb2946a2e"
   ],
   "tests/fixtures/router/secretflow/use-helper.ts": [
-    "f:0cfe69b568439201e5f4f41acde20c784063b8e8f0515b47ad1ccd9be993b1b0"
+    "f:d31b1ff47717161fb3f27554424905c3ecb3f1fb7766d6feb7d98c5b138a117a"
   ]
 }

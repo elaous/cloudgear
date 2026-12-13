@@ -876,9 +876,9 @@
     "semantic_hash": ""
   },
   "internal/drivers/aws/s3.go": {
-    "mtime": 1797169063.7477267,
-    "seen": 1797169086.3660362,
-    "ast_hash": "51fe421da6d693e4f20687070d1cf648",
+    "mtime": 1797180555.2981389,
+    "seen": 1797180581.8931189,
+    "ast_hash": "ae5273c9ce17fb730bdbd2cc665c434f",
     "semantic_hash": ""
   },
   "internal/drivers/aws/s3_adopt.go": {
@@ -888,9 +888,9 @@
     "semantic_hash": ""
   },
   "internal/drivers/aws/s3_test.go": {
-    "mtime": 1797169063.7477267,
-    "seen": 1797169086.3660383,
-    "ast_hash": "7f8e52316c151ecf04d5a0a65815820f",
+    "mtime": 1797180555.3012977,
+    "seen": 1797180581.893122,
+    "ast_hash": "0d6ae06909b9a1b1a0a2479107c71770",
     "semantic_hash": ""
   },
   "internal/drivers/aws/s3site.go": {
@@ -1146,9 +1146,9 @@
     "semantic_hash": ""
   },
   "internal/drivers/sitesync/sitesync.go": {
-    "mtime": 1797169063.7797267,
-    "seen": 1797169086.3660896,
-    "ast_hash": "6a9d0d681769c7719e5fcefde7c9a52c",
+    "mtime": 1797180555.3012977,
+    "seen": 1797180581.8931682,
+    "ast_hash": "7492bc6011db30edbd5dd83c34ed5d25",
     "semantic_hash": ""
   },
   "internal/drivers/sitesync/sitesync_test.go": {
@@ -1260,9 +1260,9 @@
     "semantic_hash": ""
   },
   "internal/generate/testdata/bundle-hashes.json": {
-    "mtime": 1797169063.7877269,
-    "seen": 1797169086.3661163,
-    "ast_hash": "8a2edba24f76c71e683ce09b82de088b",
+    "mtime": 1797180555.3092978,
+    "seen": 1797180581.8931913,
+    "ast_hash": "0f16dc985bd09f47cef9d591294c5926",
     "semantic_hash": ""
   },
   "internal/generate/testdata/foreign/app.ts": {

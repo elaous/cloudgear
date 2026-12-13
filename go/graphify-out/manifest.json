@@ -66,15 +66,15 @@
     "semantic_hash": ""
   },
   "cdn/cdn.go": {
-    "mtime": 1797169063.7997267,
-    "seen": 1797169087.935815,
-    "ast_hash": "37e07f0e44ec7cb201888656b1aab8a0",
+    "mtime": 1797180555.3092978,
+    "seen": 1797180583.569058,
+    "ast_hash": "0f7361ca75c96799e1625e73143c8dd9",
     "semantic_hash": ""
   },
   "cdn/cdn_test.go": {
-    "mtime": 1797083085.8062549,
-    "seen": 1797083108.5837398,
-    "ast_hash": "85a67e1e1487697aa9d7656d6de425f7",
+    "mtime": 1797180555.3132977,
+    "seen": 1797180583.5690603,
+    "ast_hash": "083eec6a59ecabfb33ba86435a15b084",
     "semantic_hash": ""
   },
   "cdn/cert.go": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "functions/fetch.go": {
-    "mtime": 1797169063.8037267,
-    "seen": 1797169087.9358528,
-    "ast_hash": "c0264a714b1f1aa8f234e03376f2d352",
+    "mtime": 1797180555.3132977,
+    "seen": 1797180583.569324,
+    "ast_hash": "5822479c31f6e8ba5ab50008bbb6c4f1",
     "semantic_hash": ""
   },
   "functions/fetch_test.go": {
@@ -276,9 +276,9 @@
     "semantic_hash": ""
   },
   "functions/gcp_test.go": {
-    "mtime": 1797083085.8075318,
-    "seen": 1797083108.583779,
-    "ast_hash": "4adb9698c6fa3ebbc6b88786c761597d",
+    "mtime": 1797180555.3132977,
+    "seen": 1797180583.5693283,
+    "ast_hash": "43fe6c6f525e8962e5974c229a51f09d",
     "semantic_hash": ""
   },
   "functions/http.go": {
@@ -294,21 +294,21 @@
     "semantic_hash": ""
   },
   "functions/lambda.go": {
-    "mtime": 1797083085.8075318,
-    "seen": 1797083108.583782,
-    "ast_hash": "bac35073e001a3c337682a224efded6c",
+    "mtime": 1797180555.3132977,
+    "seen": 1797180583.5693316,
+    "ast_hash": "32c4da303eadd38e09575532ba51bbeb",
     "semantic_hash": ""
   },
   "functions/lambda_test.go": {
-    "mtime": 1797083085.8075318,
-    "seen": 1797083108.5837827,
-    "ast_hash": "f628e4b369b1e40243d716c44db99b67",
+    "mtime": 1797180555.3132977,
+    "seen": 1797180583.5693328,
+    "ast_hash": "eeb361e9fd44011ede629b41b2fcd7d4",
     "semantic_hash": ""
   },
   "functions/ratelimit.go": {
-    "mtime": 1797169063.8037267,
-    "seen": 1797169087.9358616,
-    "ast_hash": "3a32c6f433d0b2aa8289de98dd0eb9a2",
+    "mtime": 1797180555.3132977,
+    "seen": 1797180583.5693338,
+    "ast_hash": "1eeeedec85d8331d7eb4c89bb4fdef97",
     "semantic_hash": ""
   },
   "functions/ratelimit_test.go": {
@@ -318,15 +318,15 @@
     "semantic_hash": ""
   },
   "functions/remote.go": {
-    "mtime": 1797169063.8037267,
-    "seen": 1797169087.9358633,
-    "ast_hash": "dc47c3d49a98aa72d9712f921d33f5a9",
+    "mtime": 1797180555.3132977,
+    "seen": 1797180583.5693367,
+    "ast_hash": "28ded36eafee8152e9bd88e5dd8b72a3",
     "semantic_hash": ""
   },
   "functions/remote_test.go": {
-    "mtime": 1797169063.8037267,
-    "seen": 1797169087.935864,
-    "ast_hash": "4486c530365789116e6961fb8e762a12",
+    "mtime": 1797180555.3132977,
+    "seen": 1797180583.5693378,
+    "ast_hash": "0c9275c5dab281143486e1873b63cadc",
     "semantic_hash": ""
   },
   "functions/request_test.go": {
@@ -336,15 +336,15 @@
     "semantic_hash": ""
   },
   "functions/router.go": {
-    "mtime": 1797169063.8037267,
-    "seen": 1797169087.9358659,
-    "ast_hash": "dc7e5683b1c0d50b406bbea2f4b5f292",
+    "mtime": 1797180555.3132977,
+    "seen": 1797180583.56934,
+    "ast_hash": "e2de571c48bc23f53d3673d5a2633dc1",
     "semantic_hash": ""
   },
   "functions/router_test.go": {
-    "mtime": 1797169063.8077269,
-    "seen": 1797169087.9358666,
-    "ast_hash": "7622989289821d3a0fff7858b9afba72",
+    "mtime": 1797180555.3132977,
+    "seen": 1797180583.569341,
+    "ast_hash": "e80f7facf280bf57cbf2ef00d993cf8f",
     "semantic_hash": ""
   },
   "go.mod": {
@@ -480,9 +480,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797169063.7957268,
-    "seen": 1797169087.9358907,
-    "ast_hash": "656622260f22074b5edb1deb29a90a6d",
+    "mtime": 1797180555.3092978,
+    "seen": 1797180583.5693955,
+    "ast_hash": "e460af9ab1f07256c87c49600c5cd68d",
     "semantic_hash": ""
   },
   "cache/conformance_test.go": {
@@ -510,9 +510,9 @@
     "semantic_hash": ""
   },
   "functions/cron_router_conformance_test.go": {
-    "mtime": 1797169063.8037267,
-    "seen": 1797169087.9358492,
-    "ast_hash": "70e93d93aeeb0ddc3a9434ced460b494",
+    "mtime": 1797180555.3132977,
+    "seen": 1797180583.569311,
+    "ast_hash": "3c2d0f7f7d98afd2e896727662f03e9f",
     "semantic_hash": ""
   },
   "internal/conformance/conformance.go": {
@@ -531,6 +531,12 @@
     "mtime": 1797083085.811323,
     "seen": 1797083108.5838075,
     "ast_hash": "e3e697738ba05c2616c5d2aa3611a7f0",
+    "semantic_hash": ""
+  },
+  "internal/httpx/httpx.go": {
+    "mtime": 1797180555.3198357,
+    "seen": 1797180583.5693483,
+    "ast_hash": "fc3af7db837b5a767470770c16acacfd",
     "semantic_hash": ""
   }
 }

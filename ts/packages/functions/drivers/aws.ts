@@ -125,7 +125,7 @@ export function createHandler(fn: (...args: any[]) => unknown, routes: RouteSpec
     // Verify the token before parsing or routing.
     let context: RequestContext | undefined;
     if (options.authenticate && !options.anonymous) {
-      const req = new Request("https://function.invalid/", { headers });
+      const req = new Request("https://function.invalid/", { headers: representableHeaders(headers) });
       let principal: Awaited<ReturnType<Authenticator>>;
       try {
         principal = await options.authenticate(req);
@@ -164,6 +164,18 @@ export function createHandler(fn: (...args: any[]) => unknown, routes: RouteSpec
     // HEAD on a GET route returns headers without the body.
     return toLambda(resolved.headOnly ? { ...result, body: "" } : result);
   };
+}
+
+function representableHeaders(headers: Record<string, string>): Headers {
+  const out = new Headers();
+  for (const [name, value] of Object.entries(headers)) {
+    try {
+      out.set(name, value);
+    } catch {
+      // Entries Headers rejects (non-Latin-1 values) are dropped.
+    }
+  }
+  return out;
 }
 
 function isScheduled(event: FunctionUrlEvent | ScheduledEvent | BusEvent): event is ScheduledEvent {

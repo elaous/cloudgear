@@ -126,6 +126,7 @@ func TestS3AdoptIsNilWhenTheBucketIsMissing(t *testing.T) {
 
 func TestS3AdoptExportsThePolicyWithoutCDNStatements(t *testing.T) {
 	h := edgeHarness(t)
+	h.cloud.on["HeadBucket"] = func(any) (any, error) { return nil, nil }
 	policy := `{"Version":"2012-10-17","Statement":[{"Sid":"cloudgear-cdn-abc-read","Effect":"Allow"},{"Sid":"mine","Effect":"Deny"}]}`
 	h.cloud.on["GetBucketPolicy"] = func(any) (any, error) { return &s3.GetBucketPolicyOutput{Policy: &policy}, nil }
 	got, err := s3Driver{h.c}.Adopt(context.Background(), bucketEntry("eu-west-1", nil), fakeContext{}, apply.AdoptHint{ExportPolicies: true})

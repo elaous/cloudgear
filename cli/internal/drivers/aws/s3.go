@@ -3,6 +3,7 @@ package aws
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
@@ -55,7 +56,15 @@ func (d s3Driver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.D
 	if region != "us-east-1" {
 		input.CreateBucketConfiguration = &types.CreateBucketConfiguration{LocationConstraint: types.BucketLocationConstraint(region)}
 	}
+	if _, headErr := client.HeadBucket(ctx, &s3.HeadBucketInput{Bucket: &bucket}); headErr == nil {
+		return nil, fmt.Errorf("Bucket \"%s\" already exists; run `cloudgear import` if it is yours, or use another name", bucket)
+	} else if !isCode(headErr, "NotFound", "NoSuchBucket", "Forbidden") && httpStatus(headErr) != http.StatusNotFound && httpStatus(headErr) != http.StatusForbidden {
+		return nil, headErr
+	}
 	if _, err := client.CreateBucket(ctx, input); err != nil {
+		if isCode(err, "BucketAlreadyOwnedByYou") {
+			return nil, fmt.Errorf("Bucket \"%s\" already exists; run `cloudgear import` if it is yours, or use another name", bucket)
+		}
 		return nil, err
 	}
 	target := s3Target{client, bucket}

@@ -233,8 +233,7 @@ func SyncFiles(ctx context.Context, target Target, files []site.File, prune bool
 	return nil
 }
 
-// Discard deletes every key of a brand-new bucket: the manifest's and every wanted file's, since a failed Put may
-// have stored its object anyway.
+// Discard deletes manifest and wanted keys; a failed Put may still have stored its object.
 func Discard(ctx context.Context, target Target, files []site.File, manifest Manifest) error {
 	keys := map[string]bool{}
 	for key := range manifest {

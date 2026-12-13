@@ -313,7 +313,9 @@ type harness struct {
 }
 
 func newHarness(t interface{ Helper() }, dir string) *harness {
-	cloud := &fakeCloud{on: map[string]func(any) (any, error){}}
+	cloud := &fakeCloud{on: map[string]func(any) (any, error){
+		"HeadBucket": func(any) (any, error) { return nil, apiErr("NotFound", "no such bucket") },
+	}}
 	h := &harness{cloud: cloud, dns: &fakeDNS{}}
 	tags, _ := baseTags(TagInput{Project: "shop", Version: Version, Env: "prod", Author: "ada"})
 	h.c = &clients{

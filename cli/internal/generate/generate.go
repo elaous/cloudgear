@@ -952,7 +952,7 @@ func checkSecrets(fn *analyze.Function, options []analyze.Option, provider strin
 
 // trackedEnvFiles lists env files git tracks next to the entry: the one way secrets reach a repository.
 func trackedEnvFiles(dir string) []string {
-	cmd := exec.Command("git", "ls-files", "--", ".env*", "*.env")
+	cmd := exec.Command("git", "-c", "core.fsmonitor=", "ls-files", "--", ".env*", "*.env")
 	cmd.Dir = dir
 	out, err := cmd.Output()
 	if err != nil {

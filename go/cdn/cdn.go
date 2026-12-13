@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/elaous/cloudgear/go/blob"
 	"github.com/elaous/cloudgear/go/dns"
@@ -236,7 +237,7 @@ func (c *CDN) Fetch(ctx context.Context, input string, options functions.FetchOp
 	for name, values := range options.Header {
 		req.Header[name] = values
 	}
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return client.Do(req)
 }
 

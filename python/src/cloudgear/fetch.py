@@ -21,7 +21,7 @@ from .functions import _PARAM, _SCHEME_URL, ANY_METHOD, METHODS, Context, Reques
 logger = logging.getLogger("cloudgear")
 
 PLACEHOLDER_ORIGIN = "http://router.invalid"
-_ABSOLUTE_INPUT = re.compile(r"^(?:[a-z][a-z\d+.-]*://|//|\\\\)", re.IGNORECASE)
+_ABSOLUTE_INPUT = re.compile(r"^(?:[a-z][a-z\d+.-]*://|//|\\\\)", re.IGNORECASE | re.ASCII)
 _CLOUDFRONT_HOST = re.compile(r"\.cloudfront\.net$", re.IGNORECASE)
 
 

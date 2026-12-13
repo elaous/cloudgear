@@ -6,6 +6,7 @@ import { FunctionRouter, INVOKE_CONTENT_TYPE, response, type RouteSpec } from "@
 import { createHandler, type FunctionUrlEvent } from "@cloudgear/functions/drivers/aws";
 import { regionFromUrl } from "../packages/functions/sign";
 import { buildInput, compilePath, matchPath } from "../packages/functions/http";
+import { VercelResponse } from "../packages/functions/vercel";
 
 const echo = (input: Record<string, unknown>) => input;
 
@@ -737,5 +738,43 @@ describe("aws createHandler", () => {
   test("404 for direct calls that match no route, 400 for malformed JSON", async () => {
     expect((await handler(event({ rawPath: "/other" }))).statusCode).toBe(404);
     expect((await handler(event({ headers: { "content-type": INVOKE_CONTENT_TYPE }, body: "{" }))).statusCode).toBe(400);
+  });
+});
+
+describe("FunctionRouter body limit", () => {
+  test("answers 413 for a declared body over 6 MB", async () => {
+    const router = new FunctionRouter("aws", { mode: "local" }).url("POST", "/n", echo);
+    const big = await router.fetch(new Request("http://app/n", { method: "POST", body: "{}", headers: { "content-length": String(6 * 1024 * 1024 + 1) } }));
+    expect(big.status).toBe(413);
+    expect((await router.fetch(new Request("http://app/n", { method: "POST", body: "{}" }))).status).toBe(200);
+  });
+});
+
+describe("VercelResponse.result", () => {
+  test("keeps binary bytes written without a content type", async () => {
+    const out = new VercelResponse();
+    out.write(Buffer.from([0x89, 0x50, 0xff, 0xfe]));
+    out.end(Buffer.from([0x00, 0xc3]));
+    await out.settled();
+    const result = out.result();
+    expect(result.base64).toBe(true);
+    expect(Buffer.from(result.body, "base64")).toEqual(Buffer.from([0x89, 0x50, 0xff, 0xfe, 0x00, 0xc3]));
+  });
+
+  test("keeps valid text as utf8", async () => {
+    const out = new VercelResponse();
+    out.end("héllo");
+    await out.settled();
+    expect(out.result()).toMatchObject({ body: "héllo" });
+    expect(out.result().base64).toBeUndefined();
+  });
+});
+
+describe("FunctionRouter body limit order", () => {
+  test("413 comes before authentication, with a JSON body", async () => {
+    const router = new FunctionRouter("aws", { mode: "local", authenticate: () => null }).url("POST", "/n", echo);
+    const res = await router.fetch(new Request("http://app/n", { method: "POST", body: "x".repeat(6 * 1024 * 1024 + 1) }));
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "Payload too large" });
   });
 });

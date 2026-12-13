@@ -239,7 +239,10 @@ func (rt *Router) httpClient() *http.Client {
 	if rt.remote.client != nil {
 		return rt.remote.client
 	}
-	return &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if rt.remote.timeout > 0 {
+		return &http.Client{Timeout: rt.remote.timeout, CheckRedirect: defaultClient.CheckRedirect}
+	}
+	return defaultClient
 }
 
 func (rt *Router) fetchRoute(ctx context.Context, name string, options FetchOptions, cdnBase string) (*http.Response, error) {
@@ -588,7 +591,7 @@ func (rt *Router) Listen(addr string) (map[string]string, error) {
 		return nil, err
 	}
 	_, port, _ := net.SplitHostPort(listener.Addr().String())
-	server := &http.Server{Handler: rt, ReadHeaderTimeout: 30 * time.Second}
+	server := &http.Server{Handler: rt, ReadHeaderTimeout: 30 * time.Second, ReadTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second}
 	rt.serving.mu.Lock()
 	rt.serving.server = server
 	rt.serving.origin = "http://localhost:" + port

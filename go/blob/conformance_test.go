@@ -1,6 +1,8 @@
 package blob
 
 import (
+	"context"
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"strings"
@@ -56,5 +58,37 @@ func TestConformance(t *testing.T) {
 	for _, c := range cases["normalizeBlobPath"] {
 		got, err := NormalizePath(c.In)
 		expect(t, "NormalizePath", c, got, err)
+	}
+}
+
+func TestConformanceGetText(t *testing.T) {
+	data, err := os.ReadFile("../../tests/conformance/blob.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases struct {
+		GetText []struct {
+			InBase64 string `json:"inBase64"`
+			Out      string `json:"out"`
+		} `json:"getText"`
+	}
+	if err := json.Unmarshal(data, &cases); err != nil {
+		t.Fatal(err)
+	}
+	if len(cases.GetText) == 0 {
+		t.Fatal("no getText cases")
+	}
+	for _, c := range cases.GetText {
+		raw, err := base64.StdEncoding.DecodeString(c.InBase64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := memoryStore(t, "s3://my-bucket")
+		if err := s.Put(context.Background(), "k", raw, ""); err != nil {
+			t.Fatal(err)
+		}
+		if got, _, err := s.GetText(context.Background(), "k"); err != nil || got != c.Out {
+			t.Errorf("GetText(%q) = %q %v, want %q", c.InBase64, got, err, c.Out)
+		}
 	}
 }

@@ -281,3 +281,55 @@ func TestRoute53Driver(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+type pagingRoute53 struct {
+	fakeRoute53
+	pageSize int
+}
+
+func (f *pagingRoute53) ListResourceRecordSets(_ context.Context, in *route53.ListResourceRecordSetsInput, _ ...func(*route53.Options)) (*route53.ListResourceRecordSetsOutput, error) {
+	start := aws.ToString(in.StartRecordName)
+	if strings.Contains(start, "*") {
+		return &route53.ListResourceRecordSetsOutput{}, nil
+	}
+	var rest []types.ResourceRecordSet
+	for _, set := range f.sets {
+		name := aws.ToString(set.Name)
+		if name > start || (name == start && string(set.Type) >= string(in.StartRecordType)) {
+			rest = append(rest, set)
+		}
+	}
+	out := &route53.ListResourceRecordSetsOutput{ResourceRecordSets: rest}
+	if len(rest) > f.pageSize {
+		out.ResourceRecordSets = rest[:f.pageSize]
+		out.IsTruncated = true
+		out.NextRecordName, out.NextRecordType = rest[f.pageSize].Name, rest[f.pageSize].Type
+	}
+	return out, nil
+}
+
+func TestRoute53FindEscapesWildcardsAndPaginates(t *testing.T) {
+	record := func(name string, kind types.RRType) types.ResourceRecordSet {
+		return types.ResourceRecordSet{Name: aws.String(name), Type: kind, TTL: aws.Int64(60), ResourceRecords: []types.ResourceRecord{{Value: aws.String("v")}}}
+	}
+	fake := &pagingRoute53{pageSize: 1, fakeRoute53: fakeRoute53{
+		zones: []types.HostedZone{{Name: aws.String("example.com."), Id: aws.String("/hostedzone/Z")}},
+		sets: []types.ResourceRecordSet{
+			record(`\052.example.com.`, types.RRTypeA),
+			record(`\052.example.com.`, types.RRTypeCname),
+			record(`\052.example.com.`, types.RRTypeTxt),
+			record("www.example.com.", types.RRTypeA),
+		},
+	}}
+	d := &route53Driver{zone: "example.com", client: fake}
+	ctx := context.Background()
+	if err := d.Remove(ctx, "*.example.com", TXT); err != nil || len(fake.changes) != 1 || aws.ToString(fake.changes[0].ResourceRecordSet.Name) != `\052.example.com.` || fake.changes[0].ResourceRecordSet.Type != types.RRTypeTxt {
+		t.Fatalf("%v %+v", err, fake.changes)
+	}
+	if got, err := d.Get(ctx, "*.example.com", AAAA); err != nil || got != nil {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if got, err := d.Get(ctx, "www.example.com", A); err != nil || got == nil {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

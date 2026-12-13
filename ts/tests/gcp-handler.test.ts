@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createHandler, toFunctionUrlEvent } from "../packages/functions/drivers/gcp";
+import { createHandler as createAwsHandler, type FunctionUrlEvent } from "../packages/functions/drivers/aws";
 import { response } from "../packages/functions/http";
 
 function reply() {
@@ -72,5 +73,35 @@ describe("gcp handler", () => {
       },
     };
     await expect(handler({ method: "GET", url: "/", headers: {} }, sent)).resolves.toBeUndefined();
+  });
+});
+
+describe("authenticate with non-Latin-1 header values", () => {
+  const authenticate = async (req: Request) => (req.headers.get("authorization") === "Bearer good" ? { subject: "u", claims: {} } : null);
+  const routes = [{ method: "GET" as const, path: "/me" }];
+
+  const awsCall = (headers: Record<string, string>) =>
+    createAwsHandler(() => ({ ok: true }), routes, { authenticate })({
+      rawPath: "/me",
+      rawQueryString: "",
+      headers,
+      requestContext: { http: { method: "GET" } },
+    } as FunctionUrlEvent);
+
+  test("aws answers 401 and 200 instead of failing", async () => {
+    expect((await awsCall({ "x-name": "日本語" })).statusCode).toBe(401);
+    expect((await awsCall({ "x-name": "日本語", authorization: "Bearer good" })).statusCode).toBe(200);
+  });
+
+  test("gcp answers 401 and 200 instead of 500", async () => {
+    const handler = createHandler(() => ({ ok: true }), routes, { authenticate });
+    for (const [headers, status] of [
+      [{ "x-name": "日本語" }, 401],
+      [{ "x-name": "日本語", authorization: "Bearer good" }, 200],
+    ] as const) {
+      const { res, out } = reply();
+      await handler({ method: "GET", url: "/me", headers }, res);
+      expect(out.status).toBe(status);
+    }
   });
 });

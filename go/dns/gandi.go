@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"time"
 )
 
 const (
@@ -25,7 +26,7 @@ type gandiDriver struct {
 }
 
 func newGandiDriver(_ context.Context, zone string, options DriverOptions) (Driver, error) {
-	return &gandiDriver{zone: zone, token: options.Token, api: gandiAPI, client: http.DefaultClient}, nil
+	return &gandiDriver{zone: zone, token: options.Token, api: gandiAPI, client: &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
 func (g *gandiDriver) Upsert(ctx context.Context, record Record) error {

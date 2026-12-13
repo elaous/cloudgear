@@ -149,7 +149,7 @@ def test_dynamodb_driver_requests():
     d = DynamoDbTableDriver("app-t", TableSchema("id", "n"), table=fake)
     assert d.put({"id": "a", "n": 1, "price": 1.5, "skip": None}, True)
     assert not d.put({"id": "a", "n": 1}, True)
-    assert fake.calls[0][1]["Item"] == {"id": "a", "n": 1, "price": Decimal("1.5")}
+    assert fake.calls[0][1]["Item"] == {"id": "a", "n": 1, "price": Decimal("1.5"), "skip": None}
     assert fake.calls[1][1]["ConditionExpression"] == "attribute_not_exists(#pk)"
     assert d.get(TableKey("a", 1)) is not None
     assert fake.calls[2][1]["ConsistentRead"] is True
@@ -183,7 +183,7 @@ def test_binary_sort_keys_take_a_bytes_prefix():
         t.query("a", sort_begins_with="a")
 
 
-def test_nested_none_is_dropped():
+def test_nested_none_is_kept():
     t = orders()
     t.put({"customer": "a", "order": "1", "n": {"x": None, "y": 1}})
-    assert t.get(TableKey("a", "1"))["n"] == {"y": 1}
+    assert t.get(TableKey("a", "1"))["n"] == {"x": None, "y": 1}

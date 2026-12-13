@@ -24,9 +24,44 @@ describe("router conformance", () => {
   test("rateLimit", () => {
     expect(cases.rateLimit.length).toBeGreaterThan(0);
     for (const c of cases.rateLimit) {
-      const make = () => new FunctionRouter("aws", { rateLimit: { limit: c.limit, windowMs: c.windowMs, ...(c.key ? { key: () => "client" } : {}), ...(c.trustProxy ? { trustProxy: true } : {}) } });
+      const make = () => new FunctionRouter("aws", { rateLimit: { limit: c.limit, windowMs: c.windowMs, ...(c.key ? { key: () => "client" } : {}), ...(c.trustProxy ? { trustProxy: true } : {}), ...(c.trustedHops === undefined ? {} : { trustedHops: c.trustedHops }) } });
       if ("error" in c) expect(make, JSON.stringify(c)).toThrow(c.error as string);
       else expect(make, JSON.stringify(c)).not.toThrow();
+    }
+  });
+
+  test("rateLimitClient", async () => {
+    expect(cases.rateLimitClient.length).toBeGreaterThan(0);
+    for (const c of cases.rateLimitClient) {
+      const router = new FunctionRouter("aws", { rateLimit: { limit: 1, windowMs: 60_000, ...(c.trustProxy ? { trustProxy: true } : {}), ...(c.trustedHops === undefined ? {} : { trustedHops: c.trustedHops }) } });
+      const statuses: number[] = [];
+      for (const forwarded of c.requests) {
+        const headers: Record<string, string> = forwarded === null ? {} : { "x-forwarded-for": forwarded };
+        statuses.push((await router.fetch(new Request("http://app/none", { headers }))).status);
+      }
+      expect(statuses, JSON.stringify(c)).toEqual(c.out);
+    }
+  });
+
+  test("dispatch", async () => {
+    expect(cases.dispatch.length).toBeGreaterThan(0);
+    for (const c of cases.dispatch) {
+      const router = new FunctionRouter("aws", { mode: "local" });
+      for (const route of c.routes) router.url(route.method as "GET", route.path, () => ({ ok: true }));
+      const res = await router.fetch(new Request(`http://app${c.path}`, { method: c.method }));
+      expect(res.status, JSON.stringify(c)).toBe(c.status);
+      expect(res.headers.get("allow"), JSON.stringify(c)).toBe(("allow" in c ? c.allow : null) ?? null);
+      if ("body" in c) expect(await res.text(), JSON.stringify(c)).toBe(c.body as string);
+    }
+  });
+
+  test("bodyLimit", async () => {
+    expect(cases.bodyLimit.length).toBeGreaterThan(0);
+    for (const c of cases.bodyLimit) {
+      const router = new FunctionRouter("aws", { mode: "local" }).url("POST", "/n", () => ({ ok: true }));
+      const res = await router.fetch(new Request("http://app/n", { method: "POST", body: "x".repeat(c.size), headers: { "content-type": "text/plain" } }));
+      expect(res.status, JSON.stringify(c)).toBe(c.status);
+      if (c.status === 413) expect(await res.json()).toEqual({ error: "Payload too large" });
     }
   });
 });

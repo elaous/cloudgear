@@ -234,7 +234,7 @@ export class BlobStore<P extends BlobProvider = BlobProvider> {
   }
 
   get location(): string {
-    return process.env[BlobStore.envVarFor(this.name)] ?? this.name;
+    return process.env[BlobStore.envVarFor(this.name)] || this.name;
   }
 
   url(key = ""): string {

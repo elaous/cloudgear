@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
@@ -183,5 +184,18 @@ func TestResponseCookiesReachHTTPAndLambda(t *testing.T) {
 	}
 	if res := invokeEvent(t, r, httpEvent("GET", "/c", "", "", nil)); len(res.Cookies) != 2 {
 		t.Fatalf("%+v", res)
+	}
+}
+
+func TestTimeoutDefaultsAndOption(t *testing.T) {
+	if got := newRouter(t).httpClient().Timeout; got != 60*time.Second {
+		t.Fatal(got)
+	}
+	if got := newRouter(t, WithTimeout(5*time.Second)).httpClient().Timeout; got != 5*time.Second {
+		t.Fatal(got)
+	}
+	custom := &http.Client{}
+	if newRouter(t, WithTimeout(time.Second), WithHTTPClient(custom)).httpClient() != custom {
+		t.Fatal("WithHTTPClient must win")
 	}
 }

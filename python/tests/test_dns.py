@@ -209,6 +209,59 @@ def test_gandi_status_from_injected_opener_fails():
     assert "500" in str(info.value) and "secret" not in str(info.value) and len(str(info.value)) < 400
 
 
+class PagingRoute53(FakeRoute53):
+    def __init__(self):
+        super().__init__()
+        record = lambda name, kind: {"Name": name, "Type": kind, "TTL": 60, "ResourceRecords": [{"Value": "v"}]}
+        self.sets = [
+            record("\\052.example.com.", "A"),
+            record("\\052.example.com.", "CNAME"),
+            record("\\052.example.com.", "TXT"),
+            record("www.example.com.", "A"),
+        ]
+
+    def list_resource_record_sets(self, **kw):
+        start = kw["StartRecordName"]
+        if "*" in start:
+            return {"ResourceRecordSets": []}
+        rest = [s for s in self.sets if s["Name"] > start or (s["Name"] == start and s["Type"] >= kw["StartRecordType"])]
+        if len(rest) > 1:
+            return {"ResourceRecordSets": rest[:1], "IsTruncated": True, "NextRecordName": rest[1]["Name"], "NextRecordType": rest[1]["Type"]}
+        return {"ResourceRecordSets": rest}
+
+
+def test_route53_find_escapes_wildcards_and_paginates():
+    fake = PagingRoute53()
+    d = Route53DnsDriver("example.com", fake)
+    d.remove("*.example.com", "TXT")
+    assert fake.changes == [{"Action": "DELETE", "ResourceRecordSet": fake.sets[2]}]
+    assert d.get("*.example.com", "AAAA") is None
+    assert d.get("www.example.com", "A") is not None
+
+
+def test_gandi_does_not_follow_redirects():
+    import urllib.request
+
+    assert dns._opener.handlers and any(isinstance(h, dns._NoRedirect) for h in dns._opener.handlers)
+    assert dns._NoRedirect().redirect_request(urllib.request.Request("http://a"), None, 302, "Found", {}, "http://b") is None
+
+    class Redirect:
+        status = 302
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b""
+
+    g = GandiDnsDriver("example.com", token="t", opener=lambda r, timeout: Redirect())
+    with pytest.raises(RuntimeError, match="302"):
+        g.upsert(Record("a.example.com", "A", ["1.1.1.1"]))
+
+
 def test_js_trim_and_limits():
     assert dns.normalize_hostname("\u3000\ufeffa.example.com\u00a0") == "a.example.com"
     with pytest.raises(ValueError):

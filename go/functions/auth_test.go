@@ -22,14 +22,16 @@ type issuer struct {
 	key    jwk.Key
 }
 
-func newIssuer(t *testing.T) *issuer {
+func newIssuer(t *testing.T) *issuer { return newIssuerWithKid(t, "k1") }
+
+func newIssuerWithKid(t *testing.T, kid string) *issuer {
 	t.Helper()
 	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
 	key, _ := jwk.FromRaw(priv)
-	_ = key.Set(jwk.KeyIDKey, "k1")
+	_ = key.Set(jwk.KeyIDKey, kid)
 	_ = key.Set(jwk.AlgorithmKey, jwa.ES256)
 	pub, _ := jwk.PublicKeyOf(key)
 	set := jwk.NewSet()
@@ -136,7 +138,7 @@ func TestJWTAuthNeedsIssuer(t *testing.T) {
 
 func TestJWTAuthRefreshesKeysOnUnknownKid(t *testing.T) {
 	old := newIssuer(t)
-	rotated := newIssuer(t)
+	rotated := newIssuerWithKid(t, "k2")
 	var current = old
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		resp, err := http.Get(current.server.URL + r.URL.Path)
@@ -170,7 +172,94 @@ func TestJWTAuthIgnoresIssuedAtAndAcceptsOnlyCompactTokens(t *testing.T) {
 	if p, err := call(auth, "Authorization", "Bearer "+notYet); p != nil || err != nil {
 		t.Fatalf("%+v %v", p, err)
 	}
-	if algorithmAllowed(`{"payload":"e30","signatures":[{"protected":"eyJhbGciOiJFUzI1NiJ9","signature":"x"}]}`) {
+	if _, allowed := inspectToken(`{"payload":"e30","signatures":[{"protected":"eyJhbGciOiJFUzI1NiJ9","signature":"x"}]}`); allowed {
 		t.Fatal("JSON serialization accepted")
+	}
+}
+
+func TestJWTAuthAcceptsKidlessTokenWhenJWKSHasOneKey(t *testing.T) {
+	iss := newIssuer(t)
+	auth, _ := JWTAuth(JWTOptions{Issuer: iss.server.URL})
+	bare, err := iss.key.Clone()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = bare.Remove(jwk.KeyIDKey)
+	tok := jwt.New()
+	_ = tok.Set(jwt.IssuerKey, iss.server.URL)
+	_ = tok.Set(jwt.SubjectKey, "u1")
+	_ = tok.Set(jwt.ExpirationKey, time.Now().Add(time.Hour))
+	signed, err := jwt.Sign(tok, jwt.WithKey(jwa.ES256, bare))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, err := call(auth, "Authorization", "Bearer "+string(signed)); p == nil || err != nil {
+		t.Fatalf("%+v %v", p, err)
+	}
+}
+
+func TestJWTAuthGarbageTokensDoNotSuppressKeyRotation(t *testing.T) {
+	old := newIssuer(t)
+	rotated := newIssuerWithKid(t, "k2")
+	current := old
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		resp, err := http.Get(current.server.URL + r.URL.Path)
+		if err != nil {
+			w.WriteHeader(502)
+			return
+		}
+		defer resp.Body.Close()
+		_, _ = io.Copy(w, resp.Body)
+	}))
+	t.Cleanup(proxy.Close)
+	auth, _ := JWTAuth(JWTOptions{Issuer: old.server.URL, JWKSURI: proxy.URL + "/.well-known/jwks.json"})
+	if p, err := call(auth, "Authorization", "Bearer "+old.token(nil)); p == nil || err != nil {
+		t.Fatalf("%+v %v", p, err)
+	}
+	forged := old.token(nil)
+	forged = forged[:len(forged)-4] + "AAAA"
+	for range 3 {
+		if p, err := call(auth, "Authorization", "Bearer "+forged); p != nil || err != nil {
+			t.Fatalf("%+v %v", p, err)
+		}
+	}
+	current = rotated
+	token := rotated.token(func(k jwt.Token) { _ = k.Set(jwt.IssuerKey, old.server.URL) })
+	if p, err := call(auth, "Authorization", "Bearer "+token); p == nil || err != nil {
+		t.Fatalf("rotated key not picked up: %+v %v", p, err)
+	}
+}
+
+func TestJWTAuthRefreshesForKidlessTokenWithSingleKey(t *testing.T) {
+	old := newIssuer(t)
+	rotated := newIssuerWithKid(t, "k2")
+	current := old
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		resp, err := http.Get(current.server.URL + r.URL.Path)
+		if err != nil {
+			w.WriteHeader(502)
+			return
+		}
+		defer resp.Body.Close()
+		_, _ = io.Copy(w, resp.Body)
+	}))
+	t.Cleanup(proxy.Close)
+	auth, _ := JWTAuth(JWTOptions{Issuer: old.server.URL, JWKSURI: proxy.URL + "/.well-known/jwks.json"})
+	if p, err := call(auth, "Authorization", "Bearer "+old.token(nil)); p == nil || err != nil {
+		t.Fatalf("%+v %v", p, err)
+	}
+	current = rotated
+	bare, _ := rotated.key.Clone()
+	_ = bare.Remove(jwk.KeyIDKey)
+	tok := jwt.New()
+	_ = tok.Set(jwt.IssuerKey, old.server.URL)
+	_ = tok.Set(jwt.SubjectKey, "u1")
+	_ = tok.Set(jwt.ExpirationKey, time.Now().Add(time.Hour))
+	signed, err := jwt.Sign(tok, jwt.WithKey(jwa.ES256, bare))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, err := call(auth, "Authorization", "Bearer "+string(signed)); p == nil || err != nil {
+		t.Fatalf("kid-less rotated key not picked up: %+v %v", p, err)
 	}
 }

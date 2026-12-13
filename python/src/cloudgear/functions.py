@@ -21,6 +21,7 @@ ANY_METHOD = "*"
 INVOKE_CONTENT_TYPE = "application/vnd.cloudgear.invoke+json"
 ROUTE_HEADER = "x-cloudgear-route"
 MAX_TRACKED_CLIENTS = 10_000
+MAX_BODY_BYTES = 6 * 1024 * 1024
 
 _PARAM = re.compile(r"\{([A-Za-z_$][A-Za-z0-9_$]*)\}")
 _SCHEME_URL = re.compile(r"^[a-z][a-z\d+.-]*://", re.IGNORECASE | re.ASCII)
@@ -125,6 +126,7 @@ class RateLimit:
     window: float
     key: Callable[[Request], str] | None = None
     trust_proxy: bool = False
+    trusted_hops: int | None = None
 
 
 Handler = Callable[[dict[str, Any], Context], Any]
@@ -198,7 +200,7 @@ _CRON_FIELDS = [
     ("month", 1, 12, _MONTHS),
     ("day-of-week", 0, 7, _DAYS),
 ]
-_CRON_PART = re.compile(r"(\*|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?)(?:/(\d+))?")
+_CRON_PART = re.compile(r"(\*|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?)(?:/(\d+))?", re.ASCII)
 
 
 def normalize_cron(expression: str) -> str:
@@ -358,7 +360,11 @@ class _Route:
 
 class _Limiter:
     def __init__(self, config: RateLimit, clock: Callable[[], float] = time.monotonic):
-        if config.key is None and not config.trust_proxy:
+        if config.trusted_hops is not None and (
+            isinstance(config.trusted_hops, bool) or not isinstance(config.trusted_hops, int) or config.trusted_hops < 1
+        ):
+            raise ValueError("rate_limit trusted_hops must be a positive integer")
+        if config.key is None and not config.trust_proxy and config.trusted_hops is None:
             raise ValueError("rate_limit needs a key function, or trust_proxy=True to use X-Forwarded-For")
         if config.limit < 1 or config.window <= 0:
             raise ValueError("rate_limit needs a positive limit and window")
@@ -370,8 +376,13 @@ class _Limiter:
     def key(self, request: Request) -> str:
         if self.config.key is not None:
             return self.config.key(request)
-        first = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-        return first or "unknown"
+        entries = [entry.strip() for entry in request.headers.get("x-forwarded-for", "").split(",")]
+        hops = self.config.trusted_hops
+        if hops is None:
+            chosen = entries[0]
+        else:
+            chosen = entries[-hops] if len(entries) >= hops else ""
+        return chosen or "unknown"
 
     def check(self, request: Request) -> Result | None:
         key = self.key(request)
@@ -422,6 +433,10 @@ def _invoke(handler: Handler, data: dict[str, Any], context: Context) -> Result:
         return _error(500, "Internal Server Error")
 
 
+class _MalformedPath(Exception):
+    pass
+
+
 class Router:
     """Declares HTTP routes and serves them in process (WSGI) or from Lambda."""
 
@@ -446,12 +461,7 @@ class Router:
         runtime: str | None = None,
         handler: str | None = None,
     ):
-        """`artifact` names the zip you built from this program; `cloudgear generate` deploys it as the one
-        function behind every route. `architecture`, `function_name`, `runtime` (default "python3.13") and
-        `handler` (default "<setup file>.handler") describe it and need `artifact`. On provider
-        "gcp" the artifact is a source zip with main.py at its top level, `handler` is the entry point (default
-        "handler") and `architecture` is refused.
-        """
+        """`artifact` is the deployed zip; the other deployment options need it."""
         if provider not in ("aws", "gcp", "azure"):
             raise ValueError(f'Provider must be "aws", "gcp" or "azure", got "{provider}"')
         _check_artifact(provider, artifact, architecture, function_name, runtime, handler)
@@ -594,6 +604,8 @@ class Router:
 
     def handle(self, method: str, target: str, headers: dict[str, str] | None = None, body: bytes = b"") -> Result:
         """Serve one request; `target` is the path with its query string."""
+        if len(body) > MAX_BODY_BYTES:
+            return _error(413, "Payload too large")
         headers = {k.lower(): v for k, v in (headers or {}).items()}
         path, query_string = _split_target(target)
         request = Request(method.upper(), target, headers, body)
@@ -601,16 +613,28 @@ class Router:
             limited = self._limiter.check(request)
             if limited:
                 return limited
-        path_matched = False
+        try:
+            served = self._serve(request, path, query_string, headers, body, request.method)
+            if served is None and request.method == "HEAD":
+                served = self._serve(request, path, query_string, headers, body, "GET")
+                if served is not None:
+                    served.body, served.raw = "", None
+            return served if served is not None else self._not_found(path)
+        except _MalformedPath:
+            return _error(400, "Malformed path")
+
+    def _match(self, route: _Route, path: str) -> dict[str, str] | None:
+        try:
+            return route.matcher.match(path)
+        except ValueError:
+            raise _MalformedPath from None
+
+    def _serve(
+        self, request: Request, path: str, query_string: str, headers: dict[str, str], body: bytes, method: str
+    ) -> Result | None:
         for route in self._routes:
-            try:
-                params = route.matcher.match(path)
-            except ValueError:
-                return _error(400, "Malformed path")
-            if params is None:
-                continue
-            path_matched = True
-            if not self._accepts(route, request.method):
+            params = self._match(route, path)
+            if params is None or not self._accepts(route, method):
                 continue
             principal, rejected = self._authenticate(request, route)
             if rejected:
@@ -626,22 +650,33 @@ class Router:
             except Exception:  # noqa: BLE001
                 logger.exception("cloudgear: endpoints")
                 return _error(502, "Function unreachable")
-            if remote:
-                return _remote_call(self, route, data, context, request)
-            return _invoke(route.handler, data, context)
-        return _error(405 if path_matched else 404, "Not found")
+            result = _remote_call(self, route, data, context, request) if remote else _invoke(route.handler, data, context)
+            if request.method == "HEAD" and route.method != "HEAD":
+                result.body, result.raw = "", None
+            return result
+        return None
+
+    def _not_found(self, path: str) -> Result:
+        allowed = {r.method for r in self._routes if r.method != ANY_METHOD and self._match(r, path) is not None}
+        if not allowed:
+            return _error(404, "Not found")
+        if "GET" in allowed:
+            allowed.add("HEAD")
+        return _error(405, "Not found", {"allow": ", ".join(m for m in METHODS if m in allowed)})
 
     def __call__(self, environ: dict[str, Any], start_response: Callable[..., Any]) -> list[bytes]:
         """WSGI entry point."""
         try:
-            length = int(environ.get("CONTENT_LENGTH") or 0)
+            body = _read_body(environ)
         except ValueError:
-            length = -1
-        if length < 0:
             rejected = _error(400, "Malformed request body")
-            start_response("400 Bad Request", list(rejected.headers.items()))
+        except OverflowError:
+            rejected = _error(413, "Payload too large")
+        else:
+            rejected = None
+        if rejected is not None:
+            start_response(f"{rejected.status} {_reason(rejected.status)}", list(rejected.headers.items()))
             return [rejected.body.encode("utf-8")]
-        body = environ["wsgi.input"].read(length) if length else b""
         headers = {
             key[5:].replace("_", "-").lower(): value for key, value in environ.items() if key.startswith("HTTP_")
         }
@@ -1053,8 +1088,32 @@ def _lambda_response(result: Result) -> dict[str, Any]:
 
 _REASONS = {200: "OK", 201: "Created", 202: "Accepted", 204: "No Content", 301: "Moved Permanently", 302: "Found",
             304: "Not Modified", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found",
-            405: "Method Not Allowed", 409: "Conflict", 422: "Unprocessable Entity", 429: "Too Many Requests",
+            405: "Method Not Allowed", 409: "Conflict", 413: "Payload Too Large", 422: "Unprocessable Entity", 429: "Too Many Requests",
             500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable"}
+
+
+def _read_body(environ: dict[str, Any]) -> bytes:
+    stream = environ["wsgi.input"]
+    declared = environ.get("CONTENT_LENGTH")
+    if declared:
+        length = int(declared)
+        if length < 0:
+            raise ValueError("negative length")
+        if length > MAX_BODY_BYTES:
+            raise OverflowError
+        return stream.read(length) if length else b""
+    if "chunked" not in (environ.get("HTTP_TRANSFER_ENCODING") or "").lower():
+        return b""
+    chunks: list[bytes] = []
+    size = 0
+    while True:
+        chunk = stream.read(min(65536, MAX_BODY_BYTES + 1 - size))
+        if not chunk:
+            return b"".join(chunks)
+        size += len(chunk)
+        if size > MAX_BODY_BYTES:
+            raise OverflowError
+        chunks.append(chunk)
 
 
 def _reason(status: int) -> str:

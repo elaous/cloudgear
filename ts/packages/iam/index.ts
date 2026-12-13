@@ -9,7 +9,7 @@ export interface PolicyDocument {
 }
 
 export interface PolicyOptions {
-  // Name of the inline policy on the function's role. Literal only; MUST NOT start with "cloudgear".
+  // Inline policy name; literal only, not starting with "cloudgear".
   name: string;
   // The policy itself: an object literal, or `import document from "./policies/x.json"`. Literal only.
   document: PolicyDocument;

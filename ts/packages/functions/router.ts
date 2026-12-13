@@ -8,6 +8,7 @@ import {
   ROUTE_HEADER,
   PARAM,
   ANY_METHOD,
+  METHODS,
   assertMethod,
   assertRouteMethod,
   buildInput,
@@ -72,6 +73,8 @@ export interface FetchOpts {
   query?: Record<string, string | number | boolean> | URLSearchParams | string;
   // Fills {placeholders} in the route's path; "." and ".." are refused.
   params?: Record<string, string | number>;
+  // Replaces the router's timeout signal.
+  signal?: AbortSignal;
 }
 
 export interface RouterFetch {
@@ -97,6 +100,8 @@ export interface RateLimit {
   key?: (req: Request) => string;
   // Enable only behind a proxy that overwrites X-Forwarded-For.
   trustProxy?: boolean;
+  // Nth X-Forwarded-For entry from the right; implies trustProxy.
+  trustedHops?: number;
 }
 
 export interface FunctionRouterOptions {
@@ -125,6 +130,8 @@ export interface FunctionRouterOptions {
   policies?: PolicyOption | PolicyOption[];
   // Per-process; serverless instances do not share counters.
   rateLimit?: RateLimit;
+  // Timeout in milliseconds of each call to a deployed function or URL; defaults to 60000.
+  timeoutMs?: number;
 }
 
 interface CompiledRoute {
@@ -156,6 +163,9 @@ const PLACEHOLDER_ORIGIN = "http://router.invalid";
 export const DEFAULT_ENDPOINTS_FILE = ".cloudgear/endpoints.json";
 // Oldest counters dropped past this to bound memory.
 const MAX_TRACKED_CLIENTS = 10_000;
+const PROJECT_MARKERS = ["package.json", "go.mod", "pyproject.toml"];
+const DEFAULT_TIMEOUT_MS = 60_000;
+export const MAX_BODY_BYTES = 6 * 1024 * 1024;
 
 export class FunctionRouter {
   private readonly routes: CompiledRoute[] = [];
@@ -168,8 +178,11 @@ export class FunctionRouter {
     private readonly options: FunctionRouterOptions = {},
   ) {
     const limit = options.rateLimit;
-    if (limit && !limit.key && !limit.trustProxy) {
+    if (limit && !limit.key && !limit.trustProxy && limit.trustedHops === undefined) {
       throw new Error("rateLimit needs a key(req) function, or trustProxy: true to use X-Forwarded-For");
+    }
+    if (limit?.trustedHops !== undefined && !(Number.isInteger(limit.trustedHops) && limit.trustedHops >= 1)) {
+      throw new Error("rateLimit trustedHops must be a positive integer");
     }
     if (limit && (!(limit.limit >= 1) || !(limit.windowMs > 0))) throw new Error("rateLimit needs a positive limit and windowMs");
   }
@@ -263,6 +276,10 @@ export class FunctionRouter {
     return new URL(filled);
   }
 
+  private timeoutSignal(): AbortSignal {
+    return AbortSignal.timeout(this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  }
+
   private async fetchRoute(name: string, opts: FetchOpts = {}, cdnBase?: string): Promise<Response> {
     const url = this.routeUrl(name, opts.params ?? {}, cdnBase);
     const routeMethod = this.routes.find((r) => r.name === name)!.method;
@@ -295,7 +312,7 @@ export class FunctionRouter {
       headers.set("x-amz-content-sha256", createHash("sha256").update(body ?? "").digest("hex"));
     }
     debug("router", `fetch ${method} ${name}`);
-    return fetch(url, { method, headers, body, redirect: "manual" });
+    return fetch(url, { signal: opts.signal ?? this.timeoutSignal(), method, headers, body, redirect: "manual" });
   }
 
   private async fetchPath(input: string | URL, init: RequestInit = {}, cdnBase?: string): Promise<Response> {
@@ -311,7 +328,7 @@ export class FunctionRouter {
     const bytes = new Uint8Array(await original.arrayBuffer());
     const hasBody = bytes.length > 0 || method === "POST" || method === "PUT" || method === "PATCH";
     if (target.kind === "cdn") addCdnDigest(headers, method, bytes);
-    return fetch(`${target.base}${parsed.pathname}${parsed.search}`, { redirect: "manual", ...init, method, headers, body: hasBody ? bytes : undefined });
+    return fetch(`${target.base}${parsed.pathname}${parsed.search}`, { signal: this.timeoutSignal(), ...init, method, headers, body: hasBody ? bytes : undefined, redirect: "manual" });
   }
 
   private parseClientPath(input: string | URL): URL {
@@ -365,16 +382,24 @@ export class FunctionRouter {
     return this.callFunction(route, url, input, {}, forwarded.headers, route.request ? forwarded : undefined);
   }
 
-  private handle = async (req: Request): Promise<Response> => {
-    const url = new URL(req.url);
-    debug("router", `${req.method} request`);
+  private handle = async (received: Request): Promise<Response> => {
+    const url = new URL(received.url);
+    debug("router", `${received.method} request`);
+    const bounded = await boundedRequest(received);
+    if (!bounded) return Response.json({ error: "Payload too large" }, { status: 413 });
+    const req = bounded;
     const limited = this.checkRateLimit(req);
     if (limited) {
       debug("router", `rate limited ${req.method}`);
       return limited;
     }
 
-    let pathMatched = false;
+    const served = await this.serve(req, url, req.method);
+    return served ?? (req.method === "HEAD" ? await this.serve(req, url, "GET", true) : null) ?? this.notFound(url, req.method);
+  };
+
+  // Null when no route accepts the method.
+  private async serve(req: Request, url: URL, method: string, headFallback = false): Promise<Response | null> {
     for (const route of this.routes) {
       let params: Record<string, string> | null;
       try {
@@ -383,8 +408,7 @@ export class FunctionRouter {
         return Response.json({ error: "Malformed path" }, { status: 400 });
       }
       if (!params) continue;
-      pathMatched = true;
-      if (!this.acceptsMethod(route, req.method)) continue;
+      if (!this.acceptsMethod(route, method)) continue;
       debug("router", `matched ${route.key}`, { name: route.name, public: route.public, params: Object.keys(params) });
       let context: RequestContext = {};
       if (this.options.authenticate && !route.public) {
@@ -410,11 +434,28 @@ export class FunctionRouter {
       } catch {
         return Response.json({ error: "Malformed request body" }, { status: 400 });
       }
-      return this.dispatch(route, input, context, req, original, params);
+      const answer = await this.dispatch(route, input, context, req, original, params);
+      return headFallback || (req.method === "HEAD" && route.method !== "HEAD") ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
     }
-    debug("router", pathMatched ? `method not allowed for ${req.method}` : `no route for ${req.method} ${url.pathname}`);
-    return Response.json({ error: "Not found" }, { status: pathMatched ? 405 : 404 });
-  };
+    return null;
+  }
+
+  private notFound(url: URL, method: string): Response {
+    const allowed = new Set<string>();
+    for (const route of this.routes) {
+      let params: Record<string, string> | null = null;
+      try {
+        params = matchPath(route.matcher, url.pathname);
+      } catch {
+        return Response.json({ error: "Malformed path" }, { status: 400 });
+      }
+      if (params && route.method !== ANY_METHOD) allowed.add(route.method);
+    }
+    if (allowed.has("GET")) allowed.add("HEAD");
+    debug("router", allowed.size ? `method not allowed for ${method}` : `no route for ${method} ${url.pathname}`);
+    if (!allowed.size) return Response.json({ error: "Not found" }, { status: 404 });
+    return Response.json({ error: "Not found" }, { status: 405, headers: { allow: METHODS.filter((m) => allowed.has(m)).join(", ") } });
+  }
 
   private acceptsMethod(route: CompiledRoute, method: string): boolean {
     if (route.method === method) return true;
@@ -470,7 +511,7 @@ export class FunctionRouter {
   private checkRateLimit(req: Request): Response | null {
     const limit = this.options.rateLimit;
     if (!limit) return null;
-    const key = limit.key ? limit.key(req) : (req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown");
+    const key = limit.key ? limit.key(req) : forwardedClient(req.headers.get("x-forwarded-for"), limit.trustedHops);
     const now = Date.now();
     let window = this.windows.get(key);
     if (!window || now - window.start >= limit.windowMs) {
@@ -532,6 +573,7 @@ export class FunctionRouter {
         original: original ? await serializeRequest(original) : undefined,
         headers: token && header ? { [header]: token } : undefined,
         sign: this.authMode(this.loadEndpoints()) === "iam" ? { credentials: this.options.credentials, region: this.options.region } : undefined,
+        timeoutMs: this.options.timeoutMs,
       });
     } catch (err) {
       console.error(err);
@@ -567,6 +609,8 @@ export async function request(
     original?: OriginalRequest;
     headers?: Record<string, string>;
     sign?: { credentials?: AwsCredentialsProvider; region?: string };
+    signal?: AbortSignal;
+    timeoutMs?: number;
   } = {},
 ): Promise<Response> {
   const body = JSON.stringify({ input, context: init.context ?? {}, ...(init.original ? { request: init.original } : {}) });
@@ -578,11 +622,38 @@ export async function request(
   const finalHeaders = init.sign ? await signFunctionUrlRequest(url, body, headers, init.sign) : headers;
   const target = new URL(url);
   // Redirects are not followed; a stale signature would be resent.
-  return timed("router", `POST ${target.host}${target.pathname}`, () => fetch(url, { method: "POST", headers: finalHeaders, body, redirect: "manual" }), {
+  return timed("router", `POST ${target.host}${target.pathname}`, () => fetch(url, { method: "POST", headers: finalHeaders, body, redirect: "manual", signal: init.signal ?? AbortSignal.timeout(init.timeoutMs ?? DEFAULT_TIMEOUT_MS) }), {
     route: init.route,
     signed: !!init.sign,
     bytes: body.length,
   });
+}
+
+// Null when the body exceeds MAX_BODY_BYTES; a body without content-length is buffered to count it.
+async function boundedRequest(req: Request): Promise<Request | null> {
+  const declared = req.headers.get("content-length");
+  if (declared !== null) return Number(declared) > MAX_BODY_BYTES ? null : req;
+  if (!req.body) return req;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = req.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new Request(req.url, { method: req.method, headers: req.headers, body: Buffer.concat(chunks) });
+}
+
+function forwardedClient(header: string | null, trustedHops = 0): string {
+  const entries = (header ?? "").split(",").map((entry) => entry.trim());
+  const chosen = trustedHops > 0 ? entries[entries.length - trustedHops] : entries[0];
+  return chosen || "unknown";
 }
 
 function trimTrailingSlashes(value: string): string {
@@ -613,24 +684,24 @@ function readEndpoints(provider: string, file?: string): Endpoints | null {
     const routes = JSON.parse(process.env.CLOUDGEAR_ENDPOINTS);
     return Object.keys(routes).length ? { routes } : null;
   }
-  const resolved = file ?? process.env.CLOUDGEAR_ENDPOINTS_FILE ?? findUp(process.cwd(), DEFAULT_ENDPOINTS_FILE);
+  const resolved = file ?? process.env.CLOUDGEAR_ENDPOINTS_FILE ?? findUp(process.cwd(), DEFAULT_ENDPOINTS_FILE, PROJECT_MARKERS);
   if (!resolved || !fs.existsSync(resolved)) return null;
   const parsed = JSON.parse(fs.readFileSync(resolved, "utf8")) as EndpointsFile;
   if (parsed.provider !== provider) {
     throw new Error(`${resolved} was deployed for provider "${parsed.provider}", router uses "${provider}"`);
   }
-  if (Object.keys(parsed.routes).length === 0) return null;
+  if (!parsed.routes || Object.keys(parsed.routes).length === 0) return null;
   const apiDomain = typeof parsed.api?.domain === "string" ? parsed.api.domain : undefined;
   const apiUrl = typeof parsed.api?.url === "string" ? parsed.api.url : undefined;
   return { routes: parsed.routes, auth: parsed.auth, ...(apiDomain ? { api: { domain: apiDomain, ...(apiUrl ? { url: apiUrl } : {}), ...(parsed.api?.via === "cloudfront" ? { via: "cloudfront" as const } : {}) } } : {}) };
 }
 
-// Stops at nearest package.json; parent endpoints are not used.
-function findUp(dir: string, relativeFile: string): string | undefined {
+// Stops at the nearest project marker; parent endpoints are not used.
+function findUp(dir: string, relativeFile: string, markers: string[] = ["package.json"]): string | undefined {
   for (let current = path.resolve(dir); ; current = path.dirname(current)) {
     const candidate = path.join(current, relativeFile);
     if (fs.existsSync(candidate)) return candidate;
-    if (fs.existsSync(path.join(current, "package.json")) || path.dirname(current) === current) return undefined;
+    if (markers.some((marker) => fs.existsSync(path.join(current, marker))) || path.dirname(current) === current) return undefined;
   }
 }
 
@@ -655,7 +726,7 @@ function scriptPath(script: string): string {
   throw new Error(`Cannot tell which file called url() for the script "${script}"; pass a function instead`);
 }
 
-// A handler built elsewhere (a Go binary on the custom runtime) and uploaded as a zip; only the Go CLI reads it.
+// A prebuilt handler zip; only the Go CLI reads it.
 export interface ForeignHandler {
   // "./x.zip" is relative to the calling file, any other path to the project root.
   zip: string;

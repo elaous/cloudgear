@@ -439,6 +439,29 @@ def test_wsgi_rejects_bad_content_length_and_ignores_double_slash_host():
     assert call(r, "GET", "//evil.com/n").status == 404
 
 
+def test_wsgi_reads_chunked_bodies_and_caps_size():
+    import io
+
+    from cloudgear.functions import MAX_BODY_BYTES
+
+    r = router()
+    r.url("POST", "/n", echo)
+
+    def run(**extra):
+        seen = {}
+        environ = {"REQUEST_METHOD": "POST", "PATH_INFO": "/n", "CONTENT_TYPE": "application/json", **extra}
+        out = b"".join(r(environ, lambda status, headers: seen.update(status=status)))
+        return seen["status"], out
+
+    chunked = {"HTTP_TRANSFER_ENCODING": "chunked", "wsgi.input": io.BytesIO(b'{"n":"' + b"1" * 200000 + b'"}')}
+    status, out = run(**chunked)
+    assert status.startswith("200") and len(json.loads(out)["n"]) == 200000
+    big = io.BytesIO(b"x" * (MAX_BODY_BYTES + 1))
+    assert run(**{"HTTP_TRANSFER_ENCODING": "chunked", "wsgi.input": big})[0].startswith("413")
+    assert run(CONTENT_LENGTH=str(MAX_BODY_BYTES + 1), **{"wsgi.input": io.BytesIO()})[0].startswith("413")
+    assert run(**{"wsgi.input": io.BytesIO(b"{}")})[0].startswith("200")
+
+
 def test_request_view_on_every_entry_point():
     r = router()
     seen = {}
@@ -577,3 +600,12 @@ def test_foreign_rejects_unknown_architecture():
     with pytest.raises(ValueError, match="architecture"):
         r.foreign("post", "/x", zip="x.zip", architecture="mips")
     r.foreign("post", "/y", zip="y.zip", architecture="arm64")
+
+
+def test_oversized_body_answers_413_before_authentication():
+    from cloudgear.functions import MAX_BODY_BYTES
+
+    r = router(authenticate=lambda request: None)
+    r.url("POST", "/n", echo)
+    res = call(r, "POST", "/n", body="x" * (MAX_BODY_BYTES + 1))
+    assert res.status == 413

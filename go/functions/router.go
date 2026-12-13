@@ -208,31 +208,73 @@ func write(w http.ResponseWriter, result Result) {
 }
 
 func (rt *Router) handle(r *http.Request) Result {
+	if r.ContentLength > MaxBodyBytes {
+		return errorResult(413, "Payload too large")
+	}
 	if rt.limiter != nil {
 		if limited := rt.limiter.check(r); limited != nil {
 			return *limited
 		}
 	}
-	pathMatched := false
+	if result, ok := rt.serve(r, r.Method); ok {
+		return result
+	}
+	if r.Method == http.MethodHead {
+		if result, ok := rt.serve(r, http.MethodGet); ok {
+			result.Body = ""
+			return result
+		}
+	}
+	return rt.notFound(r)
+}
+
+// serve runs the first route accepting method; ok is false when none does.
+func (rt *Router) serve(r *http.Request, method string) (result Result, ok bool) {
 	for _, candidate := range rt.routes {
-		params, ok, err := candidate.matcher.matchPath(r.URL.EscapedPath())
+		params, matched, err := candidate.matcher.matchPath(r.URL.EscapedPath())
+		if err != nil {
+			return errorResult(400, "Malformed path"), true
+		}
+		if !matched || !rt.acceptsMethod(candidate, method) {
+			continue
+		}
+		result = rt.dispatch(candidate, r, params)
+		if r.Method == http.MethodHead && candidate.method != http.MethodHead {
+			result.Body = ""
+		}
+		return result, true
+	}
+	return Result{}, false
+}
+
+func (rt *Router) notFound(r *http.Request) Result {
+	allowed := map[string]bool{}
+	for _, candidate := range rt.routes {
+		_, matched, err := candidate.matcher.matchPath(r.URL.EscapedPath())
 		if err != nil {
 			return errorResult(400, "Malformed path")
 		}
-		if !ok {
-			continue
+		if matched && candidate.method != AnyMethod {
+			allowed[candidate.method] = true
 		}
-		pathMatched = true
-		if !rt.acceptsMethod(candidate, r.Method) {
-			continue
+	}
+	if len(allowed) == 0 {
+		return errorResult(404, "Not found")
+	}
+	allowed[http.MethodHead] = allowed[http.MethodHead] || allowed[http.MethodGet]
+	var listed []string
+	for _, method := range methods {
+		if allowed[method] {
+			listed = append(listed, method)
 		}
-		return rt.dispatch(candidate, r, params)
 	}
-	if pathMatched {
-		return errorResult(405, "Not found")
-	}
-	return errorResult(404, "Not found")
+	result := errorResult(405, "Not found")
+	result.Headers["allow"] = strings.Join(listed, ", ")
+	return result
 }
+
+// MaxBodyBytes is the request body limit; larger bodies answer 413.
+const MaxBodyBytes = 6 * 1024 * 1024
 
 func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]string) Result {
 	request := &Request{Params: params}
@@ -252,7 +294,11 @@ func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]
 	var raw []byte
 	if r.Body != nil {
 		var err error
-		if raw, err = io.ReadAll(r.Body); err != nil {
+		if raw, err = io.ReadAll(http.MaxBytesReader(nil, r.Body, MaxBodyBytes)); err != nil {
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				return errorResult(413, "Payload too large")
+			}
 			return errorResult(400, "Malformed request body")
 		}
 	}

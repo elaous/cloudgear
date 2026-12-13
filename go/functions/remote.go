@@ -44,6 +44,7 @@ type remoteConfig struct {
 	region      string
 	tokenHeader string
 	client      *http.Client
+	timeout     time.Duration
 
 	loadOnce sync.Once
 	loaded   *Endpoints
@@ -52,6 +53,9 @@ type remoteConfig struct {
 	credMu    sync.Mutex
 	defaultCr aws.CredentialsProvider
 }
+
+// defaultClient does not follow redirects and gives up after 60 seconds.
+var defaultClient = &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 // WithMode forces local or remote handling; the default is remote when endpoints exist.
 func WithMode(mode Mode) RouterOption { return func(r *Router) { r.remote.mode = mode } }
@@ -80,6 +84,11 @@ func WithRegion(region string) RouterOption { return func(r *Router) { r.remote.
 // receives the token. The "authorization" header is taken by the signature.
 func WithTokenHeader(name string) RouterOption {
 	return func(r *Router) { r.remote.tokenHeader = strings.ToLower(name) }
+}
+
+// WithTimeout sets how long each remote call and fetch may take; the default is 60 seconds. It is ignored with WithHTTPClient.
+func WithTimeout(timeout time.Duration) RouterOption {
+	return func(r *Router) { r.remote.timeout = timeout }
 }
 
 // WithHTTPClient sets the client used for remote calls; it must not follow redirects.
@@ -224,11 +233,7 @@ func (rt *Router) post(ctx context.Context, target, body string, headers map[str
 			return nil, err
 		}
 	}
-	client := rt.remote.client
-	if client == nil {
-		client = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	}
-	return client.Do(req)
+	return rt.httpClient().Do(req)
 }
 
 func (rt *Router) sign(ctx context.Context, req *http.Request, body []byte) error {

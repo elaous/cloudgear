@@ -209,3 +209,31 @@ func TestMissingDriverHintOnlyForGCP(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+type closingDriver struct {
+	Driver
+	closed int
+}
+
+func (c *closingDriver) Close() error { c.closed++; return nil }
+
+func TestStoreCloseReleasesOnlyOpenedDrivers(t *testing.T) {
+	made := &closingDriver{Driver: NewMemoryDriver("close-test")}
+	Register("gcp", func(context.Context, string, DriverOptions) (Driver, error) { return made, nil })
+	s, err := New("gcp", "gs://close-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Exists(context.Background(), "k"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil || made.closed != 1 {
+		t.Fatalf("%v %d", err, made.closed)
+	}
+	given := &closingDriver{Driver: NewMemoryDriver("given")}
+	owned, _ := New("gcp", "gs://given", WithDriver(given))
+	_ = owned.Close()
+	if given.closed != 0 {
+		t.Fatal("closed a driver the store did not open")
+	}
+}

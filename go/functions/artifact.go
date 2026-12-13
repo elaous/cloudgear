@@ -43,9 +43,7 @@ func WithEntryPoint(entryPoint string) ArtifactOption {
 	return func(a *artifact) { a.entryPoint = entryPoint }
 }
 
-// WithArtifact names the zip the user built from this program; cloudgear generate deploys it as the function
-// for every route. The path MUST be a string literal or a constant of the same file, inside the project, relative to the directory of the
-// setup file.
+// WithArtifact names the zip deployed as the function for every route; path is a literal or same-file constant.
 func WithArtifact(path string, options ...ArtifactOption) RouterOption {
 	return func(r *Router) {
 		a := &artifact{path: path}

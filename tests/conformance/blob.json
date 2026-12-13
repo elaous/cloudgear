@@ -50,5 +50,16 @@
     { "in": "a*", "error": "\"*\", \"?\" and \"$\" are not allowed" },
     { "in": "a/b?", "error": "Invalid blob path \"a/b?\"" },
     { "in": "$x", "error": "Invalid blob path" }
+  ],
+  "getText": [
+    {"inBase64": "aGVsbG8=", "out": "hello"},
+    {"inBase64": "77u/aGVsbG8=", "out": "hello"},
+    {"inBase64": "Yf9i", "out": "a\ufffdb"},
+    {"inBase64": "//4=", "out": "\ufffd\ufffd"},
+    {"inBase64": "4oJh", "out": "\ufffda"},
+    {"inBase64": "wyg=", "out": "\ufffd("},
+    {"inBase64": "8J+YgA==", "out": "\ud83d\ude00"},
+    {"inBase64": "7aCA", "out": "\ufffd\ufffd\ufffd"},
+    {"inBase64": "", "out": ""}
   ]
 }

@@ -68,11 +68,25 @@ def call_function(router: Any, config: Any, route: Any, data: dict[str, Any], co
     try:
         if _auth_mode(router, config, endpoints) == "iam":
             headers = _sign(config, target, body, headers)
-        status, reply_headers, reply_cookies, text = _post(target, body, headers, config.timeout)
+        status, reply_headers, reply_cookies, payload = _post(target, body, headers, config.timeout)
     except Exception:  # noqa: BLE001
         logger.exception("cloudgear: remote call to %s failed", route.key)
         return _error(502, "Function unreachable")
-    return Result(status, reply_headers, text, reply_cookies)
+    return _result(status, reply_headers, reply_cookies, payload)
+
+
+def _is_text_type(content_type: str) -> bool:
+    kind = content_type.split(";", 1)[0].strip().lower()
+    return not kind or kind.startswith("text/") or kind.endswith(("json", "xml", "javascript", "x-www-form-urlencoded"))
+
+
+def _result(status: int, headers: dict[str, str], cookies: list[str], payload: bytes) -> Result:
+    if _is_text_type(headers.get("content-type", "")):
+        try:
+            return Result(status, headers, payload.decode("utf-8"), cookies)
+        except UnicodeDecodeError:
+            pass
+    return Result(status, headers, "", cookies, payload)
 
 
 def region_from_url(url: str) -> str | None:
@@ -97,7 +111,7 @@ def _sign(config: Any, url: str, body: bytes, headers: dict[str, str]) -> dict[s
     return {str(k): str(v) for k, v in aws_request.headers.items()}
 
 
-def _post(url: str, body: bytes, headers: dict[str, str], timeout: float) -> tuple[int, dict[str, str], list[str], str]:
+def _post(url: str, body: bytes, headers: dict[str, str], timeout: float) -> tuple[int, dict[str, str], list[str], bytes]:
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
         response = _opener.open(request, timeout=timeout)
@@ -120,4 +134,4 @@ def _post(url: str, body: bytes, headers: dict[str, str], timeout: float) -> tup
         if name in _HOP_BY_HOP or name in ("content-encoding", "set-cookie"):
             continue
         out[name] = ", ".join(message.get_all(name) or [])
-    return status, out, message.get_all("set-cookie") or [], raw.decode("utf-8", errors="replace")
+    return status, out, message.get_all("set-cookie") or [], raw

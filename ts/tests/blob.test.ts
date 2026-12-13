@@ -88,6 +88,11 @@ describe("BlobStore", () => {
       expect(created).toEqual(["real-bucket"]);
     });
 
+    test("an empty location variable is unset", async () => {
+      process.env.CLOUDGEAR_BLOB_RESOLVE_ME = "";
+      expect(new BlobStore("gcp", "gs://resolve-me").location).toBe("resolve-me");
+    });
+
     test("passes the store's region to its driver", async () => {
     const seen: (string | undefined)[] = [];
     registerBlobDriver("gcp", (_location, options) => {

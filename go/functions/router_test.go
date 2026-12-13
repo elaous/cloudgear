@@ -245,3 +245,22 @@ func TestLenientParsingAndEdgeCases(t *testing.T) {
 }
 
 func writeFileErr(path, content string) error { return os.WriteFile(path, []byte(content), 0o644) }
+
+func TestOversizedBodyAnswers413(t *testing.T) {
+	r := newRouter(t)
+	must(t, r.URL("POST", "/n", echo))
+	if rec := do(r, "POST", "/n", strings.Repeat("x", MaxBodyBytes+1), "text/plain"); rec.Code != 413 {
+		t.Fatal(rec.Code)
+	}
+	if rec := do(r, "POST", "/n", strings.Repeat("x", MaxBodyBytes), "text/plain"); rec.Code != 200 {
+		t.Fatal(rec.Code)
+	}
+}
+
+func TestOversizedBodyAnswers413BeforeAuthentication(t *testing.T) {
+	r := newRouter(t, WithAuthenticator(func(*http.Request) (*Principal, error) { return nil, nil }))
+	must(t, r.URL("POST", "/n", echo))
+	if rec := do(r, "POST", "/n", strings.Repeat("x", MaxBodyBytes+1), "text/plain"); rec.Code != 413 || rec.Body.String() != `{"error":"Payload too large"}` {
+		t.Fatal(rec.Code, rec.Body.String())
+	}
+}

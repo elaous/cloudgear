@@ -168,6 +168,53 @@ describe("Route53DnsDriver", () => {
     return { calls, client };
   }
 
+  test("finds wildcard records by their escaped name across pages", async () => {
+    const record = (Name: string, Type: string) => ({ Name, Type, TTL: 60, ResourceRecords: [{ Value: "v" }] });
+    const sets = [record("\\052.example.com.", "A"), record("\\052.example.com.", "CNAME"), record("\\052.example.com.", "TXT"), record("www.example.com.", "A")];
+    const changes: any[] = [];
+    const client = {
+      async send(command: any) {
+        const name = command.constructor.name as string;
+        if (name === "ListHostedZonesByNameCommand") return { HostedZones: [{ Id: "/hostedzone/Z", Name: "example.com.", Config: {} }] };
+        if (name === "ChangeResourceRecordSetsCommand") {
+          changes.push(...command.input.ChangeBatch.Changes);
+          return {};
+        }
+        const { StartRecordName: start, StartRecordType: type } = command.input;
+        if (start.includes("*")) return { ResourceRecordSets: [] };
+        const rest = sets.filter((s) => s.Name > start || (s.Name === start && s.Type >= type));
+        return rest.length > 1 ? { ResourceRecordSets: rest.slice(0, 1), IsTruncated: true, NextRecordName: rest[1]!.Name, NextRecordType: rest[1]!.Type } : { ResourceRecordSets: rest };
+      },
+    };
+    const driver = new Route53DnsDriver("example.com", client);
+    await driver.remove("*.example.com", "TXT");
+    expect(changes).toEqual([{ Action: "DELETE", ResourceRecordSet: sets[2] }]);
+    expect(await driver.get("*.example.com", "AAAA")).toBeNull();
+    expect(await driver.get("www.example.com", "A")).not.toBeNull();
+  });
+
+  test("defaults the region like Go and Python", async () => {
+    const saved = { region: process.env.AWS_REGION, fallback: process.env.AWS_DEFAULT_REGION };
+    try {
+      const regionOf = async () => {
+        const client = (new Route53DnsDriver("example.com") as unknown as { client: { config: { region(): Promise<string> } } }).client;
+        return client.config.region();
+      };
+      delete process.env.AWS_REGION;
+      delete process.env.AWS_DEFAULT_REGION;
+      expect(await regionOf()).toBe("us-east-1");
+      process.env.AWS_DEFAULT_REGION = "eu-west-3";
+      expect(await regionOf()).toBe("eu-west-3");
+      process.env.AWS_REGION = "ap-south-1";
+      expect(await regionOf()).toBe("ap-south-1");
+    } finally {
+      for (const [key, value] of [["AWS_REGION", saved.region], ["AWS_DEFAULT_REGION", saved.fallback]] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+
   test("upserts into the hosted zone matched by exact name, looking the zone up once", async () => {
     const { calls, client } = fakeRoute53();
     const driver = new Route53DnsDriver("example.com", client);

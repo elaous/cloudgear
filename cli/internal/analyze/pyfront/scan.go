@@ -406,9 +406,7 @@ func (w *walker) visit(n *Node) bool {
 		return false
 	case "type":
 		w.inType++
-		for _, c := range n.Children {
-			w.walk(c)
-		}
+		w.annotation(n)
 		w.inType--
 		return false
 	case "function_definition":

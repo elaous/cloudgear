@@ -27,13 +27,25 @@ const (
 	maxTotalNodes  = 2_000_000
 )
 
-// loadTimeout bounds the wall-clock time Load spends parsing.
+// loadTimeout bounds the wall-clock time Load and the scan spend parsing.
 var loadTimeout = 30 * time.Second
 
 // budget is what a Load may still spend across all its files.
 type budget struct {
 	nodes    int
 	deadline time.Time
+	parser   *ts.Parser
+}
+
+func (b *budget) parserFor() (*ts.Parser, error) {
+	if b.parser == nil {
+		p := ts.NewParser()
+		if err := p.SetLanguage(python.Language()); err != nil {
+			return nil, err
+		}
+		b.parser = p
+	}
+	return b.parser, nil
 }
 
 func newSpend() *budget { return &budget{nodes: maxTotalNodes, deadline: time.Now().Add(loadTimeout)} }
@@ -114,8 +126,8 @@ func parseSource(src []byte, mod *Module, spend *budget) (*Node, *syntaxError, e
 	if err := spend.check(); err != nil {
 		return nil, nil, err
 	}
-	p := ts.NewParser()
-	if err := p.SetLanguage(python.Language()); err != nil {
+	p, err := spend.parserFor()
+	if err != nil {
 		return nil, nil, err
 	}
 	tree, err := p.Parse(src)

@@ -183,8 +183,8 @@ jobs:
           (cd dist && sha256sum -c checksums.txt)
       - name: Check existing tags
         run: |
-          tag_sha() { gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/$1" --jq .sha 2>/dev/null || true; }
-          existing=$(tag_sha "$VERSION")
+          tag_sha() { local sha; sha=$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/$1" --jq .sha 2>/dev/null) && echo "$sha"; }
+          existing=$(tag_sha "$VERSION" || true)
           if [ -n "$existing" ] && [ "$existing" != "$GITHUB_SHA" ]; then
             echo "$VERSION exists at $existing, not $GITHUB_SHA" >&2
             exit 1
@@ -202,9 +202,10 @@ jobs:
             --title "$VERSION" --generate-notes --draft
       - name: Tag Go modules
         run: |
+          tag_sha() { local sha; sha=$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/$1" --jq .sha 2>/dev/null) && echo "$sha"; }
           for prefix in cli go; do
             tag="${prefix}/${VERSION}"
-            existing=$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/${tag}" --jq .sha 2>/dev/null || true)
+            existing=$(tag_sha "$tag" || true)
             if [ -z "$existing" ]; then
               gh api "repos/${GITHUB_REPOSITORY}/git/refs" -X POST -f ref="refs/tags/${tag}" -f sha="$GITHUB_SHA"
             elif [ "$existing" != "$GITHUB_SHA" ]; then

@@ -73,6 +73,8 @@ export interface FetchOpts {
   query?: Record<string, string | number | boolean> | URLSearchParams | string;
   // Fills {placeholders} in the route's path; "." and ".." are refused.
   params?: Record<string, string | number>;
+  // Replaces the router's timeout signal.
+  signal?: AbortSignal;
 }
 
 export interface RouterFetch {
@@ -128,6 +130,8 @@ export interface FunctionRouterOptions {
   policies?: PolicyOption | PolicyOption[];
   // Per-process; serverless instances do not share counters.
   rateLimit?: RateLimit;
+  // Timeout in milliseconds of each call to a deployed function or URL; defaults to 60000.
+  timeoutMs?: number;
 }
 
 interface CompiledRoute {
@@ -272,6 +276,10 @@ export class FunctionRouter {
     return new URL(filled);
   }
 
+  private timeoutSignal(): AbortSignal {
+    return AbortSignal.timeout(this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  }
+
   private async fetchRoute(name: string, opts: FetchOpts = {}, cdnBase?: string): Promise<Response> {
     const url = this.routeUrl(name, opts.params ?? {}, cdnBase);
     const routeMethod = this.routes.find((r) => r.name === name)!.method;
@@ -304,7 +312,7 @@ export class FunctionRouter {
       headers.set("x-amz-content-sha256", createHash("sha256").update(body ?? "").digest("hex"));
     }
     debug("router", `fetch ${method} ${name}`);
-    return fetch(url, { signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS), method, headers, body, redirect: "manual" });
+    return fetch(url, { signal: opts.signal ?? this.timeoutSignal(), method, headers, body, redirect: "manual" });
   }
 
   private async fetchPath(input: string | URL, init: RequestInit = {}, cdnBase?: string): Promise<Response> {
@@ -320,7 +328,7 @@ export class FunctionRouter {
     const bytes = new Uint8Array(await original.arrayBuffer());
     const hasBody = bytes.length > 0 || method === "POST" || method === "PUT" || method === "PATCH";
     if (target.kind === "cdn") addCdnDigest(headers, method, bytes);
-    return fetch(`${target.base}${parsed.pathname}${parsed.search}`, { signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS), ...init, method, headers, body: hasBody ? bytes : undefined, redirect: "manual" });
+    return fetch(`${target.base}${parsed.pathname}${parsed.search}`, { signal: this.timeoutSignal(), ...init, method, headers, body: hasBody ? bytes : undefined, redirect: "manual" });
   }
 
   private parseClientPath(input: string | URL): URL {
@@ -563,6 +571,7 @@ export class FunctionRouter {
         original: original ? await serializeRequest(original) : undefined,
         headers: token && header ? { [header]: token } : undefined,
         sign: this.authMode(this.loadEndpoints()) === "iam" ? { credentials: this.options.credentials, region: this.options.region } : undefined,
+        timeoutMs: this.options.timeoutMs,
       });
     } catch (err) {
       console.error(err);
@@ -598,6 +607,8 @@ export async function request(
     original?: OriginalRequest;
     headers?: Record<string, string>;
     sign?: { credentials?: AwsCredentialsProvider; region?: string };
+    signal?: AbortSignal;
+    timeoutMs?: number;
   } = {},
 ): Promise<Response> {
   const body = JSON.stringify({ input, context: init.context ?? {}, ...(init.original ? { request: init.original } : {}) });
@@ -609,7 +620,7 @@ export async function request(
   const finalHeaders = init.sign ? await signFunctionUrlRequest(url, body, headers, init.sign) : headers;
   const target = new URL(url);
   // Redirects are not followed; a stale signature would be resent.
-  return timed("router", `POST ${target.host}${target.pathname}`, () => fetch(url, { method: "POST", headers: finalHeaders, body, redirect: "manual", signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS) }), {
+  return timed("router", `POST ${target.host}${target.pathname}`, () => fetch(url, { method: "POST", headers: finalHeaders, body, redirect: "manual", signal: init.signal ?? AbortSignal.timeout(init.timeoutMs ?? DEFAULT_TIMEOUT_MS) }), {
     route: init.route,
     signed: !!init.sign,
     bytes: body.length,

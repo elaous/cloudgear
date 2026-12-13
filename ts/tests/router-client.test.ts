@@ -357,6 +357,21 @@ describe("router.fetch(path, init)", () => {
       expect(calls[0]!.init.signal).toBeInstanceOf(AbortSignal);
     });
 
+    test("timeoutMs replaces the default and init.signal or opts.signal wins", async () => {
+      const router = await withEndpointsFile(cdnEndpoints("cloudfront"), { timeoutMs: 5 });
+      await router.fetch("/items/1");
+      const signal = calls[0]!.init.signal!;
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(signal.aborted).toBe(true);
+      const own = new AbortController().signal;
+      await router.fetch("/items/1", { signal: own });
+      expect(calls[1]!.init.signal).toBe(own);
+      await router.fetch("list", { signal: own });
+      expect(calls[2]!.init.signal).toBe(own);
+      await router.fetch("list");
+      expect(calls[3]!.init.signal).not.toBe(own);
+    });
+
     test("an endpoints file without routes means no endpoints", async () => {
       const router = await withEndpointsFile({ provider: "aws" });
       expect(() => router.urls()).toThrow();

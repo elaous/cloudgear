@@ -355,7 +355,7 @@ class CDN:
             raise ValueError(f"A {verb} request cannot have a body")
         path = _object_path(target)
         base = self.url()
-        return _send(verb, base.rstrip("/") + path, dict(headers or {}), None, 30)
+        return _send(verb, base.rstrip("/") + path, dict(headers or {}), None, 60)
 
 
 _ABSOLUTE = re.compile(r"^(?:[a-z][a-z\d+.-]*://|//|\\\\)", re.IGNORECASE | re.ASCII)

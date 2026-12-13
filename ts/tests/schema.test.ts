@@ -60,7 +60,7 @@ describe("schema", () => {
   });
 
   // Hold code, credentials or runtime values.
-  const RUNTIME_ONLY = ["endpoints", "endpointsFile", "credentials", "authenticate", "rateLimit"];
+  const RUNTIME_ONLY = ["endpoints", "endpointsFile", "credentials", "authenticate", "rateLimit", "timeoutMs"];
   // The TypeScript `env` is the schema's `secrets`.
   const renamed = (key: string): string => (key === "env" ? "secrets" : key);
   test("FunctionRouter options are in the schema unless they are runtime only", () => {
@@ -80,6 +80,7 @@ describe("schema", () => {
       env: [],
       policies: [],
       rateLimit: { limit: 1, windowMs: 1 },
+      timeoutMs: 1,
     };
     const schemaFields = FUNCTION_ROUTER_FIELDS.filter((f) => !["provider", "name", "routes"].includes(f)).map(camel);
     const modeled = Object.keys(options).filter((key) => !RUNTIME_ONLY.includes(key)).map(renamed);

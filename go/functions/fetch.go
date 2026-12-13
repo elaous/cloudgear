@@ -239,6 +239,9 @@ func (rt *Router) httpClient() *http.Client {
 	if rt.remote.client != nil {
 		return rt.remote.client
 	}
+	if rt.remote.timeout > 0 {
+		return &http.Client{Timeout: rt.remote.timeout, CheckRedirect: defaultClient.CheckRedirect}
+	}
 	return defaultClient
 }
 

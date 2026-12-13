@@ -357,19 +357,38 @@ describe("router.fetch(path, init)", () => {
       expect(calls[0]!.init.signal).toBeInstanceOf(AbortSignal);
     });
 
-    test("timeoutMs replaces the default and init.signal or opts.signal wins", async () => {
-      const router = await withEndpointsFile(cdnEndpoints("cloudfront"), { timeoutMs: 5 });
-      await router.fetch("/items/1");
-      const signal = calls[0]!.init.signal!;
-      await new Promise((resolve) => setTimeout(resolve, 30));
-      expect(signal.aborted).toBe(true);
+    test("init.signal or opts.signal wins; an explicit undefined keeps the timeout", async () => {
+      const router = await withEndpointsFile(cdnEndpoints("cloudfront"));
       const own = new AbortController().signal;
       await router.fetch("/items/1", { signal: own });
-      expect(calls[1]!.init.signal).toBe(own);
+      expect(calls[0]!.init.signal).toBe(own);
       await router.fetch("list", { signal: own });
-      expect(calls[2]!.init.signal).toBe(own);
+      expect(calls[1]!.init.signal).toBe(own);
       await router.fetch("list");
-      expect(calls[3]!.init.signal).not.toBe(own);
+      expect(calls[2]!.init.signal).toBeInstanceOf(AbortSignal);
+      expect(calls[2]!.init.signal).not.toBe(own);
+      await router.fetch("/items/1", { signal: undefined });
+      expect(calls[3]!.init.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    test("timeoutMs must be a positive integer", () => {
+      for (const timeoutMs of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+        expect(() => routes({ timeoutMs })).toThrow("timeoutMs must be a positive integer");
+      }
+    });
+
+    test("timeoutMs bounds the wait for headers, not the body", async () => {
+      const router = await withEndpointsFile(cdnEndpoints("cloudfront"), { timeoutMs: 20 });
+      globalThis.fetch = (async (_url: unknown, init: RequestInit = {}) => {
+        const signal = init.signal as AbortSignal;
+        if (String(_url).endsWith("/items")) {
+          return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+        }
+        return new Response(new ReadableStream({ start: (c) => void setTimeout(() => { c.enqueue(new TextEncoder().encode("late")); c.close(); }, 60) }));
+      }) as typeof fetch;
+      await expect(router.fetch("/items", { method: "GET" })).rejects.toThrow("timed out");
+      const res = await router.fetch("/items/1");
+      expect(await res.text()).toBe("late");
     });
 
     test("an endpoints file without routes means no endpoints", async () => {

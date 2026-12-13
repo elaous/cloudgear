@@ -178,6 +178,14 @@ def _scalar(value: Any) -> str:
     return str(value)
 
 
+def _timeout_of(router: Any, override: float | None) -> float:
+    if override is None:
+        return router._remote.timeout
+    if not override > 0:
+        raise ValueError("timeout must be positive")
+    return override
+
+
 def _send(method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float) -> FetchResponse:
     request = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
@@ -212,7 +220,8 @@ def _encode_body(body: Any, headers: dict[str, str]) -> bytes:
 
 def fetch_route(router: Any, name: str, *, method: str | None = None, headers: dict[str, str] | None = None,
                 body: Any = None, query: Any = None, form: dict[str, Any] | None = None,
-                params: dict[str, Any] | None = None, cdn_base: str | None = None) -> FetchResponse:
+                params: dict[str, Any] | None = None, cdn_base: str | None = None,
+                timeout: float | None = None) -> FetchResponse:
     target = route_url(router, name, params, cdn_base)
     route = next(r for r in router._routes if r.name == name)
     verb = _check_method(method or ("GET" if route.method == ANY_METHOD else route.method))
@@ -236,7 +245,7 @@ def fetch_route(router: Any, name: str, *, method: str | None = None, headers: d
         _add_cdn_digest(out_headers, verb, payload)
     elif verb in ("POST", "PUT", "PATCH"):
         _set_digest(out_headers, payload)
-    return _send(verb, target, out_headers, payload if (payload or verb in ("POST", "PUT", "PATCH")) else None, router._remote.timeout)
+    return _send(verb, target, out_headers, payload if (payload or verb in ("POST", "PUT", "PATCH")) else None, _timeout_of(router, timeout))
 
 
 _STRIP = re.compile(r"[\t\n\r]")
@@ -291,7 +300,8 @@ def _pick_route(router: Any, pathname: str, requested: str | None):
 
 
 def fetch_path(router: Any, text: str, *, method: str | None = None, headers: dict[str, str] | None = None,
-               body: str | bytes | None = None, cdn_base: str | None = None) -> FetchResponse:
+               body: str | bytes | None = None, cdn_base: str | None = None,
+               timeout: float | None = None) -> FetchResponse:
     pathname, query = _parse_client_path(text)
     route, verb = _pick_route(router, pathname, method)
     if cdn_base is not None:
@@ -328,13 +338,13 @@ def fetch_path(router: Any, text: str, *, method: str | None = None, headers: di
     if target.kind == "cdn":
         _add_cdn_digest(out_headers, verb, payload)
     has_body = len(payload) > 0 or verb in ("POST", "PUT", "PATCH")
-    return _send(verb, f"{target.base}{pathname}{suffix}", out_headers, payload if has_body else None, router._remote.timeout)
+    return _send(verb, f"{target.base}{pathname}{suffix}", out_headers, payload if has_body else None, _timeout_of(router, timeout))
 
 
 def fetch_via(router: Any, base: str, text: str, **options: Any) -> FetchResponse:
     base = base.rstrip("/")
     if text.startswith("/") or text.startswith("\\") or _SCHEME_URL.match(text):
-        return fetch_path(router, text, cdn_base=base, **{k: v for k, v in options.items() if k in ("method", "headers", "body")})
+        return fetch_path(router, text, cdn_base=base, **{k: v for k, v in options.items() if k in ("method", "headers", "body", "timeout")})
     return fetch_route(router, text, cdn_base=base, **options)
 
 

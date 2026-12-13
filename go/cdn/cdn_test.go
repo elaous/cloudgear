@@ -2,6 +2,8 @@ package cdn
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -367,5 +369,38 @@ func TestInjectedAndRegisteredDrivers(t *testing.T) {
 	}
 	if _, err := NewCert("aws", nil); err == nil {
 		t.Fatal("nil dns accepted")
+	}
+}
+
+func TestFetchBucketObjectTimeoutCoversHeadersNotBody(t *testing.T) {
+	isolate(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/slow-headers" {
+			time.Sleep(300 * time.Millisecond)
+		}
+		w.WriteHeader(http.StatusOK)
+		w.(http.Flusher).Flush()
+		time.Sleep(150 * time.Millisecond)
+		_, _ = w.Write([]byte("late"))
+	}))
+	defer server.Close()
+	bucket, _ := blob.New("aws", "s3://my-bucket")
+	c, _ := New("aws", newCert(t, "aws", "www.example.com"), Options{Bucket: bucket})
+	NewMemoryDriver().Set("www.example.com", Info{State: StateDeployed, URL: server.URL + "/"})
+	ctx := context.Background()
+	if _, err := c.Fetch(ctx, "slow-headers", functions.FetchOptions{Timeout: 50 * time.Millisecond}); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("headers should time out: %v", err)
+	}
+	res, err := c.Fetch(ctx, "slow-body", functions.FetchOptions{Timeout: 100 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(res.Body)
+	_ = res.Body.Close()
+	if err != nil || string(body) != "late" {
+		t.Fatalf("%q %v", body, err)
+	}
+	if _, err := c.Fetch(ctx, "x", functions.FetchOptions{Timeout: -time.Second}); err == nil {
+		t.Fatal("negative timeout accepted")
 	}
 }

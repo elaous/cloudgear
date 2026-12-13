@@ -77,8 +77,18 @@ func TestConformanceRouterRateLimitClient(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for i, forwarded := range c["requests"].([]any) {
+		for i, entry := range c["requests"].([]any) {
 			req := httptest.NewRequest("GET", "/none", nil)
+			req.RemoteAddr = ""
+			forwarded := entry
+			if object, ok := entry.(map[string]any); ok {
+				forwarded = object["xff"]
+				peer := object["peer"].(string)
+				if strings.Contains(peer, ":") {
+					peer = "[" + peer + "]"
+				}
+				req.RemoteAddr = peer + ":4000"
+			}
 			if text, ok := forwarded.(string); ok {
 				req.Header.Set("X-Forwarded-For", text)
 			}
@@ -117,13 +127,65 @@ func TestConformanceRouterDispatch(t *testing.T) {
 
 func intPointer(value int) *int { return &value }
 
+func bodyLimitRequest(c map[string]any, size int) *http.Request {
+	path, _ := c["path"].(string)
+	if path == "" {
+		path = "/n"
+	}
+	req := httptest.NewRequest("POST", path, strings.NewReader(strings.Repeat("x", size)))
+	req.Header.Set("Content-Type", "text/plain")
+	if c["framing"] == "chunked" {
+		req.ContentLength = -1
+		req.TransferEncoding = []string{"chunked"}
+	} else if declared, ok := c["declared"].(float64); ok {
+		req.ContentLength = int64(declared)
+	}
+	return req
+}
+
 func TestConformanceRouterBodyLimit(t *testing.T) {
 	for _, c := range conformance.Load(t, "router", "bodyLimit")["bodyLimit"] {
-		router := newRouter(t)
+		var options []RouterOption
+		if c["auth"] == "deny" {
+			options = append(options, WithAuthenticator(func(*http.Request) (*Principal, error) { return nil, nil }))
+		}
+		router := newRouter(t, options...)
 		must(t, router.URL("POST", "/n", func(context.Context, *Request) (any, error) { return map[string]any{"ok": true}, nil }))
-		rec := do(router, "POST", "/n", strings.Repeat("x", int(c["size"].(float64))), "text/plain")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, bodyLimitRequest(c, int(c["size"].(float64))))
 		if want := int(c["status"].(float64)); rec.Code != want {
 			t.Errorf("%v: got %d, want %d", c, rec.Code, want)
+		}
+	}
+}
+
+func TestConformanceRouterBodyLimitRateLimited(t *testing.T) {
+	for _, c := range conformance.Load(t, "router", "bodyLimitRateLimited")["bodyLimitRateLimited"] {
+		router := newRouter(t, WithRateLimit(RateLimit{Limit: 1, Window: time.Minute, Key: func(*http.Request) string { return "client" }}))
+		must(t, router.URL("POST", "/n", func(context.Context, *Request) (any, error) { return map[string]any{"ok": true}, nil }))
+		for i, step := range c["sequence"].([]any) {
+			step := step.(map[string]any)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, bodyLimitRequest(c, int(step["size"].(float64))))
+			if want := int(step["status"].(float64)); rec.Code != want {
+				t.Errorf("%v step %d: got %d, want %d", c["framing"], i, rec.Code, want)
+			}
+		}
+	}
+}
+
+func TestPeerHostFormats(t *testing.T) {
+	for given, want := range map[string]string{
+		"10.0.0.1:4000":          "10.0.0.1",
+		"[::1]:4000":             "::1",
+		"[fe80::1%eth0]:4000":    "fe80::1",
+		"[::ffff:10.0.0.1]:4000": "10.0.0.1",
+		"10.0.0.1":               "10.0.0.1",
+		"::1":                    "::1",
+		"":                       "",
+	} {
+		if got := peerHost(given); got != want {
+			t.Errorf("%q: got %q, want %q", given, got, want)
 		}
 	}
 }

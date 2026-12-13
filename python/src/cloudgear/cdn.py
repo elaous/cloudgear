@@ -340,12 +340,14 @@ class CDN:
         return info.url
 
     def fetch(self, target: str, *, method: str | None = None, headers: dict[str, str] | None = None, body: Any = None,
-              **options: Any) -> FetchResponse:
+              timeout: float | None = None, **options: Any) -> FetchResponse:
         """A route name or path for a router; an object path for a bucket."""
+        if timeout is not None and not timeout > 0:
+            raise ValueError("timeout must be positive")
         if self.router is not None:
             if not callable(getattr(self.router, "fetch_via", None)):
                 raise ValueError("The CDN's router has no fetch_via; pass a Router")
-            return self.router.fetch_via(self.url(), target, method=method, headers=headers, body=body, **options)
+            return self.router.fetch_via(self.url(), target, method=method, headers=headers, body=body, timeout=timeout, **options)
         if options:
             raise ValueError(f"A CDN serving a bucket takes no {', '.join(sorted(options))}")
         verb = (method or "GET").upper()
@@ -355,7 +357,7 @@ class CDN:
             raise ValueError(f"A {verb} request cannot have a body")
         path = _object_path(target)
         base = self.url()
-        return _send(verb, base.rstrip("/") + path, dict(headers or {}), None, 60)
+        return _send(verb, base.rstrip("/") + path, dict(headers or {}), None, 60 if timeout is None else timeout)
 
 
 _ABSOLUTE = re.compile(r"^(?:[a-z][a-z\d+.-]*://|//|\\\\)", re.IGNORECASE | re.ASCII)

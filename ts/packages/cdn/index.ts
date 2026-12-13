@@ -1,6 +1,6 @@
 import type { BlobStore, ProviderOptions } from "@cloudgear/blob";
 import { isWildcardDomain, normalizeHostname, wildcardCovers, type DNS } from "@cloudgear/dns";
-import { debug, timed } from "@cloudgear/debug";
+import { debug, fetchWithHeaderTimeout, timed } from "@cloudgear/debug";
 import fs from "node:fs";
 import path from "node:path";
 import { createCdnDriver, type CdnDriver, type CdnInfo, type CdnProvider } from "./cdn-driver";
@@ -155,7 +155,7 @@ export class CDN {
     if (init.body !== undefined && init.body !== null) throw new Error(`A ${method} request cannot have a body`);
     const target = objectPath(input);
     debug("cdn", `fetch ${method} ${this.domain}`);
-    return fetch(`${base}${target}`, { signal: AbortSignal.timeout(60_000), ...init, method, redirect: "manual" });
+    return fetchWithHeaderTimeout(`${base}${target}`, { ...init, method, redirect: "manual" });
   }
 
   async status(): Promise<CdnInfo> {

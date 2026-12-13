@@ -66,3 +66,23 @@ export async function timed<T>(scope: string, message: string, run: () => Promis
     throw err;
   }
 }
+
+export const DEFAULT_FETCH_TIMEOUT_MS = 60_000;
+
+export function assertTimeoutMs(value: number | undefined): void {
+  if (value !== undefined && !(Number.isInteger(value) && value > 0)) throw new Error("timeoutMs must be a positive integer");
+}
+
+// Aborts only while waiting for response headers; the body read is unbounded.
+export async function fetchWithHeaderTimeout(input: string | URL, init: RequestInit = {}, timeoutMs: number = DEFAULT_FETCH_TIMEOUT_MS): Promise<Response> {
+  assertTimeoutMs(timeoutMs);
+  const { signal, ...rest } = init;
+  if (signal) return fetch(input, { ...rest, signal });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException(`The operation timed out after ${timeoutMs} ms waiting for response headers`, "TimeoutError")), timeoutMs);
+  try {
+    return await fetch(input, { ...rest, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}

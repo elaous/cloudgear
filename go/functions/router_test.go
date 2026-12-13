@@ -264,3 +264,20 @@ func TestOversizedBodyAnswers413BeforeAuthentication(t *testing.T) {
 		t.Fatal(rec.Code, rec.Body.String())
 	}
 }
+
+type failingBody struct{}
+
+func (failingBody) Read([]byte) (int, error) { return 0, errors.New("reset") }
+func (failingBody) Close() error             { return nil }
+
+func TestChunkedBodyReadFailureAnswers400(t *testing.T) {
+	router := newRouter(t)
+	must(t, router.URL("POST", "/n", func(context.Context, *Request) (any, error) { return map[string]any{"ok": true}, nil }))
+	req := httptest.NewRequest("POST", "/n", nil)
+	req.Body, req.ContentLength = failingBody{}, -1
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != 400 {
+		t.Fatal(rec.Code)
+	}
+}

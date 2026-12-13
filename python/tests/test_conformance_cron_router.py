@@ -1,3 +1,5 @@
+import io
+
 from conformance_support import load, run
 
 from cloudgear.functions import RateLimit, Router, normalize_cron
@@ -41,10 +43,12 @@ def test_rate_limit():
 def test_rate_limit_client():
     for c in load("router")["rateLimitClient"]:
         router = Router("aws", rate_limit=RateLimit(1, 60, None, bool(c.get("trustProxy")), c.get("trustedHops")))
-        statuses = [
-            router.handle("GET", "/none", {} if forwarded is None else {"x-forwarded-for": forwarded}, b"").status
-            for forwarded in c["requests"]
-        ]
+        statuses = []
+        for entry in c["requests"]:
+            forwarded, peer = (entry["xff"], entry["peer"]) if isinstance(entry, dict) else (entry, None)
+            statuses.append(
+                router.handle("GET", "/none", {} if forwarded is None else {"x-forwarded-for": forwarded}, b"", peer).status
+            )
         assert statuses == c["out"], c
 
 
@@ -60,8 +64,32 @@ def test_dispatch():
             assert result.body == c["body"], c
 
 
+def wsgi_status(router, c, size):
+    environ = {
+        "REQUEST_METHOD": "POST",
+        "PATH_INFO": c.get("path", "/n"),
+        "CONTENT_TYPE": "text/plain",
+        "wsgi.input": io.BytesIO(b"x" * size),
+    }
+    if c["framing"] == "chunked":
+        environ["HTTP_TRANSFER_ENCODING"] = "chunked"
+    else:
+        environ["CONTENT_LENGTH"] = str(c.get("declared", size))
+    seen = []
+    router(environ, lambda status, headers: seen.append(status))
+    return int(seen[0].split()[0])
+
+
 def test_body_limit():
     for c in load("router")["bodyLimit"]:
-        router = Router("aws")
+        router = Router("aws", authenticate=(lambda request: None) if c.get("auth") == "deny" else None)
         router.url("POST", "/n", lambda data, context: {"ok": True})
-        assert router.handle("POST", "/n", {"content-type": "text/plain"}, b"x" * c["size"]).status == c["status"], c
+        assert wsgi_status(router, c, c["size"]) == c["status"], c
+
+
+def test_body_limit_does_not_count_against_the_rate_limit():
+    for c in load("router")["bodyLimitRateLimited"]:
+        router = Router("aws", rate_limit=RateLimit(1, 60, lambda request: "client"))
+        router.url("POST", "/n", lambda data, context: {"ok": True})
+        statuses = [wsgi_status(router, c, step["size"]) for step in c["sequence"]]
+        assert statuses == [step["status"] for step in c["sequence"]], c

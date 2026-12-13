@@ -66,7 +66,12 @@
     {"trustedHops": 2, "requests": ["1.1.1.1", "9.9.9.9", "5.5.5.5, 1.1.1.1, 9.9.9.9", "6.6.6.6, 1.1.1.1, 8.8.8.8"], "out": [404, 429, 404, 429]},
     {"trustedHops": 1, "requests": ["1.1.1.1 ,  9.9.9.9 ", "2.2.2.2, 9.9.9.9"], "out": [404, 429]},
     {"trustedHops": 1, "requests": [null, null, "1.1.1.1"], "out": [404, 429, 404]},
-    {"trustProxy": true, "requests": [null, ",1.1.1.1", "1.1.1.1"], "out": [404, 429, 404]}
+    {"trustProxy": true, "requests": [null, ",1.1.1.1", "1.1.1.1"], "out": [404, 429, 404]},
+    {"trustedHops": 3, "requests": [{"xff": "1.1.1.1, 9.9.9.9", "peer": "10.0.0.1"}, {"xff": "1.1.1.1", "peer": "10.0.0.2"}, {"xff": "2.2.2.2", "peer": "10.0.0.1"}, {"xff": null, "peer": "10.0.0.2"}], "out": [404, 404, 429, 429]},
+    {"trustedHops": 1, "requests": [{"xff": "1.1.1.1,", "peer": "10.0.0.1"}, {"xff": ",", "peer": "10.0.0.2"}, {"xff": "", "peer": "10.0.0.1"}, {"xff": "1.1.1.1", "peer": "10.0.0.9"}], "out": [404, 404, 429, 404]},
+    {"trustProxy": true, "requests": [{"xff": null, "peer": "10.0.0.1"}, {"xff": null, "peer": "10.0.0.2"}, {"xff": ",1.1.1.1", "peer": "10.0.0.1"}], "out": [404, 404, 429]},
+    {"trustProxy": true, "requests": [{"xff": null, "peer": "::1"}, {"xff": null, "peer": "0:0:0:0:0:0:0:1"}, {"xff": null, "peer": "::FFFF:10.0.0.1"}, {"xff": null, "peer": "10.0.0.1"}, {"xff": null, "peer": "fe80::1%eth0"}, {"xff": null, "peer": "fe80::1"}, {"xff": null, "peer": "2001:DB8::2"}, {"xff": null, "peer": "2001:db8::2"}], "out": [404, 429, 404, 429, 404, 429, 404, 429]},
+    {"trustedHops": 2, "requests": [{"xff": "1.1.1.1", "peer": "10.0.0.1"}, {"xff": "1.1.1.1, 9.9.9.9", "peer": "10.0.0.1"}, {"xff": "1.1.1.1, 9.9.9.9", "peer": "10.0.0.2"}], "out": [404, 404, 429]}
   ],
   "dispatch": [
     {"routes": [{"method": "GET", "path": "/a"}], "method": "GET", "path": "/a", "status": 200, "body": "{\"ok\":true}"},
@@ -80,7 +85,22 @@
     {"routes": [{"method": "GET", "path": "/a"}], "method": "GET", "path": "/b", "status": 404}
   ],
   "bodyLimit": [
-    {"size": 6291456, "status": 200},
-    {"size": 6291457, "status": 413}
+    {"framing": "length", "size": 6291456, "status": 200},
+    {"framing": "length", "size": 6291457, "status": 413},
+    {"framing": "chunked", "size": 6291456, "status": 200},
+    {"framing": "chunked", "size": 6291457, "status": 413},
+    {"framing": "length", "size": 6291457, "path": "/missing", "status": 413},
+    {"framing": "chunked", "size": 6291457, "path": "/missing", "status": 413},
+    {"framing": "length", "size": 6291457, "auth": "deny", "status": 413},
+    {"framing": "chunked", "size": 6291457, "auth": "deny", "status": 413},
+    {"framing": "length", "size": 6291456, "auth": "deny", "status": 401},
+    {"framing": "chunked", "size": 6291456, "auth": "deny", "status": 401},
+    {"framing": "length", "size": 10, "declared": 6291457, "status": 413},
+    {"framing": "length", "size": 10, "declared": 6291457, "path": "/missing", "status": 413},
+    {"framing": "length", "size": 10, "declared": 6291457, "auth": "deny", "status": 413}
+  ],
+  "bodyLimitRateLimited": [
+    {"framing": "length", "sequence": [{"size": 6291457, "status": 413}, {"size": 1, "status": 200}, {"size": 6291457, "status": 413}, {"size": 1, "status": 429}]},
+    {"framing": "chunked", "sequence": [{"size": 6291457, "status": 413}, {"size": 1, "status": 200}, {"size": 6291457, "status": 413}, {"size": 1, "status": 429}]}
   ]
 }

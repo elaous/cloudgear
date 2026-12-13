@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { debug, errorSummary, timed } from "@cloudgear/debug";
+import { assertTimeoutMs, debug, errorSummary, fetchWithHeaderTimeout, timed } from "@cloudgear/debug";
 import {
   INVOKE_CONTENT_TYPE,
   ROUTE_HEADER,
@@ -77,8 +77,12 @@ export interface FetchOpts {
   signal?: AbortSignal;
 }
 
+interface PeerSource {
+  requestIP?(req: Request): { address: string } | null | undefined;
+}
+
 export interface RouterFetch {
-  // Second argument ignored; Bun.serve passes its server.
+  // Bun.serve passes its server; its requestIP is the rate limit key when X-Forwarded-For has no usable entry.
   (req: Request, server?: unknown): Promise<Response>;
   (input: string | URL, init?: RequestInit): Promise<Response>;
   (name: string, opts?: FetchOpts): Promise<Response>;
@@ -101,6 +105,7 @@ export interface RateLimit {
   // Enable only behind a proxy that overwrites X-Forwarded-For.
   trustProxy?: boolean;
   // Nth X-Forwarded-For entry from the right; implies trustProxy.
+  // A missing or empty entry falls back to the socket peer address, else one shared "unknown" key.
   trustedHops?: number;
 }
 
@@ -130,7 +135,7 @@ export interface FunctionRouterOptions {
   policies?: PolicyOption | PolicyOption[];
   // Per-process; serverless instances do not share counters.
   rateLimit?: RateLimit;
-  // Timeout in milliseconds of each call to a deployed function or URL; defaults to 60000.
+  // Milliseconds to wait for connect and response headers of each call; a positive integer, default 60000. The body read is not bounded.
   timeoutMs?: number;
 }
 
@@ -164,7 +169,6 @@ export const DEFAULT_ENDPOINTS_FILE = ".cloudgear/endpoints.json";
 // Oldest counters dropped past this to bound memory.
 const MAX_TRACKED_CLIENTS = 10_000;
 const PROJECT_MARKERS = ["package.json", "go.mod", "pyproject.toml"];
-const DEFAULT_TIMEOUT_MS = 60_000;
 export const MAX_BODY_BYTES = 6 * 1024 * 1024;
 
 export class FunctionRouter {
@@ -185,6 +189,7 @@ export class FunctionRouter {
       throw new Error("rateLimit trustedHops must be a positive integer");
     }
     if (limit && (!(limit.limit >= 1) || !(limit.windowMs > 0))) throw new Error("rateLimit needs a positive limit and windowMs");
+    assertTimeoutMs(options.timeoutMs);
   }
 
   url<P extends string>(method: RouteMethod | Lowercase<Method>, path: P, script: string, options?: RouteOptions): this;
@@ -238,9 +243,9 @@ export class FunctionRouter {
     return this.loadEndpoints() ? "remote" : "local";
   }
 
-  fetch: RouterFetch = ((target: Request | string | URL, second?: FetchOpts | RequestInit) => {
-    if (target instanceof Request) return this.handle(target);
-    return this.fetchClient(target, second);
+  fetch: RouterFetch = ((target: Request | string | URL, second?: FetchOpts | RequestInit | PeerSource) => {
+    if (target instanceof Request) return this.handle(target, second as PeerSource | undefined);
+    return this.fetchClient(target, second as FetchOpts | RequestInit | undefined);
   }) as RouterFetch;
 
   fetchVia(base: string, input: string, init?: FetchOpts | RequestInit): Promise<Response> {
@@ -276,10 +281,6 @@ export class FunctionRouter {
     return new URL(filled);
   }
 
-  private timeoutSignal(): AbortSignal {
-    return AbortSignal.timeout(this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-  }
-
   private async fetchRoute(name: string, opts: FetchOpts = {}, cdnBase?: string): Promise<Response> {
     const url = this.routeUrl(name, opts.params ?? {}, cdnBase);
     const routeMethod = this.routes.find((r) => r.name === name)!.method;
@@ -312,7 +313,7 @@ export class FunctionRouter {
       headers.set("x-amz-content-sha256", createHash("sha256").update(body ?? "").digest("hex"));
     }
     debug("router", `fetch ${method} ${name}`);
-    return fetch(url, { signal: opts.signal ?? this.timeoutSignal(), method, headers, body, redirect: "manual" });
+    return fetchWithHeaderTimeout(url, { signal: opts.signal, method, headers, body, redirect: "manual" }, this.options.timeoutMs);
   }
 
   private async fetchPath(input: string | URL, init: RequestInit = {}, cdnBase?: string): Promise<Response> {
@@ -328,7 +329,7 @@ export class FunctionRouter {
     const bytes = new Uint8Array(await original.arrayBuffer());
     const hasBody = bytes.length > 0 || method === "POST" || method === "PUT" || method === "PATCH";
     if (target.kind === "cdn") addCdnDigest(headers, method, bytes);
-    return fetch(`${target.base}${parsed.pathname}${parsed.search}`, { signal: this.timeoutSignal(), ...init, method, headers, body: hasBody ? bytes : undefined, redirect: "manual" });
+    return fetchWithHeaderTimeout(`${target.base}${parsed.pathname}${parsed.search}`, { ...init, method, headers, body: hasBody ? bytes : undefined, redirect: "manual" }, this.options.timeoutMs);
   }
 
   private parseClientPath(input: string | URL): URL {
@@ -382,13 +383,18 @@ export class FunctionRouter {
     return this.callFunction(route, url, input, {}, forwarded.headers, route.request ? forwarded : undefined);
   }
 
-  private handle = async (received: Request): Promise<Response> => {
+  private handle = async (received: Request, server?: PeerSource): Promise<Response> => {
     const url = new URL(received.url);
     debug("router", `${received.method} request`);
-    const bounded = await boundedRequest(received);
+    let bounded: Request | null;
+    try {
+      bounded = await boundedRequest(received);
+    } catch {
+      return Response.json({ error: "Malformed request body" }, { status: 400 });
+    }
     if (!bounded) return Response.json({ error: "Payload too large" }, { status: 413 });
     const req = bounded;
-    const limited = this.checkRateLimit(req);
+    const limited = this.checkRateLimit(req, server);
     if (limited) {
       debug("router", `rate limited ${req.method}`);
       return limited;
@@ -508,10 +514,10 @@ export class FunctionRouter {
     };
   }
 
-  private checkRateLimit(req: Request): Response | null {
+  private checkRateLimit(req: Request, server?: PeerSource): Response | null {
     const limit = this.options.rateLimit;
     if (!limit) return null;
-    const key = limit.key ? limit.key(req) : forwardedClient(req.headers.get("x-forwarded-for"), limit.trustedHops);
+    const key = limit.key ? limit.key(req) : forwardedClient(req.headers.get("x-forwarded-for"), limit.trustedHops) || peerAddress(server, req) || "unknown";
     const now = Date.now();
     let window = this.windows.get(key);
     if (!window || now - window.start >= limit.windowMs) {
@@ -622,17 +628,17 @@ export async function request(
   const finalHeaders = init.sign ? await signFunctionUrlRequest(url, body, headers, init.sign) : headers;
   const target = new URL(url);
   // Redirects are not followed; a stale signature would be resent.
-  return timed("router", `POST ${target.host}${target.pathname}`, () => fetch(url, { method: "POST", headers: finalHeaders, body, redirect: "manual", signal: init.signal ?? AbortSignal.timeout(init.timeoutMs ?? DEFAULT_TIMEOUT_MS) }), {
+  return timed("router", `POST ${target.host}${target.pathname}`, () => fetchWithHeaderTimeout(url, { method: "POST", headers: finalHeaders, body, redirect: "manual", signal: init.signal }, init.timeoutMs), {
     route: init.route,
     signed: !!init.sign,
     bytes: body.length,
   });
 }
 
-// Null when the body exceeds MAX_BODY_BYTES; a body without content-length is buffered to count it.
+// Null when the body exceeds MAX_BODY_BYTES or content-length is not a number within it; a body without content-length is buffered to count it; GET and HEAD bodies are dropped.
 async function boundedRequest(req: Request): Promise<Request | null> {
   const declared = req.headers.get("content-length");
-  if (declared !== null) return Number(declared) > MAX_BODY_BYTES ? null : req;
+  if (declared !== null) return Number(declared) <= MAX_BODY_BYTES ? req : null;
   if (!req.body) return req;
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -647,13 +653,37 @@ async function boundedRequest(req: Request): Promise<Request | null> {
     }
     chunks.push(value);
   }
-  return new Request(req.url, { method: req.method, headers: req.headers, body: Buffer.concat(chunks) });
+  const bodyless = req.method === "GET" || req.method === "HEAD";
+  return new Request(req.url, { method: req.method, headers: req.headers, body: bodyless ? undefined : Buffer.concat(chunks) });
 }
 
 function forwardedClient(header: string | null, trustedHops = 0): string {
   const entries = (header ?? "").split(",").map((entry) => entry.trim());
   const chosen = trustedHops > 0 ? entries[entries.length - trustedHops] : entries[0];
-  return chosen || "unknown";
+  return chosen ?? "";
+}
+
+function peerAddress(server: PeerSource | undefined, req: Request): string {
+  try {
+    return normalizePeer(server?.requestIP?.(req)?.address ?? "");
+  } catch {
+    return "";
+  }
+}
+
+// Brackets, port-less host, zone ID and IPv4-mapped form are dropped; IPv6 is compressed lowercase.
+function normalizePeer(address: string): string {
+  let host = address.trim().replace(/^\[(.*)\]$/, "$1").replace(/%.*$/, "").toLowerCase();
+  const mapped = /^(?:0{0,4}:){2,5}ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(host);
+  if (mapped) return mapped[1]!;
+  if (host.includes(":")) {
+    try {
+      host = new URL(`http://[${host}]`).hostname.slice(1, -1);
+    } catch {
+      return host;
+    }
+  }
+  return host;
 }
 
 function trimTrailingSlashes(value: string): string {

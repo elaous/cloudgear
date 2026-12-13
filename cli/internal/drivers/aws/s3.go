@@ -56,16 +56,11 @@ func (d s3Driver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.D
 	if region != "us-east-1" {
 		input.CreateBucketConfiguration = &types.CreateBucketConfiguration{LocationConstraint: types.BucketLocationConstraint(region)}
 	}
-	if _, headErr := client.HeadBucket(ctx, &s3.HeadBucketInput{Bucket: &bucket}); headErr == nil {
-		return nil, fmt.Errorf("Bucket \"%s\" already exists; run `cloudgear import` if it is yours, or use another name", bucket)
-	} else if !isCode(headErr, "NotFound", "NoSuchBucket", "Forbidden") && httpStatus(headErr) != http.StatusNotFound && httpStatus(headErr) != http.StatusForbidden {
-		return nil, headErr
+	if err := checkBucketAbsent(ctx, client, bucket); err != nil {
+		return nil, err
 	}
 	if _, err := client.CreateBucket(ctx, input); err != nil {
-		if isCode(err, "BucketAlreadyOwnedByYou") {
-			return nil, fmt.Errorf("Bucket \"%s\" already exists; run `cloudgear import` if it is yours, or use another name", bucket)
-		}
-		return nil, err
+		return nil, createBucketError(bucket, err)
 	}
 	target := s3Target{client, bucket}
 	err = func() error {
@@ -173,6 +168,34 @@ func (d s3Driver) Delete(ctx context.Context, current state.Entry, _ apply.Drive
 		return nil
 	case isCode(err, "BucketNotEmpty"):
 		return fmt.Errorf(`Bucket "%s" is not empty; empty it, or run cloudgear import to keep it, then retry`, current.PhysicalName)
+	}
+	return err
+}
+
+func checkBucketAbsent(ctx context.Context, client S3API, bucket string) error {
+	_, err := client.HeadBucket(ctx, &s3.HeadBucketInput{Bucket: &bucket})
+	status := httpStatus(err)
+	switch {
+	case err == nil:
+		return fmt.Errorf("Bucket \"%s\" already exists; run `cloudgear import` if it is yours, or use another name", bucket)
+	case isCode(err, "NotFound", "NoSuchBucket") || status == http.StatusNotFound:
+		return nil
+	case isCode(err, "Forbidden", "AccessDenied") || status == http.StatusForbidden:
+		return fmt.Errorf("Bucket \"%s\" exists and is not accessible to these credentials (the name may belong to another account, or the credentials may lack s3:ListBucket); choose another name, since cloudgear import needs the same access", bucket)
+	case isCode(err, "PermanentRedirect") || status == http.StatusMovedPermanently:
+		return fmt.Errorf("Bucket \"%s\" exists in another region; choose another name, since cloudgear import needs access to that bucket", bucket)
+	}
+	return err
+}
+
+func createBucketError(bucket string, err error) error {
+	switch {
+	case isCode(err, "BucketAlreadyOwnedByYou"):
+		return fmt.Errorf("Bucket \"%s\" already exists; run `cloudgear import` if it is yours, or use another name", bucket)
+	case isCode(err, "BucketAlreadyExists"):
+		return fmt.Errorf("Bucket \"%s\" exists and is not accessible to these credentials (the name may belong to another account, or the credentials may lack s3:ListBucket); choose another name, since cloudgear import needs the same access", bucket)
+	case isCode(err, "OperationAborted"):
+		return fmt.Errorf("Bucket \"%s\": another operation on this bucket name is in progress (OperationAborted); retry in a few minutes: %w", bucket, err)
 	}
 	return err
 }

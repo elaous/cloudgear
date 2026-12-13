@@ -3,7 +3,9 @@ package functions
 import (
 	"container/list"
 	"errors"
+	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,6 +23,7 @@ type RateLimit struct {
 	// Enable only behind a proxy that overwrites X-Forwarded-For.
 	TrustProxy bool
 	// Nth X-Forwarded-For entry from the right; implies TrustProxy.
+	// A missing or empty entry falls back to the peer address (RemoteAddr), else one shared "unknown" key.
 	TrustedHops *int
 }
 
@@ -66,7 +69,23 @@ func (l *limiter) key(r *http.Request) string {
 	if chosen = strings.TrimSpace(chosen); chosen != "" {
 		return chosen
 	}
+	if peer := peerHost(r.RemoteAddr); peer != "" {
+		return peer
+	}
 	return "unknown"
+}
+
+// peerHost drops the port and brackets, any zone ID and the IPv4-mapped form of an address.
+func peerHost(remoteAddr string) string {
+	host := strings.TrimSpace(remoteAddr)
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
+	if addr, err := netip.ParseAddr(host); err == nil {
+		return addr.WithZone("").Unmap().String()
+	}
+	return strings.ToLower(host)
 }
 
 // check returns a 429 result when the caller is over the limit.

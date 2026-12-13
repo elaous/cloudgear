@@ -42,4 +42,4 @@ The fixtures leave out what the languages cannot share: Go treats an empty strin
 
 The fixtures leave out what needs a network or a provider client: the JWT verification paths (a token without `kid` is accepted when the JWKS has one key, in all three languages), the remote-call body handling (a Python remote call keeps a body that is not text, or not valid UTF-8, as bytes) and the Route 53 record lookup (wildcard names are queried as `\052` and the record sets are paged). Each language covers those in its own tests.
 
-A GCS `put` without a content type stores the object without one; S3 and the memory drivers behave the same, and no fixture sets a default. The local routers refuse a request body over 6 MB with 413 (Go `MaxBodyBytes`, Python `MAX_BODY_BYTES`, TypeScript `MAX_BODY_BYTES`); the limit is a runtime guard, not a fixture.
+A GCS `put` without a content type stores the object without one, and no fixture sets a default. The local routers refuse a request body over 6 MB with 413 (Go `MaxBodyBytes`, Python `MAX_BODY_BYTES`, TypeScript `MAX_BODY_BYTES`); the limit is a runtime guard, not a fixture.

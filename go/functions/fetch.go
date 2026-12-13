@@ -22,6 +22,12 @@ import (
 	"github.com/elaous/cloudgear/go/internal/httpx"
 )
 
+const (
+	serverReadHeaderTimeout = 10 * time.Second
+	// Whole-request read allowance: a 6 MB body at about 20 KB/s.
+	serverReadTimeout = 5 * time.Minute
+)
+
 const placeholderOrigin = "http://router.invalid"
 
 var (
@@ -617,7 +623,7 @@ func (rt *Router) Listen(addr string) (map[string]string, error) {
 		return nil, err
 	}
 	_, port, _ := net.SplitHostPort(listener.Addr().String())
-	server := &http.Server{Handler: rt, ReadHeaderTimeout: 30 * time.Second, ReadTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second}
+	server := &http.Server{Handler: rt, ReadHeaderTimeout: serverReadHeaderTimeout, ReadTimeout: serverReadTimeout, IdleTimeout: 120 * time.Second}
 	rt.serving.mu.Lock()
 	rt.serving.server = server
 	rt.serving.origin = "http://localhost:" + port

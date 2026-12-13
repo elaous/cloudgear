@@ -600,3 +600,12 @@ def test_foreign_rejects_unknown_architecture():
     with pytest.raises(ValueError, match="architecture"):
         r.foreign("post", "/x", zip="x.zip", architecture="mips")
     r.foreign("post", "/y", zip="y.zip", architecture="arm64")
+
+
+def test_oversized_body_answers_413_before_authentication():
+    from cloudgear.functions import MAX_BODY_BYTES
+
+    r = router(authenticate=lambda request: None)
+    r.url("POST", "/n", echo)
+    res = call(r, "POST", "/n", body="x" * (MAX_BODY_BYTES + 1))
+    assert res.status == 413

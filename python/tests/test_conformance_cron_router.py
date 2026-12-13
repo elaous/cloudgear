@@ -58,3 +58,10 @@ def test_dispatch():
         assert result.headers.get("allow") == c.get("allow"), c
         if "body" in c:
             assert result.body == c["body"], c
+
+
+def test_body_limit():
+    for c in load("router")["bodyLimit"]:
+        router = Router("aws")
+        router.url("POST", "/n", lambda data, context: {"ok": True})
+        assert router.handle("POST", "/n", {"content-type": "text/plain"}, b"x" * c["size"]).status == c["status"], c

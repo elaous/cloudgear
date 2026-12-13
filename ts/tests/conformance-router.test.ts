@@ -54,4 +54,14 @@ describe("router conformance", () => {
       if ("body" in c) expect(await res.text(), JSON.stringify(c)).toBe(c.body as string);
     }
   });
+
+  test("bodyLimit", async () => {
+    expect(cases.bodyLimit.length).toBeGreaterThan(0);
+    for (const c of cases.bodyLimit) {
+      const router = new FunctionRouter("aws", { mode: "local" }).url("POST", "/n", () => ({ ok: true }));
+      const res = await router.fetch(new Request("http://app/n", { method: "POST", body: "x".repeat(c.size), headers: { "content-type": "text/plain" } }));
+      expect(res.status, JSON.stringify(c)).toBe(c.status);
+      if (c.status === 413) expect(await res.json()).toEqual({ error: "Payload too large" });
+    }
+  });
 });

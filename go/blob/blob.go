@@ -385,7 +385,7 @@ func (s *Store) open(ctx context.Context) (Driver, error) {
 	return driver, nil
 }
 
-// Close releases the provider client the store opened; a driver given with WithDriver is left to its owner.
+// Close releases the client the store opened, not a WithDriver driver.
 func (s *Store) Close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

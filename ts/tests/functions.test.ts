@@ -769,3 +769,12 @@ describe("VercelResponse.result", () => {
     expect(out.result().base64).toBeUndefined();
   });
 });
+
+describe("FunctionRouter body limit order", () => {
+  test("413 comes before authentication, with a JSON body", async () => {
+    const router = new FunctionRouter("aws", { mode: "local", authenticate: () => null }).url("POST", "/n", echo);
+    const res = await router.fetch(new Request("http://app/n", { method: "POST", body: "x".repeat(6 * 1024 * 1024 + 1) }));
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "Payload too large" });
+  });
+});

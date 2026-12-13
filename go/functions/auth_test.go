@@ -229,3 +229,37 @@ func TestJWTAuthGarbageTokensDoNotSuppressKeyRotation(t *testing.T) {
 		t.Fatalf("rotated key not picked up: %+v %v", p, err)
 	}
 }
+
+func TestJWTAuthRefreshesForKidlessTokenWithSingleKey(t *testing.T) {
+	old := newIssuer(t)
+	rotated := newIssuerWithKid(t, "k2")
+	current := old
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		resp, err := http.Get(current.server.URL + r.URL.Path)
+		if err != nil {
+			w.WriteHeader(502)
+			return
+		}
+		defer resp.Body.Close()
+		_, _ = io.Copy(w, resp.Body)
+	}))
+	t.Cleanup(proxy.Close)
+	auth, _ := JWTAuth(JWTOptions{Issuer: old.server.URL, JWKSURI: proxy.URL + "/.well-known/jwks.json"})
+	if p, err := call(auth, "Authorization", "Bearer "+old.token(nil)); p == nil || err != nil {
+		t.Fatalf("%+v %v", p, err)
+	}
+	current = rotated
+	bare, _ := rotated.key.Clone()
+	_ = bare.Remove(jwk.KeyIDKey)
+	tok := jwt.New()
+	_ = tok.Set(jwt.IssuerKey, old.server.URL)
+	_ = tok.Set(jwt.SubjectKey, "u1")
+	_ = tok.Set(jwt.ExpirationKey, time.Now().Add(time.Hour))
+	signed, err := jwt.Sign(tok, jwt.WithKey(jwa.ES256, bare))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, err := call(auth, "Authorization", "Bearer "+string(signed)); p == nil || err != nil {
+		t.Fatalf("kid-less rotated key not picked up: %+v %v", p, err)
+	}
+}

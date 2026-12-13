@@ -100,7 +100,7 @@ export interface RateLimit {
   key?: (req: Request) => string;
   // Enable only behind a proxy that overwrites X-Forwarded-For.
   trustProxy?: boolean;
-  // Client is the nth X-Forwarded-For entry from the right; implies trustProxy.
+  // Nth X-Forwarded-For entry from the right; implies trustProxy.
   trustedHops?: number;
 }
 
@@ -382,15 +382,17 @@ export class FunctionRouter {
     return this.callFunction(route, url, input, {}, forwarded.headers, route.request ? forwarded : undefined);
   }
 
-  private handle = async (req: Request): Promise<Response> => {
-    const url = new URL(req.url);
-    debug("router", `${req.method} request`);
+  private handle = async (received: Request): Promise<Response> => {
+    const url = new URL(received.url);
+    debug("router", `${received.method} request`);
+    const bounded = await boundedRequest(received);
+    if (!bounded) return Response.json({ error: "Payload too large" }, { status: 413 });
+    const req = bounded;
     const limited = this.checkRateLimit(req);
     if (limited) {
       debug("router", `rate limited ${req.method}`);
       return limited;
     }
-    if (Number(req.headers.get("content-length")) > MAX_BODY_BYTES) return Response.json({ error: "Payload too large" }, { status: 413 });
 
     const served = await this.serve(req, url, req.method);
     return served ?? (req.method === "HEAD" ? await this.serve(req, url, "GET", true) : null) ?? this.notFound(url, req.method);
@@ -467,7 +469,7 @@ export class FunctionRouter {
     if (this.mode === "remote" && !this.loadEndpoints()) {
       throw new Error("Remote mode needs deployed endpoints; run cloudgear apply or pass endpoints");
     }
-    this.server = Bun.serve({ port, fetch: this.handle, maxRequestBodySize: MAX_BODY_BYTES });
+    this.server = Bun.serve({ port, fetch: this.handle });
     console.log(`cloudgear: ${this.routes.length} route(s) on ${this.server.url} (${this.mode})`);
     return this.urls();
   }
@@ -627,9 +629,30 @@ export async function request(
   });
 }
 
+// Null when the body exceeds MAX_BODY_BYTES; a body without content-length is buffered to count it.
+async function boundedRequest(req: Request): Promise<Request | null> {
+  const declared = req.headers.get("content-length");
+  if (declared !== null) return Number(declared) > MAX_BODY_BYTES ? null : req;
+  if (!req.body) return req;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = req.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new Request(req.url, { method: req.method, headers: req.headers, body: Buffer.concat(chunks) });
+}
+
 function forwardedClient(header: string | null, trustedHops = 0): string {
   const entries = (header ?? "").split(",").map((entry) => entry.trim());
-  const chosen = trustedHops > 0 && entries.length >= trustedHops ? entries[entries.length - trustedHops] : entries[0];
+  const chosen = trustedHops > 0 ? entries[entries.length - trustedHops] : entries[0];
   return chosen || "unknown";
 }
 

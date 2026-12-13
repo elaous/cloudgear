@@ -92,7 +92,8 @@ func JWTAuth(options JWTOptions) (Authenticator, error) {
 			return nil, unavailable
 		}
 		if invalid != nil {
-			if _, known := keys.LookupKeyID(kid); kid == "" || known || !refresh.allow(time.Now()) {
+			_, known := keys.LookupKeyID(kid)
+			if (kid != "" && known) || (kid == "" && keys.Len() != 1) || !refresh.allow(time.Now()) {
 				return nil, nil
 			}
 			if _, err := cache.Refresh(r.Context(), jwksURI); err != nil {
@@ -115,7 +116,7 @@ func JWTAuth(options JWTOptions) (Authenticator, error) {
 	}, nil
 }
 
-// inspectToken returns the token's kid and whether it is a compact JWS with an allowed algorithm.
+// inspectToken returns the kid and whether the token is an allowed compact JWS.
 func inspectToken(token string) (kid string, allowed bool) {
 	if strings.Count(token, ".") != 2 {
 		return "", false

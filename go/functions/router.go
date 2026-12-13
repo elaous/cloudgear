@@ -208,6 +208,9 @@ func write(w http.ResponseWriter, result Result) {
 }
 
 func (rt *Router) handle(r *http.Request) Result {
+	if r.ContentLength > MaxBodyBytes {
+		return errorResult(413, "Payload too large")
+	}
 	if rt.limiter != nil {
 		if limited := rt.limiter.check(r); limited != nil {
 			return *limited
@@ -225,7 +228,7 @@ func (rt *Router) handle(r *http.Request) Result {
 	return rt.notFound(r)
 }
 
-// serve dispatches to the first route accepting method; ok is false when none does.
+// serve runs the first route accepting method; ok is false when none does.
 func (rt *Router) serve(r *http.Request, method string) (result Result, ok bool) {
 	for _, candidate := range rt.routes {
 		params, matched, err := candidate.matcher.matchPath(r.URL.EscapedPath())
@@ -270,7 +273,7 @@ func (rt *Router) notFound(r *http.Request) Result {
 	return result
 }
 
-// MaxBodyBytes is the largest request body the local router reads; larger ones answer 413.
+// MaxBodyBytes is the request body limit; larger bodies answer 413.
 const MaxBodyBytes = 6 * 1024 * 1024
 
 func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]string) Result {

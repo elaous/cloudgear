@@ -54,14 +54,16 @@
     {"trustProxy": true, "limit": 0, "windowMs": 1000, "error": "needs a positive"},
     {"trustedHops": 2, "limit": 10, "windowMs": 1000, "out": true},
     {"trustProxy": true, "trustedHops": 1, "limit": 10, "windowMs": 1000, "out": true},
-    {"trustedHops": -1, "limit": 10, "windowMs": 1000, "error": "must be a positive integer"}
+    {"trustedHops": -1, "limit": 10, "windowMs": 1000, "error": "must be a positive integer"},
+    {"trustedHops": 0, "limit": 10, "windowMs": 1000, "error": "must be a positive integer"}
   ],
   "rateLimitClient": [
     {"trustProxy": true, "requests": ["1.1.1.1, 9.9.9.9", "1.1.1.1, 8.8.8.8", "2.2.2.2, 9.9.9.9"], "out": [404, 429, 404]},
     {"trustedHops": 1, "requests": ["1.1.1.1, 9.9.9.9", "2.2.2.2, 9.9.9.9", "3.3.3.3, 8.8.8.8"], "out": [404, 429, 404]},
     {"trustProxy": true, "trustedHops": 1, "requests": ["1.1.1.1, 9.9.9.9", "2.2.2.2, 9.9.9.9"], "out": [404, 429]},
     {"trustedHops": 2, "requests": ["6.6.6.6, 1.1.1.1, 9.9.9.9", "7.7.7.7, 1.1.1.1, 8.8.8.8", "7.7.7.7, 2.2.2.2, 8.8.8.8"], "out": [404, 429, 404]},
-    {"trustedHops": 3, "requests": ["1.1.1.1, 9.9.9.9", "1.1.1.1", "2.2.2.2"], "out": [404, 429, 404]},
+    {"trustedHops": 3, "requests": ["1.1.1.1, 9.9.9.9", "1.1.1.1", "2.2.2.2"], "out": [404, 429, 429]},
+    {"trustedHops": 2, "requests": ["1.1.1.1", "9.9.9.9", "5.5.5.5, 1.1.1.1, 9.9.9.9", "6.6.6.6, 1.1.1.1, 8.8.8.8"], "out": [404, 429, 404, 429]},
     {"trustedHops": 1, "requests": ["1.1.1.1 ,  9.9.9.9 ", "2.2.2.2, 9.9.9.9"], "out": [404, 429]},
     {"trustedHops": 1, "requests": [null, null, "1.1.1.1"], "out": [404, 429, 404]},
     {"trustProxy": true, "requests": [null, ",1.1.1.1", "1.1.1.1"], "out": [404, 429, 404]}
@@ -76,5 +78,9 @@
     {"routes": [{"method": "PUT", "path": "/a"}], "method": "HEAD", "path": "/a", "status": 405, "allow": "PUT"},
     {"routes": [{"method": "OPTIONS", "path": "/a/{id}"}, {"method": "GET", "path": "/a/{id}"}], "method": "PATCH", "path": "/a/7", "status": 405, "allow": "GET, HEAD, OPTIONS"},
     {"routes": [{"method": "GET", "path": "/a"}], "method": "GET", "path": "/b", "status": 404}
+  ],
+  "bodyLimit": [
+    {"size": 6291456, "status": 200},
+    {"size": 6291457, "status": 413}
   ]
 }

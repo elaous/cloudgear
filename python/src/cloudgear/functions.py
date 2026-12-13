@@ -378,7 +378,10 @@ class _Limiter:
             return self.config.key(request)
         entries = [entry.strip() for entry in request.headers.get("x-forwarded-for", "").split(",")]
         hops = self.config.trusted_hops
-        chosen = entries[-hops] if hops is not None and len(entries) >= hops else entries[0]
+        if hops is None:
+            chosen = entries[0]
+        else:
+            chosen = entries[-hops] if len(entries) >= hops else ""
         return chosen or "unknown"
 
     def check(self, request: Request) -> Result | None:
@@ -428,6 +431,10 @@ def _invoke(handler: Handler, data: dict[str, Any], context: Context) -> Result:
     except Exception:  # noqa: BLE001 - every handler failure answers 500
         logger.exception("cloudgear: handler error")
         return _error(500, "Internal Server Error")
+
+
+class _MalformedPath(Exception):
+    pass
 
 
 class Router:
@@ -597,6 +604,8 @@ class Router:
 
     def handle(self, method: str, target: str, headers: dict[str, str] | None = None, body: bytes = b"") -> Result:
         """Serve one request; `target` is the path with its query string."""
+        if len(body) > MAX_BODY_BYTES:
+            return _error(413, "Payload too large")
         headers = {k.lower(): v for k, v in (headers or {}).items()}
         path, query_string = _split_target(target)
         request = Request(method.upper(), target, headers, body)
@@ -611,14 +620,20 @@ class Router:
                 if served is not None:
                     served.body, served.raw = "", None
             return served if served is not None else self._not_found(path)
-        except ValueError:
+        except _MalformedPath:
             return _error(400, "Malformed path")
+
+    def _match(self, route: _Route, path: str) -> dict[str, str] | None:
+        try:
+            return route.matcher.match(path)
+        except ValueError:
+            raise _MalformedPath from None
 
     def _serve(
         self, request: Request, path: str, query_string: str, headers: dict[str, str], body: bytes, method: str
     ) -> Result | None:
         for route in self._routes:
-            params = route.matcher.match(path)
+            params = self._match(route, path)
             if params is None or not self._accepts(route, method):
                 continue
             principal, rejected = self._authenticate(request, route)
@@ -642,7 +657,7 @@ class Router:
         return None
 
     def _not_found(self, path: str) -> Result:
-        allowed = {r.method for r in self._routes if r.method != ANY_METHOD and r.matcher.match(path) is not None}
+        allowed = {r.method for r in self._routes if r.method != ANY_METHOD and self._match(r, path) is not None}
         if not allowed:
             return _error(404, "Not found")
         if "GET" in allowed:

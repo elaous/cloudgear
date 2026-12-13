@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -59,7 +60,7 @@ func TestConformanceRouterRateLimit(t *testing.T) {
 		}
 		limit.TrustProxy = c["trustProxy"] == true
 		if hops, ok := c["trustedHops"].(float64); ok {
-			limit.TrustedHops = int(hops)
+			limit.TrustedHops = intPointer(int(hops))
 		}
 		_, err := New("aws", WithRateLimit(limit))
 		c.Check(t, fmt.Sprint(c), err)
@@ -70,7 +71,7 @@ func TestConformanceRouterRateLimitClient(t *testing.T) {
 	for _, c := range conformance.Load(t, "router", "rateLimitClient")["rateLimitClient"] {
 		limit := RateLimit{Limit: 1, Window: time.Minute, TrustProxy: c["trustProxy"] == true}
 		if hops, ok := c["trustedHops"].(float64); ok {
-			limit.TrustedHops = int(hops)
+			limit.TrustedHops = intPointer(int(hops))
 		}
 		router, err := New("aws", WithRateLimit(limit))
 		if err != nil {
@@ -110,6 +111,19 @@ func TestConformanceRouterDispatch(t *testing.T) {
 		}
 		if want, ok := c["body"].(string); ok && rec.Body.String() != want {
 			t.Errorf("%v: body %q, want %q", c, rec.Body.String(), want)
+		}
+	}
+}
+
+func intPointer(value int) *int { return &value }
+
+func TestConformanceRouterBodyLimit(t *testing.T) {
+	for _, c := range conformance.Load(t, "router", "bodyLimit")["bodyLimit"] {
+		router := newRouter(t)
+		must(t, router.URL("POST", "/n", func(context.Context, *Request) (any, error) { return map[string]any{"ok": true}, nil }))
+		rec := do(router, "POST", "/n", strings.Repeat("x", int(c["size"].(float64))), "text/plain")
+		if want := int(c["status"].(float64)); rec.Code != want {
+			t.Errorf("%v: got %d, want %d", c, rec.Code, want)
 		}
 	}
 }

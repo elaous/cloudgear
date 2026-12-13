@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>cloudgear: infrastructure from your code</title>
 <meta name="description" content="Declare cloud infrastructure in your TypeScript, Go or Python app code. cloudgear plans it, you review it, and the CLI applies it to AWS or GCP.">
 <link rel="stylesheet" href="style.css">
@@ -37,7 +38,7 @@
 
     <section id="what" aria-labelledby="what-h">
       <h2 id="what-h">What it is</h2>
-      <p>cloudgear is Terraform-style provisioning where the configuration is derived from your code. There is no separate schema to write: the setup is real <code>setup.ts</code>, <code>setup.py</code> or <code>setup.go</code>, and a Go command-line tool reads it statically without running it.</p>
+      <p>Think Terraform, but the configuration is derived from your code. There is no separate schema to write: the setup is real <code>setup.ts</code>, <code>setup.py</code> or <code>setup.go</code>, and a Go command-line tool reads it statically without running it.</p>
       <div class="grid">
         <div class="card"><h3>Declare in code</h3><p>A <code>BlobStore</code>, a <code>FunctionRouter</code>, a <code>SecretStore</code>: constructing one in your app is the declaration.</p></div>
         <div class="card"><h3>Reviewable</h3><p><code>generate</code> writes a committed <code>cloudgear.prototxt</code>. <code>plan</code> diffs it against state and needs no cloud credentials.</p></div>
@@ -61,7 +62,7 @@
 
       <h3>A router with routes (TypeScript)</h3>
       <p class="file">examples/router-app/main.ts</p>
-<pre><code>import { FunctionRouter } from "@cloudgear/functions";
+<pre tabindex="0" role="region" aria-label="Code example 1"><code>import { FunctionRouter } from "@cloudgear/functions";
 import * as functions from "server/api";
 
 function main() {
@@ -77,8 +78,8 @@ main();</code></pre>
 
       <h3>A blob store used by a handler (TypeScript)</h3>
       <p>Each routed function receives one input object built from the request. The bucket and the permissions to use it are inferred from this code.</p>
-      <p class="file">examples/router-app/server/api.ts</p>
-<pre><code>import type * as types from "server/types";
+      <p class="file">Excerpt of examples/router-app/server/api.ts</p>
+<pre tabindex="0" role="region" aria-label="Code example 2"><code>import type * as types from "server/types";
 import { BlobStore } from "@cloudgear/blob";
 import { response } from "@cloudgear/functions";
 
@@ -95,8 +96,8 @@ export async function getFoo(input: types.GetFooInput) {
 
       <h3>A secret (TypeScript)</h3>
       <p>A function declares the secrets it reads, so IAM can grant exactly those.</p>
-      <p class="file">README.md, "Secrets"</p>
-<pre><code>import { FunctionRouter } from "@cloudgear/functions";
+      <p class="file">Excerpt of README.md, "Secrets"</p>
+<pre tabindex="0" role="region" aria-label="Code example 3"><code>import { FunctionRouter } from "@cloudgear/functions";
 import { SecretStore } from "@cloudgear/secrets";
 
 const store = new SecretStore("aws"); // SSM SecureString
@@ -108,8 +109,8 @@ new FunctionRouter("aws")
 
       <h3>A schedule (TypeScript)</h3>
       <p>Cron expressions are five fields, always UTC. On AWS each becomes an EventBridge rule.</p>
-      <p class="file">README.md, "Scheduled functions"</p>
-<pre><code>import { FunctionRouter, cron, schedule } from "@cloudgear/functions";
+      <p class="file">Excerpt of README.md, "Scheduled functions"</p>
+<pre tabindex="0" role="region" aria-label="Code example 4"><code>import { FunctionRouter, cron, schedule } from "@cloudgear/functions";
 
 export class Jobs {
   @schedule(cron`0 3 * * *`)
@@ -118,8 +119,8 @@ export class Jobs {
 new FunctionRouter("aws").url("GET", "/report", report, { schedule: cron`*/15 * * * *` });</code></pre>
 
       <h3>The same idea in Python</h3>
-      <p class="file">python/README.md, "functions"</p>
-<pre><code>from cloudgear.functions import Router, Response, Error
+      <p class="file">Adapted from python/README.md, "functions"</p>
+<pre tabindex="0" role="region" aria-label="Code example 5"><code>from cloudgear.functions import Router, Response, Error
 
 router = Router("aws")
 
@@ -132,8 +133,8 @@ def create(data, context):
 lambda_handler = router.lambda_handler()</code></pre>
 
       <h3>And in Go</h3>
-      <p class="file">go/README.md, "functions" and "blob"</p>
-<pre><code>router, err := functions.New("aws")
+      <p class="file">Adapted from go/README.md, "functions" and "blob"</p>
+<pre tabindex="0" role="region" aria-label="Code example 6"><code>router, err := functions.New("aws")
 err = router.URL("POST", "/items/{id}", func(ctx context.Context, req *functions.Request) (any, error) {
 	return functions.Respond(map[string]any{"id": req.Params["id"]}, functions.WithStatus(201)), nil
 })
@@ -145,12 +146,15 @@ err = uploads.PutJSON(ctx, "a.json", map[string]any{"id": 1}, "")</code></pre>
     <section id="cli" aria-labelledby="cli-h">
       <h2 id="cli-h">The command line</h2>
       <p>The CLI is one Go binary named <code>cloudgear</code>. It needs no Node, Python or Go toolchain to analyze, plan and apply; TypeScript handlers still need Bun to be bundled.</p>
-<pre><code>cloudgear generate main.ts   # analyze the app -> cloudgear.prototxt + function bundles
+<pre tabindex="0" role="region" aria-label="Code example 7"><code>cloudgear generate main.ts   # main.ts is the entry file; writes cloudgear.prototxt + bundles
 cloudgear plan               # diff the config against .cloudgear/state.json
 cloudgear apply              # create/update/delete cloud resources
-cloudgear destroy            # tear down everything cloudgear created</code></pre>
+cloudgear destroy            # tear down the resources in the state
+cloudgear import &lt;name&gt; [id] # adopt an existing resource instead of creating it
+cloudgear secrets set|list   # store and check the secrets the app declares
+cloudgear invalidate [path]  # clear the CDN cache</code></pre>
       <p>Try it on the example app. <code>generate</code> and <code>plan</code> create nothing and need no cloud credentials:</p>
-<pre><code>cd examples/router-app
+<pre tabindex="0" role="region" aria-label="Code example 8"><code>cd examples/router-app
 cloudgear generate main.ts   # 3 functions, 2 resources
 cloudgear plan</code></pre>
       <p><code>apply</code> uses your standard cloud credentials: the AWS provider chain, or Application Default Credentials on GCP.</p>
@@ -160,11 +164,11 @@ cloudgear plan</code></pre>
       <h2 id="inst-h">Install</h2>
       <p class="note">cloudgear is installed from GitHub only. It is not published to npm, PyPI or the Go module proxy. Replace <code>X.Y.Z</code> with a version from the <a href="https://github.com/elaous/cloudgear/releases">Releases page</a>.</p>
       <h3>CLI (Go 1.26 or later)</h3>
-<pre><code>go install github.com/elaous/cloudgear/cli/cmd/cloudgear@vX.Y.Z
+<pre tabindex="0" role="region" aria-label="Code example 9"><code>go install github.com/elaous/cloudgear/cli/cmd/cloudgear@vX.Y.Z
 cloudgear --version</code></pre>
       <p>Prebuilt binaries for Linux, macOS and Windows (amd64, arm64) are attached to each release with a <code>checksums.txt</code>; verify the checksum before running one.</p>
       <h3>Runtime libraries</h3>
-<pre><code># Go
+<pre tabindex="0" role="region" aria-label="Code example 10"><code># Go
 go get github.com/elaous/cloudgear/go@vX.Y.Z
 
 # Python (3.10 or later)
@@ -172,6 +176,7 @@ pip install "cloudgear[aws] @ git+https://github.com/elaous/cloudgear.git@vX.Y.Z
 
 # TypeScript, one tarball per package, with Bun
 bun add https://github.com/elaous/cloudgear/releases/download/vX.Y.Z/cloudgear-table-X.Y.Z.tgz</code></pre>
+      <p>Install each <code>@cloudgear/*</code> package you use from the same version.</p>
       <p>Details, tags and private-fork settings are in <a href="https://github.com/elaous/cloudgear/blob/main/docs/install.md">docs/install.md</a>.</p>
     </section>
 
@@ -191,8 +196,9 @@ bun add https://github.com/elaous/cloudgear/releases/download/vX.Y.Z/cloudgear-t
       <ul>
         <li><strong>AWS</strong> is the main target: functions, S3 buckets, schedules, secrets, DNS, certificates and CloudFront, among others.</li>
         <li><strong>GCP</strong> support is partial: buckets and functions deploy so far, with Cloud CDN for a public bucket. Schedules, event buses and secret stores are not available on GCP.</li>
-        <li><strong>Python and Go on the CLI.</strong> <code>generate</code> reads these statically and never runs your code. You build the function zip yourself; <code>generate --build</code> builds Go only.</li>
       </ul>
+      <h3>Go and Python setups</h3>
+      <p><code>generate</code> reads these statically and never runs your code. You build the function zip yourself; <code>generate --build</code> builds Go only.</p>
     </section>
   </div>
 </main>

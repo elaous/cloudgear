@@ -119,6 +119,15 @@ export function matchPath(
   return params;
 }
 
+// Undefined when no route matches the path.
+export function allowHeader(routes: { method: string; matcher: { regex: RegExp; params: string[] } }[], pathname: string): string | undefined {
+  const allowed = new Set<string>();
+  for (const route of routes) if (route.method !== ANY_METHOD && matchPath(route.matcher, pathname)) allowed.add(route.method);
+  if (!allowed.size) return undefined;
+  if (allowed.has("GET")) allowed.add("HEAD");
+  return METHODS.filter((method) => allowed.has(method)).join(", ");
+}
+
 // Precedence, lowest to highest: body fields, query params, path params.
 export function buildInput(
   body: unknown,
@@ -218,7 +227,7 @@ export async function invoke(
 export function toHttpResult(output: unknown): HttpResult {
   const res = isResponse(output) ? output : response(output);
   const headers = Object.fromEntries(Object.entries(res.headers).map(([name, value]) => [name.toLowerCase(), value]));
-  if (res.status === 204 || res.body === undefined) {
+  if (res.status === 204 || res.body === undefined || res.body === null) {
     return { status: res.status, headers, body: "" };
   }
   return {

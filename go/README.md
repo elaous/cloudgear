@@ -103,7 +103,7 @@ http.ListenAndServe(":3000", router)
 
 - `Request.Input` merges body fields, query parameters and path parameters; later ones win.
 - A handler returns a value (JSON, 200), `Respond(...)`, or `Fail(status, message)`; any other error answers 500 without detail.
-- An unmatched path answers 404; a matched path with no accepting method answers 405 with an `Allow` header; HEAD falls back to a GET route without a body; a `*` route yields to a specific-method route on the same path.
+- On the router, `LambdaHandler` and `GcpHandler`, an unmatched path answers 404; a matched path with no accepting method answers 405 with an `Allow` header; HEAD falls back to a GET route without a body; a `*` route yields to a specific-method route on the same path.
 - `WithAuthenticator` runs before every route not marked `Public()`: no principal answers 401, an error answers 503.
 - `JWTAuth(JWTOptions{Issuer: ..., Audience: ...})` verifies bearer tokens against the issuer's JWKS with asymmetric algorithms only and requires `sub`; a bad token is a 401, an unreachable JWKS a 503.
 - `WithRateLimit(RateLimit{Limit: 100, Window: time.Minute, TrustProxy: true})` answers 429 with `retry-after`; counters are per process and bounded to 10,000 clients. `TrustProxy` keys on the first (leftmost) `X-Forwarded-For` entry, so use it only behind a proxy that overwrites the header; behind appending proxies (ALB, API Gateway) set `TrustedHops: n` to key on the nth entry from the right (1 is the last; a header with fewer entries, or an empty entry, gives the host of `r.RemoteAddr` (port, brackets and zone ID dropped, IPv4-mapped form unmapped, IPv6 compressed), else the shared key "unknown"; behind a proxy or load balancer where every client arrives from the proxy's socket address that fallback puts all those clients in ONE bucket, so the limit is shared, and `TrustProxy`/`TrustedHops` need a correctly configured `X-Forwarded-For`), which implies `TrustProxy`. `TrustedHops` is a `*int` so that 0 is rejected.
@@ -135,6 +135,7 @@ _ = d.Remove(ctx, "www.example.com", dns.CNAME)
 - Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
 - `CLOUDGEAR_DNS_DRIVER=memory` selects a process-wide in-memory driver for tests; `ResetMemory` clears it.
 - Names are normalised like the TypeScript package; a record outside the zone is an error.
+- Route 53 returns a record name with each byte outside `a-z`, `0-9`, `-`, `_` and `.` as a three-digit octal escape, such as `\100` for `@`. The DNS drivers decode only the wildcard escape `\052`, so a record whose name holds any other escape is not matched by name and `get`, `upsert` and `remove` do not see it.
 - `Record.TTL` 0 means the default of 300 seconds; Route 53 uses `us-east-1` when no region is configured (the same default in TypeScript, from `AWS_REGION`, then `AWS_DEFAULT_REGION`, and Python). Route 53 lookups escape wildcard names as `\052` and page through the record sets.
 
 ## cdn

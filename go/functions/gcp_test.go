@@ -61,6 +61,24 @@ func TestGcpHandlerWritesCookiesAndBytes(t *testing.T) {
 	}
 }
 
+func TestGcpHandlerMethodMismatchNeedsToken(t *testing.T) {
+	r := gcpRouter(t, WithAuthenticator(func(req *http.Request) (*Principal, error) {
+		if req.Header.Get("authorization") == "Bearer ok" {
+			return &Principal{Subject: "u"}, nil
+		}
+		return nil, nil
+	}))
+	must(t, r.URL("GET", "/g", echo))
+	h := r.GcpHandler()
+	if rec := serveGcp(h, "POST", "/g", "", nil); rec.Code != 401 {
+		t.Fatal(rec.Code)
+	}
+	rec := serveGcp(h, "POST", "/g", "", map[string]string{"Authorization": "Bearer ok"})
+	if rec.Code != 405 || rec.Header().Get("Allow") != "GET, HEAD" {
+		t.Fatalf("%d %q", rec.Code, rec.Header().Get("Allow"))
+	}
+}
+
 func TestGcpHandlerHeadAndAuthentication(t *testing.T) {
 	r := gcpRouter(t, WithAuthenticator(func(req *http.Request) (*Principal, error) {
 		if req.Header.Get("authorization") == "Bearer ok" {

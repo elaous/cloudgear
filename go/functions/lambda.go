@@ -214,7 +214,7 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 		return *early
 	}
 	if candidate == nil {
-		return errorResult(404, "Not found")
+		return rt.notFoundAt(routePath)
 	}
 
 	if invoked {

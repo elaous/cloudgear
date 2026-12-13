@@ -244,6 +244,10 @@ specific-method route and a `"*"` route share a path, the specific method MUST w
 most literal path, so register the more specific routes first. A `HEAD` request goes to a `"*"` route when the path has
 no `HEAD` route, and the Lambda handler then answers it with the headers and status but no body.
 
+A handler that returns `null` or `undefined` (or `response(null)`) answers an empty body and adds no `content-type`, as
+`None` does in Python and `nil` in Go, so the JSON document `null` cannot be returned. Any other value, including `false`,
+`0` and `""`, is serialized as JSON.
+
 `router.listen(port)` serves the routes with `Bun.serve` (`port` defaults to
 `$PORT`, else 3000; `router.fetch` is exposed to mount elsewhere) and returns each route's URL by name. `urls()`
 returns the same map later, and `stop()` shuts the server down. In remote mode
@@ -414,7 +418,7 @@ than n entries, or the entry is empty, the key is the socket peer address
 `router.fetch`), else the shared key `"unknown"`; the leftmost entry is never used then. The peer is normalized: port, brackets and zone ID are dropped, an IPv4-mapped address becomes its IPv4 form and IPv6 is compressed lowercase. Behind a proxy or load balancer where every client arrives from the proxy's socket address, a fallback hit puts all those clients in ONE bucket (the peer is the proxy), so the limit is shared; `trustedHops` and `trustProxy` need a correctly configured `X-Forwarded-For`. The same fallback applies when `trustProxy` finds no leftmost entry. `trustedHops` implies `trustProxy`.
 The local router and `listen()` answer `413` (before authentication and routing, with a JSON body) for a body over 6 MB (6 × 1024 × 1024
 bytes, the same limit in the Go and Python routers), answer `HEAD` from a `GET`
-route without a body, and send `Allow` with a `405`.
+route without a body, and send `Allow` with a `405`. The Lambda and GCP handlers do the same: a path that a route matches with another method answers `405` with `Allow` (`HEAD` added when `GET` is declared, `*` routes left out), and an unmatched path answers `404`.
 
 ### Domains: certificates, CDN and API
 
@@ -540,6 +544,8 @@ state entry remembers its own DNS provider and zone, so removing the
 declarations still cleans up through the right zone. A CDN's or router's
 domain MUST be a subdomain of its zone, because the apex cannot be a CNAME.
 Add a provider with `registerDnsDriver`, like blob drivers.
+
+Route 53 returns a record name with each byte outside `a-z`, `0-9`, `-`, `_` and `.` as a three-digit octal escape, such as `\100` for `@`. The DNS drivers decode only the wildcard escape `\052`, so a record whose name holds any other escape is not matched by name and `get`, `upsert` and `remove` do not see it.
 
 Rules the analyzer enforces:
 

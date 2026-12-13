@@ -339,6 +339,8 @@ class _Path:
         params: dict[str, str] = {}
         for name, value in zip(self.params, matched.groups()):
             try:
+                if _BAD_ESCAPE.search(value):
+                    raise ValueError("Malformed path")
                 params[name] = unquote_to_bytes(value).decode("utf-8")
             except UnicodeDecodeError as exc:
                 raise ValueError("Malformed path") from exc
@@ -897,7 +899,10 @@ class Router:
         if early:
             return early
         if route is None:
-            return _error(404, "Not found")
+            try:
+                return self._not_found(route_path)
+            except _MalformedPath:
+                return _error(400, "Malformed path")
 
         context = Context(auth=principal)
         if invoked:

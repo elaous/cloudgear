@@ -268,9 +268,13 @@ func (rt *Router) serve(r *http.Request, method string) (result Result, ok bool)
 }
 
 func (rt *Router) notFound(r *http.Request) Result {
+	return rt.notFoundAt(r.URL.EscapedPath())
+}
+
+func (rt *Router) notFoundAt(path string) Result {
 	allowed := map[string]bool{}
 	for _, candidate := range rt.routes {
-		_, matched, err := candidate.matcher.matchPath(r.URL.EscapedPath())
+		_, matched, err := candidate.matcher.matchPath(path)
 		if err != nil {
 			return errorResult(400, "Malformed path")
 		}

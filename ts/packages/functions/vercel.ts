@@ -91,7 +91,7 @@ export class VercelResponse extends Writable {
     done();
   }
 
-  // Text bodies as utf8; other types as base64.
+  // Text bodies as utf8; other types and invalid utf8 as base64.
   result(): { status: number; headers: Record<string, string>; body: string; base64?: boolean; cookies?: string[] } {
     const headers: Record<string, string> = {};
     let cookies: string[] | undefined;
@@ -101,7 +101,7 @@ export class VercelResponse extends Writable {
     }
     const raw = Buffer.concat(this.chunks);
     const type = headers["content-type"];
-    const binary = raw.length > 0 && type !== undefined && !TEXTUAL.test(type);
+    const binary = raw.length > 0 && ((type !== undefined && !TEXTUAL.test(type)) || !isUtf8(raw));
     return { status: this.statusCode, headers, body: raw.toString(binary ? "base64" : "utf8"), ...(binary ? { base64: true } : {}), ...(cookies ? { cookies } : {}) };
   }
 
@@ -119,6 +119,15 @@ export class VercelResponse extends Writable {
   private finish(body?: string | Buffer): this {
     this.end(body);
     return this;
+  }
+}
+
+function isUtf8(bytes: Uint8Array): boolean {
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return true;
+  } catch {
+    return false;
   }
 }
 

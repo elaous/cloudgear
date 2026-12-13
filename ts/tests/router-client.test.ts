@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { FunctionRouter, type FunctionRouterOptions } from "@cloudgear/functions";
 
@@ -344,9 +347,41 @@ describe("router.fetch(path, init)", () => {
       expect(calls[0]!.headers.get("x-amz-content-sha256")).toBeNull();
     });
 
-    test("init.redirect overrides the manual default", async () => {
+    test("init.redirect cannot re-enable redirects", async () => {
       await (await withEndpointsFile(cdnEndpoints("cloudfront"))).fetch("/items/1", { redirect: "follow" });
-      expect(calls[0]!.init.redirect).toBe("follow");
+      expect(calls[0]!.init.redirect).toBe("manual");
+    });
+
+    test("remote calls carry a default timeout signal", async () => {
+      await (await withEndpointsFile(cdnEndpoints("cloudfront"))).fetch("/items/1");
+      expect(calls[0]!.init.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    test("an endpoints file without routes means no endpoints", async () => {
+      const router = await withEndpointsFile({ provider: "aws" });
+      expect(() => router.urls()).toThrow();
+      expect((router as unknown as { loadEndpoints(): unknown }).loadEndpoints()).toBeNull();
+    });
+
+    test("the endpoints lookup stops at go.mod and pyproject.toml", async () => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "cloudgear-findup-"));
+      const cwd = process.cwd();
+      try {
+        fs.mkdirSync(path.join(root, ".cloudgear"));
+        fs.writeFileSync(path.join(root, ".cloudgear", "endpoints.json"), JSON.stringify(cdnEndpoints()));
+        for (const marker of ["go.mod", "pyproject.toml"]) {
+          const child = path.join(root, marker.replace(".", "-"));
+          fs.mkdirSync(child);
+          fs.writeFileSync(path.join(child, marker), "");
+          process.chdir(child);
+          expect((routes({}) as unknown as { loadEndpoints(): unknown }).loadEndpoints()).toBeNull();
+        }
+        process.chdir(root);
+        expect((routes({}) as unknown as { loadEndpoints(): unknown }).loadEndpoints()).not.toBeNull();
+      } finally {
+        process.chdir(cwd);
+        fs.rmSync(root, { recursive: true, force: true });
+      }
     });
 
     test("other init fields pass through and redirects stay manual", async () => {

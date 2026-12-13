@@ -158,6 +158,8 @@ const PLACEHOLDER_ORIGIN = "http://router.invalid";
 export const DEFAULT_ENDPOINTS_FILE = ".cloudgear/endpoints.json";
 // Oldest counters dropped past this to bound memory.
 const MAX_TRACKED_CLIENTS = 10_000;
+const PROJECT_MARKERS = ["package.json", "go.mod", "pyproject.toml"];
+const DEFAULT_TIMEOUT_MS = 60_000;
 export const MAX_BODY_BYTES = 6 * 1024 * 1024;
 
 export class FunctionRouter {
@@ -301,7 +303,7 @@ export class FunctionRouter {
       headers.set("x-amz-content-sha256", createHash("sha256").update(body ?? "").digest("hex"));
     }
     debug("router", `fetch ${method} ${name}`);
-    return fetch(url, { method, headers, body, redirect: "manual" });
+    return fetch(url, { signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS), method, headers, body, redirect: "manual" });
   }
 
   private async fetchPath(input: string | URL, init: RequestInit = {}, cdnBase?: string): Promise<Response> {
@@ -317,7 +319,7 @@ export class FunctionRouter {
     const bytes = new Uint8Array(await original.arrayBuffer());
     const hasBody = bytes.length > 0 || method === "POST" || method === "PUT" || method === "PATCH";
     if (target.kind === "cdn") addCdnDigest(headers, method, bytes);
-    return fetch(`${target.base}${parsed.pathname}${parsed.search}`, { redirect: "manual", ...init, method, headers, body: hasBody ? bytes : undefined });
+    return fetch(`${target.base}${parsed.pathname}${parsed.search}`, { signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS), ...init, method, headers, body: hasBody ? bytes : undefined, redirect: "manual" });
   }
 
   private parseClientPath(input: string | URL): URL {
@@ -585,7 +587,7 @@ export async function request(
   const finalHeaders = init.sign ? await signFunctionUrlRequest(url, body, headers, init.sign) : headers;
   const target = new URL(url);
   // Redirects are not followed; a stale signature would be resent.
-  return timed("router", `POST ${target.host}${target.pathname}`, () => fetch(url, { method: "POST", headers: finalHeaders, body, redirect: "manual" }), {
+  return timed("router", `POST ${target.host}${target.pathname}`, () => fetch(url, { method: "POST", headers: finalHeaders, body, redirect: "manual", signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS) }), {
     route: init.route,
     signed: !!init.sign,
     bytes: body.length,
@@ -626,24 +628,24 @@ function readEndpoints(provider: string, file?: string): Endpoints | null {
     const routes = JSON.parse(process.env.CLOUDGEAR_ENDPOINTS);
     return Object.keys(routes).length ? { routes } : null;
   }
-  const resolved = file ?? process.env.CLOUDGEAR_ENDPOINTS_FILE ?? findUp(process.cwd(), DEFAULT_ENDPOINTS_FILE);
+  const resolved = file ?? process.env.CLOUDGEAR_ENDPOINTS_FILE ?? findUp(process.cwd(), DEFAULT_ENDPOINTS_FILE, PROJECT_MARKERS);
   if (!resolved || !fs.existsSync(resolved)) return null;
   const parsed = JSON.parse(fs.readFileSync(resolved, "utf8")) as EndpointsFile;
   if (parsed.provider !== provider) {
     throw new Error(`${resolved} was deployed for provider "${parsed.provider}", router uses "${provider}"`);
   }
-  if (Object.keys(parsed.routes).length === 0) return null;
+  if (!parsed.routes || Object.keys(parsed.routes).length === 0) return null;
   const apiDomain = typeof parsed.api?.domain === "string" ? parsed.api.domain : undefined;
   const apiUrl = typeof parsed.api?.url === "string" ? parsed.api.url : undefined;
   return { routes: parsed.routes, auth: parsed.auth, ...(apiDomain ? { api: { domain: apiDomain, ...(apiUrl ? { url: apiUrl } : {}), ...(parsed.api?.via === "cloudfront" ? { via: "cloudfront" as const } : {}) } } : {}) };
 }
 
-// Stops at nearest package.json; parent endpoints are not used.
-function findUp(dir: string, relativeFile: string): string | undefined {
+// Stops at the nearest project marker; parent endpoints are not used.
+function findUp(dir: string, relativeFile: string, markers: string[] = ["package.json"]): string | undefined {
   for (let current = path.resolve(dir); ; current = path.dirname(current)) {
     const candidate = path.join(current, relativeFile);
     if (fs.existsSync(candidate)) return candidate;
-    if (fs.existsSync(path.join(current, "package.json")) || path.dirname(current) === current) return undefined;
+    if (markers.some((marker) => fs.existsSync(path.join(current, marker))) || path.dirname(current) === current) return undefined;
   }
 }
 

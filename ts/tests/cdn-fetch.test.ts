@@ -147,9 +147,9 @@ describe("cdn.fetch", () => {
       expect(calls).toEqual([]);
     });
 
-    test("init.redirect overrides the manual default", async () => {
+    test("init.redirect cannot re-enable redirects", async () => {
       await routerCdn().fetch("/items/1", { redirect: "follow" });
-      expect(calls[0]!.init.redirect).toBe("follow");
+      expect(calls[0]!.init.redirect).toBe("manual");
     });
 
     test("binary and FormData bodies are hashed as sent", async () => {
@@ -284,9 +284,9 @@ describe("cdn.fetch", () => {
       expect(calls).toEqual([]);
     });
 
-    test("init.redirect overrides the manual default", async () => {
+    test("init.redirect cannot re-enable redirects", async () => {
       await bucketCdn().fetch("/index.html", { redirect: "follow" });
-      expect(calls[0]!.init.redirect).toBe("follow");
+      expect(calls[0]!.init.redirect).toBe("manual");
     });
 
     test("url() throws until the CDN is deployed", async () => {

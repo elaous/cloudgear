@@ -6,6 +6,7 @@ import { FunctionRouter, INVOKE_CONTENT_TYPE, response, type RouteSpec } from "@
 import { createHandler, type FunctionUrlEvent } from "@cloudgear/functions/drivers/aws";
 import { regionFromUrl } from "../packages/functions/sign";
 import { buildInput, compilePath, matchPath } from "../packages/functions/http";
+import { VercelResponse } from "../packages/functions/vercel";
 
 const echo = (input: Record<string, unknown>) => input;
 
@@ -746,5 +747,25 @@ describe("FunctionRouter body limit", () => {
     const big = await router.fetch(new Request("http://app/n", { method: "POST", body: "{}", headers: { "content-length": String(6 * 1024 * 1024 + 1) } }));
     expect(big.status).toBe(413);
     expect((await router.fetch(new Request("http://app/n", { method: "POST", body: "{}" }))).status).toBe(200);
+  });
+});
+
+describe("VercelResponse.result", () => {
+  test("keeps binary bytes written without a content type", async () => {
+    const out = new VercelResponse();
+    out.write(Buffer.from([0x89, 0x50, 0xff, 0xfe]));
+    out.end(Buffer.from([0x00, 0xc3]));
+    await out.settled();
+    const result = out.result();
+    expect(result.base64).toBe(true);
+    expect(Buffer.from(result.body, "base64")).toEqual(Buffer.from([0x89, 0x50, 0xff, 0xfe, 0x00, 0xc3]));
+  });
+
+  test("keeps valid text as utf8", async () => {
+    const out = new VercelResponse();
+    out.end("héllo");
+    await out.settled();
+    expect(out.result()).toMatchObject({ body: "héllo" });
+    expect(out.result().base64).toBeUndefined();
   });
 });

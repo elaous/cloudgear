@@ -44,6 +44,7 @@ export class GandiDnsDriver implements DnsDriver {
     try {
       res = await (this.options.fetch ?? fetch)(`${API}${path}`, {
         method,
+        signal: AbortSignal.timeout(30_000),
         headers: { ...this.auth(), "content-type": "application/json", accept: "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
       });

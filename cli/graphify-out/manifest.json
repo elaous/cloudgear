@@ -108,15 +108,15 @@
     "semantic_hash": ""
   },
   "internal/analyze/analyze.go": {
-    "mtime": 1796652448.5538473,
-    "seen": 1797083107.5175843,
-    "ast_hash": "2a4cb4d8ac6a63bcfd8bfd5f0dbe4f7d",
+    "mtime": 1797192943.2757845,
+    "seen": 1797192960.441182,
+    "ast_hash": "93fa226582163742ebc04bc656864132",
     "semantic_hash": ""
   },
   "internal/analyze/blob.go": {
-    "mtime": 1797085074.5784793,
-    "seen": 1797085088.2476103,
-    "ast_hash": "e5441df2e818e8d885b7f7fb33a596ec",
+    "mtime": 1797192943.2757845,
+    "seen": 1797192960.441184,
+    "ast_hash": "9ebbb1af3fefc82d1db45b89cecac34d",
     "semantic_hash": ""
   },
   "internal/analyze/blob_conformance_test.go": {
@@ -1212,9 +1212,9 @@
     "semantic_hash": ""
   },
   "internal/generate/generate.go": {
-    "mtime": 1797169063.7837267,
-    "seen": 1797169086.366108,
-    "ast_hash": "a0c569b4de790edef9ca7f3ae167465b",
+    "mtime": 1797192943.2849433,
+    "seen": 1797192960.4414742,
+    "ast_hash": "afccb9a2d0f2bd220426d07464354db0",
     "semantic_hash": ""
   },
   "internal/generate/generate_test.go": {
@@ -1656,9 +1656,9 @@
     "semantic_hash": ""
   },
   "internal/analyze/foreignmodel.go": {
-    "mtime": 1797083085.7983832,
-    "seen": 1797083107.517597,
-    "ast_hash": "2acd908e5cb81d036bc8a46d91c7fdb9",
+    "mtime": 1797192943.2757845,
+    "seen": 1797192960.4412005,
+    "ast_hash": "8635dd0e755a8fc72ddbd9d34b125c64",
     "semantic_hash": ""
   },
   "internal/analyze/gcpforeign.go": {
@@ -1698,21 +1698,21 @@
     "semantic_hash": ""
   },
   "internal/analyze/gofront/read.go": {
-    "mtime": 1797083085.7990324,
-    "seen": 1797083107.5176058,
-    "ast_hash": "e80ea8cff4c62f8224a570e30d948709",
+    "mtime": 1797192943.2757845,
+    "seen": 1797192960.4412346,
+    "ast_hash": "8c65307db241b485a07b33cbe591acb5",
     "semantic_hash": ""
   },
   "internal/analyze/gofront/scan.go": {
-    "mtime": 1797083085.7994723,
-    "seen": 1797083107.517607,
-    "ast_hash": "e8ccd8aa2468d7bc69c2bad0cb600cf1",
+    "mtime": 1797192943.2797844,
+    "seen": 1797192960.4412363,
+    "ast_hash": "2e79888f245648e57e0d0943f1abc217",
     "semantic_hash": ""
   },
   "internal/analyze/golang.go": {
-    "mtime": 1797083085.7994723,
-    "seen": 1797083107.517608,
-    "ast_hash": "fb5ce7d2efdd15f77200b660a798ed71",
+    "mtime": 1797192943.2797844,
+    "seen": 1797192960.4412374,
+    "ast_hash": "8f4b96da6c9a727d8f84cd2f34021a3f",
     "semantic_hash": ""
   },
   "internal/analyze/golang_test.go": {
@@ -1734,15 +1734,15 @@
     "semantic_hash": ""
   },
   "internal/analyze/pyfront/load_test.go": {
-    "mtime": 1797083085.8001826,
-    "seen": 1797083107.5176175,
-    "ast_hash": "9d48968b2a5b6dc9a7c044099b155785",
+    "mtime": 1797192943.2797844,
+    "seen": 1797192960.4412496,
+    "ast_hash": "c4c4629b65d217cb839a58ae03f40e81",
     "semantic_hash": ""
   },
   "internal/analyze/pyfront/node.go": {
-    "mtime": 1797083085.8001826,
-    "seen": 1797083107.5176182,
-    "ast_hash": "6fbb8f4834f55f2e8dc77f71e630925b",
+    "mtime": 1797192943.2797844,
+    "seen": 1797192960.4412518,
+    "ast_hash": "62921eba11011ffa8481a4439a2b6f41",
     "semantic_hash": ""
   },
   "internal/analyze/pyfront/project.go": {
@@ -1752,15 +1752,15 @@
     "semantic_hash": ""
   },
   "internal/analyze/pyfront/read.go": {
-    "mtime": 1797083085.8001826,
-    "seen": 1797083107.5176208,
-    "ast_hash": "4973b96d75a2d93facaa4aa83eceb8a0",
+    "mtime": 1797192943.2797844,
+    "seen": 1797192960.4412544,
+    "ast_hash": "36ab228f3a15ca5666c67fd309279edc",
     "semantic_hash": ""
   },
   "internal/analyze/pyfront/scan.go": {
-    "mtime": 1797083085.8006246,
-    "seen": 1797083107.517622,
-    "ast_hash": "97b49b2a7427a39cecc086ae398dc0d1",
+    "mtime": 1797192943.2797844,
+    "seen": 1797192960.4412556,
+    "ast_hash": "e3fe5ddd0457a63cedd7d2ad37926c8a",
     "semantic_hash": ""
   },
   "internal/analyze/pyfront/scope.go": {
@@ -1770,15 +1770,15 @@
     "semantic_hash": ""
   },
   "internal/analyze/python.go": {
-    "mtime": 1797083085.8006246,
-    "seen": 1797083107.5176246,
-    "ast_hash": "db04743a6f5be75640fc705b7b9412c5",
+    "mtime": 1797192943.2849433,
+    "seen": 1797192960.4412582,
+    "ast_hash": "b869282118eba10cc1bade21c93d2a0b",
     "semantic_hash": ""
   },
   "internal/analyze/python_test.go": {
-    "mtime": 1797169063.7437267,
-    "seen": 1797169086.3658762,
-    "ast_hash": "7d9ef2b15d453ab14e3f24c177124f1c",
+    "mtime": 1797192943.2849433,
+    "seen": 1797192960.4412599,
+    "ast_hash": "42810753ef1789628f1107fe6e345bac",
     "semantic_hash": ""
   },
   "internal/analyze/python_unix_test.go": {
@@ -1812,9 +1812,9 @@
     "semantic_hash": ""
   },
   "internal/generate/crosslang_python_test.go": {
-    "mtime": 1797083085.8015716,
-    "seen": 1797083107.517824,
-    "ast_hash": "65f4fbe5e569fab4e67499413556b3a3",
+    "mtime": 1797192943.2849433,
+    "seen": 1797192960.441466,
+    "ast_hash": "a01ebb0bca419a736a5e69a6d3a9fbb2",
     "semantic_hash": ""
   },
   "internal/generate/crosslang_test.go": {
@@ -1869,6 +1869,42 @@
     "mtime": 1797169063.7437267,
     "seen": 1797169086.3658807,
     "ast_hash": "dc9c4dfa7245f86220f3b2c71fc7593f",
+    "semantic_hash": ""
+  },
+  "internal/analyze/callgraph/callgraph.go": {
+    "mtime": 1797192943.2757845,
+    "seen": 1797192960.4411886,
+    "ast_hash": "99fd3c4a4faf86a4e50af003fd16d841",
+    "semantic_hash": ""
+  },
+  "internal/analyze/calls.go": {
+    "mtime": 1797192943.2757845,
+    "seen": 1797192960.4411905,
+    "ast_hash": "d1fc39f8aa1bbf52ea82c9b96fe3aac4",
+    "semantic_hash": ""
+  },
+  "internal/analyze/calls_test.go": {
+    "mtime": 1797192943.2757845,
+    "seen": 1797192960.4411917,
+    "ast_hash": "50db5487b063643ffb74633e655bebbf",
+    "semantic_hash": ""
+  },
+  "internal/analyze/pyfront/annotation.go": {
+    "mtime": 1797192943.2797844,
+    "seen": 1797192960.441245,
+    "ast_hash": "26fc29c63f3405baa26f598e936987e1",
+    "semantic_hash": ""
+  },
+  "internal/analyze/pyfront/loops.go": {
+    "mtime": 1797192943.2797844,
+    "seen": 1797192960.4412506,
+    "ast_hash": "87e576937772004e143c18d08d846057",
+    "semantic_hash": ""
+  },
+  "internal/generate/calls_test.go": {
+    "mtime": 1797192943.2849433,
+    "seen": 1797192960.4414647,
+    "ast_hash": "b3ea259a977a9db3c821f2f8eb00eab6",
     "semantic_hash": ""
   }
 }

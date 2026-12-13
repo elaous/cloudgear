@@ -622,3 +622,16 @@ def test_wsgi_rate_limit_falls_back_to_remote_addr():
         return seen[0]
 
     assert [call("10.0.0.1"), call("10.0.0.2"), call("10.0.0.1")] == ["404 Not Found", "404 Not Found", "429 Too Many Requests"]
+
+
+def test_wsgi_failed_body_read_answers_400():
+    class Broken:
+        def read(self, count):
+            raise OSError("reset")
+
+    router = Router("aws")
+    router.url("POST", "/n", lambda data, context: {"ok": True})
+    for extra in ({"CONTENT_LENGTH": "5"}, {"HTTP_TRANSFER_ENCODING": "chunked"}):
+        seen = []
+        router({"REQUEST_METHOD": "POST", "PATH_INFO": "/n", "wsgi.input": Broken(), **extra}, lambda status, headers: seen.append(status))
+        assert seen[0].startswith("400"), extra

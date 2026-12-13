@@ -386,7 +386,12 @@ export class FunctionRouter {
   private handle = async (received: Request, server?: PeerSource): Promise<Response> => {
     const url = new URL(received.url);
     debug("router", `${received.method} request`);
-    const bounded = await boundedRequest(received);
+    let bounded: Request | null;
+    try {
+      bounded = await boundedRequest(received);
+    } catch {
+      return Response.json({ error: "Malformed request body" }, { status: 400 });
+    }
     if (!bounded) return Response.json({ error: "Payload too large" }, { status: 413 });
     const req = bounded;
     const limited = this.checkRateLimit(req, server);
@@ -660,10 +665,25 @@ function forwardedClient(header: string | null, trustedHops = 0): string {
 
 function peerAddress(server: PeerSource | undefined, req: Request): string {
   try {
-    return server?.requestIP?.(req)?.address ?? "";
+    return normalizePeer(server?.requestIP?.(req)?.address ?? "");
   } catch {
     return "";
   }
+}
+
+// Brackets, port-less host, zone ID and IPv4-mapped form are dropped; IPv6 is compressed lowercase.
+function normalizePeer(address: string): string {
+  let host = address.trim().replace(/^\[(.*)\]$/, "$1").replace(/%.*$/, "").toLowerCase();
+  const mapped = /^(?:0{0,4}:){2,5}ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(host);
+  if (mapped) return mapped[1]!;
+  if (host.includes(":")) {
+    try {
+      host = new URL(`http://[${host}]`).hostname.slice(1, -1);
+    } catch {
+      return host;
+    }
+  }
+  return host;
 }
 
 function trimTrailingSlashes(value: string): string {

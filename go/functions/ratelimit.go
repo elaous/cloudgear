@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -74,11 +75,17 @@ func (l *limiter) key(r *http.Request) string {
 	return "unknown"
 }
 
+// peerHost drops the port and brackets, any zone ID and the IPv4-mapped form of an address.
 func peerHost(remoteAddr string) string {
-	if host, _, err := net.SplitHostPort(remoteAddr); err == nil {
-		return host
+	host := strings.TrimSpace(remoteAddr)
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
 	}
-	return strings.TrimSpace(remoteAddr)
+	host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
+	if addr, err := netip.ParseAddr(host); err == nil {
+		return addr.WithZone("").Unmap().String()
+	}
+	return strings.ToLower(host)
 }
 
 // check returns a 429 result when the caller is over the limit.

@@ -255,7 +255,7 @@ throws. Path params stay as `{placeholders}`.
 `router.fetch(name, { method, headers, body, query, params })` calls a route by name at its `urls()` address and returns the
 `Response`. `method` defaults to the route's own (`GET` for a `"*"` route); an object or array `body` is sent as JSON; `query` is a record, a string or
 `URLSearchParams`; `params` fills the `{placeholders}`. `POST`, `PUT` and `PATCH` carry `x-amz-content-sha256`, the SHA-256 of the body,
-which CloudFront origin access control requires. Redirects are returned, not followed, calls time out after 60 seconds waiting to connect and receive response headers, not while reading the body (`timeoutMs` on the router changes it; a positive integer), and calls are not SigV4-signed, so
+which CloudFront origin access control requires. Redirects are returned, not followed, calls time out after 60 seconds waiting to connect and receive response headers, not while reading the body (`timeoutMs` on the router changes it; a positive integer; passing `signal` in `FetchOpts` or `init` disables this timeout, so the signal alone bounds the call), and calls are not SigV4-signed, so
 an `"iam"` function URL still answers 403. `router.fetch(request)` still serves a `Request`, as before.
 
 `router.fetch(path, init)` is a client call to a registered route. `path` is a string starting with `/`:
@@ -411,7 +411,7 @@ client is the nth entry from the right (`1` is the last entry, added by the
 proxy nearest your app), which a caller cannot forge. If the header has fewer
 than n entries, or the entry is empty, the key is the socket peer address
 (`server.requestIP`, available when `Bun.serve` passes its server to
-`router.fetch`), else the shared key `"unknown"`; the leftmost entry is never used then. The same fallback applies when `trustProxy` finds no leftmost entry. `trustedHops` implies `trustProxy`.
+`router.fetch`), else the shared key `"unknown"`; the leftmost entry is never used then. The peer is normalized: port, brackets and zone ID are dropped, an IPv4-mapped address becomes its IPv4 form and IPv6 is compressed lowercase. Behind a proxy or load balancer where every client arrives from the proxy's socket address, a fallback hit puts all those clients in ONE bucket (the peer is the proxy), so the limit is shared; `trustedHops` and `trustProxy` need a correctly configured `X-Forwarded-For`. The same fallback applies when `trustProxy` finds no leftmost entry. `trustedHops` implies `trustProxy`.
 The local router and `listen()` answer `413` (before authentication and routing, with a JSON body) for a body over 6 MB (6 × 1024 × 1024
 bytes, the same limit in the Go and Python routers), answer `HEAD` from a `GET`
 route without a body, and send `Allow` with a `405`.

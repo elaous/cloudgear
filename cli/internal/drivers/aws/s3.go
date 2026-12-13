@@ -181,9 +181,9 @@ func checkBucketAbsent(ctx context.Context, client S3API, bucket string) error {
 	case isCode(err, "NotFound", "NoSuchBucket") || status == http.StatusNotFound:
 		return nil
 	case isCode(err, "Forbidden", "AccessDenied") || status == http.StatusForbidden:
-		return fmt.Errorf("Bucket \"%s\" exists and is not accessible to these credentials (owned by another account, or missing s3:ListBucket); choose another name or run cloudgear import", bucket)
+		return fmt.Errorf("Bucket \"%s\" exists and is not accessible to these credentials (the name may belong to another account, or the credentials may lack s3:ListBucket); choose another name, since cloudgear import needs the same access", bucket)
 	case isCode(err, "PermanentRedirect") || status == http.StatusMovedPermanently:
-		return fmt.Errorf("Bucket \"%s\" exists in another region; choose another name or run cloudgear import", bucket)
+		return fmt.Errorf("Bucket \"%s\" exists in another region; choose another name, since cloudgear import needs access to that bucket", bucket)
 	}
 	return err
 }
@@ -193,7 +193,7 @@ func createBucketError(bucket string, err error) error {
 	case isCode(err, "BucketAlreadyOwnedByYou"):
 		return fmt.Errorf("Bucket \"%s\" already exists; run `cloudgear import` if it is yours, or use another name", bucket)
 	case isCode(err, "BucketAlreadyExists"):
-		return fmt.Errorf("Bucket \"%s\" exists and is not accessible to these credentials (owned by another account, or missing s3:ListBucket); choose another name or run cloudgear import", bucket)
+		return fmt.Errorf("Bucket \"%s\" exists and is not accessible to these credentials (the name may belong to another account, or the credentials may lack s3:ListBucket); choose another name, since cloudgear import needs the same access", bucket)
 	case isCode(err, "OperationAborted"):
 		return fmt.Errorf("Bucket \"%s\": another operation on this bucket name is in progress (OperationAborted); retry in a few minutes: %w", bucket, err)
 	}

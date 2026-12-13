@@ -793,3 +793,13 @@ describe("request body bounds", () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe("failed body reads", () => {
+  test("a chunked body that errors answers 400", async () => {
+    const router = new FunctionRouter("aws", { mode: "local" }).url("POST", "/n", () => ({ ok: true }));
+    const body = new ReadableStream({ start: (controller) => controller.error(new Error("socket reset")) });
+    const res = await router.fetch(new Request("http://app/n", { method: "POST", body, duplex: "half" } as RequestInit));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Malformed request body" });
+  });
+});

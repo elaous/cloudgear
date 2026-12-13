@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import ipaddress
 import json
 import logging
 import os
@@ -358,6 +359,21 @@ class _Route:
     events: list[str]
 
 
+def _normalize_peer(peer: str | None) -> str:
+    """Drops brackets, zone ID and the IPv4-mapped form; IPv6 is compressed lowercase."""
+    host = (peer or "").strip()
+    if host.startswith("[") and host.endswith("]"):
+        host = host[1:-1]
+    host = host.split("%", 1)[0]
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return host.lower()
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return str(address.ipv4_mapped)
+    return str(address)
+
+
 class _Limiter:
     def __init__(self, config: RateLimit, clock: Callable[[], float] = time.monotonic):
         if config.trusted_hops is not None and (
@@ -382,7 +398,7 @@ class _Limiter:
             chosen = entries[0]
         else:
             chosen = entries[-hops] if len(entries) >= hops else ""
-        return chosen or peer or "unknown"
+        return chosen or _normalize_peer(peer) or "unknown"
 
     def check(self, request: Request, peer: str | None = None) -> Result | None:
         key = self.key(request, peer)
@@ -1096,6 +1112,13 @@ _REASONS = {200: "OK", 201: "Created", 202: "Accepted", 204: "No Content", 301: 
             500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable"}
 
 
+def _read(stream: Any, count: int) -> bytes:
+    try:
+        return stream.read(count)
+    except OSError:
+        raise ValueError("body read failed") from None
+
+
 def _read_body(environ: dict[str, Any]) -> bytes:
     stream = environ["wsgi.input"]
     declared = environ.get("CONTENT_LENGTH")
@@ -1105,13 +1128,13 @@ def _read_body(environ: dict[str, Any]) -> bytes:
             raise ValueError("negative length")
         if length > MAX_BODY_BYTES:
             raise OverflowError
-        return stream.read(length) if length else b""
+        return _read(stream, length) if length else b""
     if "chunked" not in (environ.get("HTTP_TRANSFER_ENCODING") or "").lower():
         return b""
     chunks: list[bytes] = []
     size = 0
     while True:
-        chunk = stream.read(min(65536, MAX_BODY_BYTES + 1 - size))
+        chunk = _read(stream, min(65536, MAX_BODY_BYTES + 1 - size))
         if not chunk:
             return b"".join(chunks)
         size += len(chunk)

@@ -83,7 +83,11 @@ func TestConformanceRouterRateLimitClient(t *testing.T) {
 			forwarded := entry
 			if object, ok := entry.(map[string]any); ok {
 				forwarded = object["xff"]
-				req.RemoteAddr = object["peer"].(string) + ":4000"
+				peer := object["peer"].(string)
+				if strings.Contains(peer, ":") {
+					peer = "[" + peer + "]"
+				}
+				req.RemoteAddr = peer + ":4000"
 			}
 			if text, ok := forwarded.(string); ok {
 				req.Header.Set("X-Forwarded-For", text)
@@ -166,6 +170,22 @@ func TestConformanceRouterBodyLimitRateLimited(t *testing.T) {
 			if want := int(step["status"].(float64)); rec.Code != want {
 				t.Errorf("%v step %d: got %d, want %d", c["framing"], i, rec.Code, want)
 			}
+		}
+	}
+}
+
+func TestPeerHostFormats(t *testing.T) {
+	for given, want := range map[string]string{
+		"10.0.0.1:4000":          "10.0.0.1",
+		"[::1]:4000":             "::1",
+		"[fe80::1%eth0]:4000":    "fe80::1",
+		"[::ffff:10.0.0.1]:4000": "10.0.0.1",
+		"10.0.0.1":               "10.0.0.1",
+		"::1":                    "::1",
+		"":                       "",
+	} {
+		if got := peerHost(given); got != want {
+			t.Errorf("%q: got %q, want %q", given, got, want)
 		}
 	}
 }

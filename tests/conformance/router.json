@@ -70,6 +70,7 @@
     {"trustedHops": 3, "requests": [{"xff": "1.1.1.1, 9.9.9.9", "peer": "10.0.0.1"}, {"xff": "1.1.1.1", "peer": "10.0.0.2"}, {"xff": "2.2.2.2", "peer": "10.0.0.1"}, {"xff": null, "peer": "10.0.0.2"}], "out": [404, 404, 429, 429]},
     {"trustedHops": 1, "requests": [{"xff": "1.1.1.1,", "peer": "10.0.0.1"}, {"xff": ",", "peer": "10.0.0.2"}, {"xff": "", "peer": "10.0.0.1"}, {"xff": "1.1.1.1", "peer": "10.0.0.9"}], "out": [404, 404, 429, 404]},
     {"trustProxy": true, "requests": [{"xff": null, "peer": "10.0.0.1"}, {"xff": null, "peer": "10.0.0.2"}, {"xff": ",1.1.1.1", "peer": "10.0.0.1"}], "out": [404, 404, 429]},
+    {"trustProxy": true, "requests": [{"xff": null, "peer": "::1"}, {"xff": null, "peer": "0:0:0:0:0:0:0:1"}, {"xff": null, "peer": "::FFFF:10.0.0.1"}, {"xff": null, "peer": "10.0.0.1"}, {"xff": null, "peer": "fe80::1%eth0"}, {"xff": null, "peer": "fe80::1"}, {"xff": null, "peer": "2001:DB8::2"}, {"xff": null, "peer": "2001:db8::2"}], "out": [404, 429, 404, 429, 404, 429, 404, 429]},
     {"trustedHops": 2, "requests": [{"xff": "1.1.1.1", "peer": "10.0.0.1"}, {"xff": "1.1.1.1, 9.9.9.9", "peer": "10.0.0.1"}, {"xff": "1.1.1.1, 9.9.9.9", "peer": "10.0.0.2"}], "out": [404, 404, 429]}
   ],
   "dispatch": [

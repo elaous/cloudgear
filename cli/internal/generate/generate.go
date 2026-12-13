@@ -426,7 +426,7 @@ func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 		}
 		config = append(config, resourceMsg("db."+d.Name, "@neon.Database", d.Name, d.File, d.Line, fromConfig, opts))
 	}
-	var notices []string
+	notices := append([]string{}, model.Notices...)
 	uses := make([]analyze.EnvUse, len(model.Functions))
 	for i, fn := range model.Functions {
 		uses[i] = fe.EnvUse(fn)
@@ -652,6 +652,7 @@ func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 		for _, u := range use.Unresolved {
 			notices = append(notices, fmt.Sprintf(`%s: "%s": could not follow %s, so an environment variable may be missed`, fn.File, fn.Name, u))
 		}
+		notices = append(notices, loopNotices(fn)...)
 	}
 	mark := len(warnings)
 	for _, name := range model.OptionalEnv {
@@ -1039,4 +1040,16 @@ func hasAwsDatabase(model *analyze.Model) bool {
 		}
 	}
 	return false
+}
+
+var callKindLabels = map[string]string{"blob": "BlobStore", "secret": "secret", "table": "Table"}
+
+func loopNotices(fn *analyze.Function) []string {
+	var out []string
+	for _, c := range fn.Calls {
+		for _, at := range c.LoopSites {
+			out = append(out, fmt.Sprintf(`%s: "%s": %s "%s" %s runs inside a loop`, at, fn.Name, callKindLabels[c.Kind], c.Resource, c.Operation))
+		}
+	}
+	return out
 }

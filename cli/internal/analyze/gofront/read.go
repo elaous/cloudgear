@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/elaous/cloudgear/cli/internal/analyze/callgraph"
 	"github.com/elaous/cloudgear/cli/internal/confine"
 )
 
@@ -68,6 +69,7 @@ type Setup struct {
 	// Uses, SecretUses and Warnings come from walking the handlers' code.
 	Uses       []*BlobUse
 	SecretUses []SecretUse
+	Calls      []callgraph.Call
 	Warnings   []string
 	Env        EnvUse
 	// Module is the verified go.mod and go.sum of the project.

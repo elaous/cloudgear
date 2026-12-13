@@ -283,5 +283,11 @@ func goNeutral(setup *gofront.Setup) *foreignSetup {
 	for _, u := range setup.SecretUses {
 		out.SecretUses = append(out.SecretUses, foreignSecretUse{Store: stores[u.Store], Path: u.Path, At: u.At, Name: u.Name})
 	}
+	for _, c := range setup.Calls {
+		if b, ok := c.Subject.(*gofront.Blob); ok {
+			c.Subject = blobs[b]
+		}
+		out.Calls = append(out.Calls, c)
+	}
 	return out
 }

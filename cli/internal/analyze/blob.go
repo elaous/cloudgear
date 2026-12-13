@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/elaous/cloudgear/cli/internal/analyze/callgraph"
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 )
@@ -496,13 +497,23 @@ type tallies struct {
 	mails    []string
 	tables   []string
 	warnings []string
+	notices  []string
+	calls    callgraph.Graph
 }
 
 // collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
 func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsfront.Node]bool) error {
 	visited[root] = true
 	var firstErr error
-	trace := func(target *tsfront.Node) {
+	record := func(at *tsfront.Node, site callgraph.Site) {
+		scope := scopeOf(at, root)
+		t.calls.Site(scope, site, inLoop(at, scope))
+	}
+	trace := func(target, from *tsfront.Node, callable bool) {
+		if callable {
+			scope := scopeOf(from, root)
+			t.calls.Edge(scope, target, inLoop(from, scope))
+		}
 		if !visited[target] && firstErr == nil {
 			if err := a.collectUsage(target, t, visited); err != nil {
 				firstErr = err
@@ -511,11 +522,16 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 	}
 	visit := func(n *tsfront.Node) {
 		if n.Type == "call_expression" {
+			before := len(t.secrets)
 			if err := a.noteSecretCall(n, &t.secrets); err != nil {
 				if firstErr == nil {
 					firstErr = err
 				}
 				return
+			}
+			if len(t.secrets) > before {
+				used := t.secrets[len(t.secrets)-1]
+				record(n, callgraph.Site{Kind: callgraph.KindSecret, Resource: used.Path + "/" + used.Name, Operation: "get", At: a.whereAt(n)})
 			}
 			a.noteBusCall(a.model, n, t)
 		}
@@ -542,9 +558,22 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			if tb := a.tables[decl]; tb != nil {
 				t.tables = addUnique(t.tables, tb.Name)
+				if call, op := storeCall(n); call != nil {
+					record(call, callgraph.Site{Kind: callgraph.KindTable, Resource: tb.Name, Operation: op, At: a.whereAt(call)})
+				}
 			}
 			if m := a.mailers[decl]; m != nil {
 				t.mails = addUnique(t.mails, m.Domain)
+			}
+			if alias, table := a.aliasOf(decl); alias != nil || table != nil {
+				if call, op := storeCall(n); call != nil {
+					if alias != nil && blobOperations[op] != nil {
+						record(call, callgraph.Site{Kind: callgraph.KindBlob, Resource: alias.Resource.Name, Operation: op, At: a.whereAt(call)})
+					}
+					if table != nil {
+						record(call, callgraph.Site{Kind: callgraph.KindTable, Resource: table.Name, Operation: op, At: a.whereAt(call)})
+					}
+				}
 			}
 			if store := a.stores[decl]; store != nil {
 				key := store.Resource.Name + "\x00" + store.Path
@@ -561,6 +590,12 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					}
 					return
 				}
+				if call, op := storeCall(n); call != nil && blobOperations[op] != nil {
+					record(call, callgraph.Site{Kind: callgraph.KindBlob, Resource: store.Resource.Name, Operation: op, At: a.whereAt(call)})
+				}
+				if found.widened && !isAliasInit(n) {
+					t.notices = append(t.notices, fmt.Sprintf(`%s: BlobStore "%s" %s; calls made through it are not counted`, a.where(n), store.Resource.Name, widenedHow(n)))
+				}
 				tl.ops = addUnique(tl.ops, found.ops...)
 				tl.grants = addUnique(tl.grants, found.grants...)
 				if found.widened && tl.widenedAt == nil {
@@ -572,7 +607,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				continue
 			}
 			if callee := declFunction(decl); callee != nil {
-				trace(callee)
+				trace(callee, n, true)
 				continue
 			}
 			switch decl.Type {
@@ -580,10 +615,10 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				if body := decl.ChildByField("body"); body != nil {
 					for _, m := range body.Children {
 						if m.Type == "method_definition" && memberNameOf(m) == "constructor" {
-							trace(m)
+							trace(m, n, true)
 						} else if m.Type == "public_field_definition" {
 							if v := m.ChildByField("value"); v != nil {
-								trace(v)
+								trace(v, n, true)
 							}
 						}
 					}
@@ -593,7 +628,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					break
 				}
 				if v := decl.ChildByField("value"); v != nil {
-					trace(v)
+					trace(v, n, false)
 				}
 			}
 		}

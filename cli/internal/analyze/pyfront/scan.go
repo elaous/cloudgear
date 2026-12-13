@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze/callgraph"
 )
 
 // BlobUse is what the handlers do to one blob store, as the accesses its methods need.
@@ -39,6 +41,11 @@ type EnvUse struct {
 var blobAccess = map[string][]string{
 	"get": {"read"}, "get_text": {"read"}, "get_json": {"read"}, "exists": {"read", "list"},
 	"put": {"write"}, "delete": {"delete"}, "list": {"list"},
+}
+
+var blobOperation = map[string]string{
+	"get": "get", "get_text": "getText", "get_json": "getJson", "exists": "exists",
+	"put": "put", "delete": "delete", "list": "list",
 }
 
 var blobPlain = map[string]bool{"name": true, "provider": true, "path": true, "region": true, "location": true, "url": true, "env_var_for": true}
@@ -199,6 +206,8 @@ type walker struct {
 	inFunc              int
 	inType              int
 	err                 error
+	graph               callgraph.Graph
+	node                *Node
 }
 
 func (p *Project) scan(setup *Setup, router *Binding, blobs map[*Binding]*Blob, stores map[*Binding]*SecretStore, skip map[*Node]bool) error {
@@ -213,6 +222,7 @@ func (p *Project) scan(setup *Setup, router *Binding, blobs map[*Binding]*Blob, 
 			w.walk(m.Root)
 		}
 	}
+	w.node = nil
 	for _, m := range p.Modules {
 		if m.Root == nil {
 			continue
@@ -229,6 +239,7 @@ func (p *Project) scan(setup *Setup, router *Binding, blobs map[*Binding]*Blob, 
 	if w.err != nil {
 		return w.err
 	}
+	setup.Calls = w.graph.Calls()
 	setup.Env = EnvUse{Variables: map[string]EnvVar{}}
 	for name, v := range w.vars {
 		sort.Strings(v.Files)
@@ -389,7 +400,11 @@ func (w *walker) isRouter(r Ref) bool {
 }
 
 func (w *walker) walk(n *Node) {
-	if w.err != nil || !w.visit(n) {
+	if w.err != nil {
+		return
+	}
+	w.node = n
+	if !w.visit(n) {
 		return
 	}
 	for _, c := range n.Children {
@@ -455,6 +470,7 @@ func (w *walker) claimChain(n *Node) {
 }
 
 func (w *walker) root(r *Route) {
+	w.node = nil
 	if r.def != nil {
 		w.walkFunc(r.def)
 		return
@@ -507,6 +523,9 @@ func (p *Project) exprText(n *Node) string {
 }
 
 func (w *walker) walkFunc(def *Node) {
+	if w.node != nil {
+		w.graph.Edge(ownerOf(w.node), def, inLoop(w.node))
+	}
 	if w.funcs[def] {
 		return
 	}
@@ -515,9 +534,11 @@ func (w *walker) walkFunc(def *Node) {
 	if body == nil {
 		return
 	}
+	outerNode := w.node
 	w.inFunc++
 	w.walk(body)
 	w.inFunc--
+	w.node = outerNode
 }
 
 // implicitMethods run without being called by name when an instance is built, used or dropped.
@@ -619,6 +640,9 @@ func (w *walker) attribute(n *Node) {
 			case blobAccess[name] != nil:
 				u := w.use(blob)
 				u.Accesses = addUnique(u.Accesses, blobAccess[name]...)
+				if callee {
+					w.graph.Site(ownerOf(n), callgraph.Site{Kind: callgraph.KindBlob, Subject: blob, Operation: blobOperation[name], At: w.p.pos(n.Parent)}, inLoop(n.Parent))
+				}
 			case blobPlain[name]:
 				w.use(blob)
 			case name == "client":
@@ -741,6 +765,11 @@ func (w *walker) callName(call, id *Node) {
 	case refDecl:
 		w.callDecl(id, ref)
 	case refLocal:
+		for _, b := range ref.Binds {
+			if b.Kind == bindDef {
+				w.graph.Edge(ownerOf(call), b.Node, inLoop(call))
+			}
+		}
 		if !localFunc(ref.Binds) {
 			w.unresolvedAt(id, id.Text(), "value")
 		}
@@ -865,6 +894,7 @@ func (w *walker) pathCall(call *Node, name string, pv *pathVar) {
 			return
 		}
 		w.setup.SecretUses = append(w.setup.SecretUses, SecretUse{Store: pv.store, Path: pv.path, At: w.p.pos(call), Name: secret})
+		w.graph.Site(ownerOf(call), callgraph.Site{Kind: callgraph.KindSecret, Resource: strings.TrimRight(pv.path, "/") + "/" + secret, Operation: "get", At: w.p.pos(call)}, inLoop(call))
 	case "env":
 		w.fail(unsupported("secrets path .env (%s): a Python function reads its secrets itself", w.p.pos(call)))
 	}

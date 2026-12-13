@@ -1,0 +1,7 @@
+warnings:
+notices:
+- setup.go:39:16: "app": BlobStore "crosslang-loops" getText runs inside a loop
+- setup.go:40:9: "app": BlobStore "crosslang-loops" put runs inside a loop
+- setup.go:32:10: "app": secret "/crosslang/loops/RETRY_TOKEN" get runs inside a loop
+env:
+- app

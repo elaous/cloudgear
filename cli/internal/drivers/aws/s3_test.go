@@ -193,8 +193,24 @@ func TestS3CreateFailureRemovesWhatWasUploaded(t *testing.T) {
 		t.Fatal(got)
 	}
 	deleted := h.cloud.input("DeleteObjects", 0).(*s3.DeleteObjectsInput).Delete.Objects
-	if len(deleted) != 1 || *deleted[0].Key != "a.txt" {
-		t.Fatalf("%+v", deleted)
+	if len(deleted) != 2 || *deleted[0].Key != "a.txt" || *deleted[1].Key != "b.txt" {
+		t.Fatalf("a failed Put may have stored its object, so every site key goes: %+v", deleted)
+	}
+}
+
+func TestS3CreateFailureLogsALeakedBucket(t *testing.T) {
+	root := t.TempDir()
+	h := newHarness(t, root)
+	var logs []string
+	h.c.log = func(m string) { logs = append(logs, m) }
+	options := siteOptions(t, root, map[string]string{"a.txt": "a"})
+	h.cloud.on["PutObject"] = func(any) (any, error) { return nil, apiErr("AccessDenied", "denied") }
+	h.cloud.on["DeleteBucket"] = func(any) (any, error) { return nil, apiErr("BucketNotEmpty", "not empty") }
+	if _, err := (s3Driver{h.c}).Create(context.Background(), bucketEntry("eu-west-1", options), fakeContext{}); err == nil {
+		t.Fatal("create must fail")
+	}
+	if len(logs) != 1 || !strings.Contains(logs[0], "could not delete bucket") {
+		t.Fatalf("%v", logs)
 	}
 }
 

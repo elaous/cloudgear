@@ -148,3 +148,19 @@ func TestSyncFilesKeepsRemovedKeysUnlessPruning(t *testing.T) {
 		t.Fatalf("%v %v", target.deleted, manifest)
 	}
 }
+
+func TestDiscardDeletesManifestAndWantedKeys(t *testing.T) {
+	root := t.TempDir()
+	options := writeSite(t, root, map[string]string{"a.txt": "a", "b.txt": "b"})
+	files, err := ReadFiles(options, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := &memoryTarget{objects: map[string]string{"a.txt": "a", "b.txt": "b", "stray": "x"}}
+	if err := Discard(context.Background(), target, files, Manifest{"stray": "f"}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(target.deleted, ",") != "a.txt,b.txt,stray" || len(target.objects) != 0 {
+		t.Fatalf("%v %v", target.deleted, target.objects)
+	}
+}

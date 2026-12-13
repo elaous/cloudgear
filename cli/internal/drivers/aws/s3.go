@@ -44,7 +44,8 @@ func (d s3Driver) setVersioning(ctx context.Context, bucket, region string, enab
 func (d s3Driver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext) (apply.Outputs, error) {
 	region := d.regionOf(entry.Spec)
 	options := specOptions(entry.Spec)
-	if _, err := plan.ReadSiteFiles(options, d.c.siteRoot); err != nil {
+	siteFiles, err := plan.ReadSiteFiles(options, d.c.siteRoot)
+	if err != nil {
 		return nil, err
 	}
 	uploaded := sitesync.Manifest{}
@@ -58,7 +59,7 @@ func (d s3Driver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.D
 		return nil, err
 	}
 	target := s3Target{client, bucket}
-	err := func() error {
+	err = func() error {
 		if d.c.tagger != nil {
 			tags := d.c.tagger(entry.Name)
 			if _, err := client.PutBucketTagging(ctx, &s3.PutBucketTaggingInput{Bucket: &bucket, Tagging: &types.Tagging{TagSet: s3Tags(tags)}}); err != nil {
@@ -82,8 +83,10 @@ func (d s3Driver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.D
 	}()
 	if err != nil {
 		undo := context.WithoutCancel(ctx)
-		_ = sitesync.Remove(undo, target, uploaded)
-		_, _ = client.DeleteBucket(undo, &s3.DeleteBucketInput{Bucket: &bucket})
+		_ = sitesync.Discard(undo, target, siteFiles, uploaded)
+		if _, deleteErr := client.DeleteBucket(undo, &s3.DeleteBucketInput{Bucket: &bucket}); deleteErr != nil {
+			d.c.logf(fmt.Sprintf("could not delete bucket %s after a failed create; delete it by hand: %v", bucket, deleteErr))
+		}
 		return nil, err
 	}
 	return mergeOutputs(apply.Out("arn", "arn:aws:s3:::"+bucket, "region", region), manifestOutput(uploaded, false)), nil

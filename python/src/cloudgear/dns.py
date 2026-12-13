@@ -136,12 +136,20 @@ def reset_memory() -> None:
         _memory.clear()
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
 class GandiDnsDriver:
     def __init__(self, zone: str, token: str | None = None, api_key: str | None = None, opener: Any = None, timeout: float = 30) -> None:
         self._zone = zone
         self._token = token
         self._api_key = api_key
-        self._open = opener or urllib.request.urlopen
+        self._open = opener or _opener.open
         self._timeout = timeout
 
     def upsert(self, record: Record) -> None:
@@ -173,7 +181,7 @@ class GandiDnsDriver:
         except urllib.error.HTTPError as error:
             status, payload = error.code, error.read()
             error.close()
-        if status >= 400 and status not in tolerate:
+        if status >= 300 and status not in tolerate:
             raise RuntimeError(f"Gandi {method} {path} failed: {status} {payload.decode('utf-8', 'replace')[:300]}")
         return status, payload
 
@@ -232,14 +240,24 @@ class Route53DnsDriver:
         return Record(name, type, [r["Value"] for r in existing.get("ResourceRecords", [])], existing.get("TTL"))
 
     def _find(self, name: str, type: str) -> dict[str, Any] | None:
-        fqdn = with_trailing_dot(name)
-        result = self._api().list_resource_record_sets(
-            HostedZoneId=self._hosted_zone_id(), StartRecordName=fqdn, StartRecordType=type, MaxItems="1"
-        )
-        return next(
-            (s for s in result.get("ResourceRecordSets", []) if s["Name"].replace("\\052", "*") == fqdn and s["Type"] == type),
-            None,
-        )
+        start = with_trailing_dot(name).lower().replace("*", "\\052")
+        zone = self._hosted_zone_id()
+        params: dict[str, Any] = {"HostedZoneId": zone, "StartRecordName": start, "StartRecordType": type}
+        while True:
+            result = self._api().list_resource_record_sets(**params)
+            for record_set in result.get("ResourceRecordSets", []):
+                if record_set["Name"].lower() != start:
+                    return None
+                if record_set["Type"] == type:
+                    return record_set
+            if not result.get("IsTruncated") or not result.get("NextRecordName"):
+                return None
+            params["StartRecordName"] = result["NextRecordName"]
+            params["StartRecordType"] = result["NextRecordType"]
+            if result.get("NextRecordIdentifier"):
+                params["StartRecordIdentifier"] = result["NextRecordIdentifier"]
+            else:
+                params.pop("StartRecordIdentifier", None)
 
     def _change(self, action: str, record_set: dict[str, Any]) -> None:
         self._api().change_resource_record_sets(

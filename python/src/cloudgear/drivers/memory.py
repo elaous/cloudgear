@@ -12,14 +12,6 @@ def reset_memory_tables() -> None:
     _stores.clear()
 
 
-def _strip(value: Any) -> Any:
-    if isinstance(value, dict):
-        return {k: _strip(v) for k, v in value.items() if v is not None}
-    if isinstance(value, list):
-        return [_strip(v) for v in value]
-    return value
-
-
 def _order(value: KeyValue) -> Any:
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else (value if isinstance(value, bytes) else value.encode("utf-8"))
 
@@ -44,7 +36,7 @@ class MemoryTableDriver:
         key = self._id(self._key_of(item))
         if if_not_exists and key in self._items:
             return False
-        self._items[key] = copy.deepcopy(_strip(item))
+        self._items[key] = copy.deepcopy(item)
         return True
 
     def delete(self, key: TableKey) -> None:

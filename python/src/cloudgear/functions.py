@@ -200,7 +200,7 @@ _CRON_FIELDS = [
     ("month", 1, 12, _MONTHS),
     ("day-of-week", 0, 7, _DAYS),
 ]
-_CRON_PART = re.compile(r"(\*|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?)(?:/(\d+))?")
+_CRON_PART = re.compile(r"(\*|[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?)(?:/(\d+))?", re.ASCII)
 
 
 def normalize_cron(expression: str) -> str:

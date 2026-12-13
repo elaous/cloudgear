@@ -358,7 +358,7 @@ class CDN:
         return _send(verb, base.rstrip("/") + path, dict(headers or {}), None, 30)
 
 
-_ABSOLUTE = re.compile(r"^(?:[a-z][a-z\d+.-]*://|//|\\\\)", re.IGNORECASE)
+_ABSOLUTE = re.compile(r"^(?:[a-z][a-z\d+.-]*://|//|\\\\)", re.IGNORECASE | re.ASCII)
 _PARENT = re.compile(r"^(?:\.|%2e){2}$", re.IGNORECASE)
 _CURRENT = re.compile(r"^(?:\.|%2e)$", re.IGNORECASE)
 _BAD_PERCENT = re.compile(r"%(?![0-9A-Fa-f]{2})")

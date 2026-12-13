@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"unicode/utf8"
 )
 
 // Provider schemes of a blob URI.
@@ -209,7 +210,60 @@ func (s *Store) Get(ctx context.Context, key string) ([]byte, bool, error) {
 // GetText reads an object as text.
 func (s *Store) GetText(ctx context.Context, key string) (string, bool, error) {
 	data, ok, err := s.Get(ctx, key)
-	return string(bytes.TrimPrefix(data, byteOrderMark)), ok, err
+	return decodeLossy(bytes.TrimPrefix(data, byteOrderMark)), ok, err
+}
+
+// decodeLossy replaces each maximal invalid subpart with U+FFFD, as TextDecoder does.
+func decodeLossy(data []byte) string {
+	if utf8.Valid(data) {
+		return string(data)
+	}
+	var out strings.Builder
+	for len(data) > 0 {
+		r, size := utf8.DecodeRune(data)
+		if r != utf8.RuneError || size > 1 {
+			out.WriteString(string(data[:size]))
+			data = data[size:]
+			continue
+		}
+		out.WriteRune(utf8.RuneError)
+		data = data[invalidPrefixLength(data):]
+	}
+	return out.String()
+}
+
+func invalidPrefixLength(data []byte) int {
+	lead := data[0]
+	need, low, high := 0, byte(0x80), byte(0xBF)
+	switch {
+	case lead >= 0xC2 && lead <= 0xDF:
+		need = 2
+	case lead >= 0xE0 && lead <= 0xEF:
+		need = 3
+		if lead == 0xE0 {
+			low = 0xA0
+		} else if lead == 0xED {
+			high = 0x9F
+		}
+	case lead >= 0xF0 && lead <= 0xF4:
+		need = 4
+		if lead == 0xF0 {
+			low = 0x90
+		} else if lead == 0xF4 {
+			high = 0x8F
+		}
+	default:
+		return 1
+	}
+	length := 1
+	for length < need && length < len(data) {
+		if data[length] < low || data[length] > high {
+			break
+		}
+		low, high = 0x80, 0xBF
+		length++
+	}
+	return length
 }
 
 var byteOrderMark = []byte("\xef\xbb\xbf")

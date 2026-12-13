@@ -53,6 +53,9 @@ type remoteConfig struct {
 	defaultCr aws.CredentialsProvider
 }
 
+// defaultClient does not follow redirects and gives up after 60 seconds.
+var defaultClient = &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
 // WithMode forces local or remote handling; the default is remote when endpoints exist.
 func WithMode(mode Mode) RouterOption { return func(r *Router) { r.remote.mode = mode } }
 
@@ -226,7 +229,7 @@ func (rt *Router) post(ctx context.Context, target, body string, headers map[str
 	}
 	client := rt.remote.client
 	if client == nil {
-		client = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		client = defaultClient
 	}
 	return client.Do(req)
 }

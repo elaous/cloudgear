@@ -14,7 +14,7 @@ def _to_dynamo(value: Any) -> Any:
     if isinstance(value, bytes):
         return value
     if isinstance(value, dict):
-        return {k: _to_dynamo(v) for k, v in value.items() if v is not None}
+        return {k: _to_dynamo(v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
         return [_to_dynamo(v) for v in value]
     if isinstance(value, (set, frozenset)):

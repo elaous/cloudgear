@@ -46,20 +46,27 @@ export class Route53DnsDriver implements DnsDriver {
   }
 
   private async find(name: string, type: DnsRecordType) {
-    const fqdn = withTrailingDot(name);
-    const res = await timed("route53", `list ${type} ${fqdn}`, async () =>
-      this.client.send(
-        new ListResourceRecordSetsCommand({
-          HostedZoneId: await this.hostedZoneId(),
-          StartRecordName: fqdn,
-          StartRecordType: type,
-          MaxItems: 1,
-        }),
-      ),
-    );
-    return (res.ResourceRecordSets ?? []).find(
-      (set: { Name: string; Type: string }) => set.Name.replace(/\\052/g, "*") === fqdn && set.Type === type,
-    );
+    const start = withTrailingDot(name).toLowerCase().replaceAll("*", "\\052");
+    const zone = await this.hostedZoneId();
+    let next: { name: string; type: string; identifier?: string } = { name: start, type };
+    for (;;) {
+      const res = await timed("route53", `list ${type} ${start}`, async () =>
+        this.client.send(
+          new ListResourceRecordSetsCommand({
+            HostedZoneId: zone,
+            StartRecordName: next.name,
+            StartRecordType: next.type,
+            ...(next.identifier ? { StartRecordIdentifier: next.identifier } : {}),
+          }),
+        ),
+      );
+      for (const set of res.ResourceRecordSets ?? []) {
+        if (String(set.Name).toLowerCase() !== start) return undefined;
+        if (set.Type === type) return set;
+      }
+      if (!res.IsTruncated || !res.NextRecordName) return undefined;
+      next = { name: res.NextRecordName, type: res.NextRecordType, identifier: res.NextRecordIdentifier };
+    }
   }
 
   private async change(action: "UPSERT" | "DELETE", recordSet: unknown) {

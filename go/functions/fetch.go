@@ -239,7 +239,7 @@ func (rt *Router) httpClient() *http.Client {
 	if rt.remote.client != nil {
 		return rt.remote.client
 	}
-	return &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return defaultClient
 }
 
 func (rt *Router) fetchRoute(ctx context.Context, name string, options FetchOptions, cdnBase string) (*http.Response, error) {

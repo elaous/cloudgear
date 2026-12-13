@@ -326,8 +326,9 @@ its function is on a call cycle (recursion, Go `goto` back to an earlier label).
 
 `cloudgear generate` prints one notice per repeating site, for example
 `setup.go:32:10: "app": secret "/crosslang/loops/RETRY_TOKEN" get runs inside a loop`. A store passed as a value
-or through `client()` adds the notice `calls made through it are not counted`. Notices go to stderr, never fail a
-build and are not part of the recorded oracle output.
+or through `client()` adds the notice `calls made through it are not counted`. Notices go to stderr and never fail a
+build. The TypeScript oracle comparison drops them; the `notices:` section of the crosslang `expected.report`
+goldens records them for Go and Python.
 
 Limits. Counts are static call sites, not run-time counts, and no iteration count or price is estimated. A
 TypeScript count is per handler, because each handler is a function; a Go or Python count is per artifact,
@@ -335,6 +336,14 @@ because the whole artifact is one function. A callee reached from both a loop an
 flagged for all of its sites. The analyzer follows `const alias = store` in TypeScript but not a store passed as
 a parameter. Cache, mailer and bus calls are not counted, and tables are tracked only by the TypeScript front
 end.
+
+Known limits, none of them diagnosed:
+
+- Go and Python do not count a call through a method value (`get := data.Get`).
+- A callback that no loop in its own function reaches is not seen as repeating: Go `sort.Slice` or a helper
+  that loops, Python `f = lambda ...` or `functools.partial`, TypeScript `setInterval`.
+- A TypeScript closure that is only referenced in a loop, or a `let` variable assigned several closures, is
+  flagged as repeating.
 
 ### The Go front end
 

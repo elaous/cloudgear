@@ -143,6 +143,15 @@ export async function handler() {
   async function f() { await data.get("k"); }
   await f();
 }`, []string{"blob shop-data get 1/0"}},
+		"module initializer read in a loop": {`const cfg = await data.getJson("cfg");
+export async function handler() {
+  for (let i = 0; i < 2; i++) { void cfg; }
+}`, []string{"blob shop-data getJson 1/0"}},
+		"module promise awaited in a loop": {`async function init() { return data.getJson("cfg"); }
+const cfgP = init();
+export async function handler() {
+  for (let i = 0; i < 2; i++) { await cfgP; }
+}`, []string{"blob shop-data getJson 1/0"}},
 		"recursion": {`async function walk(n: number): Promise<void> {
   await data.get("k");
   if (n > 0) await walk(n - 1);

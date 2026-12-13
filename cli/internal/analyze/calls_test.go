@@ -146,6 +146,27 @@ again:
 }
 
 func fetch(ctx context.Context) { data.Get(ctx, "k") }`, []string{"blob shop-data get 1/1"}},
+		"package-level literal called in a loop": {`var load = func(ctx context.Context) { data.Get(ctx, "k") }
+
+func handler(ctx context.Context, req *functions.Request) (any, error) {
+	for i := 0; i < 2; i++ {
+		load(ctx)
+	}
+	return nil, nil
+}`, []string{"blob shop-data get 1/1"}},
+		"variable assigned two literals": {`var load func(ctx context.Context)
+
+func init() {
+	load = func(ctx context.Context) { data.Get(ctx, "a") }
+	load = func(ctx context.Context) { data.Put(ctx, "b", nil, "") }
+}
+
+func handler(ctx context.Context, req *functions.Request) (any, error) {
+	for i := 0; i < 2; i++ {
+		load(ctx)
+	}
+	return nil, nil
+}`, []string{"blob shop-data get 1/1", "blob shop-data put 1/1"}},
 		"method value is not a call": {`func handler(ctx context.Context, req *functions.Request) (any, error) {
 	get := data.Get
 	_ = get

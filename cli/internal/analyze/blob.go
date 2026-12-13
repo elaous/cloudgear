@@ -509,9 +509,11 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 		scope := scopeOf(at, root)
 		t.calls.Site(scope, site, inLoop(at, scope))
 	}
-	trace := func(target, from *tsfront.Node) {
-		scope := scopeOf(from, root)
-		t.calls.Edge(scope, target, inLoop(from, scope))
+	trace := func(target, from *tsfront.Node, callable bool) {
+		if callable {
+			scope := scopeOf(from, root)
+			t.calls.Edge(scope, target, inLoop(from, scope))
+		}
 		if !visited[target] && firstErr == nil {
 			if err := a.collectUsage(target, t, visited); err != nil {
 				firstErr = err
@@ -605,7 +607,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				continue
 			}
 			if callee := declFunction(decl); callee != nil {
-				trace(callee, n)
+				trace(callee, n, true)
 				continue
 			}
 			switch decl.Type {
@@ -613,10 +615,10 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				if body := decl.ChildByField("body"); body != nil {
 					for _, m := range body.Children {
 						if m.Type == "method_definition" && memberNameOf(m) == "constructor" {
-							trace(m, n)
+							trace(m, n, true)
 						} else if m.Type == "public_field_definition" {
 							if v := m.ChildByField("value"); v != nil {
-								trace(v, n)
+								trace(v, n, true)
 							}
 						}
 					}
@@ -626,7 +628,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					break
 				}
 				if v := decl.ChildByField("value"); v != nil {
-					trace(v, n)
+					trace(v, n, false)
 				}
 			}
 		}

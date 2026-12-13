@@ -44,7 +44,7 @@ func storeCalls(calls []callgraph.Call, resourceOf func(callgraph.Call) string) 
 	return out
 }
 
-// callbackArgument is the callback's index for methods that call it per element.
+// callbackArgument is the callback's index per method.
 var callbackArgument = map[string]int{
 	"forEach": 0, "map": 0, "filter": 0, "flatMap": 0, "reduce": 0, "reduceRight": 0, "some": 0, "every": 0,
 	"find": 0, "findIndex": 0, "findLast": 0, "findLastIndex": 0, "sort": 0, "toSorted": 0,

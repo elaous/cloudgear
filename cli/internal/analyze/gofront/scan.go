@@ -119,11 +119,11 @@ type walker struct {
 	warned              map[string]bool
 	err                 error
 	graph               callgraph.Graph
-	// stack runs from the walk root cur to the visited node.
+	// stack runs from cur to the visited node.
 	cur     ast.Node
 	stack   []ast.Node
 	lits    map[*ast.FuncLit]bool
-	litVars map[bindKey]*ast.FuncLit
+	litVars map[bindKey][]*ast.FuncLit
 	gotos   []span
 }
 
@@ -132,10 +132,11 @@ type span struct{ from, to token.Pos }
 func (p *Project) scan(setup *Setup, router *Decl, blobs map[*Decl]*Blob, stores map[*Decl]*SecretStore) error {
 	w := &walker{p: p, setup: setup, router: router, blobs: blobs, stores: stores, paths: map[bindKey]*pathVar{}, pathCalls: map[*ast.CallExpr]bool{},
 		claimed: map[ast.Node]bool{}, funcs: map[*ast.FuncDecl]bool{}, pkgs: map[*Package]bool{}, uses: map[*Blob]*BlobUse{},
-		vars: map[string]*EnvVar{}, lits: map[*ast.FuncLit]bool{}, litVars: map[bindKey]*ast.FuncLit{}, dynamic: map[string]bool{}, unresolved: map[string]bool{}, warned: map[string]bool{}}
+		vars: map[string]*EnvVar{}, lits: map[*ast.FuncLit]bool{}, litVars: map[bindKey][]*ast.FuncLit{}, dynamic: map[string]bool{}, unresolved: map[string]bool{}, warned: map[string]bool{}}
 	if err := w.findPaths(); err != nil {
 		return err
 	}
+	w.bindPackageLiterals()
 	for _, pkg := range p.Packages {
 		w.reach(pkg)
 	}
@@ -369,7 +370,7 @@ func (w *walker) walk(f *File, n ast.Node) {
 	w.cur, w.stack = outerCur, outerStack
 }
 
-// scope is the bound function literal holding the visited node, else the walk root.
+// scope is the innermost bound function literal, else the walk root.
 func (w *walker) scope() (int, ast.Node) {
 	for i := len(w.stack) - 1; i >= 0; i-- {
 		if lit, ok := w.stack[i].(*ast.FuncLit); ok && w.lits[lit] {
@@ -379,7 +380,7 @@ func (w *walker) scope() (int, ast.Node) {
 	return -1, w.cur
 }
 
-// inLoop excludes a range expression and a for initializer, which run once.
+// inLoop excludes range expressions and for initializers.
 func (w *walker) inLoop() bool {
 	if len(w.stack) == 0 {
 		return false
@@ -429,7 +430,7 @@ func (w *walker) bindLiterals(f *File, names []*ast.Ident, values []ast.Expr) {
 		}
 		if key, ok := w.keyOf(f, names[i]); ok {
 			w.lits[lit] = true
-			w.litVars[key] = lit
+			w.litVars[key] = append(w.litVars[key], lit)
 		}
 	}
 }
@@ -461,20 +462,13 @@ func (w *walker) visit(f *File, n ast.Node) {
 				}
 			}
 		}
-	case *ast.AssignStmt:
-		var names []*ast.Ident
-		for _, l := range x.Lhs {
-			id, _ := l.(*ast.Ident)
-			names = append(names, id)
-		}
-		w.bindLiterals(f, names, x.Rhs)
-	case *ast.ValueSpec:
-		w.bindLiterals(f, x.Names, x.Values)
 	case *ast.CallExpr:
 		if id, ok := x.Fun.(*ast.Ident); ok {
-			if key, ok := w.keyOf(f, id); ok && w.litVars[key] != nil {
+			if key, ok := w.keyOf(f, id); ok {
 				_, owner := w.scope()
-				w.graph.Edge(owner, w.litVars[key], w.inLoop())
+				for _, lit := range w.litVars[key] {
+					w.graph.Edge(owner, lit, w.inLoop())
+				}
 			}
 		}
 		w.call(f, x)
@@ -912,4 +906,28 @@ func (w *walker) typeName(f *File, t ast.Expr) (*Package, string) {
 		}
 	}
 	return nil, ""
+}
+
+func (w *walker) bindPackageLiterals() {
+	for _, pkg := range w.p.Packages {
+		for _, f := range pkg.Files {
+			ast.Inspect(f.AST, func(n ast.Node) bool {
+				switch x := n.(type) {
+				case *ast.AssignStmt:
+					w.bindLiterals(f, identsOf(x.Lhs), x.Rhs)
+				case *ast.ValueSpec:
+					w.bindLiterals(f, x.Names, x.Values)
+				}
+				return true
+			})
+		}
+	}
+}
+
+func identsOf(exprs []ast.Expr) []*ast.Ident {
+	names := make([]*ast.Ident, len(exprs))
+	for i, e := range exprs {
+		names[i], _ = e.(*ast.Ident)
+	}
+	return names
 }

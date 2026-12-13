@@ -15,7 +15,7 @@ const (
 
 type Site struct {
 	Kind string
-	// Subject is the front end's store handle; the analyzer names it.
+	// Subject is the front end's store handle.
 	Subject   any
 	Resource  string
 	Operation string
@@ -48,7 +48,7 @@ type Graph struct {
 	order []pair
 }
 
-// Site records a call in fn; loop says a loop in fn contains it.
+// Site records a call in fn.
 func (g *Graph) Site(fn any, s Site, loop bool) {
 	if g.index == nil {
 		g.index = map[Site]*siteRecord{}
@@ -76,7 +76,7 @@ func (g *Graph) Edge(from, to any, loop bool) {
 	g.order = append(g.order, k)
 }
 
-// loopedFunctions are called from a loop, from a looped function, or on a cycle.
+// loopedFunctions are reached through a loop or a cycle.
 func (g *Graph) loopedFunctions() map[any]bool {
 	next := map[any][]any{}
 	for _, k := range g.order {

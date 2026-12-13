@@ -3,14 +3,17 @@ package aws
 import (
 	"context"
 	"errors"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
 
+	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	smithyhttp "github.com/aws/smithy-go/transport/http"
 	"github.com/elaous/cloudgear/cli/internal/apply"
 	"github.com/elaous/cloudgear/cli/internal/drivers/sitesync"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
@@ -448,5 +451,43 @@ func TestS3CreateRefusesABucketAlreadyOwned(t *testing.T) {
 	}
 	if got := h.cloud.callList(); got != "HeadBucket,CreateBucket" {
 		t.Fatal(got)
+	}
+}
+
+func statusErr(status int, code string) error {
+	return &awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
+		Response: &smithyhttp.Response{Response: &http.Response{StatusCode: status}},
+		Err:      apiErr(code, "x"),
+	}}
+}
+
+func TestS3CreateBucketNameChecks(t *testing.T) {
+	cases := []struct {
+		name    string
+		on      string
+		err     error
+		want    string
+		calls   string
+		succeed bool
+	}{
+		{"forbidden", "HeadBucket", statusErr(403, "Forbidden"), "not accessible to these credentials", "HeadBucket", false},
+		{"redirect", "HeadBucket", statusErr(301, "PermanentRedirect"), "exists in another region", "HeadBucket", false},
+		{"not found", "HeadBucket", statusErr(404, "NotFound"), "", "HeadBucket,CreateBucket,PutBucketTagging", true},
+		{"already exists", "CreateBucket", apiErr("BucketAlreadyExists", "x"), "not accessible to these credentials", "HeadBucket,CreateBucket", false},
+		{"owned by you", "CreateBucket", apiErr("BucketAlreadyOwnedByYou", "x"), "cloudgear import", "HeadBucket,CreateBucket", false},
+		{"operation aborted", "CreateBucket", apiErr("OperationAborted", "x"), "retry", "HeadBucket,CreateBucket", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t, t.TempDir())
+			h.cloud.on[tc.on] = func(any) (any, error) { return nil, tc.err }
+			_, err := s3Driver{h.c}.Create(context.Background(), bucketEntry("eu-west-1", nil), fakeContext{})
+			if tc.succeed != (err == nil) || (tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want))) {
+				t.Fatalf("got %v", err)
+			}
+			if got := h.cloud.callList(); got != tc.calls {
+				t.Fatal(got)
+			}
+		})
 	}
 }

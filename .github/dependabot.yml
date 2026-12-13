@@ -15,3 +15,11 @@ updates:
     directory: /cli
     schedule:
       interval: weekly
+  - package-ecosystem: gomod
+    directory: /go
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /python
+    schedule:
+      interval: weekly

@@ -8,6 +8,7 @@ import {
   ROUTE_HEADER,
   PARAM,
   ANY_METHOD,
+  METHODS,
   assertMethod,
   assertRouteMethod,
   buildInput,
@@ -383,7 +384,12 @@ export class FunctionRouter {
     }
     if (Number(req.headers.get("content-length")) > MAX_BODY_BYTES) return Response.json({ error: "Payload too large" }, { status: 413 });
 
-    let pathMatched = false;
+    const served = await this.serve(req, url, req.method);
+    return served ?? (req.method === "HEAD" ? await this.serve(req, url, "GET", true) : null) ?? this.notFound(url, req.method);
+  };
+
+  // Null when no route accepts the method.
+  private async serve(req: Request, url: URL, method: string, headFallback = false): Promise<Response | null> {
     for (const route of this.routes) {
       let params: Record<string, string> | null;
       try {
@@ -392,8 +398,7 @@ export class FunctionRouter {
         return Response.json({ error: "Malformed path" }, { status: 400 });
       }
       if (!params) continue;
-      pathMatched = true;
-      if (!this.acceptsMethod(route, req.method)) continue;
+      if (!this.acceptsMethod(route, method)) continue;
       debug("router", `matched ${route.key}`, { name: route.name, public: route.public, params: Object.keys(params) });
       let context: RequestContext = {};
       if (this.options.authenticate && !route.public) {
@@ -419,11 +424,28 @@ export class FunctionRouter {
       } catch {
         return Response.json({ error: "Malformed request body" }, { status: 400 });
       }
-      return this.dispatch(route, input, context, req, original, params);
+      const answer = await this.dispatch(route, input, context, req, original, params);
+      return headFallback || (req.method === "HEAD" && route.method !== "HEAD") ? new Response(null, { status: answer.status, headers: answer.headers }) : answer;
     }
-    debug("router", pathMatched ? `method not allowed for ${req.method}` : `no route for ${req.method} ${url.pathname}`);
-    return Response.json({ error: "Not found" }, { status: pathMatched ? 405 : 404 });
-  };
+    return null;
+  }
+
+  private notFound(url: URL, method: string): Response {
+    const allowed = new Set<string>();
+    for (const route of this.routes) {
+      let params: Record<string, string> | null = null;
+      try {
+        params = matchPath(route.matcher, url.pathname);
+      } catch {
+        return Response.json({ error: "Malformed path" }, { status: 400 });
+      }
+      if (params && route.method !== ANY_METHOD) allowed.add(route.method);
+    }
+    if (allowed.has("GET")) allowed.add("HEAD");
+    debug("router", allowed.size ? `method not allowed for ${method}` : `no route for ${method} ${url.pathname}`);
+    if (!allowed.size) return Response.json({ error: "Not found" }, { status: 404 });
+    return Response.json({ error: "Not found" }, { status: 405, headers: { allow: METHODS.filter((m) => allowed.has(m)).join(", ") } });
+  }
 
   private acceptsMethod(route: CompiledRoute, method: string): boolean {
     if (route.method === method) return true;

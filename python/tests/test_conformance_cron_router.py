@@ -46,3 +46,15 @@ def test_rate_limit_client():
             for forwarded in c["requests"]
         ]
         assert statuses == c["out"], c
+
+
+def test_dispatch():
+    for c in load("router")["dispatch"]:
+        router = Router("aws")
+        for route in c["routes"]:
+            router.url(route["method"], route["path"], lambda data, context: {"ok": True})
+        result = router.handle(c["method"], c["path"])
+        assert result.status == c["status"], c
+        assert result.headers.get("allow") == c.get("allow"), c
+        if "body" in c:
+            assert result.body == c["body"], c

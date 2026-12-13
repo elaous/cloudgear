@@ -65,5 +65,16 @@
     {"trustedHops": 1, "requests": ["1.1.1.1 ,  9.9.9.9 ", "2.2.2.2, 9.9.9.9"], "out": [404, 429]},
     {"trustedHops": 1, "requests": [null, null, "1.1.1.1"], "out": [404, 429, 404]},
     {"trustProxy": true, "requests": [null, ",1.1.1.1", "1.1.1.1"], "out": [404, 429, 404]}
+  ],
+  "dispatch": [
+    {"routes": [{"method": "GET", "path": "/a"}], "method": "GET", "path": "/a", "status": 200, "body": "{\"ok\":true}"},
+    {"routes": [{"method": "GET", "path": "/a"}], "method": "HEAD", "path": "/a", "status": 200, "body": ""},
+    {"routes": [{"method": "*", "path": "/a"}], "method": "HEAD", "path": "/a", "status": 200, "body": ""},
+    {"routes": [{"method": "GET", "path": "/a"}, {"method": "HEAD", "path": "/a"}], "method": "HEAD", "path": "/a", "status": 200},
+    {"routes": [{"method": "GET", "path": "/a"}], "method": "POST", "path": "/a", "status": 405, "allow": "GET, HEAD"},
+    {"routes": [{"method": "POST", "path": "/a"}, {"method": "GET", "path": "/a"}], "method": "DELETE", "path": "/a", "status": 405, "allow": "GET, POST, HEAD"},
+    {"routes": [{"method": "PUT", "path": "/a"}], "method": "HEAD", "path": "/a", "status": 405, "allow": "PUT"},
+    {"routes": [{"method": "OPTIONS", "path": "/a/{id}"}, {"method": "GET", "path": "/a/{id}"}], "method": "PATCH", "path": "/a/7", "status": 405, "allow": "GET, HEAD, OPTIONS"},
+    {"routes": [{"method": "GET", "path": "/a"}], "method": "GET", "path": "/b", "status": 404}
   ]
 }

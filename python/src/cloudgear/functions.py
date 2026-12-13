@@ -609,16 +609,22 @@ class Router:
             limited = self._limiter.check(request)
             if limited:
                 return limited
-        path_matched = False
+        try:
+            served = self._serve(request, path, query_string, headers, body, request.method)
+            if served is None and request.method == "HEAD":
+                served = self._serve(request, path, query_string, headers, body, "GET")
+                if served is not None:
+                    served.body, served.raw = "", None
+            return served if served is not None else self._not_found(path)
+        except ValueError:
+            return _error(400, "Malformed path")
+
+    def _serve(
+        self, request: Request, path: str, query_string: str, headers: dict[str, str], body: bytes, method: str
+    ) -> Result | None:
         for route in self._routes:
-            try:
-                params = route.matcher.match(path)
-            except ValueError:
-                return _error(400, "Malformed path")
-            if params is None:
-                continue
-            path_matched = True
-            if not self._accepts(route, request.method):
+            params = route.matcher.match(path)
+            if params is None or not self._accepts(route, method):
                 continue
             principal, rejected = self._authenticate(request, route)
             if rejected:
@@ -634,10 +640,19 @@ class Router:
             except Exception:  # noqa: BLE001
                 logger.exception("cloudgear: endpoints")
                 return _error(502, "Function unreachable")
-            if remote:
-                return _remote_call(self, route, data, context, request)
-            return _invoke(route.handler, data, context)
-        return _error(405 if path_matched else 404, "Not found")
+            result = _remote_call(self, route, data, context, request) if remote else _invoke(route.handler, data, context)
+            if request.method == "HEAD" and route.method != "HEAD":
+                result.body, result.raw = "", None
+            return result
+        return None
+
+    def _not_found(self, path: str) -> Result:
+        allowed = {r.method for r in self._routes if r.method != ANY_METHOD and r.matcher.match(path) is not None}
+        if not allowed:
+            return _error(404, "Not found")
+        if "GET" in allowed:
+            allowed.add("HEAD")
+        return _error(405, "Not found", {"allow": ", ".join(m for m in METHODS if m in allowed)})
 
     def __call__(self, environ: dict[str, Any], start_response: Callable[..., Any]) -> list[bytes]:
         """WSGI entry point."""

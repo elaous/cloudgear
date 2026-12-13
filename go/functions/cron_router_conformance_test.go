@@ -89,3 +89,27 @@ func TestConformanceRouterRateLimitClient(t *testing.T) {
 		}
 	}
 }
+
+func TestConformanceRouterDispatch(t *testing.T) {
+	for _, c := range conformance.Load(t, "router", "dispatch")["dispatch"] {
+		router := newRouter(t)
+		for _, entry := range c["routes"].([]any) {
+			route := entry.(map[string]any)
+			must(t, router.URL(route["method"].(string), route["path"].(string), func(context.Context, *Request) (any, error) {
+				return map[string]any{"ok": true}, nil
+			}))
+		}
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(c["method"].(string), c["path"].(string), nil))
+		if want := int(c["status"].(float64)); rec.Code != want {
+			t.Errorf("%v: status %d, want %d", c, rec.Code, want)
+		}
+		wantAllow, _ := c["allow"].(string)
+		if got := rec.Header().Get("Allow"); got != wantAllow {
+			t.Errorf("%v: allow %q, want %q", c, got, wantAllow)
+		}
+		if want, ok := c["body"].(string); ok && rec.Body.String() != want {
+			t.Errorf("%v: body %q, want %q", c, rec.Body.String(), want)
+		}
+	}
+}

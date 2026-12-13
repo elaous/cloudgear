@@ -213,25 +213,61 @@ func (rt *Router) handle(r *http.Request) Result {
 			return *limited
 		}
 	}
-	pathMatched := false
+	if result, ok := rt.serve(r, r.Method); ok {
+		return result
+	}
+	if r.Method == http.MethodHead {
+		if result, ok := rt.serve(r, http.MethodGet); ok {
+			result.Body = ""
+			return result
+		}
+	}
+	return rt.notFound(r)
+}
+
+// serve dispatches to the first route accepting method; ok is false when none does.
+func (rt *Router) serve(r *http.Request, method string) (result Result, ok bool) {
 	for _, candidate := range rt.routes {
-		params, ok, err := candidate.matcher.matchPath(r.URL.EscapedPath())
+		params, matched, err := candidate.matcher.matchPath(r.URL.EscapedPath())
+		if err != nil {
+			return errorResult(400, "Malformed path"), true
+		}
+		if !matched || !rt.acceptsMethod(candidate, method) {
+			continue
+		}
+		result = rt.dispatch(candidate, r, params)
+		if r.Method == http.MethodHead && candidate.method != http.MethodHead {
+			result.Body = ""
+		}
+		return result, true
+	}
+	return Result{}, false
+}
+
+func (rt *Router) notFound(r *http.Request) Result {
+	allowed := map[string]bool{}
+	for _, candidate := range rt.routes {
+		_, matched, err := candidate.matcher.matchPath(r.URL.EscapedPath())
 		if err != nil {
 			return errorResult(400, "Malformed path")
 		}
-		if !ok {
-			continue
+		if matched && candidate.method != AnyMethod {
+			allowed[candidate.method] = true
 		}
-		pathMatched = true
-		if !rt.acceptsMethod(candidate, r.Method) {
-			continue
+	}
+	if len(allowed) == 0 {
+		return errorResult(404, "Not found")
+	}
+	allowed[http.MethodHead] = allowed[http.MethodHead] || allowed[http.MethodGet]
+	var listed []string
+	for _, method := range methods {
+		if allowed[method] {
+			listed = append(listed, method)
 		}
-		return rt.dispatch(candidate, r, params)
 	}
-	if pathMatched {
-		return errorResult(405, "Not found")
-	}
-	return errorResult(404, "Not found")
+	result := errorResult(405, "Not found")
+	result.Headers["allow"] = strings.Join(listed, ", ")
+	return result
 }
 
 // MaxBodyBytes is the largest request body the local router reads; larger ones answer 413.

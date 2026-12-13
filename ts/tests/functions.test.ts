@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { FunctionRouter, INVOKE_CONTENT_TYPE, response, type RouteSpec } from "@cloudgear/functions";
 import { createHandler, type FunctionUrlEvent } from "@cloudgear/functions/drivers/aws";
+import { createHandler as createGcpHandler } from "@cloudgear/functions/drivers/gcp";
 import { regionFromUrl } from "../packages/functions/sign";
 import { buildInput, compilePath, matchPath } from "../packages/functions/http";
 import { VercelResponse } from "../packages/functions/vercel";
@@ -611,6 +612,24 @@ describe("aws createHandler token verification", () => {
   });
   const whoami = async (_input: unknown, context: { auth?: unknown }) => ({ auth: context.auth ?? null });
   const routes: RouteSpec[] = [{ method: "GET", path: "/items/{id}" }];
+
+  test("a method mismatch is 401 without a token and 405 with Allow once it passes", async () => {
+    const handler = createHandler(whoami, routes, { authenticate });
+    const mismatch = (headers: Record<string, string>) => handler(event(headers, "POST"));
+    expect((await mismatch({})).statusCode).toBe(401);
+    const res = await mismatch({ "x-auth-token": "good" });
+    expect(res.statusCode).toBe(405);
+    expect(res.headers.allow).toBe("GET, HEAD");
+    const gcpHandler = createGcpHandler(whoami, routes, { authenticate });
+    const sent = (headers: Record<string, string>) => {
+      const out = { status: 0, headers: {} as Record<string, string | string[]> };
+      const reply = { status: (code: number) => ((out.status = code), reply), set: (name: string, value: string | string[]) => ((out.headers[name] = value), reply), send: () => reply };
+      return gcpHandler({ method: "POST", url: "/items/7", headers }, reply).then(() => out);
+    };
+    expect((await sent({})).status).toBe(401);
+    const allowed = await sent({ "x-auth-token": "good" });
+    expect([allowed.status, allowed.headers.allow]).toEqual([405, "GET, HEAD"]);
+  });
 
   test("a valid token reaches the function as context.auth, an invalid or missing one is 401", async () => {
     const handler = createHandler(whoami, routes, { authenticate });

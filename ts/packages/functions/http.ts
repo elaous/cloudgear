@@ -119,7 +119,7 @@ export function matchPath(
   return params;
 }
 
-// Allow header for a path that routes accept only with other methods; undefined when no route matches.
+// Undefined when no route matches the path.
 export function allowHeader(routes: { method: string; matcher: { regex: RegExp; params: string[] } }[], pathname: string): string | undefined {
   const allowed = new Set<string>();
   for (const route of routes) if (route.method !== ANY_METHOD && matchPath(route.matcher, pathname)) allowed.add(route.method);

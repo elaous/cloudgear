@@ -162,6 +162,23 @@ func TestLambdaAuthenticatesBeforeRoutingAndParsing(t *testing.T) {
 	}
 }
 
+func TestLambdaMethodMismatchNeedsToken(t *testing.T) {
+	r := newRouter(t, WithAuthenticator(func(req *http.Request) (*Principal, error) {
+		if req.Header.Get("x-auth-token") == "good" {
+			return &Principal{Subject: "u"}, nil
+		}
+		return nil, nil
+	}))
+	must(t, r.URL("GET", "/me", echo))
+	if res := invokeEvent(t, r, httpEvent("POST", "/me", "", "", nil)); res.StatusCode != 401 {
+		t.Fatalf("%+v", res)
+	}
+	res := invokeEvent(t, r, httpEvent("POST", "/me", "", "", map[string]string{"x-auth-token": "good"}))
+	if res.StatusCode != 405 || res.Headers["allow"] != "GET, HEAD" {
+		t.Fatalf("%+v", res)
+	}
+}
+
 func TestLambdaIgnoresMalformedForwardedFieldsWithoutTrust(t *testing.T) {
 	r := newRouter(t)
 	must(t, r.URL("POST", "/x", echo))

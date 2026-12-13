@@ -87,6 +87,11 @@
     {"routes": [{"method": "*", "path": "/a"}, {"method": "PUT", "path": "/b"}], "method": "POST", "path": "/b", "status": 405, "allow": "PUT"},
     {"routes": [{"method": "*", "path": "/a"}], "method": "GET", "path": "/b", "status": 404}
   ],
+  "malformedPath": [
+    {"routes": [{"method": "GET", "path": "/u/{id}"}], "method": "GET", "path": "/u/%zz"},
+    {"routes": [{"method": "GET", "path": "/u/{id}"}], "method": "POST", "path": "/u/%zz"},
+    {"routes": [{"method": "GET", "path": "/u/{id}"}], "method": "GET", "path": "/u/%"}
+  ],
   "bodyLimit": [
     {"framing": "length", "size": 6291456, "status": 200},
     {"framing": "length", "size": 6291457, "status": 413},

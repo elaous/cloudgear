@@ -298,6 +298,22 @@ def test_lambda_authenticates_before_routing_and_parsing():
     assert handler(http_event("GET", "/open"))["statusCode"] == 200
 
 
+def test_method_mismatch_needs_token_on_lambda_and_gcp():
+    def authenticate(request):
+        return Principal("u") if request.headers.get("x-auth-token") == "good" else None
+
+    r = router(authenticate=authenticate)
+    r.url("GET", "/me", echo, name="me")
+    handler = r.lambda_handler()
+    assert handler(http_event("POST", "/me"))["statusCode"] == 401
+    res = handler(http_event("POST", "/me", "", "", {"x-auth-token": "good"}))
+    assert (res["statusCode"], res["headers"]["allow"]) == (405, "GET, HEAD")
+    handle = r.gcp_handler()
+    assert handle(FakeRequest("POST", "/me"))[1] == 401
+    _, status, headers = handle(FakeRequest("POST", "/me", headers=[("x-auth-token", "good")]))
+    assert status == 405 and ("allow", "GET, HEAD") in headers
+
+
 def invoke_event(path, payload):
     return http_event("POST", path, "", json.dumps(payload), {"content-type": fn.INVOKE_CONTENT_TYPE})
 

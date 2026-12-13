@@ -339,6 +339,8 @@ class _Path:
         params: dict[str, str] = {}
         for name, value in zip(self.params, matched.groups()):
             try:
+                if _BAD_ESCAPE.search(value):
+                    raise ValueError("Malformed path")
                 params[name] = unquote_to_bytes(value).decode("utf-8")
             except UnicodeDecodeError as exc:
                 raise ValueError("Malformed path") from exc

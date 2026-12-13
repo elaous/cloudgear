@@ -92,6 +92,17 @@ def test_dispatch_entry_points():
             assert body.decode() == c["body"], c
 
 
+def test_malformed_path():
+    for c in load("router")["malformedPath"]:
+        router = Router("aws")
+        for route in c["routes"]:
+            router.url(route["method"], route["path"], lambda data, context: {"ok": True})
+        assert router.handle(c["method"], c["path"]).status == 400, c
+        event = {"rawPath": c["path"], "requestContext": {"http": {"method": c["method"]}}}
+        assert router.lambda_handler()(event)["statusCode"] == 400, c
+        assert router.gcp_handler()(GcpRequest(c["method"], c["path"]))[1] == 400, c
+
+
 def wsgi_status(router, c, size):
     environ = {
         "REQUEST_METHOD": "POST",

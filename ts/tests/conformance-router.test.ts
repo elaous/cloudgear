@@ -82,6 +82,19 @@ describe("router conformance", () => {
     }
   });
 
+  test("malformedPath answers 400 on every entry point", async () => {
+    expect(cases.malformedPath.length).toBeGreaterThan(0);
+    for (const c of cases.malformedPath) {
+      const routes = c.routes.map((route) => ({ method: route.method as RouteMethod, path: route.path }));
+      const fn = () => ({ ok: true });
+      const lambda = await createAwsHandler(fn, routes)({ rawPath: c.path, requestContext: { http: { method: c.method } } });
+      expect(lambda.statusCode, JSON.stringify(c)).toBe(400);
+      const router = new FunctionRouter("aws", { mode: "local" });
+      for (const route of c.routes) router.url(route.method as "GET", route.path, fn);
+      expect((await router.fetch(new Request(`http://app${c.path}`, { method: c.method }))).status, JSON.stringify(c)).toBe(400);
+    }
+  });
+
   type BodyCase = { framing: string; size: number; declared?: number; path?: string; auth?: string; status: number };
 
   const bodyRequest = (c: { framing: string; size: number; declared?: number; path?: string }): Request => {

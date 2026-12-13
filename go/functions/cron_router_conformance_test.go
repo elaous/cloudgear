@@ -156,6 +156,25 @@ func TestConformanceRouterDispatchEntryPoints(t *testing.T) {
 	}
 }
 
+func TestConformanceRouterMalformedPath(t *testing.T) {
+	for _, c := range conformance.Load(t, "router", "malformedPath")["malformedPath"] {
+		router := newRouter(t)
+		for _, entry := range c["routes"].([]any) {
+			route := entry.(map[string]any)
+			must(t, router.URL(route["method"].(string), route["path"].(string), func(context.Context, *Request) (any, error) {
+				return map[string]any{"ok": true}, nil
+			}))
+		}
+		raw, err := json.Marshal(map[string]any{"rawPath": c["path"], "requestContext": map[string]any{"http": map[string]any{"method": c["method"]}}})
+		must(t, err)
+		lambda, err := router.LambdaHandler()(context.Background(), raw)
+		must(t, err)
+		if lambda.StatusCode != 400 {
+			t.Errorf("lambda %v: status %d, want 400", c, lambda.StatusCode)
+		}
+	}
+}
+
 func intPointer(value int) *int { return &value }
 
 func bodyLimitRequest(c map[string]any, size int) *http.Request {

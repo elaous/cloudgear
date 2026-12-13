@@ -20,6 +20,8 @@ type RateLimit struct {
 	Key func(*http.Request) string
 	// Enable only behind a proxy that overwrites X-Forwarded-For.
 	TrustProxy bool
+	// TrustedHops takes the client as the nth X-Forwarded-For entry from the right; it implies TrustProxy.
+	TrustedHops int
 }
 
 type window struct {
@@ -37,7 +39,10 @@ type limiter struct {
 }
 
 func newLimiter(config RateLimit) (*limiter, error) {
-	if config.Key == nil && !config.TrustProxy {
+	if config.TrustedHops < 0 {
+		return nil, errors.New("rateLimit TrustedHops must be a positive integer")
+	}
+	if config.Key == nil && !config.TrustProxy && config.TrustedHops == 0 {
 		return nil, errors.New("rateLimit needs a Key function, or TrustProxy to use X-Forwarded-For")
 	}
 	if config.Limit < 1 || config.Window <= 0 {
@@ -50,9 +55,13 @@ func (l *limiter) key(r *http.Request) string {
 	if l.config.Key != nil {
 		return l.config.Key(r)
 	}
-	first, _, _ := strings.Cut(r.Header.Get("X-Forwarded-For"), ",")
-	if first = strings.TrimSpace(first); first != "" {
-		return first
+	entries := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+	chosen := entries[0]
+	if hops := l.config.TrustedHops; hops > 0 && len(entries) >= hops {
+		chosen = entries[len(entries)-hops]
+	}
+	if chosen = strings.TrimSpace(chosen); chosen != "" {
+		return chosen
 	}
 	return "unknown"
 }

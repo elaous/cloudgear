@@ -51,6 +51,19 @@
     {"key": true, "limit": -1, "windowMs": 1000, "error": "needs a positive"},
     {"key": true, "limit": 10, "windowMs": 0, "error": "needs a positive"},
     {"key": true, "limit": 10, "windowMs": -5, "error": "needs a positive"},
-    {"trustProxy": true, "limit": 0, "windowMs": 1000, "error": "needs a positive"}
+    {"trustProxy": true, "limit": 0, "windowMs": 1000, "error": "needs a positive"},
+    {"trustedHops": 2, "limit": 10, "windowMs": 1000, "out": true},
+    {"trustProxy": true, "trustedHops": 1, "limit": 10, "windowMs": 1000, "out": true},
+    {"trustedHops": -1, "limit": 10, "windowMs": 1000, "error": "must be a positive integer"}
+  ],
+  "rateLimitClient": [
+    {"trustProxy": true, "requests": ["1.1.1.1, 9.9.9.9", "1.1.1.1, 8.8.8.8", "2.2.2.2, 9.9.9.9"], "out": [404, 429, 404]},
+    {"trustedHops": 1, "requests": ["1.1.1.1, 9.9.9.9", "2.2.2.2, 9.9.9.9", "3.3.3.3, 8.8.8.8"], "out": [404, 429, 404]},
+    {"trustProxy": true, "trustedHops": 1, "requests": ["1.1.1.1, 9.9.9.9", "2.2.2.2, 9.9.9.9"], "out": [404, 429]},
+    {"trustedHops": 2, "requests": ["6.6.6.6, 1.1.1.1, 9.9.9.9", "7.7.7.7, 1.1.1.1, 8.8.8.8", "7.7.7.7, 2.2.2.2, 8.8.8.8"], "out": [404, 429, 404]},
+    {"trustedHops": 3, "requests": ["1.1.1.1, 9.9.9.9", "1.1.1.1", "2.2.2.2"], "out": [404, 429, 404]},
+    {"trustedHops": 1, "requests": ["1.1.1.1 ,  9.9.9.9 ", "2.2.2.2, 9.9.9.9"], "out": [404, 429]},
+    {"trustedHops": 1, "requests": [null, null, "1.1.1.1"], "out": [404, 429, 404]},
+    {"trustProxy": true, "requests": [null, ",1.1.1.1", "1.1.1.1"], "out": [404, 429, 404]}
   ]
 }

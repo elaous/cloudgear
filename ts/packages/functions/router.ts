@@ -97,6 +97,8 @@ export interface RateLimit {
   key?: (req: Request) => string;
   // Enable only behind a proxy that overwrites X-Forwarded-For.
   trustProxy?: boolean;
+  // Client is the nth X-Forwarded-For entry from the right; implies trustProxy.
+  trustedHops?: number;
 }
 
 export interface FunctionRouterOptions {
@@ -169,8 +171,11 @@ export class FunctionRouter {
     private readonly options: FunctionRouterOptions = {},
   ) {
     const limit = options.rateLimit;
-    if (limit && !limit.key && !limit.trustProxy) {
+    if (limit && !limit.key && !limit.trustProxy && limit.trustedHops === undefined) {
       throw new Error("rateLimit needs a key(req) function, or trustProxy: true to use X-Forwarded-For");
+    }
+    if (limit?.trustedHops !== undefined && !(Number.isInteger(limit.trustedHops) && limit.trustedHops >= 1)) {
+      throw new Error("rateLimit trustedHops must be a positive integer");
     }
     if (limit && (!(limit.limit >= 1) || !(limit.windowMs > 0))) throw new Error("rateLimit needs a positive limit and windowMs");
   }
@@ -472,7 +477,7 @@ export class FunctionRouter {
   private checkRateLimit(req: Request): Response | null {
     const limit = this.options.rateLimit;
     if (!limit) return null;
-    const key = limit.key ? limit.key(req) : (req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown");
+    const key = limit.key ? limit.key(req) : forwardedClient(req.headers.get("x-forwarded-for"), limit.trustedHops);
     const now = Date.now();
     let window = this.windows.get(key);
     if (!window || now - window.start >= limit.windowMs) {
@@ -585,6 +590,12 @@ export async function request(
     signed: !!init.sign,
     bytes: body.length,
   });
+}
+
+function forwardedClient(header: string | null, trustedHops = 0): string {
+  const entries = (header ?? "").split(",").map((entry) => entry.trim());
+  const chosen = trustedHops > 0 && entries.length >= trustedHops ? entries[entries.length - trustedHops] : entries[0];
+  return chosen || "unknown";
 }
 
 function trimTrailingSlashes(value: string): string {

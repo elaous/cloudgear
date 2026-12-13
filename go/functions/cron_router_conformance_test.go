@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 	"time"
@@ -57,7 +58,34 @@ func TestConformanceRouterRateLimit(t *testing.T) {
 			limit.Key = func(*http.Request) string { return "client" }
 		}
 		limit.TrustProxy = c["trustProxy"] == true
+		if hops, ok := c["trustedHops"].(float64); ok {
+			limit.TrustedHops = int(hops)
+		}
 		_, err := New("aws", WithRateLimit(limit))
 		c.Check(t, fmt.Sprint(c), err)
+	}
+}
+
+func TestConformanceRouterRateLimitClient(t *testing.T) {
+	for _, c := range conformance.Load(t, "router", "rateLimitClient")["rateLimitClient"] {
+		limit := RateLimit{Limit: 1, Window: time.Minute, TrustProxy: c["trustProxy"] == true}
+		if hops, ok := c["trustedHops"].(float64); ok {
+			limit.TrustedHops = int(hops)
+		}
+		router, err := New("aws", WithRateLimit(limit))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, forwarded := range c["requests"].([]any) {
+			req := httptest.NewRequest("GET", "/none", nil)
+			if text, ok := forwarded.(string); ok {
+				req.Header.Set("X-Forwarded-For", text)
+			}
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			if want := int(c["out"].([]any)[i].(float64)); rec.Code != want {
+				t.Errorf("%v request %d: got %d, want %d", c, i, rec.Code, want)
+			}
+		}
 	}
 }

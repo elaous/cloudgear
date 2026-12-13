@@ -24,9 +24,22 @@ describe("router conformance", () => {
   test("rateLimit", () => {
     expect(cases.rateLimit.length).toBeGreaterThan(0);
     for (const c of cases.rateLimit) {
-      const make = () => new FunctionRouter("aws", { rateLimit: { limit: c.limit, windowMs: c.windowMs, ...(c.key ? { key: () => "client" } : {}), ...(c.trustProxy ? { trustProxy: true } : {}) } });
+      const make = () => new FunctionRouter("aws", { rateLimit: { limit: c.limit, windowMs: c.windowMs, ...(c.key ? { key: () => "client" } : {}), ...(c.trustProxy ? { trustProxy: true } : {}), ...(c.trustedHops === undefined ? {} : { trustedHops: c.trustedHops }) } });
       if ("error" in c) expect(make, JSON.stringify(c)).toThrow(c.error as string);
       else expect(make, JSON.stringify(c)).not.toThrow();
+    }
+  });
+
+  test("rateLimitClient", async () => {
+    expect(cases.rateLimitClient.length).toBeGreaterThan(0);
+    for (const c of cases.rateLimitClient) {
+      const router = new FunctionRouter("aws", { rateLimit: { limit: 1, windowMs: 60_000, ...(c.trustProxy ? { trustProxy: true } : {}), ...(c.trustedHops === undefined ? {} : { trustedHops: c.trustedHops }) } });
+      const statuses: number[] = [];
+      for (const forwarded of c.requests) {
+        const headers = forwarded === null ? {} : { "x-forwarded-for": forwarded };
+        statuses.push((await router.fetch(new Request("http://app/none", { headers }))).status);
+      }
+      expect(statuses, JSON.stringify(c)).toEqual(c.out);
     }
   });
 });

@@ -126,6 +126,7 @@ class RateLimit:
     window: float
     key: Callable[[Request], str] | None = None
     trust_proxy: bool = False
+    trusted_hops: int | None = None
 
 
 Handler = Callable[[dict[str, Any], Context], Any]
@@ -359,7 +360,11 @@ class _Route:
 
 class _Limiter:
     def __init__(self, config: RateLimit, clock: Callable[[], float] = time.monotonic):
-        if config.key is None and not config.trust_proxy:
+        if config.trusted_hops is not None and (
+            isinstance(config.trusted_hops, bool) or not isinstance(config.trusted_hops, int) or config.trusted_hops < 1
+        ):
+            raise ValueError("rate_limit trusted_hops must be a positive integer")
+        if config.key is None and not config.trust_proxy and config.trusted_hops is None:
             raise ValueError("rate_limit needs a key function, or trust_proxy=True to use X-Forwarded-For")
         if config.limit < 1 or config.window <= 0:
             raise ValueError("rate_limit needs a positive limit and window")
@@ -371,8 +376,10 @@ class _Limiter:
     def key(self, request: Request) -> str:
         if self.config.key is not None:
             return self.config.key(request)
-        first = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-        return first or "unknown"
+        entries = [entry.strip() for entry in request.headers.get("x-forwarded-for", "").split(",")]
+        hops = self.config.trusted_hops
+        chosen = entries[-hops] if hops is not None and len(entries) >= hops else entries[0]
+        return chosen or "unknown"
 
     def check(self, request: Request) -> Result | None:
         key = self.key(request)

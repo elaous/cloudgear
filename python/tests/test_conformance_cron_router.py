@@ -30,9 +30,19 @@ def test_routes():
 
 def rate_limited(case):
     key = (lambda request: "client") if case.get("key") else None
-    return Router("aws", rate_limit=RateLimit(case["limit"], case["windowMs"] / 1000, key, bool(case.get("trustProxy"))))
+    return Router("aws", rate_limit=RateLimit(case["limit"], case["windowMs"] / 1000, key, bool(case.get("trustProxy")), case.get("trustedHops")))
 
 
 def test_rate_limit():
     for c in load("router")["rateLimit"]:
         run(c, rate_limited, c)
+
+
+def test_rate_limit_client():
+    for c in load("router")["rateLimitClient"]:
+        router = Router("aws", rate_limit=RateLimit(1, 60, None, bool(c.get("trustProxy")), c.get("trustedHops")))
+        statuses = [
+            router.handle("GET", "/none", {} if forwarded is None else {"x-forwarded-for": forwarded}, b"").status
+            for forwarded in c["requests"]
+        ]
+        assert statuses == c["out"], c

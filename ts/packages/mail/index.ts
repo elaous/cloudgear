@@ -35,15 +35,15 @@ export interface SendMail {
   tags?: Record<string, string>;
 }
 
-// SES v2 accepts at most 50 recipients and a message under 40 MB; the text, html and subject are kept under 10 MB.
+// SES v2 limits: 50 recipients, 40 MB message.
 export const MAX_RECIPIENTS = 50;
 export const MAX_BODY_BYTES = 10_000_000;
 const MAX_TAGS = 50;
 
 const ATOM = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+";
-// Domains are written in ASCII (punycode for international ones), and the top-level label is letters or xn--.
+// ASCII domains only; punycode for international ones.
 const ADDRESS = new RegExp(`^(${ATOM}(?:\\.${ATOM})*)@((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59}))$`);
-// A display name is plain words; anything that needs quoting or encoding is left out.
+// Display names are plain words only.
 const NAMED = /^[A-Za-z0-9][A-Za-z0-9 .'_-]{0,77} <([^<>\s]+)>$/;
 const TAG = /^[A-Za-z0-9_-]{1,256}$/;
 const CONFIGURATION_SET = /^[A-Za-z0-9_-]{1,64}$/;

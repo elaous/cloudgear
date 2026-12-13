@@ -692,7 +692,7 @@ function scriptPath(script: string): string {
   throw new Error(`Cannot tell which file called url() for the script "${script}"; pass a function instead`);
 }
 
-// A handler built elsewhere (a Go binary on the custom runtime) and uploaded as a zip; only the Go CLI reads it.
+// A prebuilt handler zip; only the Go CLI reads it.
 export interface ForeignHandler {
   // "./x.zip" is relative to the calling file, any other path to the project root.
   zip: string;

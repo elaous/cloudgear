@@ -454,12 +454,7 @@ class Router:
         runtime: str | None = None,
         handler: str | None = None,
     ):
-        """`artifact` names the zip you built from this program; `cloudgear generate` deploys it as the one
-        function behind every route. `architecture`, `function_name`, `runtime` (default "python3.13") and
-        `handler` (default "<setup file>.handler") describe it and need `artifact`. On provider
-        "gcp" the artifact is a source zip with main.py at its top level, `handler` is the entry point (default
-        "handler") and `architecture` is refused.
-        """
+        """`artifact` is the deployed zip; the other deployment options need it."""
         if provider not in ("aws", "gcp", "azure"):
             raise ValueError(f'Provider must be "aws", "gcp" or "azure", got "{provider}"')
         _check_artifact(provider, artifact, architecture, function_name, runtime, handler)

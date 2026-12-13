@@ -2371,7 +2371,7 @@ cloudgear import --all                             # everything planned that alr
 ## Packages
 
 The workspace packages under `ts/packages/` are imported by apps and bundled into
-deployed functions. They are private and not published yet.
+deployed functions. They are not on npm; install from GitHub Releases.
 
 | Package | Purpose |
 | --- | --- |

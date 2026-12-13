@@ -1,9 +1,11 @@
 # A Go cloudgear CLI, with a library per language
 
-Status: the Go CLI is built (`cli/`) and the TypeScript CLI and analyzer are removed from this repository. The
-TypeScript libraries under `ts/packages/` stay. This document records what the owner decided, the architecture and the
-port plan, states what the port MUST match, and lists what is still open. It replaces earlier versions; sections
-written before the port describe the plan and the TypeScript behavior as it was.
+## Status
+
+The port is complete. The Go CLI (`cli/`) replaced the TypeScript CLI and analyzer, which are removed from this
+repository; the TypeScript libraries under `ts/packages/` stay. This document is now a record of what the owner
+decided, the architecture, and the port plan as it was written. Sections on the port plan and on open questions
+describe the state before the port and are kept for history; where they disagree with the code, the code is right.
 
 ## Where the port stands
 
@@ -21,10 +23,8 @@ name, duration and result. Debug lines MUST NOT go to stdout, so stdout and the 
 carry only types, names and durations, so they hold no secrets. They come from the `Debug` hook of
 `apply.Options`, built by `internal/debuglog`.
 
-What the TypeScript CLI did and the Go CLI does not yet do. Each item MUST be ported, or dropped by a decision of
-the owner, before the Go CLI is called complete. Every command, the stored-secrets check and every apply driver the
-TypeScript CLI had are ported, as are the DynamoDB, SES, RDS and Route 53 zone drivers; `generate` reads TypeScript, Go and Python setups (see "The Go front end" and "The Python front end"). Nothing
-the TypeScript CLI did remains unported. For the record, the approaches that were rejected: the first had the CLI read a `.polymorph` file; the owner rejected that, because a second
+Nothing the TypeScript CLI did remains unported. Every command, the stored-secrets check and every apply driver the
+TypeScript CLI had are ported, as are the DynamoDB, SES, RDS and Route 53 zone drivers; `generate` reads TypeScript, Go and Python setups (see "The Go front end" and "The Python front end"). For the record, the approaches that were rejected: the first had the CLI read a `.polymorph` file; the owner rejected that, because a second
 schema language defeats the purpose of writing infrastructure in real code. The second had Go and Python
 setups dump their declarations by running them; this version replaces that with one static analyzer in Go,
 after a measurement (below) showed that, for the test corpus, the TypeScript analyzer needs name resolution and
@@ -873,8 +873,8 @@ TypeScript as well as Python and Go. The rest MUST be decided before the step th
 5. **A third-party parser at 0.1.0.** Decided: the owner accepted `cgofree/tree-sitter`; the dependency is
    handled the Go way: pinned in `go.mod`, with `go mod vendor` if vendoring is needed (MIT permits it); no
    bespoke upgrade tooling.
-6. **The TypeScript CLI is removed.** Its recorded outputs stay as the oracle (see "Where the port stands" for what
-   the Go CLI still lacks).
+6. **The TypeScript CLI is removed.** Its recorded outputs stay as the oracle (the Go CLI lacks
+   nothing the TypeScript CLI had).
 7. **Release.** Decided: the module path `github.com/elaous/cloudgear/cli` is final; binaries are built and
    released from GitHub Releases by `.github/workflows/release.yml`. Publishing to a registry is not planned (see
    [install.md](install.md)).

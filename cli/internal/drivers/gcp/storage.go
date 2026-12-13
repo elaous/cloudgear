@@ -152,7 +152,8 @@ func (d *gcsDriver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply
 	}
 	options := optionsOf(entry.Spec)
 	location := locationOf(entry.Spec)
-	if _, err := sitesync.ReadFiles(options, d.deps.SiteRoot); err != nil {
+	siteFiles, err := sitesync.ReadFiles(options, d.deps.SiteRoot)
+	if err != nil {
 		return nil, err
 	}
 	// Versioning starts after uploads so cleanup leaves no versions.
@@ -194,8 +195,10 @@ func (d *gcsDriver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply
 	}
 	if syncErr != nil {
 		cleanup := context.WithoutCancel(ctx)
-		_ = sitesync.Remove(cleanup, gcsTarget{bucket}, uploaded)
-		_ = bucket.Delete(cleanup)
+		_ = sitesync.Discard(cleanup, gcsTarget{bucket}, siteFiles, uploaded)
+		if err := bucket.Delete(cleanup); err != nil {
+			d.deps.log(fmt.Sprintf("could not delete bucket %s after a failed create; delete it by hand: %v", entry.PhysicalName, err))
+		}
 		return nil, syncErr
 	}
 	d.deps.log(fmt.Sprintf("created bucket %s in %s", entry.PhysicalName, location))

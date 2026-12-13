@@ -96,7 +96,7 @@ func ask(ctx context.Context, question string) bool {
 }
 
 func gitUserName(dir string) string {
-	cmd := exec.Command("git", "config", "user.name")
+	cmd := exec.Command("git", "-c", "core.fsmonitor=", "config", "user.name")
 	cmd.Dir = dir
 	out, err := cmd.Output()
 	if err != nil {

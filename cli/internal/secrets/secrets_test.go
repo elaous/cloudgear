@@ -379,6 +379,11 @@ func TestEnvFileGuard(t *testing.T) {
 	if err := CheckEnvFileIgnored(plain, true); err != nil {
 		t.Fatalf("allowed file refused: %v", err)
 	}
+	dashed := write("-n.env", "A=1\n")
+	err = CheckEnvFileIgnored(dashed, false)
+	if err == nil || !strings.Contains(err.Error(), "is not ignored by git") {
+		t.Fatalf("a dash-leading name must be read as a path: %v", err)
+	}
 	run("add", "-f", "prod.env")
 	err = CheckEnvFileIgnored(plain, true)
 	if err == nil || !strings.Contains(err.Error(), "is tracked by git; remove it from the repository (git rm --cached) before loading secrets from it") {

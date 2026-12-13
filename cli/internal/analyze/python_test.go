@@ -785,7 +785,7 @@ func TestPythonRefusesANestFarBeyondTheDepthCap(t *testing.T) {
 	if _, err := analyzePython(root, Input{}); err == nil {
 		t.Fatal("expected an error")
 	}
-	if time.Since(start) > 10*time.Second {
+	if time.Since(start) > 10*time.Second*raceSlowdown {
 		t.Fatalf("took %v", time.Since(start))
 	}
 }
@@ -900,6 +900,9 @@ func TestPythonProjectName(t *testing.T) {
 }
 
 func TestPythonTotalNodeBudgetStopsManyLargeModules(t *testing.T) {
+	if raceEnabled {
+		t.Skip("the analyzer's own 30s wall-clock limit trips first under the race detector")
+	}
 	big := strings.Repeat("a = 1\n", 150000)
 	files := map[string]string{"setup.py": pyHeader}
 	imports := ""
@@ -915,7 +918,7 @@ func TestPythonTotalNodeBudgetStopsManyLargeModules(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "syntax nodes together") {
 		t.Fatalf("got %v", err)
 	}
-	if time.Since(start) > 30*time.Second {
+	if time.Since(start) > 30*time.Second*raceSlowdown {
 		t.Fatalf("took %v", time.Since(start))
 	}
 }

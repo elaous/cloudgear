@@ -13,6 +13,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/elaous/cloudgear/cli/internal/apply"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
@@ -23,6 +24,10 @@ import (
 const (
 	baseURL  = "https://console.neon.tech/api/v2"
 	pageSize = 100
+	maxPages = 100
+	maxBody  = 8 << 20
+
+	requestTimeout = 60 * time.Second
 )
 
 func init() {
@@ -101,9 +106,12 @@ func (c *client) request(ctx context.Context, method, path string, body any, out
 		return err
 	}
 	defer res.Body.Close()
-	text, err := io.ReadAll(res.Body)
+	text, err := io.ReadAll(io.LimitReader(res.Body, maxBody+1))
 	if err != nil {
 		return err
+	}
+	if len(text) > maxBody {
+		return fmt.Errorf("Neon API %s %s returned more than %d bytes", method, path, maxBody)
 	}
 	if res.StatusCode < 200 || res.StatusCode > 299 {
 		var parsed struct {
@@ -128,7 +136,11 @@ func (c *client) request(ctx context.Context, method, path string, body any, out
 func (c *client) findByName(ctx context.Context, name string) (*project, error) {
 	var matches []project
 	cursor := ""
-	for {
+	seen := map[string]bool{}
+	for pages := 0; ; pages++ {
+		if pages == maxPages {
+			return nil, fmt.Errorf("Neon project listing exceeded %d pages", maxPages)
+		}
 		path := fmt.Sprintf("/projects?limit=%d", pageSize)
 		if cursor != "" {
 			path += "&cursor=" + url.QueryEscape(cursor)
@@ -154,6 +166,10 @@ func (c *client) findByName(ctx context.Context, name string) (*project, error) 
 		if cursor == "" {
 			break
 		}
+		if seen[cursor] {
+			return nil, errors.New("Neon project listing repeated a page cursor")
+		}
+		seen[cursor] = true
 	}
 	if len(matches) > 1 {
 		return nil, fmt.Errorf(`%d Neon projects are named "%s"; rename or delete the extras so cloudgear knows which one to manage`, len(matches), name)
@@ -243,7 +259,7 @@ type database struct {
 func NewDrivers(deps Deps) apply.Drivers {
 	httpClient := deps.HTTPClient
 	if httpClient == nil {
-		httpClient = http.DefaultClient
+		httpClient = &http.Client{Timeout: requestTimeout}
 	}
 	log := deps.Log
 	if log == nil {
@@ -252,7 +268,7 @@ func NewDrivers(deps Deps) apply.Drivers {
 	return apply.Drivers{"@neon.Database": &database{api: &client{deps: deps, http: httpClient}, log: log}}
 }
 
-// Create adopts a same-named project instead of creating another.
+// Create refuses a same-named project; cloudgear import adopts it.
 func (d *database) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext) (apply.Outputs, error) {
 	want := wantedOf(entry)
 	existing, err := d.api.findByName(ctx, entry.PhysicalName)
@@ -260,11 +276,7 @@ func (d *database) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.
 		return nil, err
 	}
 	if existing != nil {
-		if problems := differences(*existing, want); len(problems) > 0 {
-			return nil, fmt.Errorf(`Neon project "%s" already exists but its %s; Neon cannot change that in place`, entry.PhysicalName, strings.Join(problems, " and "))
-		}
-		d.log("adopted existing Neon project " + entry.PhysicalName)
-		return outputsOf(*existing), nil
+		return nil, fmt.Errorf("A Neon project named \"%s\" exists that cloudgear did not create (or whose create response was lost); run `cloudgear import` to adopt it, or use another name", entry.PhysicalName)
 	}
 	created, err := d.api.create(ctx, entry.PhysicalName, want)
 	if err != nil {

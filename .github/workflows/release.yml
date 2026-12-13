@@ -58,7 +58,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - uses: bufbuild/buf-setup-action@v1
         with:
-          version: 1.50.0
+          version: 1.75.0
           github_token: ${{ secrets.GITHUB_TOKEN }}
       - run: go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.5
       - run: buf lint
@@ -66,6 +66,10 @@ jobs:
       - name: Generated code is current
         run: test -z "$(git status --porcelain -- cli/internal/configpb)"
       - run: test -z "$(gofmt -l cli)"
+      - run: go mod tidy -diff
+        working-directory: cli
+      - run: go mod tidy -diff
+        working-directory: go
       - run: go vet ./...
         working-directory: cli
       - run: go test ./...
@@ -116,6 +120,9 @@ jobs:
           persist-credentials: false
       - name: Validate version
         run: '[[ "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "bad version $VERSION" >&2; exit 1; }'
+      - name: Validate ref is main
+        if: github.event_name == 'workflow_dispatch' && !inputs.dry_run
+        run: '[[ "$GITHUB_REF" == refs/heads/main ]] || { echo "real releases dispatch from main, not $GITHUB_REF" >&2; exit 1; }'
       - name: Validate commit is on main
         if: github.event_name == 'push' || !inputs.dry_run
         run: |
@@ -151,7 +158,7 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name == 'push' || !inputs.dry_run
+    if: github.event_name == 'push' || (!inputs.dry_run && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release

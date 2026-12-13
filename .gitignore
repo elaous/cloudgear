@@ -11,3 +11,6 @@ graphify-out/cache/
 **/graphify-out/cache/
 **/graphify-out/.graphify_*
 .DS_Store
+/dist/
+.claude/worktrees/
+.claude/settings.local.json

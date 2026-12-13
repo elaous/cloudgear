@@ -76,7 +76,7 @@ func TestS3CreateInOwnRegionWithTags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := h.cloud.callList(); got != "CreateBucket,PutBucketTagging" {
+	if got := h.cloud.callList(); got != "HeadBucket,CreateBucket,PutBucketTagging" {
 		t.Fatal(got)
 	}
 	create := h.cloud.input("CreateBucket", 0).(*s3.CreateBucketInput)
@@ -116,7 +116,7 @@ func TestS3CreateWebsiteCorsAndVersioning(t *testing.T) {
 	if _, err := (s3Driver{h.c}).Create(context.Background(), bucketEntry("eu-west-1", options), fakeContext{}); err != nil {
 		t.Fatal(err)
 	}
-	if got := h.cloud.callList(); got != "CreateBucket,PutBucketTagging,PutBucketWebsite,PutBucketCors,PutBucketVersioning" {
+	if got := h.cloud.callList(); got != "HeadBucket,CreateBucket,PutBucketTagging,PutBucketWebsite,PutBucketCors,PutBucketVersioning" {
 		t.Fatal(got)
 	}
 	website := h.cloud.input("PutBucketWebsite", 0).(*s3.PutBucketWebsiteInput).WebsiteConfiguration
@@ -193,8 +193,24 @@ func TestS3CreateFailureRemovesWhatWasUploaded(t *testing.T) {
 		t.Fatal(got)
 	}
 	deleted := h.cloud.input("DeleteObjects", 0).(*s3.DeleteObjectsInput).Delete.Objects
-	if len(deleted) != 1 || *deleted[0].Key != "a.txt" {
-		t.Fatalf("%+v", deleted)
+	if len(deleted) != 2 || *deleted[0].Key != "a.txt" || *deleted[1].Key != "b.txt" {
+		t.Fatalf("a failed Put may have stored its object, so every site key goes: %+v", deleted)
+	}
+}
+
+func TestS3CreateFailureLogsALeakedBucket(t *testing.T) {
+	root := t.TempDir()
+	h := newHarness(t, root)
+	var logs []string
+	h.c.log = func(m string) { logs = append(logs, m) }
+	options := siteOptions(t, root, map[string]string{"a.txt": "a"})
+	h.cloud.on["PutObject"] = func(any) (any, error) { return nil, apiErr("AccessDenied", "denied") }
+	h.cloud.on["DeleteBucket"] = func(any) (any, error) { return nil, apiErr("BucketNotEmpty", "not empty") }
+	if _, err := (s3Driver{h.c}).Create(context.Background(), bucketEntry("eu-west-1", options), fakeContext{}); err == nil {
+		t.Fatal("create must fail")
+	}
+	if len(logs) != 1 || !strings.Contains(logs[0], "could not delete bucket") {
+		t.Fatalf("%v", logs)
 	}
 }
 
@@ -405,5 +421,32 @@ func TestReadSiteManifestRejectsDamagedOutput(t *testing.T) {
 	}
 	if out := manifestOutput(sitesync.Manifest{}, false); len(out) != 0 {
 		t.Fatal("nothing to record")
+	}
+}
+
+func TestS3CreateRefusesAnExistingBucketWithoutTouchingIt(t *testing.T) {
+	root := t.TempDir()
+	h := newHarness(t, root)
+	options := siteOptions(t, root, map[string]string{"a.txt": "a"})
+	h.cloud.on["HeadBucket"] = func(any) (any, error) { return nil, nil }
+	_, err := s3Driver{h.c}.Create(context.Background(), bucketEntry("us-east-1", options), fakeContext{})
+	if err == nil || !strings.Contains(err.Error(), "cloudgear import") {
+		t.Fatal(err)
+	}
+	if got := h.cloud.callList(); got != "HeadBucket" {
+		t.Fatalf("an existing bucket must not be written or deleted: %s", got)
+	}
+}
+
+func TestS3CreateRefusesABucketAlreadyOwned(t *testing.T) {
+	root := t.TempDir()
+	h := newHarness(t, root)
+	h.cloud.on["CreateBucket"] = func(any) (any, error) { return nil, apiErr("BucketAlreadyOwnedByYou", "yours") }
+	_, err := s3Driver{h.c}.Create(context.Background(), bucketEntry("eu-west-1", nil), fakeContext{})
+	if err == nil || !strings.Contains(err.Error(), "cloudgear import") {
+		t.Fatal(err)
+	}
+	if got := h.cloud.callList(); got != "HeadBucket,CreateBucket" {
+		t.Fatal(got)
 	}
 }

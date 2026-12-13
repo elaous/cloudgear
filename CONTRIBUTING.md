@@ -6,7 +6,10 @@ approach can be agreed before you write it.
 
 ## Setup
 
-[Bun](https://bun.sh) 1.x is the only tool you need.
+You need [Bun](https://bun.sh) 1.x for the TypeScript packages and the schema tools. Work on the
+CLI (`cli/`) or the Go libraries (`go/`) also needs Go 1.26, and work on the Python library (`python/`) needs
+Python 3.10 or newer with `pip install -e "python[test]"`. The Go code generator needs
+`protoc-gen-go` on your `PATH` (`go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.5`).
 
 ```sh
 git clone https://github.com/elaous/cloudgear.git
@@ -25,9 +28,23 @@ bun run lint          # biome lint .
 bunx buf lint         # the schema in proto/
 ```
 
+A change under `cli/` MUST also pass:
+
+```sh
+gofmt -l cli                      # prints nothing
+cd cli && go vet ./...
+cd cli && go mod tidy -diff
+cd cli && go test ./...
+```
+
+A change under `go/` MUST pass the same `gofmt`, `go vet` and `go mod tidy -diff` in `go/`, and
+`cd go && go test ./...` (CI runs it with `-race`). A change under `python/` MUST pass
+`cd python && pytest`.
+
 The constants in `ts/packages/*/schema.gen.ts` come from `proto/`. After you edit a
 `.proto` file, run `bun run schema` and commit the result; `ts/tests/schema.test.ts`
-fails when they disagree.
+fails when they disagree. The Go config types in `cli/internal/configpb` come from the same files: run
+`buf generate` and commit the result; CI fails when they are stale.
 
 `bun test ts/tests/<file>.test.ts` runs one file while you work. Add or update a
 test for every behavior change; fixtures for the analyzer live in

@@ -354,12 +354,12 @@ func CheckEnvFileIgnored(file string, allowUnignored bool) error {
 	}
 	dir, name := filepath.Dir(abs), filepath.Base(abs)
 	git := func(args ...string) *exec.Cmd {
-		cmd := exec.Command("git", args...)
+		cmd := exec.Command("git", append([]string{"-c", "core.fsmonitor="}, args...)...)
 		cmd.Dir = dir
 		return cmd
 	}
 	var exit *exec.ExitError
-	err = git("ls-files", "--error-unmatch", name).Run()
+	err = git("ls-files", "--error-unmatch", "--", name).Run()
 	if err == nil {
 		return fmt.Errorf("%s is tracked by git; remove it from the repository (git rm --cached) before loading secrets from it", file)
 	}
@@ -367,7 +367,7 @@ func CheckEnvFileIgnored(file string, allowUnignored bool) error {
 		return fmt.Errorf("could not ask git about %s: %w", file, err)
 	}
 	exit = nil
-	err = git("check-ignore", "-q", name).Run()
+	err = git("check-ignore", "-q", "--", name).Run()
 	if err != nil && !errors.As(err, &exit) {
 		return fmt.Errorf("could not ask git about %s: %w", file, err)
 	}

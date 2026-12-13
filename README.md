@@ -1768,8 +1768,8 @@ All of them need `--state` or `CLOUDGEAR_STATE`.
 ## Databases: `@cloudgear/database`
 
 `Database` declares a managed Postgres database. Constructing it does nothing;
-`cloudgear apply` creates it, or adopts the one that already has the name.
-Neon and aws (RDS for PostgreSQL) are the providers.
+`cloudgear apply` creates it; an existing Neon project of the same name is
+refused until `cloudgear import` adopts it. Neon and aws (RDS for PostgreSQL) are the providers.
 
 ```ts
 import { Database } from "@cloudgear/database";
@@ -1806,12 +1806,14 @@ The first argument after the provider is the Neon project name, used as is.
   console. cloudgear MUST NOT store it, and reads it only from the environment.
 - **Connection string:** cloudgear never reads, prints or stores it. You MUST
   put it where your functions read it, for example with `cloudgear secrets set`.
-- **Adopt first:** if exactly one Neon project has the name, `apply` and
-  `cloudgear import --all` (or `cloudgear import @neon.Database db.<name>`) adopt
-  it instead of creating another. Two projects with the same name is an error.
-  An adopted project whose region or Postgres version differs from the code is
-  an error, because Neon cannot change either in place. Adopting never records
-  `allowDestroy`; the next `apply` does.
+- **Import, not apply, adopts:** if a Neon project already has the name, `apply`
+  refuses to create another and points to `cloudgear import --all` (or
+  `cloudgear import @neon.Database db.<name>`), which adopts it. A lost response
+  or timeout after a successful create can leave a project that state does not
+  track; `cloudgear import` is the recovery. Two projects with the same name is
+  an error. An adopted project whose region or Postgres version differs from the
+  code is reported, because Neon cannot change either in place. Adopting never
+  records `allowDestroy`; the next `apply` does.
 - **Destroy:** a database is deleted only if the applied config had
   `allowDestroy: true`. `destroy` and `apply` check this before changing
   anything, so a refusal leaves every resource as it was. To remove a
@@ -2371,7 +2373,7 @@ cloudgear import --all                             # everything planned that alr
 ## Packages
 
 The workspace packages under `ts/packages/` are imported by apps and bundled into
-deployed functions. They are private and not published yet.
+deployed functions. They are not on npm; install from GitHub Releases.
 
 | Package | Purpose |
 | --- | --- |

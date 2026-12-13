@@ -1,6 +1,7 @@
 package dns
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"net/http"
@@ -53,5 +54,22 @@ func TestCreateUsesMemoryDriverWhenAsked(t *testing.T) {
 func TestSameTargetIgnoresCaseSpacesAndTrailingDot(t *testing.T) {
 	if !SameTarget(" Foo.Example.com. ", "foo.example.com") || SameTarget("a.example.com", "b.example.com") {
 		t.Fatal("SameTarget")
+	}
+}
+
+func TestGandiBoundsResponseAndHasTimeout(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"rrset_values":["`))
+		_, _ = w.Write(bytes.Repeat([]byte("a"), gandiMaxBody+10))
+		_, _ = w.Write([]byte(`"],"rrset_ttl":300}`))
+	}))
+	defer server.Close()
+	d := &gandiDriver{zone: "example.com", token: "tok", api: server.URL, client: server.Client()}
+	if _, err := d.Get(context.Background(), "www.example.com", A); err == nil {
+		t.Fatal("an oversized body must fail to decode")
+	}
+	made, err := newGandiDriver(context.Background(), "example.com", Options{})
+	if err != nil || made.(*gandiDriver).client.Timeout != gandiTimeout {
+		t.Fatalf("%v", err)
 	}
 }

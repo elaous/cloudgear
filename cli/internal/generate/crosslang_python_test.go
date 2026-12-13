@@ -77,7 +77,7 @@ func normalizeParity(text string) string {
 }
 
 // parityCases are the fixtures that hold the same application in Go and in Python.
-var parityCases = []string{"blob-only", "router-basic", "router-secrets", "schedule", "warn-store-value"}
+var parityCases = []string{"blob-only", "loop-calls", "router-basic", "router-secrets", "schedule", "warn-store-value"}
 
 func TestPythonAndGoVariantsGenerateTheSameModel(t *testing.T) {
 	for _, name := range parityCases {

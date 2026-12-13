@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/elaous/cloudgear/cli/internal/analyze/callgraph"
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 )
@@ -496,13 +497,15 @@ type tallies struct {
 	mails    []string
 	tables   []string
 	warnings []string
+	calls    callgraph.Graph
 }
 
 // collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
 func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsfront.Node]bool) error {
 	visited[root] = true
 	var firstErr error
-	trace := func(target *tsfront.Node) {
+	trace := func(target, from *tsfront.Node) {
+		t.calls.Edge(root, target, inLoop(from, root))
 		if !visited[target] && firstErr == nil {
 			if err := a.collectUsage(target, t, visited); err != nil {
 				firstErr = err
@@ -511,11 +514,16 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 	}
 	visit := func(n *tsfront.Node) {
 		if n.Type == "call_expression" {
+			before := len(t.secrets)
 			if err := a.noteSecretCall(n, &t.secrets); err != nil {
 				if firstErr == nil {
 					firstErr = err
 				}
 				return
+			}
+			if len(t.secrets) > before {
+				used := t.secrets[len(t.secrets)-1]
+				t.calls.Site(root, callgraph.Site{Kind: callgraph.KindSecret, Resource: used.Path + "/" + used.Name, Operation: "get", At: a.whereAt(n)}, inLoop(n, root))
 			}
 			a.noteBusCall(a.model, n, t)
 		}
@@ -542,6 +550,9 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			if tb := a.tables[decl]; tb != nil {
 				t.tables = addUnique(t.tables, tb.Name)
+				if call, op := storeCall(n); call != nil {
+					t.calls.Site(root, callgraph.Site{Kind: callgraph.KindTable, Resource: tb.Name, Operation: op, At: a.whereAt(call)}, inLoop(call, root))
+				}
 			}
 			if m := a.mailers[decl]; m != nil {
 				t.mails = addUnique(t.mails, m.Domain)
@@ -561,6 +572,9 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					}
 					return
 				}
+				if call, op := storeCall(n); call != nil && blobOperations[op] != nil {
+					t.calls.Site(root, callgraph.Site{Kind: callgraph.KindBlob, Resource: store.Resource.Name, Operation: op, At: a.whereAt(call)}, inLoop(call, root))
+				}
 				tl.ops = addUnique(tl.ops, found.ops...)
 				tl.grants = addUnique(tl.grants, found.grants...)
 				if found.widened && tl.widenedAt == nil {
@@ -572,7 +586,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				continue
 			}
 			if callee := declFunction(decl); callee != nil {
-				trace(callee)
+				trace(callee, n)
 				continue
 			}
 			switch decl.Type {
@@ -580,10 +594,10 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				if body := decl.ChildByField("body"); body != nil {
 					for _, m := range body.Children {
 						if m.Type == "method_definition" && memberNameOf(m) == "constructor" {
-							trace(m)
+							trace(m, n)
 						} else if m.Type == "public_field_definition" {
 							if v := m.ChildByField("value"); v != nil {
-								trace(v)
+								trace(v, n)
 							}
 						}
 					}
@@ -593,7 +607,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					break
 				}
 				if v := decl.ChildByField("value"); v != nil {
-					trace(v)
+					trace(v, n)
 				}
 			}
 		}

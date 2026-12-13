@@ -50,6 +50,8 @@ type Function struct {
 	Tables []string
 	// Mails are the domains of the Mailers the function uses, sorted.
 	Mails []string
+	// Calls counts the store calls the function's code makes, sorted by kind, resource and operation.
+	Calls []StoreCall
 	// Include are the files added to the package; PassRequest hands the function the raw request; ResponseKind is
 	// "helper" or "writer" when the function answers through a response object.
 	Include []IncludeFile
@@ -1305,6 +1307,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 	fn.Caches = sortedPublishes(t.caches)
 	fn.Mails = sortedPublishes(t.mails)
 	fn.Tables = sortedPublishes(t.tables)
+	fn.Calls = storeCalls(t.calls.Calls(), nil)
 	model.Warnings = append(model.Warnings, t.warnings...)
 	policies, err := a.readStorePolicies(fnNode, fn.Name)
 	if err != nil {

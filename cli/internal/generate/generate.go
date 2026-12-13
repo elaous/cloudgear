@@ -652,6 +652,7 @@ func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 		for _, u := range use.Unresolved {
 			notices = append(notices, fmt.Sprintf(`%s: "%s": could not follow %s, so an environment variable may be missed`, fn.File, fn.Name, u))
 		}
+		notices = append(notices, loopNotices(fn)...)
 	}
 	mark := len(warnings)
 	for _, name := range model.OptionalEnv {
@@ -1039,4 +1040,17 @@ func hasAwsDatabase(model *analyze.Model) bool {
 		}
 	}
 	return false
+}
+
+var callKindLabels = map[string]string{"blob": "BlobStore", "secret": "secret", "table": "Table"}
+
+// loopNotices names each store call that runs inside a loop, where one request per iteration may be avoidable.
+func loopNotices(fn *analyze.Function) []string {
+	var out []string
+	for _, c := range fn.Calls {
+		for _, at := range c.LoopSites {
+			out = append(out, fmt.Sprintf(`%s: "%s": %s "%s" %s runs inside a loop`, at, fn.Name, callKindLabels[c.Kind], c.Resource, c.Operation))
+		}
+	}
+	return out
 }

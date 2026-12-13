@@ -1,6 +1,10 @@
 package analyze
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze/callgraph"
+)
 
 // foreignSetup is what a front end for a language with prebuilt artifacts reads from the project; the shared
 // derivation turns it into the model.
@@ -11,7 +15,9 @@ type foreignSetup struct {
 	Routes     []foreignRoute
 	Uses       []*foreignBlobUse
 	SecretUses []foreignSecretUse
-	Warnings   []string
+	// Calls counts the store calls; a blob call names its foreignBlob as Subject.
+	Calls    []callgraph.Call
+	Warnings []string
 	// RouterFile and RouterLine say where the router is declared.
 	RouterFile string
 	RouterLine int
@@ -196,5 +202,11 @@ func foreignUses(model *Model, fn *Function, setup *foreignSetup, stores map[*fo
 		bindings = append(bindings, SecretBinding{Provider: "aws", Service: service, Region: u.Store.Region, KMSKey: u.Store.KMSKey, Path: prefix, Name: u.Name})
 	}
 	fn.Secrets = uniqueSecrets(bindings)
+	fn.Calls = storeCalls(setup.Calls, func(c callgraph.Call) string {
+		if b, ok := c.Subject.(*foreignBlob); ok && stores[b] != nil {
+			return stores[b].Resource.Name
+		}
+		return ""
+	})
 	return nil
 }

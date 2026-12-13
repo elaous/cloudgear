@@ -1,0 +1,7 @@
+warnings:
+notices:
+- setup.py:24:12: "app": BlobStore "crosslang-loops" getText runs inside a loop
+- setup.py:25:5: "app": BlobStore "crosslang-loops" put runs inside a loop
+- setup.py:18:9: "app": secret "/crosslang/loops/RETRY_TOKEN" get runs inside a loop
+env:
+- app

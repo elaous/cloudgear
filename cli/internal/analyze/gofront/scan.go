@@ -6,6 +6,8 @@ import (
 	"go/token"
 	"sort"
 	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze/callgraph"
 )
 
 // BlobUse is what the handlers do to one blob store, as the accesses its methods need.
@@ -41,6 +43,12 @@ type EnvUse struct {
 var blobAccess = map[string][]string{
 	"Get": {"read"}, "GetText": {"read"}, "GetJSON": {"read"}, "Exists": {"read", "list"},
 	"Put": {"write"}, "PutText": {"write"}, "PutJSON": {"write"}, "Delete": {"delete"}, "List": {"list"},
+}
+
+// blobOperation names each method as the TypeScript store does.
+var blobOperation = map[string]string{
+	"Get": "get", "GetText": "getText", "GetJSON": "getJson", "Exists": "exists",
+	"Put": "put", "PutText": "put", "PutJSON": "put", "Delete": "delete", "List": "list",
 }
 
 var blobPlain = map[string]bool{"Name": true, "Provider": true, "Path": true, "Location": true, "URL": true}
@@ -111,6 +119,10 @@ type walker struct {
 	dynamic, unresolved map[string]bool
 	warned              map[string]bool
 	err                 error
+	graph               callgraph.Graph
+	// cur is the code being walked and stack the nodes from its root to the one visited.
+	cur   ast.Node
+	stack []ast.Node
 }
 
 func (p *Project) scan(setup *Setup, router *Decl, blobs map[*Decl]*Blob, stores map[*Decl]*SecretStore) error {
@@ -129,6 +141,7 @@ func (p *Project) scan(setup *Setup, router *Decl, blobs map[*Decl]*Blob, stores
 	if w.err != nil {
 		return w.err
 	}
+	setup.Calls = w.graph.Calls()
 	setup.Env = EnvUse{Variables: map[string]EnvVar{}}
 	for name, v := range w.vars {
 		sort.Strings(v.Files)
@@ -225,6 +238,9 @@ func (w *walker) reach(pkg *Package) {
 		return
 	}
 	w.pkgs[pkg] = true
+	outerCur, outerStack := w.cur, w.stack
+	w.cur, w.stack = nil, nil
+	defer func() { w.cur, w.stack = outerCur, outerStack }()
 	for _, f := range pkg.Files {
 		for _, decl := range f.AST.Decls {
 			switch d := decl.(type) {
@@ -268,7 +284,11 @@ func isDeclaration(w *walker, f *File, spec *ast.ValueSpec) bool {
 }
 
 func (w *walker) walkFunc(f *File, fn *ast.FuncDecl) {
-	if w.funcs[fn] || fn.Body == nil {
+	if fn.Body == nil {
+		return
+	}
+	w.graph.Edge(w.cur, fn.Body, w.inLoop())
+	if w.funcs[fn] {
 		return
 	}
 	w.funcs[fn] = true
@@ -325,10 +345,52 @@ func (p *Project) exprText(f *File, e ast.Expr) string {
 }
 
 func (w *walker) walk(f *File, n ast.Node) {
-	ast.Inspect(n, func(n ast.Node) bool {
-		w.visit(f, n)
-		return w.err == nil
+	outerCur, outerStack := w.cur, w.stack
+	w.cur, w.stack = n, nil
+	ast.Inspect(n, func(c ast.Node) bool {
+		if c == nil {
+			w.stack = w.stack[:len(w.stack)-1]
+			return false
+		}
+		w.stack = append(w.stack, c)
+		w.visit(f, c)
+		if w.err != nil {
+			w.stack = w.stack[:len(w.stack)-1]
+			return false
+		}
+		return true
 	})
+	w.cur, w.stack = outerCur, outerStack
+}
+
+// inLoop says whether the visited node runs repeatedly: under a loop's body or condition. A range expression and
+// a for statement's initializer run once.
+func (w *walker) inLoop() bool {
+	for i := len(w.stack) - 1; i > 0; i-- {
+		child := w.stack[i]
+		switch p := w.stack[i-1].(type) {
+		case *ast.ForStmt:
+			if child != ast.Node(p.Init) {
+				return true
+			}
+		case *ast.RangeStmt:
+			if child == ast.Node(p.Body) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// calledAs is the call expression that calls the visited selector, or nil.
+func (w *walker) calledAs(x *ast.SelectorExpr) *ast.CallExpr {
+	if len(w.stack) < 2 {
+		return nil
+	}
+	if call, ok := w.stack[len(w.stack)-2].(*ast.CallExpr); ok && call.Fun == ast.Expr(x) {
+		return call
+	}
+	return nil
 }
 
 func (w *walker) visit(f *File, n ast.Node) {
@@ -448,6 +510,9 @@ func (w *walker) selector(f *File, x *ast.SelectorExpr) {
 		case blobAccess[name] != nil:
 			u := w.use(b)
 			u.Accesses = addUnique(u.Accesses, blobAccess[name]...)
+			if call := w.calledAs(x); call != nil {
+				w.graph.Site(w.cur, callgraph.Site{Kind: callgraph.KindBlob, Subject: b, Operation: blobOperation[name], At: w.p.pos(call)}, w.inLoop())
+			}
 		case blobPlain[name]:
 			w.use(b)
 		case name == "ProviderClient":
@@ -645,6 +710,7 @@ func (w *walker) pathCall(f *File, call *ast.CallExpr, sel *ast.SelectorExpr, pv
 			return
 		}
 		w.setup.SecretUses = append(w.setup.SecretUses, SecretUse{Store: pv.store, Path: pv.path, At: w.p.pos(call), Name: name})
+		w.graph.Site(w.cur, callgraph.Site{Kind: callgraph.KindSecret, Resource: strings.TrimRight(pv.path, "/") + "/" + name, Operation: "get", At: w.p.pos(call)}, w.inLoop())
 	case "Env":
 		if w.err == nil {
 			w.err = unsupported("secrets Path.Env (%s): a Go function reads its secrets itself", w.p.pos(call))

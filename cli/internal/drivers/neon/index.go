@@ -276,7 +276,7 @@ func (d *database) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.
 		return nil, err
 	}
 	if existing != nil {
-		return nil, fmt.Errorf("A Neon project named \"%s\" exists that cloudgear did not create; run `cloudgear import` to adopt it, or use another name", entry.PhysicalName)
+		return nil, fmt.Errorf("A Neon project named \"%s\" exists that cloudgear did not create (or whose create response was lost); run `cloudgear import` to adopt it, or use another name", entry.PhysicalName)
 	}
 	created, err := d.api.create(ctx, entry.PhysicalName, want)
 	if err != nil {

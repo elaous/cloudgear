@@ -85,22 +85,32 @@ func (d *route53Driver) find(ctx context.Context, name string, recordType Record
 		return nil, err
 	}
 	fqdn := withTrailingDot(name)
-	out, err := d.client.ListResourceRecordSets(ctx, &route53.ListResourceRecordSetsInput{
+	input := &route53.ListResourceRecordSetsInput{
 		HostedZoneId:    aws.String(id),
-		StartRecordName: aws.String(fqdn),
+		StartRecordName: aws.String(strings.ReplaceAll(fqdn, "*", `\052`)),
 		StartRecordType: types.RRType(recordType),
-		MaxItems:        aws.Int32(1),
-	})
-	if err != nil {
-		return nil, err
 	}
-	for i := range out.ResourceRecordSets {
-		set := out.ResourceRecordSets[i]
-		if strings.ReplaceAll(aws.ToString(set.Name), `\052`, "*") == fqdn && string(set.Type) == string(recordType) {
-			return &set, nil
+	for {
+		out, err := d.client.ListResourceRecordSets(ctx, input)
+		if err != nil {
+			return nil, err
 		}
+		for i := range out.ResourceRecordSets {
+			set := out.ResourceRecordSets[i]
+			if strings.ReplaceAll(aws.ToString(set.Name), `\052`, "*") != fqdn {
+				return nil, nil
+			}
+			if string(set.Type) == string(recordType) {
+				return &set, nil
+			}
+		}
+		if !out.IsTruncated || out.NextRecordName == nil {
+			return nil, nil
+		}
+		input.StartRecordName = out.NextRecordName
+		input.StartRecordType = out.NextRecordType
+		input.StartRecordIdentifier = out.NextRecordIdentifier
 	}
-	return nil, nil
 }
 
 func (d *route53Driver) change(ctx context.Context, action types.ChangeAction, set types.ResourceRecordSet) error {

@@ -549,8 +549,9 @@ name that is not a valid distribution name are errors.
   syntax error) is reported as an unresolved read when it names `environ`, `getenv` or `putenv`.
 - The special methods `__enter__`, `__exit__`, `__str__`, `__del__`, `__getitem__`, `__call__` and the like are read
   when a class is constructed, and a module-level `__getattr__` is read whenever its module is loaded.
-- A setup is read within 2,000,000 syntax nodes across all modules and 30 seconds of parsing; the deadline does not cover
-  scope resolution or the scan after loading, which are bounded by the node limit only. A source file MUST be valid UTF-8,
+- A setup is read within 2,000,000 syntax nodes across all modules and 30 seconds of parsing; string annotations parsed during
+  the scan count against both. The deadline does not cover scope resolution or the rest of the scan, which are bounded by
+  the node limit only. A source file MUST be valid UTF-8,
   and the setup file, every module and `pyproject.toml` MUST be regular files.
 - Windows is not tested: `os.Root` link handling and the path checks have only been run on Linux.
 - Only the entry directory is searched for project modules. A `src/` layout, a `sys.path` change, an editable install

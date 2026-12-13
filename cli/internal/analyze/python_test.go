@@ -308,28 +308,26 @@ func TestPythonAnnotationsAreScanned(t *testing.T) {
 
 func TestPythonStringAnnotationsAreScanned(t *testing.T) {
 	for name, body := range map[string]string{
-		"parameter":      "def f(a: \"os.environ['ANNOTATED']\" = None):\n    return a\n",
-		"return":         "def f() -> \"os.environ['ANNOTATED']\":\n    return 1\n",
-		"variable":       "def f():\n    x: \"os.environ['ANNOTATED']\" = 1\n    return x\n",
-		"single quotes":  "def f(a: 'os.environ[\"ANNOTATED\"]'):\n    return a\n",
-		"generic":        "def f(a: list[\"os.environ['ANNOTATED']\"]):\n    return a\n",
-		"union":          "def f(a: int | \"os.environ['ANNOTATED']\"):\n    return a\n",
-		"callable":       "def f(a: Callable[[\"os.environ['ANNOTATED']\"], int]):\n    return a\n",
-		"nested string":  "def f(a: \"list['os.environ[\\\"ANNOTATED\\\"]']\"):\n    return a\n",
-		"padded":         "def f(a: \"  os.environ['ANNOTATED']  \"):\n    return a\n",
-		"getenv":         "def f(a: \"os.getenv('ANNOTATED')\"):\n    return a\n",
-		"annotated":      "def f(a: Annotated[int, os.environ['ANNOTATED']]):\n    return a\n",
-		"future import":  "from __future__ import annotations\n\n\ndef f(a: os.environ['ANNOTATED']):\n    return a\n",
-		"future literal": "from __future__ import annotations\n\n\ndef f(a: \"os.environ['ANNOTATED']\"):\n    return a\n",
+		"parameter":       "def f(a: \"os.environ['ANNOTATED']\" = None):\n    return a\n",
+		"return":          "def f() -> \"os.environ['ANNOTATED']\":\n    return 1\n",
+		"variable":        "def f():\n    x: \"os.environ['ANNOTATED']\" = 1\n    return x\n",
+		"single quotes":   "def f(a: 'os.environ[\"ANNOTATED\"]'):\n    return a\n",
+		"generic":         "def f(a: list[\"os.environ['ANNOTATED']\"]):\n    return a\n",
+		"union":           "def f(a: int | \"os.environ['ANNOTATED']\"):\n    return a\n",
+		"callable":        "def f(a: Callable[[\"os.environ['ANNOTATED']\"], int]):\n    return a\n",
+		"padded":          "def f(a: \"  os.environ['ANNOTATED']  \"):\n    return a\n",
+		"typing optional": "import typing\n\n\ndef f(a: typing.Optional[\"os.environ['ANNOTATED']\"]):\n    return a\n",
+		"aliased union":   "import typing as t\n\n\ndef f(a: t.Union[\"os.environ['ANNOTATED']\", int]):\n    return a\n",
+		"typing list":     "from typing import List\n\n\ndef f(a: List[\"os.environ['ANNOTATED']\"]):\n    return a\n",
+		"nested":          "def f(a: \"\"\"list['os.environ[\"ANNOTATED\"]']\"\"\"):\n    return a\n",
+		"nested aliased":  "import typing as t\n\n\ndef f(a: \"\"\"t.Optional['os.environ[\"ANNOTATED\"]']\"\"\"):\n    return a\n",
+		"getenv":          "def f(a: \"os.getenv('ANNOTATED')\"):\n    return a\n",
+		"annotated":       "def f(a: Annotated[int, os.environ['ANNOTATED']]):\n    return a\n",
+		"future import":   "from __future__ import annotations\n\n\ndef f(a: os.environ['ANNOTATED']):\n    return a\n",
+		"future literal":  "from __future__ import annotations\n\n\ndef f(a: \"os.environ['ANNOTATED']\"):\n    return a\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			use := pyEnv(t, body+"\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
-			if name == "nested string" {
-				if len(use.Variables) != 0 || len(use.Unresolved) == 0 {
-					t.Fatalf("%+v", use)
-				}
-				return
-			}
 			if _, ok := use.Variables["ANNOTATED"]; !ok {
 				t.Fatalf("%+v", use)
 			}
@@ -345,8 +343,22 @@ func TestPythonStringAnnotationAliasesResolveInTheirScope(t *testing.T) {
 }
 
 func TestPythonStringAnnotationReadsHavePositions(t *testing.T) {
-	use := pyEnv(t, "def f(a: \"os.environ[os.environ]\"):\n    return a\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
-	if len(use.Dynamic) == 0 || !strings.Contains(use.Dynamic[0], "setup.py:") {
+	use := pyEnv(t, "def f(a: \"list['os.environ[os.environ]']\"):\n    return a\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+	line := 1 + strings.Count(pyHeader, "\n")
+	col := strings.Index("def f(a: \"list['os.environ[os.environ]']\"):", "os.environ[") + 1
+	want := "setup.py:" + itoa(line) + ":" + itoa(col) + ": os.environ[...]"
+	found := false
+	for _, d := range use.Dynamic {
+		found = found || d == want
+	}
+	if !found {
+		t.Fatalf("%+v, want %q", use.Dynamic, want)
+	}
+}
+
+func TestPythonLiteralAliasStringsAreNotAnnotations(t *testing.T) {
+	use := pyEnv(t, "from typing import Literal as L\n\n\ndef f(a: L[\"read the environ now\"]):\n    return a\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+	if len(use.Variables) != 0 || len(use.Dynamic) != 0 || len(use.Unresolved) != 0 {
 		t.Fatalf("%+v", use)
 	}
 }

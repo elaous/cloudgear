@@ -7,7 +7,7 @@ import (
 
 var envReadWord = regexp.MustCompile(`\b(environ|environb|getenv|getenvb|putenv)\b`)
 
-// annotation scans an annotation; string forward references are parsed and scanned as expressions.
+// annotation scans an annotation, parsing string forward references.
 func (w *walker) annotation(n *Node) {
 	if w.err != nil || n == nil {
 		return
@@ -27,33 +27,40 @@ func (w *walker) annotation(n *Node) {
 	case "string", "concatenated_string":
 		w.annotationString(n)
 	case "generic_type":
-		w.genericAnnotation(n)
+		var base *Node
+		var params []*Node
+		for _, c := range n.Children {
+			switch {
+			case c.Type == "type_parameter":
+				params = c.NamedChildren()
+			case c.Named && base == nil && c.Type != "comment":
+				base = c
+			}
+		}
+		w.parameterized(n, base, params)
+	case "subscript":
+		var params []*Node
+		for _, c := range n.Children {
+			if c.Field == "subscript" && c.Named && c.Type != "comment" {
+				params = append(params, c)
+			}
+		}
+		w.parameterized(n, n.Child("value"), params)
 	default:
 		w.walk(n)
 	}
 }
 
-func (w *walker) genericAnnotation(n *Node) {
-	var base, params *Node
-	for _, c := range n.Children {
-		switch {
-		case c.Type == "type_parameter":
-			params = c
-		case c.Named && base == nil && c.Type != "comment":
-			base = c
-		}
-	}
-	if base == nil || params == nil {
+func (w *walker) parameterized(n, base *Node, params []*Node) {
+	if base == nil || len(params) == 0 || w.environChain(base) {
 		w.walk(n)
 		return
 	}
 	w.walk(base)
-	name := base.Text()
-	name = name[strings.LastIndexByte(name, '.')+1:]
-	switch name {
+	switch w.typingName(base) {
 	case "Literal":
 	case "Annotated":
-		for i, c := range params.NamedChildren() {
+		for i, c := range params {
 			if i == 0 {
 				w.annotation(c)
 			} else {
@@ -61,13 +68,22 @@ func (w *walker) genericAnnotation(n *Node) {
 			}
 		}
 	default:
-		for _, c := range params.NamedChildren() {
+		for _, c := range params {
 			w.annotation(c)
 		}
 	}
 }
 
-// walkMetadata scans an Annotated extra as a plain expression, not as an annotation.
+// typingName is the last name of base, following an import alias.
+func (w *walker) typingName(base *Node) string {
+	name := base.Text()
+	if r := w.p.resolveExpr(base); r.Kind == refExternal {
+		name = r.Dotted
+	}
+	return name[strings.LastIndexByte(name, '.')+1:]
+}
+
+// walkMetadata scans an Annotated extra as a plain expression.
 func (w *walker) walkMetadata(n *Node) {
 	if n.Type != "type" {
 		w.walk(n)
@@ -96,7 +112,7 @@ func shorten(text string) string {
 	return text
 }
 
-// parseAnnotationString parses the body of a plain one-line string literal as one expression, placed at its source offsets.
+// parseAnnotationString parses a plain one-line literal at its source offsets.
 func (w *walker) parseAnnotationString(s *Node) (*Node, bool) {
 	if s.Type != "string" {
 		return nil, false

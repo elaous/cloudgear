@@ -234,6 +234,9 @@ func (rt *Router) handle(r *http.Request) Result {
 	return errorResult(404, "Not found")
 }
 
+// MaxBodyBytes is the largest request body the local router reads; larger ones answer 413.
+const MaxBodyBytes = 6 * 1024 * 1024
+
 func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]string) Result {
 	request := &Request{Params: params}
 	if rt.authenticate != nil && !candidate.public {
@@ -252,7 +255,11 @@ func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]
 	var raw []byte
 	if r.Body != nil {
 		var err error
-		if raw, err = io.ReadAll(r.Body); err != nil {
+		if raw, err = io.ReadAll(http.MaxBytesReader(nil, r.Body, MaxBodyBytes)); err != nil {
+			var tooLarge *http.MaxBytesError
+			if errors.As(err, &tooLarge) {
+				return errorResult(413, "Payload too large")
+			}
 			return errorResult(400, "Malformed request body")
 		}
 	}

@@ -739,3 +739,12 @@ describe("aws createHandler", () => {
     expect((await handler(event({ headers: { "content-type": INVOKE_CONTENT_TYPE }, body: "{" }))).statusCode).toBe(400);
   });
 });
+
+describe("FunctionRouter body limit", () => {
+  test("answers 413 for a declared body over 6 MB", async () => {
+    const router = new FunctionRouter("aws", { mode: "local" }).url("POST", "/n", echo);
+    const big = await router.fetch(new Request("http://app/n", { method: "POST", body: "{}", headers: { "content-length": String(6 * 1024 * 1024 + 1) } }));
+    expect(big.status).toBe(413);
+    expect((await router.fetch(new Request("http://app/n", { method: "POST", body: "{}" }))).status).toBe(200);
+  });
+});

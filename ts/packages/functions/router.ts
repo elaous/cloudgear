@@ -156,6 +156,7 @@ const PLACEHOLDER_ORIGIN = "http://router.invalid";
 export const DEFAULT_ENDPOINTS_FILE = ".cloudgear/endpoints.json";
 // Oldest counters dropped past this to bound memory.
 const MAX_TRACKED_CLIENTS = 10_000;
+export const MAX_BODY_BYTES = 6 * 1024 * 1024;
 
 export class FunctionRouter {
   private readonly routes: CompiledRoute[] = [];
@@ -373,6 +374,7 @@ export class FunctionRouter {
       debug("router", `rate limited ${req.method}`);
       return limited;
     }
+    if (Number(req.headers.get("content-length")) > MAX_BODY_BYTES) return Response.json({ error: "Payload too large" }, { status: 413 });
 
     let pathMatched = false;
     for (const route of this.routes) {
@@ -428,7 +430,7 @@ export class FunctionRouter {
     if (this.mode === "remote" && !this.loadEndpoints()) {
       throw new Error("Remote mode needs deployed endpoints; run cloudgear apply or pass endpoints");
     }
-    this.server = Bun.serve({ port, fetch: this.handle });
+    this.server = Bun.serve({ port, fetch: this.handle, maxRequestBodySize: MAX_BODY_BYTES });
     console.log(`cloudgear: ${this.routes.length} route(s) on ${this.server.url} (${this.mode})`);
     return this.urls();
   }

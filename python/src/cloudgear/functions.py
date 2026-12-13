@@ -21,6 +21,7 @@ ANY_METHOD = "*"
 INVOKE_CONTENT_TYPE = "application/vnd.cloudgear.invoke+json"
 ROUTE_HEADER = "x-cloudgear-route"
 MAX_TRACKED_CLIENTS = 10_000
+MAX_BODY_BYTES = 6 * 1024 * 1024
 
 _PARAM = re.compile(r"\{([A-Za-z_$][A-Za-z0-9_$]*)\}")
 _SCHEME_URL = re.compile(r"^[a-z][a-z\d+.-]*://", re.IGNORECASE | re.ASCII)
@@ -634,14 +635,16 @@ class Router:
     def __call__(self, environ: dict[str, Any], start_response: Callable[..., Any]) -> list[bytes]:
         """WSGI entry point."""
         try:
-            length = int(environ.get("CONTENT_LENGTH") or 0)
+            body = _read_body(environ)
         except ValueError:
-            length = -1
-        if length < 0:
             rejected = _error(400, "Malformed request body")
-            start_response("400 Bad Request", list(rejected.headers.items()))
+        except OverflowError:
+            rejected = _error(413, "Payload too large")
+        else:
+            rejected = None
+        if rejected is not None:
+            start_response(f"{rejected.status} {_reason(rejected.status)}", list(rejected.headers.items()))
             return [rejected.body.encode("utf-8")]
-        body = environ["wsgi.input"].read(length) if length else b""
         headers = {
             key[5:].replace("_", "-").lower(): value for key, value in environ.items() if key.startswith("HTTP_")
         }
@@ -1053,8 +1056,32 @@ def _lambda_response(result: Result) -> dict[str, Any]:
 
 _REASONS = {200: "OK", 201: "Created", 202: "Accepted", 204: "No Content", 301: "Moved Permanently", 302: "Found",
             304: "Not Modified", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found",
-            405: "Method Not Allowed", 409: "Conflict", 422: "Unprocessable Entity", 429: "Too Many Requests",
+            405: "Method Not Allowed", 409: "Conflict", 413: "Payload Too Large", 422: "Unprocessable Entity", 429: "Too Many Requests",
             500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable"}
+
+
+def _read_body(environ: dict[str, Any]) -> bytes:
+    stream = environ["wsgi.input"]
+    declared = environ.get("CONTENT_LENGTH")
+    if declared:
+        length = int(declared)
+        if length < 0:
+            raise ValueError("negative length")
+        if length > MAX_BODY_BYTES:
+            raise OverflowError
+        return stream.read(length) if length else b""
+    if "chunked" not in (environ.get("HTTP_TRANSFER_ENCODING") or "").lower():
+        return b""
+    chunks: list[bytes] = []
+    size = 0
+    while True:
+        chunk = stream.read(min(65536, MAX_BODY_BYTES + 1 - size))
+        if not chunk:
+            return b"".join(chunks)
+        size += len(chunk)
+        if size > MAX_BODY_BYTES:
+            raise OverflowError
+        chunks.append(chunk)
 
 
 def _reason(status: int) -> str:

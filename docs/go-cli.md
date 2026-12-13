@@ -542,8 +542,11 @@ name that is not a valid distribution name are errors.
   than once where one binding is an import of `os`, `posix`, `nt`, `sys` or `builtins` is reported as an ambiguous name
   unless the other bindings are the same import or a plain literal such as `None`.
 - Annotations are scanned, because Python 3.10 to 3.13 evaluates them; naming a class in an annotation does not run
-  its constructor. A string annotation is not evaluated by the front end, and neither is any annotation in a file with
-  `from __future__ import annotations`, so an environment read inside one is missed.
+  its constructor. A string annotation, including a forward reference inside `list["X"]` or `X | "Y"`, is parsed as an
+  expression and scanned like any other annotation, and so is every annotation in a file with
+  `from __future__ import annotations`. `Literal[...]` and the extras of `Annotated[...]` are not annotations. A string
+  annotation that is not one plain single-line literal expression (it has an escape, an f-string, a concatenation or a
+  syntax error) is reported as an unresolved read when it names `environ`, `getenv` or `putenv`.
 - The special methods `__enter__`, `__exit__`, `__str__`, `__del__`, `__getitem__`, `__call__` and the like are read
   when a class is constructed, and a module-level `__getattr__` is read whenever its module is loaded.
 - A setup is read within 2,000,000 syntax nodes across all modules and 30 seconds of parsing; the deadline does not cover

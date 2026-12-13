@@ -306,6 +306,106 @@ func TestPythonAnnotationsAreScanned(t *testing.T) {
 	}
 }
 
+func TestPythonStringAnnotationsAreScanned(t *testing.T) {
+	for name, body := range map[string]string{
+		"parameter":      "def f(a: \"os.environ['ANNOTATED']\" = None):\n    return a\n",
+		"return":         "def f() -> \"os.environ['ANNOTATED']\":\n    return 1\n",
+		"variable":       "def f():\n    x: \"os.environ['ANNOTATED']\" = 1\n    return x\n",
+		"single quotes":  "def f(a: 'os.environ[\"ANNOTATED\"]'):\n    return a\n",
+		"generic":        "def f(a: list[\"os.environ['ANNOTATED']\"]):\n    return a\n",
+		"union":          "def f(a: int | \"os.environ['ANNOTATED']\"):\n    return a\n",
+		"callable":       "def f(a: Callable[[\"os.environ['ANNOTATED']\"], int]):\n    return a\n",
+		"nested string":  "def f(a: \"list['os.environ[\\\"ANNOTATED\\\"]']\"):\n    return a\n",
+		"padded":         "def f(a: \"  os.environ['ANNOTATED']  \"):\n    return a\n",
+		"getenv":         "def f(a: \"os.getenv('ANNOTATED')\"):\n    return a\n",
+		"annotated":      "def f(a: Annotated[int, os.environ['ANNOTATED']]):\n    return a\n",
+		"future import":  "from __future__ import annotations\n\n\ndef f(a: os.environ['ANNOTATED']):\n    return a\n",
+		"future literal": "from __future__ import annotations\n\n\ndef f(a: \"os.environ['ANNOTATED']\"):\n    return a\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			use := pyEnv(t, body+"\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+			if name == "nested string" {
+				if len(use.Variables) != 0 || len(use.Unresolved) == 0 {
+					t.Fatalf("%+v", use)
+				}
+				return
+			}
+			if _, ok := use.Variables["ANNOTATED"]; !ok {
+				t.Fatalf("%+v", use)
+			}
+		})
+	}
+}
+
+func TestPythonStringAnnotationAliasesResolveInTheirScope(t *testing.T) {
+	use := pyEnv(t, "from os import environ as env\n\n\ndef f(a: \"env['ALIASED']\"):\n    return a\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+	if _, ok := use.Variables["ALIASED"]; !ok {
+		t.Fatalf("%+v", use)
+	}
+}
+
+func TestPythonStringAnnotationReadsHavePositions(t *testing.T) {
+	use := pyEnv(t, "def f(a: \"os.environ[os.environ]\"):\n    return a\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+	if len(use.Dynamic) == 0 || !strings.Contains(use.Dynamic[0], "setup.py:") {
+		t.Fatalf("%+v", use)
+	}
+}
+
+func TestPythonStringAnnotationsThatAreNotCodeAreIgnored(t *testing.T) {
+	for name, body := range map[string]string{
+		"prose":         "def f(a: \"the os environment\"):\n    return a\n",
+		"literal":       "def f(a: Literal[\"os.environ['ANNOTATED']\"]):\n    return a\n",
+		"annotated tag": "def f(a: Annotated[int, \"os.environ['ANNOTATED']\"]):\n    return a\n",
+		"call argument": "def f(a: dict(\"os.environ['ANNOTATED']\")):\n    return a\n",
+		"empty":         "def f(a: \"\"):\n    return a\n",
+		"class":         "class C:\n    def __init__(self):\n        os.environ['ANNOTATED']\n\n\ndef f(a: \"C\"):\n    return a\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			use := pyEnv(t, body+"\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+			if len(use.Variables) != 0 || len(use.Dynamic) != 0 || len(use.Unresolved) != 0 {
+				t.Fatalf("%+v", use)
+			}
+		})
+	}
+}
+
+func TestPythonUnparsableEnvironmentStringAnnotationsAreUnresolved(t *testing.T) {
+	for name, annotation := range map[string]string{
+		"syntax error": `"os.environ["`,
+		"statement":    `"os.environ['A'] = 1"`,
+		"escape":       `"os.environ['\\x41']"`,
+		"concatenated": `"os.environ[" "'A']"`,
+		"f-string":     `f"os.environ['A']"`,
+		"multi-line":   `"""os.environ[\n'A']"""`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			use := pyEnv(t, "def f(a: "+annotation+"):\n    return a\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+			if len(use.Unresolved) != 1 || !strings.Contains(use.Unresolved[0], "unparsed string annotation") {
+				t.Fatalf("%+v", use)
+			}
+		})
+	}
+}
+
+func TestPythonStringAnnotationsKeepTheNodeBudget(t *testing.T) {
+	if raceEnabled {
+		t.Skip("the analyzer's own 30s wall-clock limit trips first under the race detector")
+	}
+	annotation := "\"" + "[" + strings.Repeat("a, ", 100000) + "a]\""
+	files := map[string]string{"setup.py": pyHeader}
+	imports := ""
+	for i := 0; i < 15; i++ {
+		name := "m" + itoa(i)
+		files[name+".py"] = "def f(x: " + annotation + "):\n    return x\n"
+		imports += "import " + name + "\n"
+	}
+	files["setup.py"] = pyHeader + imports
+	root := pyProject(t, files, "setup.py")
+	if _, err := analyzePython(root, Input{}); err == nil || !strings.Contains(err.Error(), "syntax nodes together") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestPythonAnnotatedNamesDoNotRunTheClass(t *testing.T) {
 	use := pyEnv(t, "class C:\n    def __init__(self):\n        os.environ['CLASS_VAR']\n\n\ndef f(a: C):\n    return a\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
 	if _, ok := use.Variables["CLASS_VAR"]; ok {

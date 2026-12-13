@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"regexp"
 	"strings"
@@ -80,6 +81,7 @@ type Store struct {
 	region   string
 	mu       sync.Mutex
 	driver   Driver
+	opened   bool
 }
 
 var (
@@ -379,6 +381,21 @@ func (s *Store) open(ctx context.Context) (Driver, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.driver = driver
+	s.driver, s.opened = driver, true
 	return driver, nil
+}
+
+// Close releases the provider client the store opened; a driver given with WithDriver is left to its owner.
+func (s *Store) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.opened {
+		return nil
+	}
+	driver := s.driver
+	s.driver, s.opened = nil, false
+	if closer, ok := driver.(io.Closer); ok {
+		return closer.Close()
+	}
+	return nil
 }

@@ -28,6 +28,8 @@ func newDriver(ctx context.Context, bucket string, _ blob.DriverOptions) (blob.D
 
 func (d *driver) Client() any { return d.client }
 
+func (d *driver) Close() error { return d.client.Close() }
+
 func (d *driver) object(key string) *storage.ObjectHandle {
 	return d.client.Bucket(d.bucket).Object(key)
 }

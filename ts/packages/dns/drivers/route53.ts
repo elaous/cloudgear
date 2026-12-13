@@ -55,7 +55,7 @@ export class Route53DnsDriver implements DnsDriver {
           new ListResourceRecordSetsCommand({
             HostedZoneId: zone,
             StartRecordName: next.name,
-            StartRecordType: next.type,
+            StartRecordType: next.type as never,
             ...(next.identifier ? { StartRecordIdentifier: next.identifier } : {}),
           }),
         ),

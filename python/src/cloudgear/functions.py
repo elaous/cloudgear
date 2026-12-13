@@ -373,7 +373,7 @@ class _Limiter:
         self.lock = threading.Lock()
         self.windows: OrderedDict[str, list[float]] = OrderedDict()
 
-    def key(self, request: Request) -> str:
+    def key(self, request: Request, peer: str | None = None) -> str:
         if self.config.key is not None:
             return self.config.key(request)
         entries = [entry.strip() for entry in request.headers.get("x-forwarded-for", "").split(",")]
@@ -382,10 +382,10 @@ class _Limiter:
             chosen = entries[0]
         else:
             chosen = entries[-hops] if len(entries) >= hops else ""
-        return chosen or "unknown"
+        return chosen or peer or "unknown"
 
-    def check(self, request: Request) -> Result | None:
-        key = self.key(request)
+    def check(self, request: Request, peer: str | None = None) -> Result | None:
+        key = self.key(request, peer)
         now = self.clock()
         with self.lock:
             window = self.windows.get(key)
@@ -604,15 +604,17 @@ class Router:
 
     # -- serving --
 
-    def handle(self, method: str, target: str, headers: dict[str, str] | None = None, body: bytes = b"") -> Result:
-        """Serve one request; `target` is the path with its query string."""
+    def handle(
+        self, method: str, target: str, headers: dict[str, str] | None = None, body: bytes = b"", peer: str | None = None
+    ) -> Result:
+        """Serve one request; `target` is the path with its query string, `peer` the socket address."""
         if len(body) > MAX_BODY_BYTES:
             return _error(413, "Payload too large")
         headers = {k.lower(): v for k, v in (headers or {}).items()}
         path, query_string = _split_target(target)
         request = Request(method.upper(), target, headers, body)
         if self._limiter:
-            limited = self._limiter.check(request)
+            limited = self._limiter.check(request, peer)
             if limited:
                 return limited
         try:
@@ -687,7 +689,7 @@ class Router:
         raw_path = environ.get("RAW_URI") or environ.get("REQUEST_URI")
         if raw_path is None:
             raw_path = quote(environ.get("PATH_INFO", "/")) + (f"?{environ['QUERY_STRING']}" if environ.get("QUERY_STRING") else "")
-        result = self.handle(environ["REQUEST_METHOD"], raw_path, headers, body)
+        result = self.handle(environ["REQUEST_METHOD"], raw_path, headers, body, environ.get("REMOTE_ADDR") or None)
         out = list(result.headers.items()) + [("set-cookie", c) for c in result.cookies]
         start_response(f"{result.status} {_reason(result.status)}", out)
         payload = result.raw if result.raw is not None else result.body.encode("utf-8")

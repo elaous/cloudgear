@@ -409,7 +409,9 @@ because otherwise clients choose their own identity. Behind proxies that
 append to the header (AWS ALB, API Gateway), set `trustedHops: n` instead: the
 client is the nth entry from the right (`1` is the last entry, added by the
 proxy nearest your app), which a caller cannot forge. If the header has fewer
-than n entries the key is `"unknown"`. `trustedHops` implies `trustProxy`.
+than n entries, or the entry is empty, the key is the socket peer address
+(`server.requestIP`, available when `Bun.serve` passes its server to
+`router.fetch`), else the shared key `"unknown"`; the leftmost entry is never used then. The same fallback applies when `trustProxy` finds no leftmost entry. `trustedHops` implies `trustProxy`.
 The local router and `listen()` answer `413` (before authentication and routing, with a JSON body) for a body over 6 MB (6 × 1024 × 1024
 bytes, the same limit in the Go and Python routers), answer `HEAD` from a `GET`
 route without a body, and send `Allow` with a `405`.

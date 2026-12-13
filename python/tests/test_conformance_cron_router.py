@@ -41,10 +41,12 @@ def test_rate_limit():
 def test_rate_limit_client():
     for c in load("router")["rateLimitClient"]:
         router = Router("aws", rate_limit=RateLimit(1, 60, None, bool(c.get("trustProxy")), c.get("trustedHops")))
-        statuses = [
-            router.handle("GET", "/none", {} if forwarded is None else {"x-forwarded-for": forwarded}, b"").status
-            for forwarded in c["requests"]
-        ]
+        statuses = []
+        for entry in c["requests"]:
+            forwarded, peer = (entry["xff"], entry["peer"]) if isinstance(entry, dict) else (entry, None)
+            statuses.append(
+                router.handle("GET", "/none", {} if forwarded is None else {"x-forwarded-for": forwarded}, b"", peer).status
+            )
         assert statuses == c["out"], c
 
 

@@ -77,8 +77,12 @@ export interface FetchOpts {
   signal?: AbortSignal;
 }
 
+interface PeerSource {
+  requestIP?(req: Request): { address: string } | null | undefined;
+}
+
 export interface RouterFetch {
-  // Second argument ignored; Bun.serve passes its server.
+  // Bun.serve passes its server; its requestIP is the rate limit key when X-Forwarded-For has no usable entry.
   (req: Request, server?: unknown): Promise<Response>;
   (input: string | URL, init?: RequestInit): Promise<Response>;
   (name: string, opts?: FetchOpts): Promise<Response>;
@@ -101,6 +105,7 @@ export interface RateLimit {
   // Enable only behind a proxy that overwrites X-Forwarded-For.
   trustProxy?: boolean;
   // Nth X-Forwarded-For entry from the right; implies trustProxy.
+  // A missing or empty entry falls back to the socket peer address, else one shared "unknown" key.
   trustedHops?: number;
 }
 
@@ -238,9 +243,9 @@ export class FunctionRouter {
     return this.loadEndpoints() ? "remote" : "local";
   }
 
-  fetch: RouterFetch = ((target: Request | string | URL, second?: FetchOpts | RequestInit) => {
-    if (target instanceof Request) return this.handle(target);
-    return this.fetchClient(target, second);
+  fetch: RouterFetch = ((target: Request | string | URL, second?: FetchOpts | RequestInit | PeerSource) => {
+    if (target instanceof Request) return this.handle(target, second as PeerSource | undefined);
+    return this.fetchClient(target, second as FetchOpts | RequestInit | undefined);
   }) as RouterFetch;
 
   fetchVia(base: string, input: string, init?: FetchOpts | RequestInit): Promise<Response> {
@@ -378,13 +383,13 @@ export class FunctionRouter {
     return this.callFunction(route, url, input, {}, forwarded.headers, route.request ? forwarded : undefined);
   }
 
-  private handle = async (received: Request): Promise<Response> => {
+  private handle = async (received: Request, server?: PeerSource): Promise<Response> => {
     const url = new URL(received.url);
     debug("router", `${received.method} request`);
     const bounded = await boundedRequest(received);
     if (!bounded) return Response.json({ error: "Payload too large" }, { status: 413 });
     const req = bounded;
-    const limited = this.checkRateLimit(req);
+    const limited = this.checkRateLimit(req, server);
     if (limited) {
       debug("router", `rate limited ${req.method}`);
       return limited;
@@ -504,10 +509,10 @@ export class FunctionRouter {
     };
   }
 
-  private checkRateLimit(req: Request): Response | null {
+  private checkRateLimit(req: Request, server?: PeerSource): Response | null {
     const limit = this.options.rateLimit;
     if (!limit) return null;
-    const key = limit.key ? limit.key(req) : forwardedClient(req.headers.get("x-forwarded-for"), limit.trustedHops);
+    const key = limit.key ? limit.key(req) : forwardedClient(req.headers.get("x-forwarded-for"), limit.trustedHops) || peerAddress(server, req) || "unknown";
     const now = Date.now();
     let window = this.windows.get(key);
     if (!window || now - window.start >= limit.windowMs) {
@@ -649,7 +654,15 @@ async function boundedRequest(req: Request): Promise<Request | null> {
 function forwardedClient(header: string | null, trustedHops = 0): string {
   const entries = (header ?? "").split(",").map((entry) => entry.trim());
   const chosen = trustedHops > 0 ? entries[entries.length - trustedHops] : entries[0];
-  return chosen || "unknown";
+  return chosen ?? "";
+}
+
+function peerAddress(server: PeerSource | undefined, req: Request): string {
+  try {
+    return server?.requestIP?.(req)?.address ?? "";
+  } catch {
+    return "";
+  }
 }
 
 function trimTrailingSlashes(value: string): string {

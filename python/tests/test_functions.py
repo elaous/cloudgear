@@ -1,3 +1,4 @@
+import io
 import base64
 import json
 
@@ -609,3 +610,15 @@ def test_oversized_body_answers_413_before_authentication():
     r.url("POST", "/n", echo)
     res = call(r, "POST", "/n", body="x" * (MAX_BODY_BYTES + 1))
     assert res.status == 413
+
+
+def test_wsgi_rate_limit_falls_back_to_remote_addr():
+    router = Router("aws", rate_limit=RateLimit(1, 60, None, False, 2))
+
+    def call(addr):
+        seen = []
+        environ = {"REQUEST_METHOD": "GET", "PATH_INFO": "/none", "HTTP_X_FORWARDED_FOR": "1.1.1.1", "REMOTE_ADDR": addr, "wsgi.input": io.BytesIO()}
+        router(environ, lambda status, headers: seen.append(status))
+        return seen[0]
+
+    assert [call("10.0.0.1"), call("10.0.0.2"), call("10.0.0.1")] == ["404 Not Found", "404 Not Found", "429 Too Many Requests"]

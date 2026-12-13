@@ -3,6 +3,7 @@ package functions
 import (
 	"container/list"
 	"errors"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -21,6 +22,7 @@ type RateLimit struct {
 	// Enable only behind a proxy that overwrites X-Forwarded-For.
 	TrustProxy bool
 	// Nth X-Forwarded-For entry from the right; implies TrustProxy.
+	// A missing or empty entry falls back to the peer address (RemoteAddr), else one shared "unknown" key.
 	TrustedHops *int
 }
 
@@ -66,7 +68,17 @@ func (l *limiter) key(r *http.Request) string {
 	if chosen = strings.TrimSpace(chosen); chosen != "" {
 		return chosen
 	}
+	if peer := peerHost(r.RemoteAddr); peer != "" {
+		return peer
+	}
 	return "unknown"
+}
+
+func peerHost(remoteAddr string) string {
+	if host, _, err := net.SplitHostPort(remoteAddr); err == nil {
+		return host
+	}
+	return strings.TrimSpace(remoteAddr)
 }
 
 // check returns a 429 result when the caller is over the limit.

@@ -35,9 +35,12 @@ describe("router conformance", () => {
     for (const c of cases.rateLimitClient) {
       const router = new FunctionRouter("aws", { rateLimit: { limit: 1, windowMs: 60_000, ...(c.trustProxy ? { trustProxy: true } : {}), ...(c.trustedHops === undefined ? {} : { trustedHops: c.trustedHops }) } });
       const statuses: number[] = [];
-      for (const forwarded of c.requests) {
+      for (const entry of c.requests as Array<string | null | { xff: string | null; peer: string }>) {
+        const forwarded = entry !== null && typeof entry === "object" ? entry.xff : entry;
+        const peer = entry !== null && typeof entry === "object" ? entry.peer : undefined;
         const headers: Record<string, string> = forwarded === null ? {} : { "x-forwarded-for": forwarded };
-        statuses.push((await router.fetch(new Request("http://app/none", { headers }))).status);
+        const server = peer === undefined ? undefined : { requestIP: () => ({ address: peer }) };
+        statuses.push((await router.fetch(new Request("http://app/none", { headers }), server)).status);
       }
       expect(statuses, JSON.stringify(c)).toEqual(c.out);
     }

@@ -77,8 +77,14 @@ func TestConformanceRouterRateLimitClient(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for i, forwarded := range c["requests"].([]any) {
+		for i, entry := range c["requests"].([]any) {
 			req := httptest.NewRequest("GET", "/none", nil)
+			req.RemoteAddr = ""
+			forwarded := entry
+			if object, ok := entry.(map[string]any); ok {
+				forwarded = object["xff"]
+				req.RemoteAddr = object["peer"].(string) + ":4000"
+			}
 			if text, ok := forwarded.(string); ok {
 				req.Header.Set("X-Forwarded-For", text)
 			}

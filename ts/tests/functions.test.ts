@@ -737,6 +737,14 @@ describe("aws createHandler", () => {
     expect(JSON.parse(res.body)).toEqual({ id: "b64" });
   });
 
+  test("a handler returning null or undefined answers an empty body", async () => {
+    for (const output of [null, undefined]) {
+      const res = await createHandler(() => output, [{ method: "POST", path: "/a" }])(event({ rawPath: "/a" }));
+      expect(res.statusCode).toBe(200);
+      expect(res.body).toBe("");
+    }
+  });
+
   test("405 with Allow for a matching path and another method, HEAD from GET, no wildcard", async () => {
     const routed = createHandler(echo, [{ method: "GET", path: "/a" }, { method: "POST", path: "/a" }, { method: "*", path: "/b" }, { method: "PUT", path: "/b" }]);
     const res = await routed(event({ rawPath: "/a", requestContext: { http: { method: "DELETE" } } }));

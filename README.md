@@ -244,6 +244,10 @@ specific-method route and a `"*"` route share a path, the specific method MUST w
 most literal path, so register the more specific routes first. A `HEAD` request goes to a `"*"` route when the path has
 no `HEAD` route, and the Lambda handler then answers it with the headers and status but no body.
 
+A handler that returns `null` or `undefined` (or `response(null)`) answers an empty body and adds no `content-type`, as
+`None` does in Python and `nil` in Go, so the JSON document `null` cannot be returned. Any other value, including `false`,
+`0` and `""`, is serialized as JSON.
+
 `router.listen(port)` serves the routes with `Bun.serve` (`port` defaults to
 `$PORT`, else 3000; `router.fetch` is exposed to mount elsewhere) and returns each route's URL by name. `urls()`
 returns the same map later, and `stop()` shuts the server down. In remote mode

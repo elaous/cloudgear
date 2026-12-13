@@ -105,6 +105,8 @@
     {"body": "text", "out": {"status": 200, "headers": {"content-type": "application/json"}, "body": "\"text\""}},
     {"body": 7, "out": {"status": 200, "headers": {"content-type": "application/json"}, "body": "7"}},
     {"out": {"status": 200, "headers": {}, "body": ""}},
+    {"body": null, "out": {"status": 200, "headers": {}, "body": ""}},
+    {"body": null, "status": 201, "out": {"status": 201, "headers": {}, "body": ""}},
     {"status": 204, "body": {"a": 1}, "headers": {"X-A": "b"}, "out": {"status": 204, "headers": {"x-a": "b"}, "body": ""}},
     {"status": 302, "headers": {"Location": "/x"}, "out": {"status": 302, "headers": {"location": "/x"}, "body": ""}},
     {"body": {"a": 1}, "headers": {"Content-Type": "text/x-json"}, "out": {"status": 200, "headers": {"content-type": "text/x-json"}, "body": "{\"a\":1}"}}

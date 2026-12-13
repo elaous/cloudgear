@@ -227,7 +227,7 @@ export async function invoke(
 export function toHttpResult(output: unknown): HttpResult {
   const res = isResponse(output) ? output : response(output);
   const headers = Object.fromEntries(Object.entries(res.headers).map(([name, value]) => [name.toLowerCase(), value]));
-  if (res.status === 204 || res.body === undefined) {
+  if (res.status === 204 || res.body === undefined || res.body === null) {
     return { status: res.status, headers, body: "" };
   }
   return {

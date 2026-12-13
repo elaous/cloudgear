@@ -195,7 +195,8 @@ jobs:
             gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate \
               --jq ".[] | select(.tag_name == \"$VERSION\") | select(.draft) | .id"
           }
-          for id in $(release_id); do
+          ids=$(release_id)
+          for id in $ids; do
             gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/$id"
           done
           gh release create "$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
@@ -217,4 +218,5 @@ jobs:
         run: |
           id=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate \
             --jq ".[] | select(.tag_name == \"$VERSION\") | select(.draft) | .id")
+          [ -n "$id" ] && [ "$(wc -l <<<"$id")" -eq 1 ] || { echo "expected one draft for $VERSION" >&2; exit 1; }
           gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/$id" -F draft=false

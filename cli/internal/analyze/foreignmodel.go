@@ -15,7 +15,7 @@ type foreignSetup struct {
 	Routes     []foreignRoute
 	Uses       []*foreignBlobUse
 	SecretUses []foreignSecretUse
-	// Calls counts the store calls; a blob call names its foreignBlob as Subject.
+	// Calls name a *foreignBlob as Subject.
 	Calls    []callgraph.Call
 	Warnings []string
 	// RouterFile and RouterLine say where the router is declared.
@@ -166,6 +166,7 @@ func foreignUses(model *Model, fn *Function, setup *foreignSetup, stores map[*fo
 		if u.WidenedAt != "" {
 			accesses = append([]string{}, allAccess...)
 			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: BlobStore "%s" %s; granting every operation on it`, u.WidenedAt, store.Resource.Name, u.WidenedHow))
+			model.Notices = append(model.Notices, fmt.Sprintf(`%s: BlobStore "%s" %s; calls made through it are not counted`, u.WidenedAt, store.Resource.Name, u.WidenedHow))
 		}
 		fn.Uses = append(fn.Uses, Use{Resource: store.Resource.Name, Path: store.Path, Accesses: accesses})
 	}

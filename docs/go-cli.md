@@ -303,6 +303,39 @@ vendored or have a tested upgrade path before the analyzer ships.
 are `internal/` packages that Go refuses to import, its README marks the API "not ready", and its repository is
 closed in favor of `microsoft/TypeScript`.
 
+### The resource graph and cost layer
+
+Every front end records the store calls of a function in `Function.Calls`, a list of `StoreCall` sorted by kind,
+resource and operation. A `StoreCall` has the kind (`blob`, `secret` or `table`), the resource name, the
+operation, `Count` (call sites) and `InLoop` (sites that repeat) with their positions in `LoopSites`, ordered by
+file, line and column. Operations use the TypeScript method names in every language: `get`, `getText`,
+`getJson`, `exists`, `put`, `delete`, `list`; a secret read is `get`. A call that the analyzer cannot attribute
+to a store MUST NOT be counted.
+
+A site repeats when it is under a loop in its own function, when its function is called from a loop, or when
+its function is on a call cycle (recursion, Go `goto` back to an earlier label). A loop's iterable (TypeScript
+`for...of`, Go `range`, the first Python iterable) and a `for` initializer run once. The front ends recognize:
+
+- TypeScript: `for`, `for...of`, `for...in`, `while`, `do`, and callbacks given to `forEach`, `map`, `filter`,
+  `flatMap`, `reduce`, `reduceRight`, `some`, `every`, `find`, `findIndex`, `findLast`, `findLastIndex`, `sort`,
+  `toSorted` and the second argument of `Array.from`.
+- Go: `for` and `range`, and a backward `goto`. A function literal bound to a variable is followed when called.
+- Python: `for`, `while`, comprehensions and generator expressions, and callables given to `map`, `filter`,
+  `reduce`, `starmap`, `takewhile`, `dropwhile`, `filterfalse` or as `key=` of `sorted`, `min`, `max`, `sort`.
+  A nested `def` is followed when called by name.
+
+`cloudgear generate` prints one notice per repeating site, for example
+`setup.go:32:10: "app": secret "/crosslang/loops/RETRY_TOKEN" get runs inside a loop`. A store passed as a value
+or through `client()` adds the notice `calls made through it are not counted`. Notices go to stderr, never fail a
+build and are not part of the recorded oracle output.
+
+Limits. Counts are static call sites, not run-time counts, and no iteration count or price is estimated. A
+TypeScript count is per handler, because each handler is a function; a Go or Python count is per artifact,
+because the whole artifact is one function. A callee reached from both a loop and a straight-line caller is
+flagged for all of its sites. The analyzer follows `const alias = store` in TypeScript but not a store passed as
+a parameter. Cache, mailer and bus calls are not counted, and tables are tracked only by the TypeScript front
+end.
+
 ### The Go front end
 
 `internal/analyze/gofront` parses a Go setup and the project packages it imports with `go/parser`; it never

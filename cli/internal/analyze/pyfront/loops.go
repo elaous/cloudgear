@@ -1,25 +1,49 @@
 package pyfront
 
-// iterationBuiltins call their function argument once per element.
-var iterationBuiltins = map[string]bool{"map": true, "filter": true}
+var callbackFunctions = map[string]bool{
+	"map": true, "filter": true, "reduce": true, "starmap": true, "takewhile": true, "dropwhile": true, "filterfalse": true,
+}
+
+var keyFunctions = map[string]bool{"sorted": true, "min": true, "max": true, "sort": true, "nsmallest": true, "nlargest": true}
+
+func calleeName(call *Node) string {
+	f := call.Child("function")
+	switch {
+	case f == nil:
+		return ""
+	case f.Type == "identifier":
+		return f.Text()
+	case f.Type == "attribute":
+		return f.Child("attribute").Text()
+	}
+	return ""
+}
 
 func isIterationCallback(n *Node) bool {
-	args := n.Parent
-	if args == nil || args.Type != "argument_list" || args.Parent == nil || args.Parent.Type != "call" {
+	p := n.Parent
+	if p != nil && p.Type == "keyword_argument" && p.Child("value") == n && p.Child("name") != nil && p.Child("name").Text() == "key" {
+		args := p.Parent
+		return args != nil && args.Type == "argument_list" && args.Parent != nil && args.Parent.Type == "call" && keyFunctions[calleeName(args.Parent)]
+	}
+	if p == nil || p.Type != "argument_list" || p.Parent == nil || p.Parent.Type != "call" || !callbackFunctions[calleeName(p.Parent)] {
 		return false
 	}
-	callee := args.Parent.Child("function")
-	if callee == nil || callee.Type != "identifier" || !iterationBuiltins[callee.Text()] {
-		return false
-	}
-	named := args.NamedChildren()
+	named := p.NamedChildren()
 	return len(named) > 0 && named[0] == n
 }
 
 var comprehensions = map[string]bool{"list_comprehension": true, "set_comprehension": true, "dictionary_comprehension": true, "generator_expression": true}
 
-// inLoop says whether n runs repeatedly within its function: in a loop's body or condition, in a comprehension, or
-// in a function that map or filter calls per element. The iterable a loop starts from runs once.
+func ownerOf(n *Node) *Node {
+	for p := n.Parent; p != nil; p = p.Parent {
+		if p.Type == "function_definition" {
+			return p
+		}
+	}
+	return nil
+}
+
+// inLoop excludes a loop's first iterable, which runs once.
 func inLoop(n *Node) bool {
 	var below *Node
 	for child := n; child.Parent != nil; below, child = child, child.Parent {

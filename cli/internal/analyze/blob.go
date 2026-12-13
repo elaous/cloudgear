@@ -497,6 +497,7 @@ type tallies struct {
 	mails    []string
 	tables   []string
 	warnings []string
+	notices  []string
 	calls    callgraph.Graph
 }
 
@@ -504,8 +505,13 @@ type tallies struct {
 func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsfront.Node]bool) error {
 	visited[root] = true
 	var firstErr error
+	record := func(at *tsfront.Node, site callgraph.Site) {
+		scope := scopeOf(at, root)
+		t.calls.Site(scope, site, inLoop(at, scope))
+	}
 	trace := func(target, from *tsfront.Node) {
-		t.calls.Edge(root, target, inLoop(from, root))
+		scope := scopeOf(from, root)
+		t.calls.Edge(scope, target, inLoop(from, scope))
 		if !visited[target] && firstErr == nil {
 			if err := a.collectUsage(target, t, visited); err != nil {
 				firstErr = err
@@ -523,7 +529,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			if len(t.secrets) > before {
 				used := t.secrets[len(t.secrets)-1]
-				t.calls.Site(root, callgraph.Site{Kind: callgraph.KindSecret, Resource: used.Path + "/" + used.Name, Operation: "get", At: a.whereAt(n)}, inLoop(n, root))
+				record(n, callgraph.Site{Kind: callgraph.KindSecret, Resource: used.Path + "/" + used.Name, Operation: "get", At: a.whereAt(n)})
 			}
 			a.noteBusCall(a.model, n, t)
 		}
@@ -551,11 +557,21 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			if tb := a.tables[decl]; tb != nil {
 				t.tables = addUnique(t.tables, tb.Name)
 				if call, op := storeCall(n); call != nil {
-					t.calls.Site(root, callgraph.Site{Kind: callgraph.KindTable, Resource: tb.Name, Operation: op, At: a.whereAt(call)}, inLoop(call, root))
+					record(call, callgraph.Site{Kind: callgraph.KindTable, Resource: tb.Name, Operation: op, At: a.whereAt(call)})
 				}
 			}
 			if m := a.mailers[decl]; m != nil {
 				t.mails = addUnique(t.mails, m.Domain)
+			}
+			if alias, table := a.aliasOf(decl); alias != nil || table != nil {
+				if call, op := storeCall(n); call != nil {
+					if alias != nil && blobOperations[op] != nil {
+						record(call, callgraph.Site{Kind: callgraph.KindBlob, Resource: alias.Resource.Name, Operation: op, At: a.whereAt(call)})
+					}
+					if table != nil {
+						record(call, callgraph.Site{Kind: callgraph.KindTable, Resource: table.Name, Operation: op, At: a.whereAt(call)})
+					}
+				}
 			}
 			if store := a.stores[decl]; store != nil {
 				key := store.Resource.Name + "\x00" + store.Path
@@ -573,7 +589,10 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					return
 				}
 				if call, op := storeCall(n); call != nil && blobOperations[op] != nil {
-					t.calls.Site(root, callgraph.Site{Kind: callgraph.KindBlob, Resource: store.Resource.Name, Operation: op, At: a.whereAt(call)}, inLoop(call, root))
+					record(call, callgraph.Site{Kind: callgraph.KindBlob, Resource: store.Resource.Name, Operation: op, At: a.whereAt(call)})
+				}
+				if found.widened && !isAliasInit(n) {
+					t.notices = append(t.notices, fmt.Sprintf(`%s: BlobStore "%s" %s; calls made through it are not counted`, a.where(n), store.Resource.Name, widenedHow(n)))
 				}
 				tl.ops = addUnique(tl.ops, found.ops...)
 				tl.grants = addUnique(tl.grants, found.grants...)

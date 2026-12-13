@@ -70,10 +70,9 @@ type Setup struct {
 	// Uses, SecretUses and Warnings come from walking the handlers' code.
 	Uses       []*BlobUse
 	SecretUses []SecretUse
-	// Calls counts the store calls of the handlers' code.
-	Calls    []callgraph.Call
-	Warnings []string
-	Env      EnvUse
+	Calls      []callgraph.Call
+	Warnings   []string
+	Env        EnvUse
 	// Root and EntryDir are the physical paths of the project root and of the setup file's directory.
 	Root, EntryDir string
 	// EntryModule is the import name of the setup file.

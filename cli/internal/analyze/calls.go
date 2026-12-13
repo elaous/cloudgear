@@ -9,18 +9,14 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 )
 
-// StoreCall counts one operation on one store in the code a function reaches.
 type StoreCall struct {
-	// Kind is "blob", "secret" or "table".
 	Kind     string
 	Resource string
-	// Operation is the method's TypeScript name, such as "get", "getJson" or "put".
+	// Operation uses the TypeScript method names.
 	Operation string
-	// Count is the number of call sites; a callee reached from several places counts once.
-	Count int
-	// InLoop is how many of those sites run inside a loop or an iteration callback, here or in a caller.
-	InLoop int
-	// LoopSites are the positions of the sites counted in InLoop, sorted.
+	Count     int
+	// InLoop counts sites that repeat.
+	InLoop    int
 	LoopSites []string
 }
 
@@ -48,10 +44,10 @@ func storeCalls(calls []callgraph.Call, resourceOf func(callgraph.Call) string) 
 	return out
 }
 
-// iterationMethods call their callback once per element.
-var iterationMethods = map[string]bool{
-	"forEach": true, "map": true, "filter": true, "flatMap": true, "reduce": true, "reduceRight": true,
-	"some": true, "every": true, "find": true, "findIndex": true, "findLast": true, "findLastIndex": true,
+// callbackArgument is the callback's index for methods that call it per element.
+var callbackArgument = map[string]int{
+	"forEach": 0, "map": 0, "filter": 0, "flatMap": 0, "reduce": 0, "reduceRight": 0, "some": 0, "every": 0,
+	"find": 0, "findIndex": 0, "findLast": 0, "findLastIndex": 0, "sort": 0, "toSorted": 0,
 }
 
 func isIterationCallback(n *tsfront.Node) bool {
@@ -61,22 +57,46 @@ func isIterationCallback(n *tsfront.Node) bool {
 	}
 	call := args.Parent
 	callee := call.ChildByField("function")
-	if callee == nil || callee.Type != "member_expression" || !iterationMethods[callee.ChildByField("property").Text()] {
+	if callee == nil || callee.Type != "member_expression" {
 		return false
 	}
+	method := callee.ChildByField("property").Text()
+	index, ok := callbackArgument[method]
+	if object := callee.ChildByField("object"); method == "from" && object != nil && object.Text() == "Array" {
+		index, ok = 1, true
+	}
 	list := arguments(call)
-	return len(list) > 0 && list[0] == n
+	return ok && len(list) > index && list[index] == n
 }
 
-// inLoop says whether n runs repeatedly within root: under a loop body or condition, or in a callback an
-// iteration method calls per element. A loop's iterable and initializer run once.
-func inLoop(n, root *tsfront.Node) bool {
-	for child := n; child != root && child.Parent != nil; child = child.Parent {
+func isBoundClosure(n *tsfront.Node) bool {
+	switch n.Type {
+	case "function_declaration", "generator_function_declaration", "method_definition":
+		return true
+	case "arrow_function", "function_expression":
+		p := n.Parent
+		return p != nil && (p.Type == "variable_declarator" || p.Type == "pair") && p.ChildByField("value") == n
+	}
+	return false
+}
+
+func scopeOf(n, root *tsfront.Node) *tsfront.Node {
+	for p := n; p != nil && p != root; p = p.Parent {
+		if isBoundClosure(p) && !isIterationCallback(p) {
+			return p
+		}
+	}
+	return root
+}
+
+// inLoop excludes a loop's iterable and initializer, which run once.
+func inLoop(n, scope *tsfront.Node) bool {
+	for child := n; child != scope && child.Parent != nil; child = child.Parent {
 		if isIterationCallback(child) {
 			return true
 		}
 		p := child.Parent
-		if p == root {
+		if p == scope {
 			break
 		}
 		switch p.Type {
@@ -95,7 +115,35 @@ func inLoop(n, root *tsfront.Node) bool {
 	return false
 }
 
-// storeCall is the call `store.method(...)` whose receiver is start, with the method name.
+func (a *Analyzer) aliasOf(decl *tsfront.Node) (*Store, *Table) {
+	for depth := 0; depth < 4; depth++ {
+		if decl == nil || decl.Type != "variable_declarator" || !plainDeclarator(decl) || decl.ChildByField("value") == nil {
+			return nil, nil
+		}
+		value := decl.ChildByField("value").Unwrap()
+		if value.Type != "identifier" {
+			return nil, nil
+		}
+		decls, err := a.usageDeclarations(value)
+		if err != nil || len(decls) != 1 {
+			return nil, nil
+		}
+		if s := a.stores[decls[0]]; s != nil {
+			return s, nil
+		}
+		if tb := a.tables[decls[0]]; tb != nil {
+			return nil, tb
+		}
+		decl = decls[0]
+	}
+	return nil, nil
+}
+
+func isAliasInit(n *tsfront.Node) bool {
+	p := n.Parent
+	return p != nil && p.Type == "variable_declarator" && p.ChildByField("value") == n && plainDeclarator(p)
+}
+
 func storeCall(start *tsfront.Node) (*tsfront.Node, string) {
 	node := start
 	if o := start.Parent; o != nil && o.Type == "member_expression" && o.ChildByField("property") == start {

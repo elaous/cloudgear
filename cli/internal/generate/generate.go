@@ -426,7 +426,7 @@ func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 		}
 		config = append(config, resourceMsg("db."+d.Name, "@neon.Database", d.Name, d.File, d.Line, fromConfig, opts))
 	}
-	var notices []string
+	notices := append([]string{}, model.Notices...)
 	uses := make([]analyze.EnvUse, len(model.Functions))
 	for i, fn := range model.Functions {
 		uses[i] = fe.EnvUse(fn)
@@ -1044,7 +1044,6 @@ func hasAwsDatabase(model *analyze.Model) bool {
 
 var callKindLabels = map[string]string{"blob": "BlobStore", "secret": "secret", "table": "Table"}
 
-// loopNotices names each store call that runs inside a loop, where one request per iteration may be avoidable.
 func loopNotices(fn *analyze.Function) []string {
 	var out []string
 	for _, c := range fn.Calls {

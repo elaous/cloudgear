@@ -45,7 +45,6 @@ var blobAccess = map[string][]string{
 	"Put": {"write"}, "PutText": {"write"}, "PutJSON": {"write"}, "Delete": {"delete"}, "List": {"list"},
 }
 
-// blobOperation names each method as the TypeScript store does.
 var blobOperation = map[string]string{
 	"Get": "get", "GetText": "getText", "GetJSON": "getJson", "Exists": "exists",
 	"Put": "put", "PutText": "put", "PutJSON": "put", "Delete": "delete", "List": "list",
@@ -120,15 +119,20 @@ type walker struct {
 	warned              map[string]bool
 	err                 error
 	graph               callgraph.Graph
-	// cur is the code being walked and stack the nodes from its root to the one visited.
-	cur   ast.Node
-	stack []ast.Node
+	// stack runs from the walk root cur to the visited node.
+	cur     ast.Node
+	stack   []ast.Node
+	lits    map[*ast.FuncLit]bool
+	litVars map[bindKey]*ast.FuncLit
+	gotos   []span
 }
+
+type span struct{ from, to token.Pos }
 
 func (p *Project) scan(setup *Setup, router *Decl, blobs map[*Decl]*Blob, stores map[*Decl]*SecretStore) error {
 	w := &walker{p: p, setup: setup, router: router, blobs: blobs, stores: stores, paths: map[bindKey]*pathVar{}, pathCalls: map[*ast.CallExpr]bool{},
 		claimed: map[ast.Node]bool{}, funcs: map[*ast.FuncDecl]bool{}, pkgs: map[*Package]bool{}, uses: map[*Blob]*BlobUse{},
-		vars: map[string]*EnvVar{}, dynamic: map[string]bool{}, unresolved: map[string]bool{}, warned: map[string]bool{}}
+		vars: map[string]*EnvVar{}, lits: map[*ast.FuncLit]bool{}, litVars: map[bindKey]*ast.FuncLit{}, dynamic: map[string]bool{}, unresolved: map[string]bool{}, warned: map[string]bool{}}
 	if err := w.findPaths(); err != nil {
 		return err
 	}
@@ -287,7 +291,8 @@ func (w *walker) walkFunc(f *File, fn *ast.FuncDecl) {
 	if fn.Body == nil {
 		return
 	}
-	w.graph.Edge(w.cur, fn.Body, w.inLoop())
+	_, owner := w.scope()
+	w.graph.Edge(owner, fn.Body, w.inLoop())
 	if w.funcs[fn] {
 		return
 	}
@@ -347,6 +352,7 @@ func (p *Project) exprText(f *File, e ast.Expr) string {
 func (w *walker) walk(f *File, n ast.Node) {
 	outerCur, outerStack := w.cur, w.stack
 	w.cur, w.stack = n, nil
+	w.findGotos(n)
 	ast.Inspect(n, func(c ast.Node) bool {
 		if c == nil {
 			w.stack = w.stack[:len(w.stack)-1]
@@ -363,10 +369,29 @@ func (w *walker) walk(f *File, n ast.Node) {
 	w.cur, w.stack = outerCur, outerStack
 }
 
-// inLoop says whether the visited node runs repeatedly: under a loop's body or condition. A range expression and
-// a for statement's initializer run once.
+// scope is the bound function literal holding the visited node, else the walk root.
+func (w *walker) scope() (int, ast.Node) {
+	for i := len(w.stack) - 1; i >= 0; i-- {
+		if lit, ok := w.stack[i].(*ast.FuncLit); ok && w.lits[lit] {
+			return i, lit
+		}
+	}
+	return -1, w.cur
+}
+
+// inLoop excludes a range expression and a for initializer, which run once.
 func (w *walker) inLoop() bool {
-	for i := len(w.stack) - 1; i > 0; i-- {
+	if len(w.stack) == 0 {
+		return false
+	}
+	at := w.stack[len(w.stack)-1].Pos()
+	for _, g := range w.gotos {
+		if at >= g.from && at <= g.to {
+			return true
+		}
+	}
+	lower, _ := w.scope()
+	for i := len(w.stack) - 1; i > max(lower, 0); i-- {
 		child := w.stack[i]
 		switch p := w.stack[i-1].(type) {
 		case *ast.ForStmt:
@@ -382,7 +407,38 @@ func (w *walker) inLoop() bool {
 	return false
 }
 
-// calledAs is the call expression that calls the visited selector, or nil.
+func (w *walker) findGotos(root ast.Node) {
+	ast.Inspect(root, func(n ast.Node) bool {
+		if b, ok := n.(*ast.BranchStmt); ok && b.Tok == token.GOTO && b.Label != nil && b.Label.Obj != nil {
+			if target, ok := b.Label.Obj.Decl.(*ast.LabeledStmt); ok && target.Pos() < b.Pos() {
+				w.gotos = append(w.gotos, span{target.Pos(), b.End()})
+			}
+		}
+		return true
+	})
+}
+
+func (w *walker) bindLiterals(f *File, names []*ast.Ident, values []ast.Expr) {
+	if len(names) != len(values) {
+		return
+	}
+	for i, v := range values {
+		lit, ok := v.(*ast.FuncLit)
+		if !ok || names[i] == nil {
+			continue
+		}
+		if key, ok := w.keyOf(f, names[i]); ok {
+			w.lits[lit] = true
+			w.litVars[key] = lit
+		}
+	}
+}
+
+func (w *walker) site(s callgraph.Site) {
+	_, owner := w.scope()
+	w.graph.Site(owner, s, w.inLoop())
+}
+
 func (w *walker) calledAs(x *ast.SelectorExpr) *ast.CallExpr {
 	if len(w.stack) < 2 {
 		return nil
@@ -405,7 +461,22 @@ func (w *walker) visit(f *File, n ast.Node) {
 				}
 			}
 		}
+	case *ast.AssignStmt:
+		var names []*ast.Ident
+		for _, l := range x.Lhs {
+			id, _ := l.(*ast.Ident)
+			names = append(names, id)
+		}
+		w.bindLiterals(f, names, x.Rhs)
+	case *ast.ValueSpec:
+		w.bindLiterals(f, x.Names, x.Values)
 	case *ast.CallExpr:
+		if id, ok := x.Fun.(*ast.Ident); ok {
+			if key, ok := w.keyOf(f, id); ok && w.litVars[key] != nil {
+				_, owner := w.scope()
+				w.graph.Edge(owner, w.litVars[key], w.inLoop())
+			}
+		}
 		w.call(f, x)
 	case *ast.SelectorExpr:
 		w.selector(f, x)
@@ -511,7 +582,7 @@ func (w *walker) selector(f *File, x *ast.SelectorExpr) {
 			u := w.use(b)
 			u.Accesses = addUnique(u.Accesses, blobAccess[name]...)
 			if call := w.calledAs(x); call != nil {
-				w.graph.Site(w.cur, callgraph.Site{Kind: callgraph.KindBlob, Subject: b, Operation: blobOperation[name], At: w.p.pos(call)}, w.inLoop())
+				w.site(callgraph.Site{Kind: callgraph.KindBlob, Subject: b, Operation: blobOperation[name], At: w.p.pos(call)})
 			}
 		case blobPlain[name]:
 			w.use(b)
@@ -710,7 +781,7 @@ func (w *walker) pathCall(f *File, call *ast.CallExpr, sel *ast.SelectorExpr, pv
 			return
 		}
 		w.setup.SecretUses = append(w.setup.SecretUses, SecretUse{Store: pv.store, Path: pv.path, At: w.p.pos(call), Name: name})
-		w.graph.Site(w.cur, callgraph.Site{Kind: callgraph.KindSecret, Resource: strings.TrimRight(pv.path, "/") + "/" + name, Operation: "get", At: w.p.pos(call)}, w.inLoop())
+		w.site(callgraph.Site{Kind: callgraph.KindSecret, Resource: strings.TrimRight(pv.path, "/") + "/" + name, Operation: "get", At: w.p.pos(call)})
 	case "Env":
 		if w.err == nil {
 			w.err = unsupported("secrets Path.Env (%s): a Go function reads its secrets itself", w.p.pos(call))

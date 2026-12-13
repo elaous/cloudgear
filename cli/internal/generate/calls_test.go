@@ -131,6 +131,36 @@ export async function handler() {
   await orders.get({ id: "1" });
   for (let i = 0; i < 2; i++) { await orders.put({ id: String(i) }); }
 }`, []string{"table orders get 1/0", "table orders put 1/1"}},
+		"closure declaration called in a loop": {`export async function handler() {
+  async function f() { await data.get("k"); }
+  for (let i = 0; i < 3; i++) { await f(); }
+}`, []string{"blob shop-data get 1/1"}},
+		"arrow constant called in a loop": {`export async function handler() {
+  const f = async () => data.get("k");
+  while (true) { await f(); }
+}`, []string{"blob shop-data get 1/1"}},
+		"closure called once": {`export async function handler() {
+  async function f() { await data.get("k"); }
+  await f();
+}`, []string{"blob shop-data get 1/0"}},
+		"recursion": {`async function walk(n: number): Promise<void> {
+  await data.get("k");
+  if (n > 0) await walk(n - 1);
+}
+export async function handler() { await walk(3); }`, []string{"blob shop-data get 1/1"}},
+		"helper called inside and outside a loop": {`async function fetchOne(k: string) { return data.get(k); }
+export async function handler() {
+  await fetchOne("a");
+  for (const k of ["b"]) { await fetchOne(k); }
+}`, []string{"blob shop-data get 1/1"}},
+		"alias of a store": {`export async function handler() {
+  const d = data;
+  for (let i = 0; i < 2; i++) { await d.put("k", "v"); }
+}`, []string{"blob shop-data put 1/1"}},
+		"Array.from and sort callbacks": {`export async function handler() {
+  Array.from(["a"], (k) => data.exists(k));
+  ["a"].sort((x, y) => { data.delete(x); return 0; });
+}`, []string{"blob shop-data delete 1/1", "blob shop-data exists 1/1"}},
 		"method value is not a call": {`export async function handler() {
   const read = data.get;
   void read;
@@ -161,5 +191,38 @@ export async function handler() {
 				t.Fatalf("got %q, want %q", got, c.want)
 			}
 		})
+	}
+}
+
+func TestPassingAStoreToAFunctionIsNoticed(t *testing.T) {
+	repo, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err := os.MkdirTemp(filepath.Join(repo, "cli/internal/generate/testdata"), "tmp-calls-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	entry := filepath.Join(dir, "app.ts")
+	source := `import { FunctionRouter } from "@cloudgear/functions";
+import { BlobStore } from "@cloudgear/blob";
+
+const data = new BlobStore("aws", "s3://shop-data");
+async function save(store: BlobStore) { await store.put("k", "v"); }
+export async function handler() { await save(data); }
+new FunctionRouter("aws").url("GET", "/x", handler);
+`
+	if err := os.WriteFile(entry, []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p := tsfront.NewProject()
+	p.Root = repo
+	model, err := analyze.NewTypeScript(p).Analyze(analyze.Input{Root: repo, Entry: entry})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(model.Notices) != 1 || !strings.Contains(model.Notices[0], "calls made through it are not counted") {
+		t.Fatalf("%q", model.Notices)
 	}
 }

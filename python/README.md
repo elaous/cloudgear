@@ -136,6 +136,7 @@ router = Router("aws", artifact="build/app.zip", architecture="arm64", function_
 - `artifact` is a string literal or a module constant, relative to the file that holds the call, and MUST be inside the project. `architecture` is `x86_64` (Lambda's default) or `arm64`; `function_name` defaults to the zip's name without its extension; `runtime` is `python3.11` to `python3.15` (default `python3.13`); `handler` is `module.function` (default `<setup file>.handler`, so `handler = router.lambda_handler()` in `setup.py` needs none).
 - On provider `gcp` the artifact is a source zip with `main.py` at its top level (and `requirements.txt` for dependencies), built by Cloud Functions. `runtime` is still written `python3.11` to `python3.15` and `handler` is the entry point, a function name in `main.py` (default `handler`, as in `handler = router.gcp_handler()`); `architecture` is refused.
 - You MUST build the zip: `generate --build` does not build Python. For example, `pip install -t build/package -r requirements.txt`, copy your code into `build/package`, and zip its contents so the handler module (`setup.py`) is at the top level of the zip.
+- The environment scan of `generate` does not evaluate string annotations, including every annotation in a file with `from __future__ import annotations`, so an environment read inside one is missed. The limit is listed in [docs/go-cli.md](../docs/go-cli.md), "The Python front end".
 - The route options `name=`, `public=`, `schedule=` and `on=` are read; `authenticate=`, `rate_limit=`, `router.foreign`, star imports and dynamic imports are refused. A route without `name=` is named after its function. The full list of what is read and refused is in [docs/go-cli.md](../docs/go-cli.md), "The Python front end".
 
 ```
@@ -158,6 +159,7 @@ d.remove("www.example.com", "CNAME")
 - Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
 - `CLOUDGEAR_DNS_DRIVER=memory` selects a process-wide in-memory driver; `reset_memory()` clears it.
 - Names are normalised like the TypeScript package; a record outside the zone raises `ValueError`.
+- Route 53 returns a record name with each byte outside `a-z`, `0-9`, `-`, `_` and `.` as a three-digit octal escape, such as `\100` for `@`. The DNS drivers decode only the wildcard escape `\052`, so a record whose name holds any other escape is not matched by name and `get`, `upsert` and `remove` do not see it.
 
 ## cdn
 

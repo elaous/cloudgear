@@ -142,3 +142,5 @@ decide.
    declarable. The values above are defaults, not requests.
 6. Database ingress rules are never revoked.
 7. Route 53 and SES use the `aws` partition; GovCloud and China are not handled.
+8. Route 53 returns a record name with each byte outside `a-z`, `0-9`, `-`, `_` and `.` as a three-digit octal escape, such as `\100` for `@`.
+   The DNS drivers decode only the wildcard escape `\052`, so a record whose name holds any other escape is not matched by name and `get`, `upsert` and `remove` do not see it. This holds for the CLI, Go, TypeScript and Python drivers.

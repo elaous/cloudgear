@@ -545,6 +545,8 @@ declarations still cleans up through the right zone. A CDN's or router's
 domain MUST be a subdomain of its zone, because the apex cannot be a CNAME.
 Add a provider with `registerDnsDriver`, like blob drivers.
 
+Route 53 returns a record name with each byte outside `a-z`, `0-9`, `-`, `_` and `.` as a three-digit octal escape, such as `\100` for `@`. The DNS drivers decode only the wildcard escape `\052`, so a record whose name holds any other escape is not matched by name and `get`, `upsert` and `remove` do not see it.
+
 Rules the analyzer enforces:
 
 - An app MAY declare any number of `DNS` and `Cert`s, one `DNS` per `Cert`,

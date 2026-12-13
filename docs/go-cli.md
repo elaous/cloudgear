@@ -542,7 +542,8 @@ name that is not a valid distribution name are errors.
   than once where one binding is an import of `os`, `posix`, `nt`, `sys` or `builtins` is reported as an ambiguous name
   unless the other bindings are the same import or a plain literal such as `None`.
 - Annotations are scanned, because Python 3.10 to 3.13 evaluates them; naming a class in an annotation does not run
-  its constructor. A string annotation is not evaluated by the front end.
+  its constructor. A string annotation is not evaluated by the front end, and neither is any annotation in a file with
+  `from __future__ import annotations`, so an environment read inside one is missed.
 - The special methods `__enter__`, `__exit__`, `__str__`, `__del__`, `__getitem__`, `__call__` and the like are read
   when a class is constructed, and a module-level `__getattr__` is read whenever its module is loaded.
 - A setup is read within 2,000,000 syntax nodes across all modules and 30 seconds of parsing; the deadline does not cover
@@ -554,7 +555,7 @@ name that is not a valid distribution name are errors.
 - Conditional code is read as if every branch ran, and unreachable `def` bodies are read only when referenced.
 - Type information is limited to what is written: `self`, a variable assigned from a class call, and an annotation
   that names a project class. Anything else is reported as unresolved when a project method of that name exists.
-- Annotations are not scanned. Environment reads through `sys.modules`, `ctypes` or a C extension are not seen.
+- Environment reads through `sys.modules`, `ctypes` or a C extension are not seen.
 - A module constant folds only from the same file, assigned once at module level.
 - `generate --build` does not build Python: the user MUST build the zip, for example `pip install -t build/package -r
   requirements.txt`, then zip `build/package` together with the application code, and the handler module MUST be at

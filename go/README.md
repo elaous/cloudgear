@@ -135,6 +135,7 @@ _ = d.Remove(ctx, "www.example.com", dns.CNAME)
 - Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
 - `CLOUDGEAR_DNS_DRIVER=memory` selects a process-wide in-memory driver for tests; `ResetMemory` clears it.
 - Names are normalised like the TypeScript package; a record outside the zone is an error.
+- Route 53 returns a record name with each byte outside `a-z`, `0-9`, `-`, `_` and `.` as a three-digit octal escape, such as `\100` for `@`. The DNS drivers decode only the wildcard escape `\052`, so a record whose name holds any other escape is not matched by name and `get`, `upsert` and `remove` do not see it.
 - `Record.TTL` 0 means the default of 300 seconds; Route 53 uses `us-east-1` when no region is configured (the same default in TypeScript, from `AWS_REGION`, then `AWS_DEFAULT_REGION`, and Python). Route 53 lookups escape wildcard names as `\052` and page through the record sets.
 
 ## cdn

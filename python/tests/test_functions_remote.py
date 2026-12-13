@@ -364,3 +364,36 @@ def test_endpoints_routes_must_be_an_object(tmp_path):
     file.write_text('{"provider":"aws","routes":["x"]}')
     with pytest.raises(ValueError, match="routes must be an object"):
         load_endpoints("aws", str(file))
+
+
+def binary_handler(content_type):
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("content-length", 0)))
+            body = b"\x89PNG\r\n\x1a\n\xff\xfe\x00"
+            self.send_response(200)
+            self.send_header("content-type", content_type)
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    return Handler
+
+
+def test_remote_keeps_binary_bodies(servers):
+    server = servers(binary_handler("image/png"))
+    router = Router("aws", endpoints={"GET /img": server.url}, authentication="none")
+    router.url("GET", "/img", lambda d, c: None, name="img")
+    res = router.handle("GET", "/img", {}, b"")
+    assert res.raw == b"\x89PNG\r\n\x1a\n\xff\xfe\x00" and res.body == ""
+    assert router.fetch_path("/img").body == res.raw
+
+
+def test_remote_keeps_invalid_utf8_text_bodies(servers):
+    server = servers(binary_handler("text/plain"))
+    router = Router("aws", endpoints={"GET /t": server.url}, authentication="none")
+    router.url("GET", "/t", lambda d, c: None, name="t")
+    assert router.handle("GET", "/t", {}, b"").raw == b"\x89PNG\r\n\x1a\n\xff\xfe\x00"

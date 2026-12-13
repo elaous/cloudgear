@@ -57,19 +57,19 @@ func JWTAuth(options JWTOptions) (Authenticator, error) {
 	if _, err := url.ParseRequestURI(jwksURI); err != nil {
 		return nil, fmt.Errorf("invalid JWKS URI %q: %w", jwksURI, err)
 	}
-	cache := jwk.NewCache(context.Background())
-	if err := cache.Register(jwksURI, jwk.WithHTTPClient(&http.Client{Timeout: jwksTimeout})); err != nil {
+	cache, err := sharedJWKSCache(jwksURI)
+	if err != nil {
 		return nil, err
 	}
 	var refresh refreshGate
 
-	verify := func(ctx context.Context, token string) (parsed jwt.Token, invalid, unavailable error) {
+	verify := func(ctx context.Context, token string) (parsed jwt.Token, keys jwk.Set, invalid, unavailable error) {
 		keys, err := cache.Get(ctx, jwksURI)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
-		parsed, invalid = jwt.ParseString(token, jwt.WithKeySet(keys, jws.WithInferAlgorithmFromKey(true)), jwt.WithValidate(false))
-		return parsed, invalid, nil
+		parsed, invalid = jwt.ParseString(token, jwt.WithKeySet(keys, jws.WithInferAlgorithmFromKey(true), jws.WithUseDefault(true)), jwt.WithValidate(false))
+		return parsed, keys, invalid, nil
 	}
 
 	return func(r *http.Request) (*Principal, error) {
@@ -83,21 +83,22 @@ func JWTAuth(options JWTOptions) (Authenticator, error) {
 			return nil, nil
 		}
 		token := match[1]
-		if !algorithmAllowed(token) {
+		kid, allowed := inspectToken(token)
+		if !allowed {
 			return nil, nil
 		}
-		parsed, invalid, unavailable := verify(r.Context(), token)
+		parsed, keys, invalid, unavailable := verify(r.Context(), token)
 		if unavailable != nil {
 			return nil, unavailable
 		}
 		if invalid != nil {
-			if !refresh.allow(time.Now()) {
+			if _, known := keys.LookupKeyID(kid); kid == "" || known || !refresh.allow(time.Now()) {
 				return nil, nil
 			}
 			if _, err := cache.Refresh(r.Context(), jwksURI); err != nil {
 				return nil, err
 			}
-			if parsed, invalid, unavailable = verify(r.Context(), token); unavailable != nil {
+			if parsed, _, invalid, unavailable = verify(r.Context(), token); unavailable != nil {
 				return nil, unavailable
 			} else if invalid != nil {
 				return nil, nil
@@ -114,15 +115,39 @@ func JWTAuth(options JWTOptions) (Authenticator, error) {
 	}, nil
 }
 
-func algorithmAllowed(token string) bool {
+// inspectToken returns the token's kid and whether it is a compact JWS with an allowed algorithm.
+func inspectToken(token string) (kid string, allowed bool) {
 	if strings.Count(token, ".") != 2 {
-		return false
+		return "", false
 	}
 	message, err := jws.Parse([]byte(token))
 	if err != nil || len(message.Signatures()) != 1 {
-		return false
+		return "", false
 	}
-	return slices.Contains(jwtAlgorithms, message.Signatures()[0].ProtectedHeaders().Algorithm())
+	headers := message.Signatures()[0].ProtectedHeaders()
+	return headers.KeyID(), slices.Contains(jwtAlgorithms, headers.Algorithm())
+}
+
+var jwksCaches = struct {
+	mu         sync.Mutex
+	cache      *jwk.Cache
+	registered map[string]bool
+}{registered: map[string]bool{}}
+
+// sharedJWKSCache returns one process-wide cache with uri registered.
+func sharedJWKSCache(uri string) (*jwk.Cache, error) {
+	jwksCaches.mu.Lock()
+	defer jwksCaches.mu.Unlock()
+	if jwksCaches.cache == nil {
+		jwksCaches.cache = jwk.NewCache(context.Background())
+	}
+	if !jwksCaches.registered[uri] {
+		if err := jwksCaches.cache.Register(uri, jwk.WithHTTPClient(&http.Client{Timeout: jwksTimeout})); err != nil {
+			return nil, err
+		}
+		jwksCaches.registered[uri] = true
+	}
+	return jwksCaches.cache, nil
 }
 
 // validClaims checks issuer, audience, sub, exp and nbf; iat is not checked.

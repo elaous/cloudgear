@@ -168,6 +168,28 @@ describe("Route53DnsDriver", () => {
     return { calls, client };
   }
 
+  test("defaults the region like Go and Python", async () => {
+    const saved = { region: process.env.AWS_REGION, fallback: process.env.AWS_DEFAULT_REGION };
+    try {
+      const regionOf = async () => {
+        const client = (new Route53DnsDriver("example.com") as unknown as { client: { config: { region(): Promise<string> } } }).client;
+        return client.config.region();
+      };
+      delete process.env.AWS_REGION;
+      delete process.env.AWS_DEFAULT_REGION;
+      expect(await regionOf()).toBe("us-east-1");
+      process.env.AWS_DEFAULT_REGION = "eu-west-3";
+      expect(await regionOf()).toBe("eu-west-3");
+      process.env.AWS_REGION = "ap-south-1";
+      expect(await regionOf()).toBe("ap-south-1");
+    } finally {
+      for (const [key, value] of [["AWS_REGION", saved.region], ["AWS_DEFAULT_REGION", saved.fallback]] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+
   test("upserts into the hosted zone matched by exact name, looking the zone up once", async () => {
     const { calls, client } = fakeRoute53();
     const driver = new Route53DnsDriver("example.com", client);

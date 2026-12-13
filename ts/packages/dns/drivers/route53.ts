@@ -16,7 +16,7 @@ export class Route53DnsDriver implements DnsDriver {
 
   constructor(
     private readonly zone: string,
-    private readonly client: SendClient = new Route53Client({}),
+    private readonly client: SendClient = new Route53Client({ region: process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || "us-east-1" }),
   ) {}
 
   async upsert(record: DnsRecord) {

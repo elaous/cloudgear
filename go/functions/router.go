@@ -1,6 +1,7 @@
 package functions
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -214,6 +215,21 @@ func write(w http.ResponseWriter, result Result) {
 func (rt *Router) handle(r *http.Request) Result {
 	if r.ContentLength > MaxBodyBytes {
 		return errorResult(413, "Payload too large")
+	}
+	if r.Body != nil && r.Body != http.NoBody {
+		r.Body = http.MaxBytesReader(nil, r.Body, MaxBodyBytes)
+		if r.ContentLength < 0 {
+			raw, err := io.ReadAll(r.Body)
+			if err != nil {
+				var tooLarge *http.MaxBytesError
+				if errors.As(err, &tooLarge) {
+					return errorResult(413, "Payload too large")
+				}
+				return errorResult(400, "Malformed request body")
+			}
+			r.Body = io.NopCloser(bytes.NewReader(raw))
+			r.ContentLength = int64(len(raw))
+		}
 	}
 	if rt.limiter != nil {
 		if limited := rt.limiter.check(r); limited != nil {

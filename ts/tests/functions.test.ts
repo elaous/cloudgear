@@ -778,3 +778,18 @@ describe("FunctionRouter body limit order", () => {
     expect(await res.json()).toEqual({ error: "Payload too large" });
   });
 });
+
+describe("request body bounds", () => {
+  test("a content-length that is not a number is refused", async () => {
+    const router = new FunctionRouter("aws", { mode: "local" }).url("POST", "/n", () => ({ ok: true }));
+    const res = await router.fetch(new Request("http://app/n", { method: "POST", body: "x", headers: { "content-length": "abc" } }));
+    expect(res.status).toBe(413);
+  });
+
+  test("a streamed GET body is buffered without rebuilding a GET with a body", async () => {
+    const router = new FunctionRouter("aws", { mode: "local" }).url("GET", "/n", () => ({ ok: true }));
+    const body = new ReadableStream({ start: (controller) => { controller.enqueue(new TextEncoder().encode("x")); controller.close(); } });
+    const res = await router.fetch(new Request("http://app/n", { method: "GET", body, duplex: "half" } as RequestInit));
+    expect(res.status).toBe(200);
+  });
+});

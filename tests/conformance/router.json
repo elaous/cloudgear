@@ -84,7 +84,22 @@
     {"routes": [{"method": "GET", "path": "/a"}], "method": "GET", "path": "/b", "status": 404}
   ],
   "bodyLimit": [
-    {"size": 6291456, "status": 200},
-    {"size": 6291457, "status": 413}
+    {"framing": "length", "size": 6291456, "status": 200},
+    {"framing": "length", "size": 6291457, "status": 413},
+    {"framing": "chunked", "size": 6291456, "status": 200},
+    {"framing": "chunked", "size": 6291457, "status": 413},
+    {"framing": "length", "size": 6291457, "path": "/missing", "status": 413},
+    {"framing": "chunked", "size": 6291457, "path": "/missing", "status": 413},
+    {"framing": "length", "size": 6291457, "auth": "deny", "status": 413},
+    {"framing": "chunked", "size": 6291457, "auth": "deny", "status": 413},
+    {"framing": "length", "size": 6291456, "auth": "deny", "status": 401},
+    {"framing": "chunked", "size": 6291456, "auth": "deny", "status": 401},
+    {"framing": "length", "size": 10, "declared": 6291457, "status": 413},
+    {"framing": "length", "size": 10, "declared": 6291457, "path": "/missing", "status": 413},
+    {"framing": "length", "size": 10, "declared": 6291457, "auth": "deny", "status": 413}
+  ],
+  "bodyLimitRateLimited": [
+    {"framing": "length", "sequence": [{"size": 6291457, "status": 413}, {"size": 1, "status": 200}, {"size": 6291457, "status": 413}, {"size": 1, "status": 429}]},
+    {"framing": "chunked", "sequence": [{"size": 6291457, "status": 413}, {"size": 1, "status": 200}, {"size": 6291457, "status": 413}, {"size": 1, "status": 429}]}
   ]
 }

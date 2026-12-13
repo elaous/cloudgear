@@ -630,10 +630,10 @@ export async function request(
   });
 }
 
-// Null when the body exceeds MAX_BODY_BYTES; a body without content-length is buffered to count it.
+// Null when the body exceeds MAX_BODY_BYTES or content-length is not a number within it; a body without content-length is buffered to count it; GET and HEAD bodies are dropped.
 async function boundedRequest(req: Request): Promise<Request | null> {
   const declared = req.headers.get("content-length");
-  if (declared !== null) return Number(declared) > MAX_BODY_BYTES ? null : req;
+  if (declared !== null) return Number(declared) <= MAX_BODY_BYTES ? req : null;
   if (!req.body) return req;
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -648,7 +648,8 @@ async function boundedRequest(req: Request): Promise<Request | null> {
     }
     chunks.push(value);
   }
-  return new Request(req.url, { method: req.method, headers: req.headers, body: Buffer.concat(chunks) });
+  const bodyless = req.method === "GET" || req.method === "HEAD";
+  return new Request(req.url, { method: req.method, headers: req.headers, body: bodyless ? undefined : Buffer.concat(chunks) });
 }
 
 function forwardedClient(header: string | null, trustedHops = 0): string {

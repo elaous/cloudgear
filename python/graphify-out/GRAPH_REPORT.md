@@ -1,7 +1,7 @@
 # Graph Report - python  (2026-12-13)
 
 ## Corpus Check
-- 63 files · ~33,990 words
+- 63 files · ~33,950 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 1 file(s) not represented in the graph (top: (none) 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f3db3661`
+- Built from commit: `aab81ea3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -65,16 +65,16 @@
 10. `Table` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `cdn` --references--> `register_cert_driver()`  [INFERRED]
-  README.md → src/cloudgear/cdn.py
-- `cdn` --references--> `register_cdn_driver()`  [INFERRED]
-  README.md → src/cloudgear/cdn.py
 - `functions` --references--> `FetchResponse`  [INFERRED]
   README.md → src/cloudgear/fetch.py
-- `test_rate_limit_bounds_clients()` --uses--> `RateLimit`  [INFERRED]
-  tests/test_functions.py → src/cloudgear/functions.py
-- `test_mode_follows_endpoints()` --uses--> `Router`  [INFERRED]
-  tests/test_functions_remote.py → src/cloudgear/functions.py
+- `dns` --references--> `register_dns_driver()`  [INFERRED]
+  README.md → src/cloudgear/dns.py
+- `cdn` --references--> `register_cdn_driver()`  [INFERRED]
+  README.md → src/cloudgear/cdn.py
+- `cdn` --references--> `register_cert_driver()`  [INFERRED]
+  README.md → src/cloudgear/cdn.py
+- `driver registries` --references--> `register_table_driver()`  [INFERRED]
+  README.md → src/cloudgear/table.py
 
 ## Import Cycles
 - 2-file cycle: `src/cloudgear/fetch.py -> src/cloudgear/functions.py -> src/cloudgear/fetch.py`

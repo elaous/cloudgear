@@ -414,7 +414,7 @@ than n entries, or the entry is empty, the key is the socket peer address
 `router.fetch`), else the shared key `"unknown"`; the leftmost entry is never used then. The peer is normalized: port, brackets and zone ID are dropped, an IPv4-mapped address becomes its IPv4 form and IPv6 is compressed lowercase. Behind a proxy or load balancer where every client arrives from the proxy's socket address, a fallback hit puts all those clients in ONE bucket (the peer is the proxy), so the limit is shared; `trustedHops` and `trustProxy` need a correctly configured `X-Forwarded-For`. The same fallback applies when `trustProxy` finds no leftmost entry. `trustedHops` implies `trustProxy`.
 The local router and `listen()` answer `413` (before authentication and routing, with a JSON body) for a body over 6 MB (6 × 1024 × 1024
 bytes, the same limit in the Go and Python routers), answer `HEAD` from a `GET`
-route without a body, and send `Allow` with a `405`.
+route without a body, and send `Allow` with a `405`. The Lambda and GCP handlers do the same: a path that a route matches with another method answers `405` with `Allow` (`HEAD` added when `GET` is declared, `*` routes left out), and an unmatched path answers `404`.
 
 ### Domains: certificates, CDN and API
 

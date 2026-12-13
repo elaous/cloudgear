@@ -897,7 +897,10 @@ class Router:
         if early:
             return early
         if route is None:
-            return _error(404, "Not found")
+            try:
+                return self._not_found(route_path)
+            except _MalformedPath:
+                return _error(400, "Malformed path")
 
         context = Context(auth=principal)
         if invoked:

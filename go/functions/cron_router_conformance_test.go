@@ -2,6 +2,7 @@ package functions
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -121,6 +122,36 @@ func TestConformanceRouterDispatch(t *testing.T) {
 		}
 		if want, ok := c["body"].(string); ok && rec.Body.String() != want {
 			t.Errorf("%v: body %q, want %q", c, rec.Body.String(), want)
+		}
+	}
+}
+
+func TestConformanceRouterDispatchEntryPoints(t *testing.T) {
+	for _, c := range conformance.Load(t, "router", "dispatch")["dispatch"] {
+		router := newRouter(t)
+		for _, entry := range c["routes"].([]any) {
+			route := entry.(map[string]any)
+			must(t, router.URL(route["method"].(string), route["path"].(string), func(context.Context, *Request) (any, error) {
+				return map[string]any{"ok": true}, nil
+			}))
+		}
+		method, path := c["method"].(string), c["path"].(string)
+		wantStatus := int(c["status"].(float64))
+		wantAllow, _ := c["allow"].(string)
+		wantBody, checkBody := c["body"].(string)
+
+		raw, err := json.Marshal(map[string]any{"rawPath": path, "requestContext": map[string]any{"http": map[string]any{"method": method}}})
+		must(t, err)
+		lambda, err := router.LambdaHandler()(context.Background(), raw)
+		must(t, err)
+		if lambda.StatusCode != wantStatus || lambda.Headers["allow"] != wantAllow || (checkBody && lambda.Body != wantBody) {
+			t.Errorf("lambda %v: got %d %q %q", c, lambda.StatusCode, lambda.Headers["allow"], lambda.Body)
+		}
+
+		rec := httptest.NewRecorder()
+		router.GcpHandler()(rec, httptest.NewRequest(method, path, nil))
+		if rec.Code != wantStatus || rec.Header().Get("Allow") != wantAllow || (checkBody && rec.Body.String() != wantBody) {
+			t.Errorf("gcp %v: got %d %q %q", c, rec.Code, rec.Header().Get("Allow"), rec.Body.String())
 		}
 	}
 }

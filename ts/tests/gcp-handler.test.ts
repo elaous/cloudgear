@@ -38,6 +38,14 @@ describe("gcp handler", () => {
     expect(out.status).toBe(404);
   });
 
+  test("answers 405 with Allow when the path matches another method", async () => {
+    const handler = createHandler(() => ({}), [{ method: "GET", path: "/o" }]);
+    const { res, out } = reply();
+    await handler({ method: "POST", url: "/o", headers: {} }, res);
+    expect(out.status).toBe(405);
+    expect(out.headers.allow).toBe("GET, HEAD");
+  });
+
   test("re-encodes parsed bodies", () => {
     const form = toFunctionUrlEvent({ method: "POST", url: "/", headers: { "content-type": "application/x-www-form-urlencoded" }, body: { a: "1", b: 2 } });
     expect(form.body).toBe("a=1&b=2");

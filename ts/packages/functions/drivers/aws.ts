@@ -2,6 +2,7 @@ import { debug, errorSummary, timed } from "@cloudgear/debug";
 import type { Authenticator } from "../auth";
 import {
   ANY_METHOD,
+  allowHeader,
   INVOKE_CONTENT_TYPE,
   buildInput,
   compilePath,
@@ -151,8 +152,14 @@ export function createHandler(fn: (...args: any[]) => unknown, routes: RouteSpec
       return toLambda({ status: 400, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: (err as Error).message }) });
     }
     if (!resolved) {
+      let allow: string | undefined;
+      try {
+        allow = allowHeader(compiled, event.rawPath);
+      } catch (err) {
+        return toLambda({ status: 400, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: (err as Error).message }) });
+      }
       debug("lambda", `no route for ${event.requestContext.http.method} ${event.rawPath}`);
-      return toLambda({ status: 404, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: "Not found" }) });
+      return toLambda(json(allow ? 405 : 404, { error: "Not found" }, allow ? { allow } : {}));
     }
     const request = options.request
       ? resolved.original

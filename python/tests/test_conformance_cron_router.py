@@ -64,6 +64,34 @@ def test_dispatch():
             assert result.body == c["body"], c
 
 
+class GcpRequest:
+    def __init__(self, method, path):
+        self.method = method
+        self.environ = {"RAW_URI": path}
+        self.headers = type("Headers", (), {"keys": lambda self: [], "getlist": lambda self, name: []})()
+
+    def get_data(self):
+        return b""
+
+
+def test_dispatch_entry_points():
+    for c in load("router")["dispatch"]:
+        router = Router("aws")
+        for route in c["routes"]:
+            router.url(route["method"], route["path"], lambda data, context: {"ok": True})
+        event = {"rawPath": c["path"], "requestContext": {"http": {"method": c["method"]}}}
+        lambda_result = router.lambda_handler()(event)
+        assert lambda_result["statusCode"] == c["status"], c
+        assert lambda_result["headers"].get("allow") == c.get("allow"), c
+        if "body" in c:
+            assert lambda_result["body"] == c["body"], c
+        body, status, headers = router.gcp_handler()(GcpRequest(c["method"], c["path"]))
+        assert status == c["status"], c
+        assert dict(headers).get("allow") == c.get("allow"), c
+        if "body" in c:
+            assert body.decode() == c["body"], c
+
+
 def wsgi_status(router, c, size):
     environ = {
         "REQUEST_METHOD": "POST",

@@ -8,7 +8,7 @@ import {
   ROUTE_HEADER,
   PARAM,
   ANY_METHOD,
-  METHODS,
+  allowHeader,
   assertMethod,
   assertRouteMethod,
   buildInput,
@@ -447,20 +447,15 @@ export class FunctionRouter {
   }
 
   private notFound(url: URL, method: string): Response {
-    const allowed = new Set<string>();
-    for (const route of this.routes) {
-      let params: Record<string, string> | null = null;
-      try {
-        params = matchPath(route.matcher, url.pathname);
-      } catch {
-        return Response.json({ error: "Malformed path" }, { status: 400 });
-      }
-      if (params && route.method !== ANY_METHOD) allowed.add(route.method);
+    let allow: string | undefined;
+    try {
+      allow = allowHeader(this.routes, url.pathname);
+    } catch {
+      return Response.json({ error: "Malformed path" }, { status: 400 });
     }
-    if (allowed.has("GET")) allowed.add("HEAD");
-    debug("router", allowed.size ? `method not allowed for ${method}` : `no route for ${method} ${url.pathname}`);
-    if (!allowed.size) return Response.json({ error: "Not found" }, { status: 404 });
-    return Response.json({ error: "Not found" }, { status: 405, headers: { allow: METHODS.filter((m) => allowed.has(m)).join(", ") } });
+    debug("router", allow ? `method not allowed for ${method}` : `no route for ${method} ${url.pathname}`);
+    if (!allow) return Response.json({ error: "Not found" }, { status: 404 });
+    return Response.json({ error: "Not found" }, { status: 405, headers: { allow } });
   }
 
   private acceptsMethod(route: CompiledRoute, method: string): boolean {

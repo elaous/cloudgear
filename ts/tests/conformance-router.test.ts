@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { FunctionRouter } from "../packages/functions";
+import { createHandler as createAwsHandler } from "../packages/functions/drivers/aws";
+import { createHandler as createGcpHandler } from "../packages/functions/drivers/gcp";
+import type { RouteMethod } from "../packages/functions/http";
 import cases from "../../tests/conformance/router.json";
 
 type RouteCase = { method: string; path: string; name?: string };
@@ -55,6 +58,27 @@ describe("router conformance", () => {
       expect(res.status, JSON.stringify(c)).toBe(c.status);
       expect(res.headers.get("allow"), JSON.stringify(c)).toBe(("allow" in c ? c.allow : null) ?? null);
       if ("body" in c) expect(await res.text(), JSON.stringify(c)).toBe(c.body as string);
+    }
+  });
+
+  test("dispatch through the Lambda and GCP entry points", async () => {
+    for (const c of cases.dispatch) {
+      const routes = c.routes.map((route) => ({ method: route.method as RouteMethod, path: route.path }));
+      const fn = () => ({ ok: true });
+      const lambda = await createAwsHandler(fn, routes)({ rawPath: c.path, requestContext: { http: { method: c.method } } });
+      expect(lambda.statusCode, JSON.stringify(c)).toBe(c.status);
+      expect(lambda.headers.allow ?? null, JSON.stringify(c)).toBe(("allow" in c ? c.allow : null) ?? null);
+      if ("body" in c) expect(lambda.body, JSON.stringify(c)).toBe(c.body as string);
+      const sent: { status: number; headers: Record<string, string | string[]>; body?: string | Uint8Array } = { status: 0, headers: {} };
+      const res = {
+        status: (code: number) => ((sent.status = code), res),
+        set: (name: string, value: string | string[]) => ((sent.headers[name] = value), res),
+        send: (body: string | Uint8Array) => ((sent.body = body), res),
+      };
+      await createGcpHandler(fn, routes)({ method: c.method, url: c.path, headers: {} }, res);
+      expect(sent.status, JSON.stringify(c)).toBe(c.status);
+      expect(sent.headers.allow ?? null, JSON.stringify(c)).toBe(("allow" in c ? c.allow : null) ?? null);
+      if ("body" in c) expect(sent.body, JSON.stringify(c)).toBe(c.body as string);
     }
   });
 

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { debug, errorSummary, timed } from "@cloudgear/debug";
+import { assertTimeoutMs, debug, errorSummary, fetchWithHeaderTimeout, timed } from "@cloudgear/debug";
 import {
   INVOKE_CONTENT_TYPE,
   ROUTE_HEADER,
@@ -130,7 +130,7 @@ export interface FunctionRouterOptions {
   policies?: PolicyOption | PolicyOption[];
   // Per-process; serverless instances do not share counters.
   rateLimit?: RateLimit;
-  // Timeout in milliseconds of each call to a deployed function or URL; defaults to 60000.
+  // Milliseconds to wait for connect and response headers of each call; a positive integer, default 60000. The body read is not bounded.
   timeoutMs?: number;
 }
 
@@ -164,7 +164,6 @@ export const DEFAULT_ENDPOINTS_FILE = ".cloudgear/endpoints.json";
 // Oldest counters dropped past this to bound memory.
 const MAX_TRACKED_CLIENTS = 10_000;
 const PROJECT_MARKERS = ["package.json", "go.mod", "pyproject.toml"];
-const DEFAULT_TIMEOUT_MS = 60_000;
 export const MAX_BODY_BYTES = 6 * 1024 * 1024;
 
 export class FunctionRouter {
@@ -185,6 +184,7 @@ export class FunctionRouter {
       throw new Error("rateLimit trustedHops must be a positive integer");
     }
     if (limit && (!(limit.limit >= 1) || !(limit.windowMs > 0))) throw new Error("rateLimit needs a positive limit and windowMs");
+    assertTimeoutMs(options.timeoutMs);
   }
 
   url<P extends string>(method: RouteMethod | Lowercase<Method>, path: P, script: string, options?: RouteOptions): this;
@@ -276,10 +276,6 @@ export class FunctionRouter {
     return new URL(filled);
   }
 
-  private timeoutSignal(): AbortSignal {
-    return AbortSignal.timeout(this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-  }
-
   private async fetchRoute(name: string, opts: FetchOpts = {}, cdnBase?: string): Promise<Response> {
     const url = this.routeUrl(name, opts.params ?? {}, cdnBase);
     const routeMethod = this.routes.find((r) => r.name === name)!.method;
@@ -312,7 +308,7 @@ export class FunctionRouter {
       headers.set("x-amz-content-sha256", createHash("sha256").update(body ?? "").digest("hex"));
     }
     debug("router", `fetch ${method} ${name}`);
-    return fetch(url, { signal: opts.signal ?? this.timeoutSignal(), method, headers, body, redirect: "manual" });
+    return fetchWithHeaderTimeout(url, { signal: opts.signal, method, headers, body, redirect: "manual" }, this.options.timeoutMs);
   }
 
   private async fetchPath(input: string | URL, init: RequestInit = {}, cdnBase?: string): Promise<Response> {
@@ -328,7 +324,7 @@ export class FunctionRouter {
     const bytes = new Uint8Array(await original.arrayBuffer());
     const hasBody = bytes.length > 0 || method === "POST" || method === "PUT" || method === "PATCH";
     if (target.kind === "cdn") addCdnDigest(headers, method, bytes);
-    return fetch(`${target.base}${parsed.pathname}${parsed.search}`, { signal: this.timeoutSignal(), ...init, method, headers, body: hasBody ? bytes : undefined, redirect: "manual" });
+    return fetchWithHeaderTimeout(`${target.base}${parsed.pathname}${parsed.search}`, { ...init, method, headers, body: hasBody ? bytes : undefined, redirect: "manual" }, this.options.timeoutMs);
   }
 
   private parseClientPath(input: string | URL): URL {
@@ -622,7 +618,7 @@ export async function request(
   const finalHeaders = init.sign ? await signFunctionUrlRequest(url, body, headers, init.sign) : headers;
   const target = new URL(url);
   // Redirects are not followed; a stale signature would be resent.
-  return timed("router", `POST ${target.host}${target.pathname}`, () => fetch(url, { method: "POST", headers: finalHeaders, body, redirect: "manual", signal: init.signal ?? AbortSignal.timeout(init.timeoutMs ?? DEFAULT_TIMEOUT_MS) }), {
+  return timed("router", `POST ${target.host}${target.pathname}`, () => fetchWithHeaderTimeout(url, { method: "POST", headers: finalHeaders, body, redirect: "manual", signal: init.signal }, init.timeoutMs), {
     route: init.route,
     signed: !!init.sign,
     bytes: body.length,

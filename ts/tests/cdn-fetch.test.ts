@@ -289,6 +289,15 @@ describe("cdn.fetch", () => {
       expect(calls[0]!.init.redirect).toBe("manual");
     });
 
+    test("the bucket fetch times out on headers only; init.signal wins even next to undefined", async () => {
+      const cdn = bucketCdn();
+      await cdn.fetch("/index.html", { signal: undefined });
+      expect(calls[0]!.init.signal).toBeInstanceOf(AbortSignal);
+      const own = new AbortController().signal;
+      await cdn.fetch("/index.html", { signal: own });
+      expect(calls[1]!.init.signal).toBe(own);
+    });
+
     test("url() throws until the CDN is deployed", async () => {
       await expect(bucketCdn(null).fetch("/index.html")).rejects.toThrow("is not deployed");
       expect(calls).toEqual([]);

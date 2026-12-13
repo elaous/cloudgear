@@ -42,6 +42,7 @@ type Router struct {
 	certDomain   string
 	serving      serving
 	limitErr     error
+	timeoutErr   error
 	artifact     *artifact
 	routes       []*route
 }
@@ -72,6 +73,9 @@ func New(provider string, options ...RouterOption) (*Router, error) {
 	}
 	if r.limitErr != nil {
 		return nil, r.limitErr
+	}
+	if r.timeoutErr != nil {
+		return nil, r.timeoutErr
 	}
 	if r.artifact != nil {
 		if err := r.artifact.check(); err != nil {

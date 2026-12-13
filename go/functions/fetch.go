@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/elaous/cloudgear/go/internal/httpx"
 )
 
 const placeholderOrigin = "http://router.invalid"
@@ -214,6 +216,15 @@ type FetchOptions struct {
 	Query any
 	// Fills {placeholders} in the route's path; "." and ".." are refused.
 	Params map[string]any
+	// Bounds connect and response headers for this call, not the body; zero keeps the router's timeout. Negative is an error.
+	Timeout time.Duration
+}
+
+func (o FetchOptions) validate() error {
+	if o.Timeout < 0 {
+		return fmt.Errorf("FetchOptions.Timeout must not be negative, got %s", o.Timeout)
+	}
+	return nil
 }
 
 // Fetch calls a route by name at its URL.
@@ -239,13 +250,25 @@ func (rt *Router) httpClient() *http.Client {
 	if rt.remote.client != nil {
 		return rt.remote.client
 	}
-	if rt.remote.timeout > 0 {
-		return &http.Client{Timeout: rt.remote.timeout, CheckRedirect: defaultClient.CheckRedirect}
-	}
 	return defaultClient
 }
 
+// do applies the header timeout: a per-call override, else the router's default unless WithHTTPClient is set.
+func (rt *Router) do(req *http.Request, override time.Duration) (*http.Response, error) {
+	timeout := override
+	if timeout <= 0 && rt.remote.client == nil {
+		timeout = rt.remote.timeout
+		if timeout <= 0 {
+			timeout = httpx.DefaultTimeout
+		}
+	}
+	return httpx.Do(rt.httpClient(), req, timeout)
+}
+
 func (rt *Router) fetchRoute(ctx context.Context, name string, options FetchOptions, cdnBase string) (*http.Response, error) {
+	if err := options.validate(); err != nil {
+		return nil, err
+	}
 	target, err := rt.routeURL(name, options.Params, cdnBase)
 	if err != nil {
 		return nil, err
@@ -312,7 +335,7 @@ func (rt *Router) fetchRoute(ctx context.Context, name string, options FetchOpti
 		return nil, err
 	}
 	req.Header = headers
-	return rt.httpClient().Do(req)
+	return rt.do(req, options.Timeout)
 }
 
 func appendQuery(target *url.URL, values url.Values) {
@@ -445,6 +468,9 @@ func (rt *Router) pickRoute(pathname, requested string) (*route, string, error) 
 }
 
 func (rt *Router) fetchPath(ctx context.Context, input string, options FetchOptions, cdnBase string) (*http.Response, error) {
+	if err := options.validate(); err != nil {
+		return nil, err
+	}
 	parsed, err := rt.parseClientPath(input)
 	if err != nil {
 		return nil, err
@@ -495,7 +521,7 @@ func (rt *Router) fetchPath(ctx context.Context, input string, options FetchOpti
 		return nil, err
 	}
 	req.Header = headers
-	return rt.httpClient().Do(req)
+	return rt.do(req, options.Timeout)
 }
 
 func queryOf(u *url.URL) string {

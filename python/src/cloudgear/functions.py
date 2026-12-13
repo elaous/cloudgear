@@ -473,6 +473,8 @@ class Router:
         self.provider = provider
         self.authenticate = authenticate
         self._limiter = _Limiter(rate_limit) if rate_limit else None
+        if not timeout > 0:
+            raise ValueError("timeout must be positive")
         self._routes: list[_Route] = []
         self._cert_domain = cert_domain or ""
         from .fetch import Serving

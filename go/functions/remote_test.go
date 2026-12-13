@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -187,15 +188,53 @@ func TestResponseCookiesReachHTTPAndLambda(t *testing.T) {
 	}
 }
 
-func TestTimeoutDefaultsAndOption(t *testing.T) {
-	if got := newRouter(t).httpClient().Timeout; got != 60*time.Second {
-		t.Fatal(got)
+func TestTimeoutOptionIsValidatedAndIgnoredWithCustomClient(t *testing.T) {
+	for _, bad := range []time.Duration{0, -time.Second} {
+		if _, err := New("aws", WithTimeout(bad)); err == nil || !strings.Contains(err.Error(), "positive") {
+			t.Fatalf("%v: %v", bad, err)
+		}
 	}
-	if got := newRouter(t, WithTimeout(5*time.Second)).httpClient().Timeout; got != 5*time.Second {
-		t.Fatal(got)
+	if got := newRouter(t).httpClient().Timeout; got != 0 {
+		t.Fatalf("no whole-request timeout expected, got %v", got)
 	}
 	custom := &http.Client{}
 	if newRouter(t, WithTimeout(time.Second), WithHTTPClient(custom)).httpClient() != custom {
 		t.Fatal("WithHTTPClient must win")
+	}
+}
+
+func TestTimeoutBoundsHeadersNotBody(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/slow-headers" {
+			time.Sleep(300 * time.Millisecond)
+		}
+		w.Header().Set("Content-Type", "text/plain")
+		w.WriteHeader(http.StatusOK)
+		w.(http.Flusher).Flush()
+		time.Sleep(150 * time.Millisecond)
+		_, _ = w.Write([]byte("late"))
+	}))
+	defer server.Close()
+	rt := newRouter(t, WithTimeout(60*time.Millisecond))
+	req, _ := http.NewRequest(http.MethodGet, server.URL+"/slow-headers", nil)
+	if _, err := rt.do(req, 0); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("headers should time out: %v", err)
+	}
+	req, _ = http.NewRequest(http.MethodGet, server.URL+"/slow-body", nil)
+	res, err := rt.do(req, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(res.Body)
+	_ = res.Body.Close()
+	if err != nil || string(body) != "late" {
+		t.Fatalf("%q %v", body, err)
+	}
+	req, _ = http.NewRequest(http.MethodGet, server.URL+"/slow-headers", nil)
+	if _, err := rt.do(req, 10*time.Millisecond); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("per-call override: %v", err)
+	}
+	if _, err := rt.Fetch(context.Background(), "x", FetchOptions{Timeout: -1}); err == nil || !strings.Contains(err.Error(), "negative") {
+		t.Fatal(err)
 	}
 }

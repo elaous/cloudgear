@@ -282,3 +282,16 @@ def test_google_requester_paths(monkeypatch):
 
 def test_object_path_replaces_lone_surrogates():
     assert cdn._object_path("/\ud800") == "/%EF%BF%BD"
+
+
+def test_fetch_timeout_override_and_validation(monkeypatch):
+    seen = []
+    site = CDN("aws", cert(), bucket=BlobStore("aws", "s3://my-bucket", driver=object()))
+    cdn.MemoryCdnDriver().set("www.example.com", CdnInfo("deployed", None, "http://127.0.0.1:1/"))
+    monkeypatch.setattr(cdn, "_send", lambda *args: seen.append(args[-1]) or object())
+    site.fetch("a")
+    site.fetch("a", timeout=5)
+    assert seen == [60, 5]
+    for bad in (0, -1):
+        with pytest.raises(ValueError, match="timeout must be positive"):
+            site.fetch("a", timeout=bad)

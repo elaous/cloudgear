@@ -208,3 +208,9 @@ def test_non_cdn_write_overrides_digest_header():
     kept = {"x-amz-content-sha256": "zz"}
     _add_cdn_digest(kept, "POST", b"x")
     assert kept["x-amz-content-sha256"] == "zz"
+
+
+def test_router_timeout_must_be_positive():
+    for bad in (0, -1):
+        with pytest.raises(ValueError, match="timeout must be positive"):
+            Router("aws", timeout=bad)

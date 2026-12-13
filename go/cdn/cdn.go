@@ -12,11 +12,11 @@ import (
 	"regexp"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/elaous/cloudgear/go/blob"
 	"github.com/elaous/cloudgear/go/dns"
 	"github.com/elaous/cloudgear/go/functions"
+	"github.com/elaous/cloudgear/go/internal/httpx"
 )
 
 type State string
@@ -216,6 +216,9 @@ func (c *CDN) Fetch(ctx context.Context, input string, options functions.FetchOp
 	if c.Options.Router != nil {
 		return c.Options.Router.FetchVia(ctx, base, input, options)
 	}
+	if options.Timeout < 0 {
+		return nil, fmt.Errorf("FetchOptions.Timeout must not be negative, got %s", options.Timeout)
+	}
 	method := strings.ToUpper(options.Method)
 	if method == "" {
 		method = http.MethodGet
@@ -237,8 +240,11 @@ func (c *CDN) Fetch(ctx context.Context, input string, options functions.FetchOp
 	for name, values := range options.Header {
 		req.Header[name] = values
 	}
-	client := &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	return client.Do(req)
+	timeout := options.Timeout
+	if timeout == 0 {
+		timeout = httpx.DefaultTimeout
+	}
+	return httpx.Do(httpx.Client(), req, timeout)
 }
 
 var (

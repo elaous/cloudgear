@@ -255,7 +255,7 @@ throws. Path params stay as `{placeholders}`.
 `router.fetch(name, { method, headers, body, query, params })` calls a route by name at its `urls()` address and returns the
 `Response`. `method` defaults to the route's own (`GET` for a `"*"` route); an object or array `body` is sent as JSON; `query` is a record, a string or
 `URLSearchParams`; `params` fills the `{placeholders}`. `POST`, `PUT` and `PATCH` carry `x-amz-content-sha256`, the SHA-256 of the body,
-which CloudFront origin access control requires. Redirects are returned, not followed, calls time out after 60 seconds (`timeoutMs` on the router changes it; the timeout covers reading the body), and calls are not SigV4-signed, so
+which CloudFront origin access control requires. Redirects are returned, not followed, calls time out after 60 seconds waiting to connect and receive response headers, not while reading the body (`timeoutMs` on the router changes it; a positive integer), and calls are not SigV4-signed, so
 an `"iam"` function URL still answers 403. `router.fetch(request)` still serves a `Request`, as before.
 
 `router.fetch(path, init)` is a client call to a registered route. `path` is a string starting with `/`:
@@ -279,7 +279,7 @@ A domain always wins over function URLs. Site CDNs (`cdn`, `cdns` in the endpoin
 not used. Endpoints files written before `via` was recorded are treated as API Gateway; run `cloudgear apply` again for
 CDN-served routers. Calls to a function URL support only `method`, `headers` and `body` from `init`, and any other `init` field
 throws; the function receives the parsed input, and the headers only on routes declared with `request: true`
-(plus the `authenticate` header, as in dispatch). Other targets get the whole `init`, except that `redirect` is always `"manual"`, and a 60 second timeout unless `init.signal` is set.
+(plus the `authenticate` header, as in dispatch). Other targets get the whole `init`, except that `redirect` is always `"manual"`, and a 60 second timeout for connect and response headers (not the body) unless `init.signal` is set.
 Route names MUST NOT start with `/` or `\`, or look like a URL (`scheme://`); `url()` throws otherwise, and a name such as
 `"users:list"` stays a name. `GET` and `HEAD` calls with a body throw. Bodies, including streams, are buffered in full so
 the digest covers the exact bytes sent. The path form adds the digest on CDN targets for `POST`, `PUT`, `PATCH` and any
@@ -585,7 +585,7 @@ Rules the analyzer enforces:
 - `await cdn.fetch(input, init)` is the global `fetch` aimed at the CDN: it
   resolves `input` against `cdn.url()` and returns the `Response`. Calls are
   not SigV4-signed, redirects are returned, not followed (`init.redirect` cannot
-  change that), and calls time out after 60 seconds unless `init.signal` is set.
+  change that), and calls time out after 60 seconds of connecting and waiting for response headers (not the body) unless `init.signal` is set.
   - Router CDN: `input` is a route name or a path, with the same rules and
     errors as `router.fetch` (the router MUST be a `FunctionRouter`). The method
     comes from the route (`GET` for a `"*"` route) unless `init.method` says

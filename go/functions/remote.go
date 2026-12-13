@@ -19,6 +19,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	v4 "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/elaous/cloudgear/go/internal/httpx"
 )
 
 // Mode says where a router runs its handlers.
@@ -54,8 +55,7 @@ type remoteConfig struct {
 	defaultCr aws.CredentialsProvider
 }
 
-// defaultClient does not follow redirects and gives up after 60 seconds.
-var defaultClient = &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+var defaultClient = httpx.Client()
 
 // WithMode forces local or remote handling; the default is remote when endpoints exist.
 func WithMode(mode Mode) RouterOption { return func(r *Router) { r.remote.mode = mode } }
@@ -86,9 +86,16 @@ func WithTokenHeader(name string) RouterOption {
 	return func(r *Router) { r.remote.tokenHeader = strings.ToLower(name) }
 }
 
-// WithTimeout sets how long each remote call and fetch may take; the default is 60 seconds. It is ignored with WithHTTPClient.
+// WithTimeout sets how long each remote call and fetch may take to connect and receive response headers;
+// the default is 60 seconds and the body read is not bounded. It must be positive and is ignored with WithHTTPClient.
 func WithTimeout(timeout time.Duration) RouterOption {
-	return func(r *Router) { r.remote.timeout = timeout }
+	return func(r *Router) {
+		if timeout <= 0 {
+			r.timeoutErr = fmt.Errorf("WithTimeout needs a positive duration, got %s", timeout)
+			return
+		}
+		r.remote.timeout = timeout
+	}
 }
 
 // WithHTTPClient sets the client used for remote calls; it must not follow redirects.
@@ -233,7 +240,7 @@ func (rt *Router) post(ctx context.Context, target, body string, headers map[str
 			return nil, err
 		}
 	}
-	return rt.httpClient().Do(req)
+	return rt.do(req, 0)
 }
 
 func (rt *Router) sign(ctx context.Context, req *http.Request, body []byte) error {

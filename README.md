@@ -44,11 +44,8 @@ cloudgear destroy            # tear down everything cloudgear created
 cloudgear secrets set|list   # store and check the secrets the app declares
 ```
 
-`cloudgear --help` prints the commands and options. The Go CLI has `generate`,
-`plan`, `apply`, `destroy`, `check-dns` and `state`; `import`, `invalidate`,
-`secrets` and `dump-distributions` are not in it yet, and neither is the check
-that the secrets the app declares are stored (`apply --skip-env-check` is
-accepted and does nothing). `generate` writes the
+`cloudgear --help` prints the commands and options. The Go CLI has every command above, plus `check-dns` and
+`state`. `generate` writes the
 config (`cloudgear.prototxt`), adds the variables the functions read to `local.env`, and writes the function
 bundles under `.cloudgear/build/`; `apply` keeps `.cloudgear/state.json` and
 `.cloudgear/endpoints.json` next to the config. Try it on the example app:

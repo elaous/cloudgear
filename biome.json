@@ -25,6 +25,10 @@
       }
     },
     {
+      "includes": ["site/**"],
+      "linter": { "rules": { "a11y": { "noNoninteractiveTabindex": "off", "useSemanticElements": "off" } } }
+    },
+    {
       "includes": ["examples/**"],
       "linter": { "rules": { "correctness": { "noUnusedVariables": "off" } } }
     }

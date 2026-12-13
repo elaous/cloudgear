@@ -356,6 +356,26 @@ func TestPythonStringAnnotationReadsHavePositions(t *testing.T) {
 	}
 }
 
+func TestPythonLiteralNonStringPartsAreScanned(t *testing.T) {
+	for name, body := range map[string]string{
+		"subscript":  "def f(a: Literal[os.environ['P']]):\n    return a\n",
+		"call":       "def f(a: Literal[os.getenv('P')]):\n    return a\n",
+		"qualified":  "import typing\n\n\ndef f(a: typing.Literal[os.environ['P']]):\n    return a\n",
+		"mixed":      "def f(a: Literal[\"a\", os.environ['P']]):\n    return a\n",
+		"mixed text": "def f(a: Literal[\"os.environ['Q']\", os.environ['P']]):\n    return a\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			use := pyEnv(t, body+"\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
+			if _, ok := use.Variables["P"]; !ok {
+				t.Fatalf("%+v", use)
+			}
+			if _, ok := use.Variables["Q"]; ok {
+				t.Fatalf("%+v", use)
+			}
+		})
+	}
+}
+
 func TestPythonLiteralAliasStringsAreNotAnnotations(t *testing.T) {
 	use := pyEnv(t, "from typing import Literal as L\n\n\ndef f(a: L[\"read the environ now\"]):\n    return a\n\n\nrouter.url(\"GET\", \"/z\", f, name=\"z\")\n")
 	if len(use.Variables) != 0 || len(use.Dynamic) != 0 || len(use.Unresolved) != 0 {

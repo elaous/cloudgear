@@ -59,6 +59,9 @@ func (w *walker) parameterized(n, base *Node, params []*Node) {
 	w.walk(base)
 	switch w.typingName(base) {
 	case "Literal":
+		for _, c := range params {
+			w.walkMetadata(c)
+		}
 	case "Annotated":
 		for i, c := range params {
 			if i == 0 {

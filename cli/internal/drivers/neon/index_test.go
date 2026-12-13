@@ -164,32 +164,30 @@ func TestCreatesMissingProjectWithRegionAndVersion(t *testing.T) {
 	}
 }
 
-func TestAdoptsExistingProject(t *testing.T) {
+func TestCreateRefusesExistingProjectAndPointsToImport(t *testing.T) {
 	f := newFake(t, fakeProject{"old", "app", "aws-us-east-1", 17})
-	out, err := f.driver().Create(context.Background(), desired(map[string]string{"region": "aws-us-east-1"}), nil)
-	if err != nil {
-		t.Fatal(err)
+	_, err := f.driver().Create(context.Background(), desired(map[string]string{"region": "aws-us-east-1"}), nil)
+	if err == nil || !strings.Contains(err.Error(), "cloudgear import") {
+		t.Fatalf("err = %v", err)
 	}
-	if len(f.projects) != 1 || f.posted() {
-		t.Fatalf("created a second project: %v", f.calls)
-	}
-	if outputsMap(out)["project_id"] != "old" {
-		t.Fatalf("outputs = %v", out)
-	}
-	if len(f.logs) != 1 || f.logs[0] != "adopted existing Neon project app" {
-		t.Fatalf("logs = %v", f.logs)
+	if len(f.projects) != 1 || f.posted() || len(f.logs) != 0 {
+		t.Fatalf("calls = %v logs = %v", f.calls, f.logs)
 	}
 }
 
-func TestRefusesToAdoptDifferentRegionOrVersion(t *testing.T) {
+func TestAdoptKeepsExistingProjectAndReportsDifferences(t *testing.T) {
 	f := newFake(t, fakeProject{"old", "app", "aws-us-east-1", 15})
-	_, err := f.driver().Create(context.Background(), desired(map[string]string{"pg_version": "17"}), nil)
-	if err == nil || !strings.Contains(err.Error(), "Postgres is 15, not 17") {
-		t.Fatalf("err = %v", err)
+	adopter := f.driver().(apply.Adopter)
+	got, err := adopter.Adopt(context.Background(), desired(map[string]string{"region": "aws-us-east-1"}), nil, apply.AdoptHint{})
+	if err != nil || got == nil || len(got.Notes) != 0 || outputsMap(got.Outputs)["project_id"] != "old" {
+		t.Fatalf("%+v %v", got, err)
 	}
-	_, err = f.driver().Create(context.Background(), desired(map[string]string{"region": "aws-eu-central-1"}), nil)
-	if err == nil || !strings.Contains(err.Error(), "region is aws-us-east-1, not aws-eu-central-1") {
-		t.Fatalf("err = %v", err)
+	got, err = adopter.Adopt(context.Background(), desired(map[string]string{"pg_version": "17"}), nil, apply.AdoptHint{})
+	if err != nil || got == nil || len(got.Notes) != 1 || !strings.Contains(got.Notes[0], "Postgres is 15, not 17") {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if f.posted() {
+		t.Fatal("adopt must not create")
 	}
 }
 
@@ -210,12 +208,58 @@ func TestDuplicateNamesRefusedAndPagedLookup(t *testing.T) {
 	}
 	paged := newFake(t, many...)
 	paged.pageSize = 2
-	out, err := paged.driver().Create(context.Background(), desired(nil), nil)
-	if err != nil {
-		t.Fatal(err)
+	got, err := paged.driver().(apply.Adopter).Adopt(context.Background(), desired(nil), nil, apply.AdoptHint{})
+	if err != nil || got == nil {
+		t.Fatalf("%+v %v", got, err)
 	}
-	if outputsMap(out)["project_id"] != "p4" || len(paged.projects) != 5 {
-		t.Fatalf("outputs = %v, projects = %d", out, len(paged.projects))
+	if outputsMap(got.Outputs)["project_id"] != "p4" || len(paged.projects) != 5 {
+		t.Fatalf("outputs = %v, projects = %d", got.Outputs, len(paged.projects))
+	}
+}
+
+func serveNeon(t *testing.T, handler http.HandlerFunc) apply.Driver {
+	t.Helper()
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	return NewDrivers(Deps{APIKey: "key-123", BaseURL: server.URL})["@neon.Database"]
+}
+
+func TestListingRejectsARepeatedCursor(t *testing.T) {
+	d := serveNeon(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"projects":[{"id":"x","name":"other"}],"pagination":{"cursor":"same"}}`))
+	})
+	_, err := d.Create(context.Background(), desired(nil), nil)
+	if err == nil || !strings.Contains(err.Error(), "repeated a page cursor") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestListingStopsAtThePageCap(t *testing.T) {
+	var n int
+	d := serveNeon(t, func(w http.ResponseWriter, _ *http.Request) {
+		n++
+		fmt.Fprintf(w, `{"projects":[{"id":"x","name":"other"}],"pagination":{"cursor":"c%d"}}`, n)
+	})
+	_, err := d.Create(context.Background(), desired(nil), nil)
+	if err == nil || !strings.Contains(err.Error(), "exceeded") || n != maxPages {
+		t.Fatalf("err = %v after %d pages", err, n)
+	}
+}
+
+func TestResponseBodyIsBounded(t *testing.T) {
+	d := serveNeon(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(make([]byte, maxBody+10))
+	})
+	_, err := d.Create(context.Background(), desired(nil), nil)
+	if err == nil || !strings.Contains(err.Error(), "returned more than") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestDefaultClientHasATimeout(t *testing.T) {
+	d := NewDrivers(Deps{APIKey: "k"})["@neon.Database"].(*database)
+	if d.api.http.Timeout != requestTimeout {
+		t.Fatalf("timeout = %v", d.api.http.Timeout)
 	}
 }
 

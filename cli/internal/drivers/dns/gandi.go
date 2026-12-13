@@ -9,12 +9,16 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"time"
 )
 
 const (
-	gandiAPI    = "https://api.gandi.net/v5/livedns"
-	gandiMinTTL = 300
-	gandiMaxTTL = 2_592_000
+	gandiAPI     = "https://api.gandi.net/v5/livedns"
+	gandiMinTTL  = 300
+	gandiMaxTTL  = 2_592_000
+	gandiMaxBody = 4 << 20
+
+	gandiTimeout = 30 * time.Second
 )
 
 type gandiDriver struct {
@@ -25,7 +29,7 @@ type gandiDriver struct {
 }
 
 func newGandiDriver(_ context.Context, zone string, options Options) (Driver, error) {
-	return &gandiDriver{zone: zone, token: options.Token, api: gandiAPI, client: http.DefaultClient}, nil
+	return &gandiDriver{zone: zone, token: options.Token, api: gandiAPI, client: &http.Client{Timeout: gandiTimeout}}, nil
 }
 
 func (g *gandiDriver) Upsert(ctx context.Context, record Record) error {
@@ -70,7 +74,7 @@ func (g *gandiDriver) Get(ctx context.Context, name string, recordType RecordTyp
 		Values []string `json:"rrset_values"`
 		TTL    int      `json:"rrset_ttl"`
 	}
-	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+	if err := json.NewDecoder(io.LimitReader(res.Body, gandiMaxBody)).Decode(&body); err != nil {
 		return nil, err
 	}
 	return &Record{Name: name, Type: recordType, Values: body.Values, TTL: body.TTL}, nil

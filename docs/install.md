@@ -1,6 +1,6 @@
 # Install
 
-cloudgear is installed from GitHub only. It is not published to npm, PyPI or the public Go module proxy. Every
+cloudgear is installed from GitHub only. It is not published to any registry; Go fetches the tagged modules from GitHub, through the Go module proxy cache once requested. Every
 command below uses a release version `X.Y.Z`; replace it with a version listed on the
 [Releases page](https://github.com/elaous/cloudgear/releases).
 

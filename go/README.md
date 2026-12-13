@@ -103,10 +103,12 @@ http.ListenAndServe(":3000", router)
 
 - `Request.Input` merges body fields, query parameters and path parameters; later ones win.
 - A handler returns a value (JSON, 200), `Respond(...)`, or `Fail(status, message)`; any other error answers 500 without detail.
-- An unmatched path answers 404; a matched path with no accepting method answers 405; a `*` route yields to a specific-method route on the same path.
+- An unmatched path answers 404; a matched path with no accepting method answers 405 with an `Allow` header; HEAD falls back to a GET route without a body; a `*` route yields to a specific-method route on the same path.
 - `WithAuthenticator` runs before every route not marked `Public()`: no principal answers 401, an error answers 503.
 - `JWTAuth(JWTOptions{Issuer: ..., Audience: ...})` verifies bearer tokens against the issuer's JWKS with asymmetric algorithms only and requires `sub`; a bad token is a 401, an unreachable JWKS a 503.
-- `WithRateLimit(RateLimit{Limit: 100, Window: time.Minute, TrustProxy: true})` answers 429 with `retry-after`; counters are per process and bounded to 10,000 clients.
+- `WithRateLimit(RateLimit{Limit: 100, Window: time.Minute, TrustProxy: true})` answers 429 with `retry-after`; counters are per process and bounded to 10,000 clients. `TrustProxy` keys on the first (leftmost) `X-Forwarded-For` entry, so use it only behind a proxy that overwrites the header; behind appending proxies (ALB, API Gateway) set `TrustedHops: n` to key on the nth entry from the right (1 is the last; fewer entries fall back to the first), which implies `TrustProxy`.
+- The router reads at most `MaxBodyBytes` (6 MB) of a request body and answers 413 beyond it; `Listen` sets read and idle timeouts, and remote calls, fetches and the Gandi driver use clients that time out (60 s, Gandi 30 s) and do not follow redirects.
+- A `JWTAuth` token without `kid` is accepted when the JWKS has exactly one key; a failed verification refreshes the keys only for an unknown `kid`, at most once per 30 seconds. `Store.Close` on a blob store releases the client it opened.
 - `LoadEndpoints(provider, file)` reads `CLOUDGEAR_ENDPOINTS`, `CLOUDGEAR_ENDPOINTS_FILE` or the nearest `.cloudgear/endpoints.json`, stopping at the project root.
 - `lambda.Start(router.LambdaHandler())` (from `aws-lambda-go`) serves function URL events through the router's routes, including the router-to-function invoke protocol (`InvokeContentType`); `TrustContext()` accepts the principal and original request such a call carries and is safe only behind IAM. HEAD falls back to a GET route without a body.
 - The authenticator runs before request parsing and the 404, so an unauthenticated caller gets 401 for every path except `Public()` routes. The router's rate limit does not apply behind `LambdaHandler`, and an invoke call whose path matches no route answers 404. `RespondBytes(data, "image/png")` sends raw bytes (base64 on Lambda). `Prepare(fn)` runs once before the first event and retries after a failure (HTTP events answer 500 meanwhile).
@@ -133,7 +135,7 @@ _ = d.Remove(ctx, "www.example.com", dns.CNAME)
 - Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
 - `CLOUDGEAR_DNS_DRIVER=memory` selects a process-wide in-memory driver for tests; `ResetMemory` clears it.
 - Names are normalised like the TypeScript package; a record outside the zone is an error.
-- `Record.TTL` 0 means the default of 300 seconds; Route 53 uses `us-east-1` when no region is configured.
+- `Record.TTL` 0 means the default of 300 seconds; Route 53 uses `us-east-1` when no region is configured (the same default in TypeScript, from `AWS_REGION`, then `AWS_DEFAULT_REGION`, and Python). Route 53 lookups escape wildcard names as `\052` and page through the record sets.
 
 ## cdn
 

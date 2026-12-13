@@ -255,7 +255,7 @@ throws. Path params stay as `{placeholders}`.
 `router.fetch(name, { method, headers, body, query, params })` calls a route by name at its `urls()` address and returns the
 `Response`. `method` defaults to the route's own (`GET` for a `"*"` route); an object or array `body` is sent as JSON; `query` is a record, a string or
 `URLSearchParams`; `params` fills the `{placeholders}`. `POST`, `PUT` and `PATCH` carry `x-amz-content-sha256`, the SHA-256 of the body,
-which CloudFront origin access control requires. Redirects are returned, not followed, and calls are not SigV4-signed, so
+which CloudFront origin access control requires. Redirects are returned, not followed, calls time out after 60 seconds, and calls are not SigV4-signed, so
 an `"iam"` function URL still answers 403. `router.fetch(request)` still serves a `Request`, as before.
 
 `router.fetch(path, init)` is a client call to a registered route. `path` is a string starting with `/`:
@@ -279,7 +279,7 @@ A domain always wins over function URLs. Site CDNs (`cdn`, `cdns` in the endpoin
 not used. Endpoints files written before `via` was recorded are treated as API Gateway; run `cloudgear apply` again for
 CDN-served routers. Calls to a function URL support only `method`, `headers` and `body` from `init`, and any other `init` field
 throws; the function receives the parsed input, and the headers only on routes declared with `request: true`
-(plus the `authenticate` header, as in dispatch). Other targets get the whole `init`, with `redirect: "manual"` unless set.
+(plus the `authenticate` header, as in dispatch). Other targets get the whole `init`, except that `redirect` is always `"manual"`, and a 60 second timeout unless `init.signal` is set.
 Route names MUST NOT start with `/` or `\`, or look like a URL (`scheme://`); `url()` throws otherwise, and a name such as
 `"users:list"` stays a name. `GET` and `HEAD` calls with a body throw. Bodies, including streams, are buffered in full so
 the digest covers the exact bytes sent. The path form adds the digest on CDN targets for `POST`, `PUT`, `PATCH` and any
@@ -402,10 +402,17 @@ process's memory, so a serverless app with many instances enforces the limit
 per instance; use it as a coarse guard, not as a quota. At most 10,000
 clients are tracked and the oldest counters are dropped first, so flooding
 with fake identities cannot exhaust memory (it can make a limited client's
-counter reset). You MUST give a `key(req)` function or set `trustProxy: true`,
-which takes the first `X-Forwarded-For` address; enable that only behind a
-proxy that sets or overwrites the header, because otherwise clients choose
-their own identity.
+counter reset). You MUST give a `key(req)` function, set `trustProxy: true`,
+or set `trustedHops`. `trustProxy` takes the first (leftmost) `X-Forwarded-For`
+address; enable that only behind a proxy that sets or overwrites the header,
+because otherwise clients choose their own identity. Behind proxies that
+append to the header (AWS ALB, API Gateway), set `trustedHops: n` instead: the
+client is the nth entry from the right (`1` is the last entry, added by the
+proxy nearest your app), which a caller cannot forge. If the header has fewer
+than n entries the first one is used. `trustedHops` implies `trustProxy`.
+The local router and `listen()` answer `413` for a body over 6 MB (6 × 1024 × 1024
+bytes, the same limit in the Go and Python routers), answer `HEAD` from a `GET`
+route without a body, and send `Allow` with a `405`.
 
 ### Domains: certificates, CDN and API
 
@@ -522,7 +529,7 @@ methods and redirects `http` to `https`; with any write route it allows all meth
 DNS providers (`new DNS(provider, domain, { zone })`): `"gandi"` (LiveDNS; set
 `GANDI_TOKEN` to a personal access token, or the legacy `GANDI_API_KEY`) and
 `"aws"` (Route 53; needs a public hosted zone named like the zone, with
-credentials from the usual AWS chain). Credentials are read from the
+credentials from the usual AWS chain; the region is `AWS_REGION`, then `AWS_DEFAULT_REGION`, then `us-east-1`). Credentials are read from the
 environment when a record is written and are never stored in the config or
 state. `zone` defaults to the last two labels of the domain (three for common
 suffixes like `co.uk`); set it for anything else, and make it the zone that
@@ -577,8 +584,8 @@ Rules the analyzer enforces:
   provider call.
 - `await cdn.fetch(input, init)` is the global `fetch` aimed at the CDN: it
   resolves `input` against `cdn.url()` and returns the `Response`. Calls are
-  not SigV4-signed, and redirects are returned, not followed, unless
-  `init.redirect` says otherwise.
+  not SigV4-signed, redirects are returned, not followed (`init.redirect` cannot
+  change that), and calls time out after 60 seconds.
   - Router CDN: `input` is a route name or a path, with the same rules and
     errors as `router.fetch` (the router MUST be a `FunctionRouter`). The method
     comes from the route (`GET` for a `"*"` route) unless `init.method` says

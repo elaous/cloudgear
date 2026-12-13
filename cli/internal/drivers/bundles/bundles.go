@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -13,9 +12,13 @@ import (
 	"unicode/utf16"
 
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/confine"
 )
 
-const IncludedDir = "files"
+const (
+	IncludedDir  = "files"
+	maxFileBytes = 256 << 20
+)
 
 type File struct {
 	Name string
@@ -33,12 +36,17 @@ func NewReader(configDir string) *Reader {
 }
 
 func (r *Reader) ReadBundle(fn *config.Function) ([]byte, error) {
-	file := filepath.Join(r.configDir, fn.Bundle.Path)
 	if filepath.IsAbs(fn.Bundle.Path) {
-		file = fn.Bundle.Path
+		return nil, fmt.Errorf("Bundle path %q must be relative to the config directory", fn.Bundle.Path)
 	}
+	root, err := confine.Open(r.configDir)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	file := filepath.Join(r.configDir, fn.Bundle.Path)
 	filesDir := filepath.Join(filepath.Dir(file), IncludedDir)
-	index, err := os.ReadFile(file)
+	index, err := readRegular(root, file)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +56,7 @@ func (r *Reader) ReadBundle(fn *config.Function) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		data, err := os.ReadFile(path)
+		data, err := readRegular(root, path)
 		if err != nil {
 			return nil, err
 		}
@@ -74,6 +82,17 @@ func (r *Reader) ReadIncluded(fn *config.Function) ([]File, error) {
 		return nil, fmt.Errorf("%s: its bundle has not been verified yet", fn.PhysicalName)
 	}
 	return files, nil
+}
+
+func readRegular(root *confine.Root, path string) ([]byte, error) {
+	info, err := root.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file; links are not followed", path)
+	}
+	return root.ReadFile(path, maxFileBytes)
 }
 
 func includedPath(filesDir, rel string) (string, error) {

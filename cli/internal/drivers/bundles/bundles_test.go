@@ -74,6 +74,43 @@ func TestReadBundleRejectsEscapingInclude(t *testing.T) {
 	}
 }
 
+func TestReadBundleRefusesAbsoluteBundlePath(t *testing.T) {
+	dir, fn := setup(t)
+	fn.Bundle.Path = filepath.Join(dir, fn.Bundle.Path)
+	_, err := NewReader(dir).ReadBundle(fn)
+	if err == nil || !strings.Contains(err.Error(), "must be relative") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestReadBundleRefusesLinkedFiles(t *testing.T) {
+	for _, target := range []string{"index.mjs", filepath.Join(IncludedDir, "b.txt")} {
+		dir, fn := setup(t)
+		path := filepath.Join(dir, ".cloudgear", "fn", target)
+		outside := filepath.Join(t.TempDir(), "secret")
+		if err := os.WriteFile(outside, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(outside, path); err != nil {
+			t.Skip("symlinks unavailable")
+		}
+		if _, err := NewReader(dir).ReadBundle(fn); err == nil {
+			t.Fatalf("a link at %s must be refused", target)
+		}
+	}
+}
+
+func TestReadBundleRefusesBundleOutsideConfigDir(t *testing.T) {
+	dir, fn := setup(t)
+	fn.Bundle.Path = "../elsewhere/index.mjs"
+	if _, err := NewReader(dir).ReadBundle(fn); err == nil || !strings.Contains(err.Error(), "outside") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestZipIsDeterministicAndReadable(t *testing.T) {
 	files := []File{{"index.mjs", []byte("code")}, {"package.json", []byte("{}")}}
 	a, err := Zip(files)

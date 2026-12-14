@@ -42,6 +42,18 @@ func (d s3Driver) setVersioning(ctx context.Context, bucket, region string, enab
 	return err
 }
 
+// enableObjectLock turns on versioning first, which S3 requires.
+func (d s3Driver) enableObjectLock(ctx context.Context, bucket, region string) error {
+	if err := d.setVersioning(ctx, bucket, region, true); err != nil {
+		return err
+	}
+	_, err := d.c.s3(region).PutObjectLockConfiguration(ctx, &s3.PutObjectLockConfigurationInput{
+		Bucket:                  &bucket,
+		ObjectLockConfiguration: &types.ObjectLockConfiguration{ObjectLockEnabled: types.ObjectLockEnabledEnabled},
+	})
+	return err
+}
+
 func (d s3Driver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext) (apply.Outputs, error) {
 	region := d.regionOf(entry.Spec)
 	options := specOptions(entry.Spec)
@@ -55,6 +67,10 @@ func (d s3Driver) Create(ctx context.Context, entry plan.DesiredEntry, _ apply.D
 	input := &s3.CreateBucketInput{Bucket: &bucket}
 	if region != "us-east-1" {
 		input.CreateBucketConfiguration = &types.CreateBucketConfiguration{LocationConstraint: types.BucketLocationConstraint(region)}
+	}
+	if stringOption(options, "object_lock") == "true" {
+		lock := true
+		input.ObjectLockEnabledForBucket = &lock
 	}
 	if err := checkBucketAbsent(ctx, client, bucket); err != nil {
 		return nil, err
@@ -112,9 +128,19 @@ func (d s3Driver) Update(ctx context.Context, entry plan.DesiredEntry, current s
 	if _, err := plan.ReadSiteFiles(options, d.c.siteRoot); err != nil {
 		return nil, err
 	}
+	wantedLock := stringOption(options, "object_lock") == "true"
+	hadLock := stringOption(specOptions(current.Spec), "object_lock") == "true"
+	if hadLock && !wantedLock {
+		return nil, fmt.Errorf(`Bucket "%s" has Object Lock, which cannot be turned off; destroy it (after its retention ends and it is emptied) and apply again`, entry.PhysicalName)
+	}
+	if wantedLock && !hadLock {
+		if err := d.enableObjectLock(ctx, entry.PhysicalName, after); err != nil {
+			return nil, err
+		}
+	}
 	wantedVersioning := stringOption(options, "versioning") == "true"
 	hadVersioning := stringOption(specOptions(current.Spec), "versioning") == "true"
-	if wantedVersioning != hadVersioning {
+	if wantedVersioning != hadVersioning && !wantedLock {
 		if err := d.setVersioning(ctx, entry.PhysicalName, after, wantedVersioning); err != nil {
 			return nil, err
 		}
@@ -152,7 +178,8 @@ func (d s3Driver) Delete(ctx context.Context, current state.Entry, _ apply.Drive
 	if err != nil {
 		return err
 	}
-	if len(uploaded) > 0 && stringOption(specOptions(current.Spec), "versioning") == "true" {
+	options := specOptions(current.Spec)
+	if len(uploaded) > 0 && (stringOption(options, "versioning") == "true" || stringOption(options, "object_lock") == "true") {
 		return fmt.Errorf(`Bucket "%s" is versioned and holds site files whose versions cloudgear cannot delete; empty it, or run cloudgear import to keep it, then retry`, current.PhysicalName)
 	}
 	client := d.c.s3(region)

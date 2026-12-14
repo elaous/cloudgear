@@ -95,6 +95,9 @@ func (f *fakeCloud) PutBucketTagging(_ context.Context, in *s3.PutBucketTaggingI
 func (f *fakeCloud) PutBucketVersioning(_ context.Context, in *s3.PutBucketVersioningInput, _ ...func(*s3.Options)) (*s3.PutBucketVersioningOutput, error) {
 	return typed[s3.PutBucketVersioningOutput](f.do("PutBucketVersioning", in))
 }
+func (f *fakeCloud) PutObjectLockConfiguration(_ context.Context, in *s3.PutObjectLockConfigurationInput, _ ...func(*s3.Options)) (*s3.PutObjectLockConfigurationOutput, error) {
+	return typed[s3.PutObjectLockConfigurationOutput](f.do("PutObjectLockConfiguration", in))
+}
 func (f *fakeCloud) PutBucketWebsite(_ context.Context, in *s3.PutBucketWebsiteInput, _ ...func(*s3.Options)) (*s3.PutBucketWebsiteOutput, error) {
 	return typed[s3.PutBucketWebsiteOutput](f.do("PutBucketWebsite", in))
 }

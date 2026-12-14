@@ -153,8 +153,13 @@ func storeCall(start *tsfront.Node) (*tsfront.Node, string) {
 	if member == nil || member.Type != "member_expression" || member.ChildByField("object") != node {
 		return nil, ""
 	}
-	call := member.Parent
-	if call == nil || call.Type != "call_expression" || call.ChildByField("function") != member {
+	callee := member
+	// `await a.b<T>(x)` parses as a call of an await.
+	if p := member.Parent; p != nil && p.Type == "await_expression" && len(p.NamedChildren()) == 1 {
+		callee = p
+	}
+	call := callee.Parent
+	if call == nil || call.Type != "call_expression" || call.ChildByField("function") != callee {
 		return nil, ""
 	}
 	return call, member.ChildByField("property").Text()

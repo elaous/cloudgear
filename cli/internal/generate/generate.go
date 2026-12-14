@@ -14,6 +14,7 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/analyze"
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 	"github.com/elaous/cloudgear/cli/internal/config"
+	"github.com/elaous/cloudgear/cli/internal/graph"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/prototxt"
 )
@@ -63,7 +64,8 @@ type Result struct {
 	// Notices are what the Go analyzer adds to the TypeScript one: places it could not follow.
 	Notices []string
 	// Env says where each variable the functions read comes from.
-	Env EnvReport
+	Env   EnvReport
+	Graph graph.Graph
 
 	raw       []string
 	trackedAt int
@@ -701,7 +703,7 @@ func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 		return nil, err
 	}
 	config = append(config, edge...)
-	return &Result{Config: config, Warnings: dedupe(warnings), Notices: dedupe(notices), Env: report, raw: warnings, trackedAt: trackedAt}, nil
+	return &Result{Config: config, Warnings: dedupe(warnings), Notices: dedupe(notices), Env: report, Graph: resourceGraph(model, project), raw: warnings, trackedAt: trackedAt}, nil
 }
 
 var nonAlnum = regexp.MustCompile(`[^A-Z0-9]`)

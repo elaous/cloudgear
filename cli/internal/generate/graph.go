@@ -1,0 +1,161 @@
+package generate
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze"
+	"github.com/elaous/cloudgear/cli/internal/graph"
+)
+
+// GraphPath is the SVG's path next to the config.
+func GraphPath(configPath string) string {
+	return strings.TrimSuffix(configPath, ".prototxt") + ".graph.svg"
+}
+
+var callKinds = map[string]graph.Kind{"blob": graph.Blob, "secret": graph.Secret, "table": graph.Table}
+
+func resourceGraph(model *analyze.Model, project string) graph.Graph {
+	g := graph.Graph{Title: project + " resource graph"}
+	seen := map[string]bool{}
+	add := func(kind graph.Kind, name, label, detail string) string {
+		id := string(kind) + ":" + name
+		if !seen[id] {
+			seen[id] = true
+			g.Nodes = append(g.Nodes, graph.Node{ID: id, Kind: kind, Label: label, Detail: detail})
+		}
+		return id
+	}
+
+	for _, fn := range model.Functions {
+		id := add(graph.Function, fn.Name, fn.Name, "")
+		for _, r := range fn.Routes {
+			route := add(graph.Route, r.Method+" "+r.Path, r.Method+" "+r.Path, "")
+			g.Edges = append(g.Edges, graph.Edge{From: route, To: id})
+		}
+		for _, sc := range fn.Schedules {
+			query := make([]string, len(sc.Query))
+			for i, o := range sc.Query {
+				query[i] = o.Key + "=" + o.Value
+			}
+			detail := strings.Join(query, "&")
+			schedule := add(graph.Schedule, fn.Name+" "+sc.Cron+"?"+detail, sc.Cron, detail)
+			g.Edges = append(g.Edges, graph.Edge{From: schedule, To: id})
+		}
+		for _, e := range fn.Events {
+			event := add(graph.Event, e.Bus+" "+e.Type+" "+e.Source, e.Type, "bus "+e.Bus)
+			g.Edges = append(g.Edges, graph.Edge{From: event, To: id})
+		}
+	}
+
+	for _, r := range model.Resources {
+		add(graph.Blob, r.Name, r.Name, r.Provider)
+	}
+	for _, t := range model.Tables {
+		add(graph.Table, t.Name, t.Name, "")
+	}
+	for _, b := range model.Buses {
+		add(graph.Bus, b.Name, b.Name, "")
+	}
+	for _, c := range model.Caches {
+		add(graph.Cache, c.Name, c.Name, strings.TrimSpace(c.Engine+" "+c.Size))
+	}
+	for _, m := range model.Mailers {
+		add(graph.Mailer, m.Domain, m.Domain, m.Provider)
+	}
+
+	for _, fn := range model.Functions {
+		g.Edges = append(g.Edges, usageEdges(fn, add)...)
+	}
+
+	for _, c := range model.CDNs {
+		id := add(graph.CDN, c.Domain, c.Domain, c.Provider)
+		if c.Bucket != "" {
+			g.Edges = append(g.Edges, graph.Edge{From: id, To: add(graph.Blob, c.Bucket, c.Bucket, ""), Lines: nonEmpty(c.Path)})
+		}
+	}
+	if api := model.API; api != nil {
+		id := add(graph.API, api.Domain, api.Domain, api.Provider)
+		for _, fn := range model.Functions {
+			for _, r := range fn.Routes {
+				g.Edges = append(g.Edges, graph.Edge{From: id, To: string(graph.Route) + ":" + r.Method + " " + r.Path})
+			}
+		}
+	}
+	return g
+}
+
+type adder func(kind graph.Kind, name, label, detail string) string
+
+// usageEdges joins a function's calls on one resource into one edge.
+func usageEdges(fn *analyze.Function, add adder) []graph.Edge {
+	type key struct {
+		kind graph.Kind
+		name string
+	}
+	var order []key
+	edges := map[key]*graph.Edge{}
+	edge := func(k key, style graph.Style) *graph.Edge {
+		if e, ok := edges[k]; ok {
+			if style > e.Style {
+				e.Style = style
+			}
+			return e
+		}
+		order = append(order, k)
+		e := &graph.Edge{From: string(graph.Function) + ":" + fn.Name, To: add(k.kind, k.name, k.name, ""), Style: style}
+		edges[k] = e
+		return e
+	}
+
+	for _, c := range fn.Calls {
+		kind, ok := callKinds[c.Kind]
+		if !ok {
+			continue
+		}
+		style, line := graph.Counted, fmt.Sprintf("%s ×%d", c.Operation, c.Count)
+		if c.InLoop > 0 {
+			style, line = graph.Looped, fmt.Sprintf("%s ×%d, %d in loop", c.Operation, c.Count, c.InLoop)
+		}
+		e := edge(key{kind, c.Resource}, style)
+		e.Lines = append(e.Lines, line)
+	}
+	for _, u := range fn.Uses {
+		k := key{graph.Blob, u.Resource}
+		if _, counted := edges[k]; counted {
+			continue
+		}
+		accesses := append([]string{}, u.Accesses...)
+		sort.Strings(accesses)
+		e := edge(k, graph.Uncounted)
+		e.Lines = append(e.Lines, strings.TrimLeft(u.Path+" "+strings.Join(accesses, ", "), " "))
+	}
+	for _, t := range fn.Tables {
+		if _, counted := edges[key{graph.Table, t}]; !counted {
+			edge(key{graph.Table, t}, graph.Uncounted)
+		}
+	}
+	for _, b := range fn.Publishes {
+		edge(key{graph.Bus, b}, graph.Uncounted).Lines = []string{"publish"}
+	}
+	for _, c := range fn.Caches {
+		edge(key{graph.Cache, c}, graph.Uncounted)
+	}
+	for _, m := range fn.Mails {
+		edge(key{graph.Mailer, m}, graph.Uncounted).Lines = []string{"send"}
+	}
+
+	out := make([]graph.Edge, len(order))
+	for i, k := range order {
+		out[i] = *edges[k]
+	}
+	return out
+}
+
+func nonEmpty(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return []string{s}
+}

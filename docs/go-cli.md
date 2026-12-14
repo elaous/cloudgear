@@ -345,6 +345,20 @@ Known limits, none of them diagnosed:
 - A TypeScript closure that is only referenced in a loop, or a `let` variable assigned several closures, is
   flagged as repeating.
 
+`cloudgear generate` also writes the resource graph as `cloudgear.graph.svg` next to the config (`--config`
+moves both). Columns run left to right: the API and CDNs, then routes, schedules and bus events, then functions,
+then stores, secrets, tables, buses, caches and mailers. An edge from a function joins its calls on one resource,
+one line per operation with its `Count`, plus how many of those sites repeat. Edge styles:
+
+- solid: every call is counted and none repeats;
+- dashed orange: at least one site repeats;
+- dotted gray: not counted, which covers a store passed as a value, bus publishes, cache and mailer use, and
+  tables the front end does not track. A dotted store edge shows the path and the granted accesses instead.
+
+Rows follow the order of what a node connects to, so a function's stores sit beside it. The file is rewritten
+on every run and is deterministic for a given setup. Labels over 30 characters are shortened; the full name is
+the node's tooltip.
+
 ### The Go front end
 
 `internal/analyze/gofront` parses a Go setup and the project packages it imports with `go/parser`; it never

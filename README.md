@@ -34,7 +34,7 @@ the CLI with `cd cli && go install ./cmd/cloudgear`.
 ## Usage
 
 ```sh
-cloudgear generate main.ts   # analyze the app -> cloudgear.prototxt + function bundles
+cloudgear generate main.ts   # analyze the app -> cloudgear.prototxt, cloudgear.graph.svg + function bundles
 cloudgear plan               # diff the config against .cloudgear/state.json
 cloudgear apply              # create/update/delete cloud resources
 cloudgear import <name> [id] # adopt an existing resource instead of creating it
@@ -46,8 +46,8 @@ cloudgear secrets set|list   # store and check the secrets the app declares
 
 `cloudgear --help` prints the commands and options. The Go CLI has every command above, plus `check-dns` and
 `state`. `generate` writes the
-config (`cloudgear.prototxt`), adds the variables the functions read to `local.env`, and writes the function
-bundles under `.cloudgear/build/`; `apply` keeps `.cloudgear/state.json` and
+config (`cloudgear.prototxt`) and the resource graph (`cloudgear.graph.svg`), adds the variables the functions
+read to `local.env`, and writes the function bundles under `.cloudgear/build/`; `apply` keeps `.cloudgear/state.json` and
 `.cloudgear/endpoints.json` next to the config. Try it on the example app:
 
 ```sh

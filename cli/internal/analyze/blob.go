@@ -62,6 +62,9 @@ var blobOperations = map[string][]string{
 	"put": {"write"}, "delete": {"delete"}, "list": {"list"},
 }
 
+// BlobAccesses is the accesses a store method needs; nil for an unknown method.
+func BlobAccesses(operation string) []string { return blobOperations[operation] }
+
 // allAccess is every access, in the order the operations first list them.
 var allAccess = []string{"read", "list", "write", "delete"}
 
@@ -558,20 +561,20 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			if tb := a.tables[decl]; tb != nil {
 				t.tables = addUnique(t.tables, tb.Name)
-				if call, op := storeCall(n); call != nil {
-					record(call, callgraph.Site{Kind: callgraph.KindTable, Resource: tb.Name, Operation: op, At: a.whereAt(call)})
+				if call, at, op := storeCall(n); call != nil {
+					record(call, callgraph.Site{Kind: callgraph.KindTable, Resource: tb.Name, Operation: op, At: a.whereAt(at)})
 				}
 			}
 			if m := a.mailers[decl]; m != nil {
 				t.mails = addUnique(t.mails, m.Domain)
 			}
 			if alias, table := a.aliasOf(decl); alias != nil || table != nil {
-				if call, op := storeCall(n); call != nil {
+				if call, at, op := storeCall(n); call != nil {
 					if alias != nil && blobOperations[op] != nil {
-						record(call, callgraph.Site{Kind: callgraph.KindBlob, Resource: alias.Resource.Name, Operation: op, At: a.whereAt(call)})
+						record(call, callgraph.Site{Kind: callgraph.KindBlob, Resource: alias.Resource.Name, Operation: op, At: a.whereAt(at)})
 					}
 					if table != nil {
-						record(call, callgraph.Site{Kind: callgraph.KindTable, Resource: table.Name, Operation: op, At: a.whereAt(call)})
+						record(call, callgraph.Site{Kind: callgraph.KindTable, Resource: table.Name, Operation: op, At: a.whereAt(at)})
 					}
 				}
 			}
@@ -590,8 +593,8 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					}
 					return
 				}
-				if call, op := storeCall(n); call != nil && blobOperations[op] != nil {
-					record(call, callgraph.Site{Kind: callgraph.KindBlob, Resource: store.Resource.Name, Operation: op, At: a.whereAt(call)})
+				if call, at, op := storeCall(n); call != nil && blobOperations[op] != nil {
+					record(call, callgraph.Site{Kind: callgraph.KindBlob, Resource: store.Resource.Name, Operation: op, At: a.whereAt(at)})
 				}
 				if found.widened && !isAliasInit(n) {
 					t.notices = append(t.notices, fmt.Sprintf(`%s: BlobStore "%s" %s; calls made through it are not counted`, a.where(n), store.Resource.Name, widenedHow(n)))

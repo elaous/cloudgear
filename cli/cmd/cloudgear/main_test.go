@@ -354,3 +354,22 @@ func TestResolvedVersionDefaultsToDev(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestGenerateWritesTheResourceGraphBesideTheConfig(t *testing.T) {
+	root, _ := filepath.Abs("../../..")
+	binary := build(t)
+	configPath := filepath.Join(t.TempDir(), "app.prototxt")
+	res := runCLI(t, binary, []string{"generate", "examples/router-app/main.ts", "--config", configPath, "--no-local-env"}, configPath, root, nil)
+	if res.err != nil {
+		t.Fatalf("%v\n%s", res.err, res.stderr)
+	}
+	svg, err := os.ReadFile(filepath.Join(filepath.Dir(configPath), "app.graph.svg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`<svg xmlns="http://www.w3.org/2000/svg"`, `<title>getFoo</title>`, `>getJson ×1</text>`} {
+		if !strings.Contains(string(svg), want) {
+			t.Errorf("graph is missing %q", want)
+		}
+	}
+}

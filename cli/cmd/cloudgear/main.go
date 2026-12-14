@@ -19,6 +19,7 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/envfile"
 	"github.com/elaous/cloudgear/cli/internal/generate"
 	"github.com/elaous/cloudgear/cli/internal/gobuild"
+	"github.com/elaous/cloudgear/cli/internal/graph"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/localenv"
 	"github.com/elaous/cloudgear/cli/internal/prototxt"
@@ -417,6 +418,9 @@ func runGenerate(opts options, args []string) error {
 		return err
 	}
 	if err := os.WriteFile(configPath, []byte(prototxt.Encode(res.Config, generate.Header)), 0o644); err != nil {
+		return err
+	}
+	if err := os.WriteFile(generate.GraphPath(configPath), graph.SVG(res.Graph), 0o644); err != nil {
 		return err
 	}
 	_ = os.Remove(strings.TrimSuffix(configPath, ".prototxt") + ".env.json")

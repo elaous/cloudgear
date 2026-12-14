@@ -178,7 +178,8 @@ func (d s3Driver) Delete(ctx context.Context, current state.Entry, _ apply.Drive
 	if err != nil {
 		return err
 	}
-	if len(uploaded) > 0 && stringOption(specOptions(current.Spec), "versioning") == "true" {
+	options := specOptions(current.Spec)
+	if len(uploaded) > 0 && (stringOption(options, "versioning") == "true" || stringOption(options, "object_lock") == "true") {
 		return fmt.Errorf(`Bucket "%s" is versioned and holds site files whose versions cloudgear cannot delete; empty it, or run cloudgear import to keep it, then retry`, current.PhysicalName)
 	}
 	client := d.c.s3(region)

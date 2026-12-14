@@ -382,6 +382,16 @@ func TestS3DeleteRefusesVersionedSiteBuckets(t *testing.T) {
 	}
 }
 
+func TestS3DeleteRefusesObjectLockedSiteBuckets(t *testing.T) {
+	h := newHarness(t, t.TempDir())
+	manifest := manifestOutput(sitesync.Manifest{"a.txt": "f1"}, false)
+	current := bucketState(bucketEntry("eu-west-1", obj("object_lock", str("true"))), mergeOutputs(apply.Out("region", "eu-west-1"), manifest))
+	err := s3Driver{h.c}.Delete(context.Background(), current, fakeContext{})
+	if err == nil || !strings.Contains(err.Error(), "is versioned and holds site files") || h.cloud.callList() != "" {
+		t.Fatal(err)
+	}
+}
+
 func TestDeleteKeysBatchesAndReportsFailures(t *testing.T) {
 	h := newHarness(t, t.TempDir())
 	keys := make([]string, 2500)

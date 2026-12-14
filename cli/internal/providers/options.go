@@ -161,9 +161,10 @@ func Schemas() map[string]*optionSchema {
 		lambda.rules[k] = r
 	}
 	s3 := &optionSchema{
-		keys: []string{"versioning", "index_document", "error_document", "cors", "site_dir", "site_include", "site_exclude", "site_cache_control", "site_prune", "site_build_command", "site_files_hash", "site_files_count"},
+		keys: []string{"versioning", "object_lock", "index_document", "error_document", "cors", "site_dir", "site_include", "site_exclude", "site_cache_control", "site_prune", "site_build_command", "site_files_hash", "site_files_count"},
 		rules: map[string]rule{
-			"versioning": oneOf("true", "false"),
+			"versioning":  oneOf("true", "false"),
+			"object_lock": oneOf("true"),
 			"index_document": func(v string) (string, bool) {
 				if n := units(v); n >= 1 && n <= 255 && !strings.Contains(v, "/") {
 					return "", false
@@ -199,12 +200,13 @@ func Schemas() map[string]*optionSchema {
 		},
 	}
 	gcs := &optionSchema{
-		keys:  append([]string{"versioning", "project", "location", "storage_class", "public_read"}, s3.keys[1:]...),
+		keys:  append([]string{"versioning", "project", "location", "storage_class", "public_read"}, s3.keys[2:]...),
 		rules: map[string]rule{},
 	}
 	for k, r := range s3.rules {
 		gcs.rules[k] = r
 	}
+	delete(gcs.rules, "object_lock")
 	gcs.rules["cors"] = gcsCorsRules
 	gcs.rules["project"] = matchesPattern(gcpProject, `must be a GCP project id such as "my-project-123"`)
 	gcs.rules["location"] = matchesPattern(gcsLocation, `must be a bucket location such as "US" or "us-central1"`)

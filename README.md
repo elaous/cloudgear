@@ -920,7 +920,7 @@ new CDN("aws", cert, { bucket, options: { price_class: "PriceClass_100" } });
 
 | Type | Keys |
 | --- | --- |
-| `@aws.S3` | `versioning` (`true`, `false`) |
+| `@aws.S3` | `versioning` (`true`, `false`), `object_lock` (`true`: enables S3 Object Lock and turns versioning on; MUST NOT be turned off once set) |
 | `@aws.Lambda` | `tracing` (`Active`, `PassThrough`), `ephemeral_storage_mb` (512 to 10240), `env.<NAME>` |
 | `@aws.CloudFront` | `price_class` (`PriceClass_100`, `PriceClass_200`, `PriceClass_All`; also the typed `priceClass: "PriceClass_100"` on the `CDN`), `default_root_object`, `web_acl` (`true` to keep the distribution's own, or a WAFv2 web ACL ARN in `us-east-1`) |
 | `@aws.Certificate` | `key_algorithm` (`RSA_2048`, `EC_prime256v1`, `EC_secp384r1`) |

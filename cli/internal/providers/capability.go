@@ -127,6 +127,12 @@ func ValidateConfig(cfg *config.Config) error {
 		if err := validate(r.Type, r.Name, r.Options); err != nil {
 			return err
 		}
+		if r.Type == "@aws.S3" {
+			lock, _ := lookupOption(r.Options, "object_lock")
+			if versioning, ok := lookupOption(r.Options, "versioning"); lock == "true" && ok && versioning == "false" {
+				return fmt.Errorf(`%s "%s": object_lock needs versioning, which it turns on`, r.Type, r.Name)
+			}
+		}
 		if r.Type == "@aws.Kinesis" {
 			mode, hasMode := lookupOption(r.Options, "mode")
 			if _, hasShards := lookupOption(r.Options, "shards"); hasMode && mode == "on-demand" && hasShards {

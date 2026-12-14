@@ -491,3 +491,68 @@ func TestS3CreateBucketNameChecks(t *testing.T) {
 		})
 	}
 }
+
+func TestS3CreateWithObjectLock(t *testing.T) {
+	h := newHarness(t, t.TempDir())
+	if _, err := (s3Driver{h.c}).Create(context.Background(), bucketEntry("eu-west-1", obj("object_lock", str("true"))), fakeContext{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.cloud.callList(); got != "HeadBucket,CreateBucket,PutBucketTagging" {
+		t.Fatal(got)
+	}
+	input := h.cloud.input("CreateBucket", 0).(*s3.CreateBucketInput)
+	if input.ObjectLockEnabledForBucket == nil || !*input.ObjectLockEnabledForBucket {
+		t.Fatalf("object lock not requested: %+v", input)
+	}
+}
+
+func TestS3CreateWithoutObjectLockLeavesItUnset(t *testing.T) {
+	h := newHarness(t, t.TempDir())
+	if _, err := (s3Driver{h.c}).Create(context.Background(), bucketEntry("eu-west-1", nil), fakeContext{}); err != nil {
+		t.Fatal(err)
+	}
+	if h.cloud.input("CreateBucket", 0).(*s3.CreateBucketInput).ObjectLockEnabledForBucket != nil {
+		t.Fatal("object lock set on a plain bucket")
+	}
+}
+
+func TestS3UpdateEnablesObjectLockOnAnExistingBucket(t *testing.T) {
+	h := newHarness(t, t.TempDir())
+	current := bucketState(bucketEntry("eu-west-1", obj()), apply.Out("arn", "arn:aws:s3:::data", "region", "eu-west-1"))
+	if _, err := (s3Driver{h.c}).Update(context.Background(), bucketEntry("eu-west-1", obj("object_lock", str("true"))), current, nil, fakeContext{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.cloud.callList(); got != "PutBucketVersioning,PutObjectLockConfiguration" {
+		t.Fatal(got)
+	}
+	if h.cloud.input("PutBucketVersioning", 0).(*s3.PutBucketVersioningInput).VersioningConfiguration.Status != types.BucketVersioningStatusEnabled {
+		t.Fatal("versioning must be enabled before object lock")
+	}
+	config := h.cloud.input("PutObjectLockConfiguration", 0).(*s3.PutObjectLockConfigurationInput).ObjectLockConfiguration
+	if config.ObjectLockEnabled != types.ObjectLockEnabledEnabled {
+		t.Fatalf("%+v", config)
+	}
+}
+
+func TestS3UpdateRefusesToTurnObjectLockOff(t *testing.T) {
+	h := newHarness(t, t.TempDir())
+	current := bucketState(bucketEntry("eu-west-1", obj("object_lock", str("true"))), apply.Out("arn", "arn:aws:s3:::data", "region", "eu-west-1"))
+	_, err := (s3Driver{h.c}).Update(context.Background(), bucketEntry("eu-west-1", obj()), current, nil, fakeContext{})
+	if err == nil || !strings.Contains(err.Error(), "Object Lock, which cannot be turned off") {
+		t.Fatalf("got %v", err)
+	}
+	if got := h.cloud.callList(); got != "" {
+		t.Fatalf("calls made before refusing: %s", got)
+	}
+}
+
+func TestS3UpdateNeverSuspendsVersioningUnderObjectLock(t *testing.T) {
+	h := newHarness(t, t.TempDir())
+	current := bucketState(bucketEntry("eu-west-1", obj("object_lock", str("true"), "versioning", str("true"))), apply.Out("arn", "arn:aws:s3:::data", "region", "eu-west-1"))
+	if _, err := (s3Driver{h.c}).Update(context.Background(), bucketEntry("eu-west-1", obj("object_lock", str("true"))), current, nil, fakeContext{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.cloud.callList(); got != "" {
+		t.Fatalf("unexpected calls: %s", got)
+	}
+}

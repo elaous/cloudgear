@@ -96,54 +96,83 @@ func usageEdges(fn *analyze.Function, add adder) []graph.Edge {
 	}
 	var order []key
 	edges := map[key]*graph.Edge{}
-	edge := func(k key, style graph.Style) *graph.Edge {
-		if e, ok := edges[k]; ok {
-			if style > e.Style {
-				e.Style = style
-			}
-			return e
+	edge := func(k key, style graph.Style, line string) {
+		e, ok := edges[k]
+		if !ok {
+			order = append(order, k)
+			e = &graph.Edge{From: string(graph.Function) + ":" + fn.Name, To: add(k.kind, k.name, k.name, ""), Style: style}
+			edges[k] = e
 		}
-		order = append(order, k)
-		e := &graph.Edge{From: string(graph.Function) + ":" + fn.Name, To: add(k.kind, k.name, k.name, ""), Style: style}
-		edges[k] = e
-		return e
+		e.Style = max(e.Style, style)
+		if line != "" {
+			e.Lines = append(e.Lines, line)
+		}
 	}
 
+	counted := map[key]bool{}
+	explained := map[string]map[string]bool{}
 	for _, c := range fn.Calls {
 		kind, ok := callKinds[c.Kind]
 		if !ok {
 			continue
 		}
-		style, line := graph.Counted, fmt.Sprintf("%s ×%d", c.Operation, c.Count)
-		if c.InLoop > 0 {
-			style, line = graph.Looped, fmt.Sprintf("%s ×%d, %d in loop", c.Operation, c.Count, c.InLoop)
+		k := key{kind, c.Resource}
+		counted[k] = true
+		if kind == graph.Blob {
+			if explained[c.Resource] == nil {
+				explained[c.Resource] = map[string]bool{}
+			}
+			for _, access := range analyze.BlobAccesses(c.Operation) {
+				explained[c.Resource][access] = true
+			}
 		}
-		e := edge(key{kind, c.Resource}, style)
-		e.Lines = append(e.Lines, line)
+		if c.InLoop > 0 {
+			edge(k, graph.Looped, fmt.Sprintf("%s ×%d, %d in loop", c.Operation, c.Count, c.InLoop))
+		} else {
+			edge(k, graph.Counted, fmt.Sprintf("%s ×%d", c.Operation, c.Count))
+		}
 	}
 	for _, u := range fn.Uses {
-		k := key{graph.Blob, u.Resource}
-		if _, counted := edges[k]; counted {
+		unexplained := false
+		for _, access := range u.Accesses {
+			unexplained = unexplained || !explained[u.Resource][access]
+		}
+		if !unexplained && counted[key{graph.Blob, u.Resource}] {
 			continue
 		}
 		accesses := append([]string{}, u.Accesses...)
 		sort.Strings(accesses)
-		e := edge(k, graph.Uncounted)
-		e.Lines = append(e.Lines, strings.TrimLeft(u.Path+" "+strings.Join(accesses, ", "), " "))
+		line := strings.TrimSpace(u.Path + " " + strings.Join(accesses, ", "))
+		if counted[key{graph.Blob, u.Resource}] {
+			line = strings.TrimSpace("not counted: " + line)
+		}
+		edge(key{graph.Blob, u.Resource}, graph.Uncounted, line)
+	}
+	for _, s := range fn.Secrets {
+		name, line := s.Path+"/"+s.Name, ""
+		if s.All || s.Name == "" {
+			name = s.Path + "/*"
+		}
+		if s.Env != "" {
+			line = "env " + s.Env
+		}
+		if k := (key{graph.Secret, name}); !counted[k] {
+			edge(k, graph.Uncounted, line)
+		}
 	}
 	for _, t := range fn.Tables {
-		if _, counted := edges[key{graph.Table, t}]; !counted {
-			edge(key{graph.Table, t}, graph.Uncounted)
+		if k := (key{graph.Table, t}); !counted[k] {
+			edge(k, graph.Uncounted, "")
 		}
 	}
 	for _, b := range fn.Publishes {
-		edge(key{graph.Bus, b}, graph.Uncounted).Lines = []string{"publish"}
+		edge(key{graph.Bus, b}, graph.Uncounted, "publish")
 	}
 	for _, c := range fn.Caches {
-		edge(key{graph.Cache, c}, graph.Uncounted)
+		edge(key{graph.Cache, c}, graph.Uncounted, "")
 	}
 	for _, m := range fn.Mails {
-		edge(key{graph.Mailer, m}, graph.Uncounted).Lines = []string{"send"}
+		edge(key{graph.Mailer, m}, graph.Uncounted, "send")
 	}
 
 	out := make([]graph.Edge, len(order))

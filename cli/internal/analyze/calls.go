@@ -144,14 +144,15 @@ func isAliasInit(n *tsfront.Node) bool {
 	return p != nil && p.Type == "variable_declarator" && p.ChildByField("value") == n && plainDeclarator(p)
 }
 
-func storeCall(start *tsfront.Node) (*tsfront.Node, string) {
+// storeCall returns the call, the node its position is reported at, and the method.
+func storeCall(start *tsfront.Node) (*tsfront.Node, *tsfront.Node, string) {
 	node := start
 	if o := start.Parent; o != nil && o.Type == "member_expression" && o.ChildByField("property") == start {
 		node = o
 	}
 	member := node.Parent
 	if member == nil || member.Type != "member_expression" || member.ChildByField("object") != node {
-		return nil, ""
+		return nil, nil, ""
 	}
 	callee := member
 	// `await a.b<T>(x)` parses as a call of an await.
@@ -160,9 +161,13 @@ func storeCall(start *tsfront.Node) (*tsfront.Node, string) {
 	}
 	call := callee.Parent
 	if call == nil || call.Type != "call_expression" || call.ChildByField("function") != callee {
-		return nil, ""
+		return nil, nil, ""
 	}
-	return call, member.ChildByField("property").Text()
+	at := call
+	if callee != member {
+		at = member
+	}
+	return call, at, member.ChildByField("property").Text()
 }
 
 func (a *Analyzer) whereAt(n *tsfront.Node) string {

@@ -49,12 +49,15 @@ type Node struct {
 
 type Style int
 
+// Styles rank by what an edge most needs to show: a loop outranks an uncounted access.
 const (
-	Counted Style = iota
-	// Looped marks counted calls with at least one site inside a loop.
-	Looped
-	// Uncounted marks access the analyzer could not count.
+	// Trigger marks routing, schedules, events and serving.
+	Trigger Style = iota
+	Counted
+	// Uncounted marks access the analyzer could not fully count.
 	Uncounted
+	// Looped marks calls with at least one site inside a loop.
+	Looped
 )
 
 type Edge struct {
@@ -161,6 +164,7 @@ func layout(g Graph) ([]placed, int, int) {
 		}
 	}
 	width := 2*margin + max(1, len(used))*nodeWidth + max(0, len(used)-1)*columnGap
+	width = max(width, 2*margin+legendWidth())
 	height := margin + titleSpace + rows*(nodeHeight+rowGap)
 	return out, width, height
 }
@@ -207,7 +211,7 @@ func titleOf(n Node) string {
 	return n.Label + " (" + n.Detail + ")"
 }
 
-var edgeClass = map[Style]string{Counted: "counted", Looped: "looped", Uncounted: "uncounted"}
+var edgeClass = map[Style]string{Trigger: "trigger", Counted: "counted", Looped: "looped", Uncounted: "uncounted"}
 
 func drawEdge(b *strings.Builder, e Edge, from, to *placed) {
 	x1, y1 := from.x+nodeWidth, from.y+nodeHeight/2
@@ -233,17 +237,29 @@ func drawEdge(b *strings.Builder, e Edge, from, to *placed) {
 
 const legendHeight = 36
 
+var legendItems = []struct{ class, text string }{
+	{"trigger", "invokes or serves"},
+	{"counted", "calls per invocation (call sites)"},
+	{"uncounted", "not all calls counted"},
+	{"looped", "some sites run in a loop"},
+}
+
+func legendItemWidth(text string) int { return 34 + int(float64(len(text))*charWidth) + 24 }
+
+func legendWidth() int {
+	w := 0
+	for _, it := range legendItems {
+		w += legendItemWidth(it.text)
+	}
+	return w
+}
+
 func drawLegend(b *strings.Builder, y int) {
 	x := margin
-	items := []struct{ class, text string }{
-		{"counted", "calls per invocation (call sites)"},
-		{"looped", "some sites run in a loop"},
-		{"uncounted", "not counted"},
-	}
 	b.WriteString(`<g class="legend">`)
-	for _, it := range items {
+	for _, it := range legendItems {
 		fmt.Fprintf(b, `<g class="edge %s"><path d="M%d %d h28"/></g><text x="%d" y="%d">%s</text>`, it.class, x, y+14, x+34, y+18, it.text)
-		x += 34 + int(float64(len(it.text))*charWidth) + 24
+		x += legendItemWidth(it.text)
 	}
 	b.WriteString("</g>\n")
 }
@@ -264,6 +280,7 @@ text{fill:#1f2328}
 .secret rect{fill:#fff8c5;stroke:#d4a72c}
 .bus rect,.cache rect,.mailer rect{fill:#ffebe9;stroke:#ff8182}
 .edge path{fill:none;stroke-width:1.5}
+.trigger path{stroke:#54aeff;stroke-width:1}
 .counted path{stroke:#57606a}
 .looped path{stroke:#bc4c00;stroke-dasharray:6 3}
 .uncounted path{stroke:#8c959f;stroke-dasharray:2 3}
@@ -282,6 +299,7 @@ text{fill:#e6edf3}
 .blob rect,.table rect{fill:#0f2e1a;stroke:#3fb950}
 .secret rect{fill:#2e2608;stroke:#d29922}
 .bus rect,.cache rect,.mailer rect{fill:#3a1414;stroke:#f85149}
+.trigger path{stroke:#388bfd}
 .counted path{stroke:#8b949e}
 .looped path{stroke:#f0883e}
 .looped text{fill:#f0883e}

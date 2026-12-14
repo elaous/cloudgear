@@ -32,7 +32,7 @@ func TestEveryFrontEndDrawsTheSameCallEdges(t *testing.T) {
 			want := []graph.Edge{
 				{From: fn, To: "blob:crosslang-loops", Lines: []string{"getText ×1, 1 in loop", "list ×1", "put ×2, 1 in loop"}, Style: graph.Looped},
 				{From: fn, To: "secret:/crosslang/loops/RETRY_TOKEN", Lines: []string{"get ×1, 1 in loop"}, Style: graph.Looped},
-				{From: fn, To: "secret:/crosslang/loops/SYNC_TOKEN", Lines: []string{"get ×1"}},
+				{From: fn, To: "secret:/crosslang/loops/SYNC_TOKEN", Lines: []string{"get ×1"}, Style: graph.Counted},
 			}
 			if got := edgesFrom(g, fn); !reflect.DeepEqual(got, want) {
 				t.Errorf("got %+v\nwant %+v", got, want)
@@ -110,8 +110,62 @@ func TestTypeScriptCountsAnAwaitedGenericStoreCall(t *testing.T) {
 		t.Fatal(err)
 	}
 	g := resourceGraph(model, "router-app")
-	if got := edgesFrom(g, "function:getFoo"); !reflect.DeepEqual(got, []graph.Edge{{From: "function:getFoo", To: "blob:myblob", Lines: []string{"getJson ×1"}}}) {
+	if got := edgesFrom(g, "function:getFoo"); !reflect.DeepEqual(got, []graph.Edge{{From: "function:getFoo", To: "blob:myblob", Lines: []string{"getJson ×1"}, Style: graph.Counted}}) {
 		t.Errorf("getFoo edges %+v", got)
+	}
+}
+
+func TestGraphShowsEveryUncountedPathOfAStore(t *testing.T) {
+	fn := &analyze.Function{Name: "f", Uses: []analyze.Use{
+		{Resource: "data", Path: "a/", Accesses: []string{"read"}},
+		{Resource: "data", Path: "b/", Accesses: []string{"write"}},
+		{Resource: "data", Path: "", Accesses: nil},
+	}}
+	g := resourceGraph(&analyze.Model{Functions: []*analyze.Function{fn}}, "app")
+	if got := edgesFrom(g, "function:f"); !reflect.DeepEqual(got, []graph.Edge{{From: "function:f", To: "blob:data", Lines: []string{"a/ read", "b/ write"}, Style: graph.Uncounted}}) {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestGraphMarksAStoreThatIsCalledAndPassedAsAValue(t *testing.T) {
+	repo, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := tsfront.NewProject()
+	p.Root = repo
+	model, err := analyze.NewTypeScript(p).Analyze(analyze.Input{Root: repo, Entry: filepath.Join(repo, "tests/fixtures/graph/awaited-generic.ts")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sites := model.Functions[0].Calls[0].LoopSites; !reflect.DeepEqual(sites, []string{"tests/fixtures/graph/awaited-generic.ts:10:11"}) {
+		t.Errorf("loop sites %v, want the receiver's position", sites)
+	}
+	want := []graph.Edge{{
+		From:  "function:sync",
+		To:    "blob:graph-awaited",
+		Lines: []string{"getJson ×1, 1 in loop", "put ×1", "not counted: logs/ delete, list, read, write"},
+		Style: graph.Looped,
+	}}
+	if got := edgesFrom(resourceGraph(model, "app"), "function:sync"); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v\nwant %+v", got, want)
+	}
+}
+
+func TestGraphShowsSecretsBoundThroughEnv(t *testing.T) {
+	fn := &analyze.Function{Name: "charge", Secrets: []analyze.SecretBinding{
+		{Path: "/app", Name: "STRIPE_KEY", Env: "STRIPE_KEY"},
+		{Path: "/app/shared", All: true},
+		{Path: "/app", Name: "READ"},
+	}, Calls: []analyze.StoreCall{{Kind: "secret", Resource: "/app/READ", Operation: "get", Count: 1}}}
+	got := edgesFrom(resourceGraph(&analyze.Model{Functions: []*analyze.Function{fn}}, "app"), "function:charge")
+	want := []graph.Edge{
+		{From: "function:charge", To: "secret:/app/READ", Lines: []string{"get ×1"}, Style: graph.Counted},
+		{From: "function:charge", To: "secret:/app/STRIPE_KEY", Lines: []string{"env STRIPE_KEY"}, Style: graph.Uncounted},
+		{From: "function:charge", To: "secret:/app/shared/*", Style: graph.Uncounted},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v\nwant %+v", got, want)
 	}
 }
 

@@ -348,12 +348,15 @@ Known limits, none of them diagnosed:
 `cloudgear generate` also writes the resource graph as `cloudgear.graph.svg` next to the config (`--config`
 moves both). Columns run left to right: the API and CDNs, then routes, schedules and bus events, then functions,
 then stores, secrets, tables, buses, caches and mailers. An edge from a function joins its calls on one resource,
-one line per operation with its `Count`, plus how many of those sites repeat. Edge styles:
+one line per operation with its `Count`, plus how many of those sites repeat. Edge styles, from weakest to
+strongest when one edge has several:
 
+- thin blue: an API or CDN serving, or a route, schedule or bus event invoking a function;
 - solid: every call is counted and none repeats;
-- dashed orange: at least one site repeats;
-- dotted gray: not counted, which covers a store passed as a value, bus publishes, cache and mailer use, and
-  tables the front end does not track. A dotted store edge shows the path and the granted accesses instead.
+- dotted gray: not every call is counted. This covers a store passed as a value or granted, whose line lists
+  its path and accesses (prefixed `not counted:` when other calls on that resource are counted), secrets bound
+  through `env`, bus publishes, cache and mailer use, and tables the front end does not track;
+- dashed orange: at least one site repeats.
 
 Rows follow the order of what a node connects to, so a function's stores sit beside it. The file is rewritten
 on every run and is deterministic for a given setup. Labels over 30 characters are shortened; the full name is

@@ -2,6 +2,7 @@ package graph
 
 import (
 	"encoding/xml"
+	"fmt"
 	"io"
 	"regexp"
 	"strconv"
@@ -25,7 +26,7 @@ func sample() Graph {
 			{From: "route:POST /save", To: "function:save"},
 			{From: "route:GET /load", To: "function:load"},
 			{From: "function:save", To: "blob:data", Lines: []string{"put ×2, 1 in loop", "delete ×1"}, Style: Looped},
-			{From: "function:load", To: "secret:/app/TOKEN", Lines: []string{"get ×1"}},
+			{From: "function:load", To: "secret:/app/TOKEN", Lines: []string{"get ×1"}, Style: Counted},
 			{From: "function:load", To: "blob:data", Lines: []string{"logs/ read"}, Style: Uncounted},
 			{From: "api:api.example.com", To: "route:GET /load"},
 			{From: "api:api.example.com", To: "route:POST /save"},
@@ -123,6 +124,21 @@ func TestSVGEscapesAndShortensLabels(t *testing.T) {
 	}
 	if !strings.Contains(out, `<title>/a/very/long/secret/path/that/goes/on/and/on</title>`) || !strings.Contains(out, `>/a/very/long/secret/path/that…</text>`) {
 		t.Error("label not shortened with the full name kept in its title")
+	}
+}
+
+func TestSVGFitsTheLegendWithASingleColumn(t *testing.T) {
+	out := string(SVG(Graph{Title: "t", Nodes: []Node{{ID: "function:f", Kind: Function, Label: "f"}}}))
+	want := fmt.Sprintf(`width="%d"`, 2*margin+legendWidth())
+	if !strings.Contains(out, want) {
+		t.Errorf("svg does not start %s wide", want)
+	}
+}
+
+func TestSVGDrawsTriggersApartFromCalls(t *testing.T) {
+	out := string(SVG(sample()))
+	if got := strings.Count(out, `<g class="edge trigger"><path d="M`); got != 5 {
+		t.Errorf("%d trigger edges, want 4 plus the legend's", got)
 	}
 }
 

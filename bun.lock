@@ -43,7 +43,7 @@
         "@smithy/protocol-http": "^5.6.2",
         "@smithy/signature-v4": "^5.7.6",
         "@types/bun": "latest",
-        "jose": "^6.2.13",
+        "jose": "^6.3.1",
         "typescript": "^5.7.0",
       },
     },
@@ -134,7 +134,7 @@
         "@cloudgear/debug": "workspace:*",
         "@smithy/protocol-http": "^5.6.2",
         "@smithy/signature-v4": "^5.7.6",
-        "jose": "^6.2.13",
+        "jose": "^6.3.1",
       },
     },
     "ts/packages/iam": {
@@ -427,7 +427,7 @@
 
     "is-unsafe": ["is-unsafe@2.0.3", "", {}, "sha512-ZBllczCCO267vgdFb6Tq3pv+LhHaCiGMdr+ZsuL+OopruAg7S+3ZDs1vD0RPC0uSrkjzbraxaGjtX1YBxjPeFQ=="],
 
-    "jose": ["jose@6.2.13", "", {}, "sha512-7TIg10ZE1x82YediN+lcrPNvGMKge9yFHQD+Qho/b8y2adfugU3AsvvHfxV0fzyFllT6l9xCjf4RWY9g/Z9PJQ=="],
+    "jose": ["jose@6.3.1", "", {}, "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg=="],
 
     "json-bigint": ["json-bigint@1.0.0", "", { "dependencies": { "bignumber.js": "^9.0.0" } }, "sha512-SiPv/8VpZuWbvLSMtTDU8hEfrZWg/mH/nV/b4o0CYbSxu1UIQPLdwKOCIyLQX+VIPO5vrLX3i8qtqFyhdPSUSQ=="],
 

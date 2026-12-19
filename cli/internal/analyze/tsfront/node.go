@@ -105,6 +105,14 @@ func (n *Node) wrapped() *Node {
 
 // StringValue returns the text of a plain string literal, and whether n is one.
 func (n *Node) StringValue() (string, bool) {
+	v, ok := n.stringValue()
+	if ok && strings.ContainsAny(v, "\x00\x01") {
+		return "", false
+	}
+	return v, ok
+}
+
+func (n *Node) stringValue() (string, bool) {
 	if n == nil {
 		return "", false
 	}

@@ -1516,6 +1516,8 @@ A lookup that fails (timeout, no resolver) is a warning, not a block. It is skip
 
 #### Deploy-time references: env`NAME`
 
+`env` throws when the variable is unset. Module-level code runs inside the deployed function too, so a handler that uses a `BlobStore` whose URI contains `env` MUST receive that variable in its runtime environment, or it fails at cold start.
+
 A `cloudgear.prototxt` generated before this feature that contains a literal `${` MUST be regenerated: the loader now reads `${NAME}` as a reference and `$${` as a literal `${`.
 
 `process.env.X` is read by `generate` and its value is written to `cloudgear.prototxt`. For a config that is

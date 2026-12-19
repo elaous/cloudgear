@@ -330,24 +330,8 @@ func (p *Project) typeName(t *Node) *Binding {
 // annotation is the shape named by a `: T` annotation: a plain reference, a type literal, `Promise<T>`, `T[]`, or a
 // union with only one type besides undefined and null.
 func (p *Project) annotation(holder *Node) *shape {
-	if holder == nil {
-		return nil
-	}
-	ann := holder
-	if holder.Type != "type_annotation" {
-		ann = holder.ChildByField("type")
-		if ann == nil {
-			ann = holder.FirstChildOfType("type_annotation")
-		}
-	}
-	if ann == nil {
-		return nil
-	}
-	for _, c := range ann.NamedChildren() {
-		if c.Type == "comment" {
-			continue
-		}
-		return p.typeNode(c)
+	if t := annotatedType(holder); t != nil {
+		return p.typeNode(t)
 	}
 	return nil
 }
@@ -431,20 +415,8 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 	}
 	// An assertion gives the expression the asserted type; one this cannot read leaves it unknown.
 	if e.Type == "as_expression" || e.Type == "type_assertion" {
-		var typ *Node
-		for _, c := range e.NamedChildren() {
-			if c.Type == "comment" {
-				continue
-			}
-			if e.Type == "type_assertion" && c.Type == "type_arguments" {
-				if named := c.NamedChildren(); len(named) == 1 {
-					typ = named[0]
-				}
-			} else if e.Type == "as_expression" {
-				typ = c
-			}
-		}
-		if typ == nil || (typ.Type == "type_identifier" && typ.Text() == "const") || typ.Text() == "const" {
+		typ := assertedType(e)
+		if typ == nil || typ.Text() == "const" {
 			return p.typeOf(e.wrapped(), depth+1)
 		}
 		return p.typeNode(typ)

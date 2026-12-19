@@ -41,6 +41,9 @@ func TestUnresolvedMarks(t *testing.T) {
 export function f(x) { return x.go(); }`}, []string{"a.ts:2: go (member)"}},
 		{"known receiver", map[string]string{"a.ts": `class S { go() { return process.env.X; } }
 export function f(x: S) { return x.go(); }`}, nil},
+		{"package-typed receiver of a method the project declares", map[string]string{"a.ts": `import type { Res } from "lib";
+class S { go() { return process.env.X; } }
+export function f(x: Res) { return x.go(); }`, "node_modules/lib/package.json": `{ "name": "lib", "main": "index.js" }`}, nil},
 		{"unknown receiver of a method no project code declares", map[string]string{"a.ts": `export function f(x) { return x.map((y) => y); }`}, nil},
 		{"missing relative import", map[string]string{"a.ts": `import { g } from "./missing";
 export function f() { return g(); }`}, []string{"a.ts:1: ./missing (import)"}},

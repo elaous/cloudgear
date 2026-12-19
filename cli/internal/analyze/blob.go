@@ -717,7 +717,7 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 			return nil, nil
 		}
 		m := a.P.MemberNode(parent)
-		if m == nil && a.isLibraryEnvObject(parent.ChildByField("object")) {
+		if obj := parent.ChildByField("object"); m == nil && (a.isLibraryEnvObject(obj) || a.P.LibraryTyped(obj)) {
 			return nil, nil
 		}
 		if m == nil {

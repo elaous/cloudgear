@@ -373,7 +373,7 @@ type augmentations struct {
 // harmlessGlobals are merged globals server package types do not use.
 var harmlessGlobals = map[string]bool{"Window": true, "ImportMeta": true, "ImportMetaEnv": true}
 
-// augmentationsNear scans the package that holds from and its tsconfig's folder.
+// augmentationsNear scans the package that holds from.
 func (p *Project) augmentationsNear(from string) *augmentations {
 	root := filepath.Dir(from)
 	if pkg := findUp(root, "package.json"); pkg != "" {
@@ -388,10 +388,7 @@ func (p *Project) augmentationsNear(from string) *augmentations {
 	}
 	p.augments[root] = a
 	roots := []string{root}
-	if cfg := findUp(filepath.Dir(from), "tsconfig.json"); cfg != "" {
-		if dir := filepath.Dir(cfg); dir != root {
-			roots = append(roots, dir)
-		}
+	if cfg := findUp(filepath.Dir(from), "tsconfig.json"); cfg != "" && strings.HasPrefix(cfg, root+string(filepath.Separator)) {
 		if raw, err := os.ReadFile(cfg); err == nil && (strings.Contains(string(raw), "typeRoots") || strings.Contains(string(raw), `"../`)) {
 			a.global = true
 		}

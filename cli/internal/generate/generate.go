@@ -840,7 +840,11 @@ func previousAttached(configPath string) []carriedOrigins {
 	if err != nil {
 		return nil
 	}
-	if _, err := config.Decode(string(raw)); err != nil {
+	checked, err := config.Expand(string(raw), func(string) (string, bool) { return "x", true })
+	if err != nil {
+		return nil
+	}
+	if _, err := config.Decode(checked); err != nil {
 		return nil
 	}
 	parsed, err := prototxt.Parse(string(raw))

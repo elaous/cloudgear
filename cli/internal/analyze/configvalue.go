@@ -70,6 +70,10 @@ func (a *Analyzer) resolve(n *tsfront.Node, seen map[*tsfront.Node]bool) resolve
 		return resolved{value: out, ok: true}
 	case "binary_expression":
 		return a.resolveBinary(n, seen)
+	case "call_expression":
+		if name, ok := envReference(n); ok {
+			return resolved{value: "${" + name + "}", ok: true}
+		}
 	}
 	if name, ok := envName(n); ok {
 		if v := a.Env[name]; v != "" {
@@ -144,4 +148,23 @@ func envName(n *tsfront.Node) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// envReference is the variable an env`NAME` tagged template names. Its value stays a ${NAME} reference in the
+// config and is read from the environment on each plan and apply.
+func envReference(n *tsfront.Node) (string, bool) {
+	fn, args := n.ChildByField("function"), n.ChildByField("arguments")
+	if fn == nil || args == nil || fn.Type != "identifier" || fn.Text() != "env" || args.Type != "template_string" {
+		return "", false
+	}
+	var name string
+	for _, c := range args.Children {
+		switch c.Type {
+		case "string_fragment":
+			name += c.Text()
+		case "template_substitution":
+			return "", false
+		}
+	}
+	return name, name != ""
 }

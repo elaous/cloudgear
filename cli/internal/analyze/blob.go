@@ -44,12 +44,13 @@ type Use struct {
 var plainInteger = regexp.MustCompile(`^(0|[1-9][0-9]{0,14})$`)
 
 var (
-	blobURI   = regexp.MustCompile(`^([a-z0-9]*)://([^/]+)$`)
-	s3Bucket  = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`)
-	directive = regexp.MustCompile(`^cloudgear:\s*(.+)$`)
-	awsRegion = regexp.MustCompile(`^[a-z]{2,5}(-[a-z]+)+-\d$`)
-	gcpRegion = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]+$`)
-	optionKey = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.]*$`)
+	blobURI            = regexp.MustCompile(`^([a-z0-9]*)://([^/]+)$`)
+	envReferenceSyntax = regexp.MustCompile(`\$\{[A-Za-z_][A-Za-z0-9_]*\}`)
+	s3Bucket           = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`)
+	directive          = regexp.MustCompile(`^cloudgear:\s*(.+)$`)
+	awsRegion          = regexp.MustCompile(`^[a-z]{2,5}(-[a-z]+)+-\d$`)
+	gcpRegion          = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]+$`)
+	optionKey          = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.]*$`)
 	// commentEnds strips the comment markers around a directive.
 	commentEnds = regexp.MustCompile(`^/[/*]\s*|\s*\*/$`)
 )
@@ -80,7 +81,7 @@ func parseBlobURI(provider, uri string) (string, error) {
 	if m[1] != "" && (scheme == "undefined" || m[1] != scheme) {
 		return "", fmt.Errorf(`Blob URI "%s" uses scheme "%s", provider "%s" expects "%s"`, uri, m[1], provider, scheme)
 	}
-	if provider == "aws" && !s3Bucket.MatchString(m[2]) {
+	if provider == "aws" && !s3Bucket.MatchString(envReferenceSyntax.ReplaceAllString(m[2], "x")) {
 		return "", fmt.Errorf(`Invalid S3 bucket name "%s": use 3-63 lowercase letters, digits, dots and hyphens`, m[2])
 	}
 	return m[2], nil

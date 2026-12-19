@@ -73,9 +73,18 @@ func normalizeHostname(name string) (string, error) {
 	if !asciiOnly(name) {
 		return "", unsupported("a non-ASCII domain name")
 	}
-	normalized := strings.TrimSuffix(strings.ToLower(trimASCII(name)), ".")
-	if !hostnamePattern.MatchString(normalized) || len(normalized) > 253 {
+	refs := envReferenceSyntax.FindAllString(name, -1)
+	masked := name
+	for i, ref := range refs {
+		masked = strings.Replace(masked, ref, fmt.Sprintf("zzref%dzz", i), 1)
+	}
+	normalized := strings.TrimSuffix(strings.ToLower(trimASCII(masked)), ".")
+	lone := len(refs) > 0 && !strings.Contains(normalized, ".")
+	if (!hostnamePattern.MatchString(normalized) && !lone) || len(normalized) > 253 {
 		return "", fmt.Errorf(`Invalid domain name "%s"`, name)
+	}
+	for i, ref := range refs {
+		normalized = strings.Replace(normalized, fmt.Sprintf("zzref%dzz", i), ref, 1)
 	}
 	return normalized, nil
 }
@@ -132,13 +141,17 @@ func newDNS(domain, zone string) (Dns, error) {
 		base = d[2:]
 	}
 	if zone == "" {
+		if envReferenceSyntax.MatchString(base) {
+			return Dns{}, fmt.Errorf(`Domain "%s" uses an environment reference, so its zone must be given`, d)
+		}
 		zone = defaultZone(base)
 	}
 	z, err := normalizeHostname(zone)
 	if err != nil {
 		return Dns{}, err
 	}
-	if !isWithinZone(base, z) {
+	deferred := envReferenceSyntax.MatchString(base) || envReferenceSyntax.MatchString(z)
+	if !deferred && !isWithinZone(base, z) {
 		return Dns{}, fmt.Errorf(`Domain "%s" is not inside zone "%s"`, d, z)
 	}
 	return Dns{Domain: d, Zone: z}, nil

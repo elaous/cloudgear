@@ -1514,6 +1514,25 @@ any name is ignored), and when neither the DNS zone of a CDN, API or certificate
 A lookup that fails (timeout, no resolver) is a warning, not a block. It is skipped when a `CLOUDGEAR_*_DRIVER` fake is set. Pass
 `--skip-dns-check` to deploy anyway.
 
+#### Deploy-time references: env`NAME`
+
+`process.env.X` is read by `generate` and its value is written to `cloudgear.prototxt`. For a config that is
+committed and MUST NOT carry a domain, account or bucket name, use the `env` tag from `@cloudgear/core`:
+
+```ts
+import { env } from "@cloudgear/core";
+
+const domain = env`ENV_DOMAIN`;
+const dns = new DNS("gandi", `web.${domain}`, { zone: env`ENV_ZONE` });
+const bucket = new BlobStore("aws", `s3://web.${domain}`);
+```
+
+`generate` keeps `web.${ENV_DOMAIN}` in the config and needs no value. `plan`, `apply`, `import`, `destroy`
+and the other commands that read the config replace each `${NAME}` from the shell on every run, and fail
+naming every variable that is unset or empty. The state and the printed plan hold the replaced values;
+write `$${NAME}` for a literal `${NAME}`. A DNS domain that uses `env` MUST be given an explicit `zone`.
+The Go CLI implements `env`; the TypeScript CLI does not.
+
 ## `cloudgear plan` / `apply` / `destroy`
 
 State lives in `.cloudgear/state.json` next to the config. `plan` compares

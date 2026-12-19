@@ -5,6 +5,9 @@ export type { BlobAccess, PolicyOptions } from "@cloudgear/blob";
 export { cron, jwtAuth, response, schedule } from "@cloudgear/functions";
 export type { CronSchedule, Principal, RequestContext } from "@cloudgear/functions";
 
+/** Deploy-time variable, kept as ${NAME} in the config. */
+export const env = (name: TemplateStringsArray): string => process.env[name.raw.join("")] ?? "";
+
 export type Check<I = any> = (input: I, context: RequestContext) => boolean | Promise<boolean>;
 
 export const authenticated =

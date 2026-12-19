@@ -30,7 +30,11 @@ func readConfig(configPath string) (*config.Config, error) {
 		}
 		return nil, fmt.Errorf("%s not found; run `cloudgear generate <entry.ts>` first", shown)
 	}
-	return config.Decode(string(raw))
+	text, err := config.Expand(string(raw), os.LookupEnv)
+	if err != nil {
+		return nil, err
+	}
+	return config.Decode(text)
 }
 
 // stateLocation is the remote state a run uses: the flag, then $CLOUDGEAR_STATE, else none.

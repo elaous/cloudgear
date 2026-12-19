@@ -13,7 +13,6 @@ import (
 
 	"github.com/elaous/cloudgear/cli/internal/analyze"
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
-	"github.com/elaous/cloudgear/cli/internal/config"
 	"github.com/elaous/cloudgear/cli/internal/graph"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/prototxt"
@@ -860,13 +859,10 @@ type carriedOrigins struct {
 }
 
 // previousAttached reads the attached origins of the config already on disk: the setup cannot express them, so they
-// are carried over. A config that does not decode carries nothing.
+// are carried over. A config that does not parse carries nothing.
 func previousAttached(configPath string) []carriedOrigins {
 	raw, err := os.ReadFile(configPath)
 	if err != nil {
-		return nil
-	}
-	if _, err := config.Expand(string(raw), func(string) (string, bool) { return "x", true }); err != nil {
 		return nil
 	}
 	parsed, err := prototxt.Parse(string(raw))

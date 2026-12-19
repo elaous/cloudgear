@@ -43,3 +43,10 @@ func TestLoadChecksReplacedRegions(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadRejectsAWildcardWhereTheGeneratorDoes(t *testing.T) {
+	text := "project: \"p\"\nprovider: \"aws\"\ncdn {\n  provider: \"aws\"\n  domain: \"${H}\"\n  bucket: \"b\"\n  path: \"\"\n}\n"
+	if _, err := Load(text, lookupFrom(map[string]string{"H": "*.example.com"})); err == nil {
+		t.Fatal("a wildcard CDN domain must be rejected")
+	}
+}

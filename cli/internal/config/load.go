@@ -33,12 +33,12 @@ func Load(text string, lookup func(string) (string, bool)) (*Config, error) {
 
 func checkReplaced(cfg *Config) error {
 	for _, d := range hostPairs(cfg) {
-		if err := checkHost(d.domain, d.zone); err != nil {
+		if err := checkHost(d.domain, d.zone, d.wild); err != nil {
 			return err
 		}
 	}
 	for _, name := range zoneNames(cfg) {
-		if err := checkHost(name, ""); err != nil {
+		if err := checkHost(name, "", false); err != nil {
 			return err
 		}
 	}
@@ -60,22 +60,24 @@ func checkReplaced(cfg *Config) error {
 	return nil
 }
 
-type hostPair struct{ domain, zone string }
+type hostPair struct {
+	domain, zone string
+	wild         bool
+}
 
 func hostPairs(cfg *Config) []hostPair {
 	var out []hostPair
 	for _, c := range cfg.Certificate {
-		out = append(out, hostPair{c.Domain, c.DNS.Zone}, hostPair{c.DNS.Domain, c.DNS.Zone})
-		out = append(out, hostPair{c.Domain, ""})
+		out = append(out, hostPair{c.Domain, c.DNS.Zone, true}, hostPair{c.DNS.Domain, c.DNS.Zone, true})
 	}
 	for _, c := range cfg.CDN {
-		out = append(out, hostPair{c.Domain, ""}, hostPair{c.Certificate, ""})
+		out = append(out, hostPair{c.Domain, "", false}, hostPair{c.Certificate, "", true})
 	}
 	if cfg.API != nil {
-		out = append(out, hostPair{cfg.API.Domain, ""}, hostPair{cfg.API.Certificate, ""})
+		out = append(out, hostPair{cfg.API.Domain, "", false}, hostPair{cfg.API.Certificate, "", true})
 	}
 	for _, m := range cfg.Mailer {
-		out = append(out, hostPair{m.Domain, m.DNS.Zone}, hostPair{m.DNS.Domain, m.DNS.Zone})
+		out = append(out, hostPair{m.Domain, m.DNS.Zone, false}, hostPair{m.DNS.Domain, m.DNS.Zone, false})
 	}
 	return out
 }
@@ -88,8 +90,11 @@ func zoneNames(cfg *Config) []string {
 	return out
 }
 
-func checkHost(domain, zone string) error {
-	base := strings.TrimPrefix(domain, "*.")
+func checkHost(domain, zone string, wild bool) error {
+	base := domain
+	if wild {
+		base = strings.TrimPrefix(domain, "*.")
+	}
 	for _, h := range []string{base, zone} {
 		if h != "" && (len(h) > 253 || !replacedHost.MatchString(h)) {
 			return fmt.Errorf("cloudgear config: %q must be a lowercase host name without a trailing dot", h)

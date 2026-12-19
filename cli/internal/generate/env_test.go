@@ -170,8 +170,8 @@ func TestAttachedOriginsAreStableAcrossRegenerations(t *testing.T) {
 func TestControlBytesInStringsAreNotReadAsReferences(t *testing.T) {
 	source := envHeader + "export async function g() { return {}; }\nnew FunctionRouter(\"aws\").url(\"GET\", \"/items/\\u0000SECRET\\u0001\", g);\n"
 	text, err := generateZoneApp(t, source)
-	if err == nil && strings.Contains(text, "${SECRET}") {
-		t.Fatalf("a control byte became a reference:\n%s", text)
+	if err == nil || strings.Contains(text, "${SECRET}") || !strings.Contains(err.Error(), "cannot decode exactly") {
+		t.Fatalf("a control byte must be rejected as undecodable, got %v\n%s", err, text)
 	}
 }
 

@@ -363,7 +363,7 @@ func (a *augmentations) collect(f *File) {
 
 // merge notes a declaration made in the global scope.
 func (a *augmentations) merge(d *Node) {
-	if d.Type == "export_statement" || d.Type == "ambient_declaration" {
+	if d.Type == "export_statement" || d.Type == "ambient_declaration" || d.Type == "expression_statement" {
 		for _, c := range d.NamedChildren() {
 			a.merge(c)
 		}
@@ -388,8 +388,13 @@ func onlyProcessEnv(ns *Node) bool {
 		return true
 	}
 	for _, d := range body.NamedChildren() {
-		if d.Type == "export_statement" {
+		switch d.Type {
+		case "export_statement":
 			d = d.ChildByField("declaration")
+		case "expression_statement":
+			if named := d.NamedChildren(); len(named) == 1 {
+				d = named[0]
+			}
 		}
 		if d == nil || d.Type == "comment" {
 			continue

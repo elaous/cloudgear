@@ -6,7 +6,15 @@ export { cron, jwtAuth, response, schedule } from "@cloudgear/functions";
 export type { CronSchedule, Principal, RequestContext } from "@cloudgear/functions";
 
 /** Deploy-time variable, kept as ${NAME} in the config. */
-export const env = (name: TemplateStringsArray): string => process.env[name.raw.join("")] ?? "";
+export const env = (name: TemplateStringsArray, ...substitutions: unknown[]): string => {
+  const key = name.raw.join("");
+  if (substitutions.length > 0 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+    throw new Error("env`NAME` takes a variable name without substitutions");
+  }
+  const value = process.env[key];
+  if (!value) throw new Error(`environment variable ${key} is unset or empty`);
+  return value;
+};
 
 export type Check<I = any> = (input: I, context: RequestContext) => boolean | Promise<boolean>;
 

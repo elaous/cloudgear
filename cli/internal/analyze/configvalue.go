@@ -9,6 +9,7 @@ import (
 type resolved struct {
 	value string
 	unset string
+	bad   string
 	ok    bool
 }
 
@@ -19,6 +20,9 @@ var envObjects = map[string]bool{"process.env": true, "Bun.env": true, "import.m
 func (a *Analyzer) ConfigString(n *tsfront.Node, what string) (string, error) {
 	if n != nil {
 		r := a.resolve(n, map[*tsfront.Node]bool{})
+		if r.bad != "" {
+			return "", fmt.Errorf("%s: %s", what, r.bad)
+		}
 		if r.ok && r.unset == "" {
 			return r.value, nil
 		}
@@ -71,8 +75,10 @@ func (a *Analyzer) resolve(n *tsfront.Node, seen map[*tsfront.Node]bool) resolve
 	case "binary_expression":
 		return a.resolveBinary(n, seen)
 	case "call_expression":
-		if name, ok := envReference(n); ok {
-			return resolved{value: "${" + name + "}", ok: true}
+		if name, bad, ok := a.envReference(n); bad != "" {
+			return resolved{bad: bad}
+		} else if ok {
+			return resolved{value: envReferenceText(name), ok: true}
 		}
 	}
 	if name, ok := envName(n); ok {
@@ -150,21 +156,27 @@ func envName(n *tsfront.Node) (string, bool) {
 	return "", false
 }
 
-// envReference is the variable an env`NAME` tagged template names. Its value stays a ${NAME} reference in the
-// config and is read from the environment on each plan and apply.
-func envReference(n *tsfront.Node) (string, bool) {
+// envReference is the variable an env`NAME` tagged template names, when `env` is the one @cloudgear/core exports.
+// Its value stays a reference in the config and is read from the environment on each command.
+func (a *Analyzer) envReference(n *tsfront.Node) (name, bad string, ok bool) {
 	fn, args := n.ChildByField("function"), n.ChildByField("arguments")
-	if fn == nil || args == nil || fn.Type != "identifier" || fn.Text() != "env" || args.Type != "template_string" {
-		return "", false
+	if fn == nil || args == nil || fn.Type != "identifier" || args.Type != "template_string" {
+		return "", "", false
 	}
-	var name string
+	b := a.P.RawReference(fn)
+	if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Specifier != "@cloudgear/core" || b.Import.Imported != "env" {
+		return "", "", false
+	}
 	for _, c := range args.Children {
 		switch c.Type {
 		case "string_fragment":
 			name += c.Text()
 		case "template_substitution":
-			return "", false
+			return "", "env`...` takes a variable name, without ${} substitutions", false
 		}
 	}
-	return name, name != ""
+	if !envVariableName.MatchString(name) {
+		return "", "env`" + name + "` is not a variable name: use letters, digits and _, not starting with a digit", false
+	}
+	return name, "", true
 }

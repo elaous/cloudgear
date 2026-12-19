@@ -1527,11 +1527,21 @@ const dns = new DNS("gandi", `web.${domain}`, { zone: env`ENV_ZONE` });
 const bucket = new BlobStore("aws", `s3://web.${domain}`);
 ```
 
-`generate` keeps `web.${ENV_DOMAIN}` in the config and needs no value. `plan`, `apply`, `import`, `destroy`
-and the other commands that read the config replace each `${NAME}` from the shell on every run, and fail
-naming every variable that is unset or empty. The state and the printed plan hold the replaced values;
-write `$${NAME}` for a literal `${NAME}`. A DNS domain that uses `env` MUST be given an explicit `zone`.
-The Go CLI implements `env`; the TypeScript CLI does not.
+`generate` keeps `web.${ENV_DOMAIN}` in the config and needs no value. The tag takes a plain variable name
+(letters, digits and `_`, not starting with a digit), and it MUST be the `env` that `@cloudgear/core` exports
+(an alias is fine). It works in DNS domains and zones, BlobStore URIs, `region` options and `SecretStore.path`.
+A DNS domain that uses `env` MUST be given an explicit `zone`.
+
+Every command that loads the config (`plan`, `apply`, `import`, `destroy`, `check-dns`, `secrets`, `invalidate`
+and the attached-origin sync after `import`) replaces each `${NAME}` inside a quoted string from the shell, and
+fails naming every variable that is unset or empty. It then checks what only the values show: a host name MUST
+be lowercase without a trailing dot, a domain MUST be inside its zone, a region MUST look like `eu-west-1`, a
+secret path MUST be a valid path and an S3 bucket name MUST be valid. The state and the printed plan hold the
+replaced values.
+
+`generate` writes any other `${` it finds in a value as `$${`, and replacing turns `$${NAME}` back into a
+literal `${NAME}`, so a command or header that contains `${HOME}` is unaffected. At run time under Bun, `env`
+returns the variable's value and throws when it is unset. The Go CLI implements `env`; the TypeScript CLI does not.
 
 ## `cloudgear plan` / `apply` / `destroy`
 

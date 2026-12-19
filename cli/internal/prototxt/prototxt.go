@@ -63,7 +63,7 @@ func encodeFields(m Message, depth int, lines *[]string) {
 			encodeFields(v, depth+1, lines)
 			*lines = append(*lines, indent+"}")
 		case String:
-			*lines = append(*lines, indent+f.Name+": "+Quote(string(v)))
+			*lines = append(*lines, indent+f.Name+": "+Quote(configText(string(v))))
 		case Number:
 			*lines = append(*lines, indent+f.Name+": "+string(v))
 		case Bool:
@@ -103,5 +103,29 @@ func Quote(s string) string {
 		}
 	}
 	b.WriteByte('"')
+	return b.String()
+}
+
+// RefOpen and RefClose wrap the name of an env reference inside a value the analyzer holds.
+const (
+	RefOpen  = "\x00"
+	RefClose = "\x01"
+)
+
+// configText turns the analyzer's reference markers into ${NAME} and escapes every other ${ as $${.
+func configText(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		switch {
+		case s[i] == RefOpen[0]:
+			b.WriteString("${")
+		case s[i] == RefClose[0]:
+			b.WriteByte('}')
+		case s[i] == '$' && strings.HasPrefix(s[i:], "${"):
+			b.WriteString("$$")
+		default:
+			b.WriteByte(s[i])
+		}
+	}
 	return b.String()
 }

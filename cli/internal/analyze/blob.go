@@ -44,13 +44,12 @@ type Use struct {
 var plainInteger = regexp.MustCompile(`^(0|[1-9][0-9]{0,14})$`)
 
 var (
-	blobURI            = regexp.MustCompile(`^([a-z0-9]*)://([^/]+)$`)
-	envReferenceSyntax = regexp.MustCompile(`\$\{[A-Za-z_][A-Za-z0-9_]*\}`)
-	s3Bucket           = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`)
-	directive          = regexp.MustCompile(`^cloudgear:\s*(.+)$`)
-	awsRegion          = regexp.MustCompile(`^[a-z]{2,5}(-[a-z]+)+-\d$`)
-	gcpRegion          = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]+$`)
-	optionKey          = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.]*$`)
+	blobURI   = regexp.MustCompile(`^([a-z0-9]*)://([^/]+)$`)
+	s3Bucket  = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`)
+	directive = regexp.MustCompile(`^cloudgear:\s*(.+)$`)
+	awsRegion = regexp.MustCompile(`^[a-z]{2,5}(-[a-z]+)+-\d$`)
+	gcpRegion = regexp.MustCompile(`^[a-z]+-[a-z]+[0-9]+$`)
+	optionKey = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.]*$`)
 	// commentEnds strips the comment markers around a directive.
 	commentEnds = regexp.MustCompile(`^/[/*]\s*|\s*\*/$`)
 )

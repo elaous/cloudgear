@@ -80,6 +80,12 @@ func block(items []origin) []string {
 
 func insert(lines []string, kind, domain string, items []origin) ([]string, bool) {
 	wanted := "  domain: " + prototxt.Quote(domain)
+	expanded := func(line string) string {
+		if out, err := config.Expand(line, os.LookupEnv); err == nil {
+			return out
+		}
+		return line
+	}
 	for start := 0; start < len(lines); start++ {
 		if lines[start] != kind+" {" {
 			continue
@@ -90,7 +96,7 @@ func insert(lines []string, kind, domain string, items []origin) ([]string, bool
 		}
 		found := false
 		for _, line := range lines[start:end] {
-			found = found || line == wanted
+			found = found || line == wanted || expanded(line) == wanted
 		}
 		if !found {
 			continue
@@ -109,7 +115,7 @@ func Sync(configPath string, st *state.State) (Result, error) {
 		return result, err
 	}
 	text := string(raw)
-	cfg, err := config.Decode(text)
+	cfg, err := config.Load(text, os.LookupEnv)
 	if err != nil {
 		result.Problems = append(result.Problems, fmt.Sprintf("%s could not be read to add the attached origins (%s)", configPath, err.Error()))
 		return result, nil

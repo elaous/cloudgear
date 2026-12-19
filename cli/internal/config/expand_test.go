@@ -39,3 +39,12 @@ func TestExpandEscapesQuotesAndRejectsLineBreaks(t *testing.T) {
 		t.Fatal("expected an error for a line break")
 	}
 }
+
+func TestExpandTouchesOnlyQuotedStrings(t *testing.T) {
+	in := "# ${A} in a comment\nname: ${A}\nvalue: 'it${A}s'\nother: \"${A}\"\n"
+	got, err := Expand(in, lookupFrom(map[string]string{"A": "x'y"}))
+	want := "# ${A} in a comment\nname: ${A}\nvalue: 'itx\\'ys'\nother: \"x'y\"\n"
+	if err != nil || got != want {
+		t.Fatalf("got %q, %v", got, err)
+	}
+}

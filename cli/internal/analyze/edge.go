@@ -74,17 +74,21 @@ func normalizeHostname(name string) (string, error) {
 		return "", unsupported("a non-ASCII domain name")
 	}
 	refs := envReferenceSyntax.FindAllString(name, -1)
+	sentinel := "zzref"
+	for strings.Contains(strings.ToLower(name), sentinel) {
+		sentinel += "z"
+	}
 	masked := name
 	for i, ref := range refs {
-		masked = strings.Replace(masked, ref, fmt.Sprintf("zzref%dzz", i), 1)
+		masked = strings.Replace(masked, ref, fmt.Sprintf("%s%dz", sentinel, i), 1)
 	}
 	normalized := strings.TrimSuffix(strings.ToLower(trimASCII(masked)), ".")
 	lone := len(refs) > 0 && !strings.Contains(normalized, ".")
 	if (!hostnamePattern.MatchString(normalized) && !lone) || len(normalized) > 253 {
-		return "", fmt.Errorf(`Invalid domain name "%s"`, name)
+		return "", fmt.Errorf(`Invalid domain name "%s"`, showEnvReferences(name))
 	}
 	for i, ref := range refs {
-		normalized = strings.Replace(normalized, fmt.Sprintf("zzref%dzz", i), ref, 1)
+		normalized = strings.Replace(normalized, fmt.Sprintf("%s%dz", sentinel, i), ref, 1)
 	}
 	return normalized, nil
 }
@@ -142,7 +146,7 @@ func newDNS(domain, zone string) (Dns, error) {
 	}
 	if zone == "" {
 		if envReferenceSyntax.MatchString(base) {
-			return Dns{}, fmt.Errorf(`Domain "%s" uses an environment reference, so its zone must be given`, d)
+			return Dns{}, fmt.Errorf(`Domain "%s" uses an environment reference, so its zone must be given`, showEnvReferences(d))
 		}
 		zone = defaultZone(base)
 	}

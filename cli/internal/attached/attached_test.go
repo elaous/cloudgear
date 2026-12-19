@@ -109,3 +109,20 @@ func TestSyncReportsOriginsItCannotPlace(t *testing.T) {
 		t.Fatal(result)
 	}
 }
+
+func TestSyncMatchesAnEnvReferenceDomain(t *testing.T) {
+	t.Setenv("ATTACHED_TEST_DOMAIN", "example.com")
+	text := strings.Replace(cdnConfig, `domain: "cdn.example.com"`, `domain: "cdn.${ATTACHED_TEST_DOMAIN}"`, 1)
+	path := filepath.Join(t.TempDir(), "cloudgear.prototxt")
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	result, err := Sync(path, cdnState("cdn.example.com", "media"))
+	if err != nil || len(result.Written) != 1 || len(result.Problems) != 0 {
+		t.Fatal(result, err)
+	}
+	raw, _ := os.ReadFile(path)
+	if !strings.Contains(string(raw), `${ATTACHED_TEST_DOMAIN}`) || !strings.Contains(string(raw), "attached {") {
+		t.Fatalf("the reference must stay and the origin be written:\n%s", raw)
+	}
+}

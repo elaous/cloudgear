@@ -155,7 +155,7 @@ func (p *Project) mayGuard(callee *Node, b *Binding) bool {
 	return true
 }
 
-// genericCall is a library call whose result types could name a project type.
+// genericCall is a library call that could yield a project type.
 func (p *Project) genericCall(call *Node, b *Binding) bool {
 	if call == nil || call.Type != "call_expression" || call.ChildByField("type_arguments") != nil {
 		return true
@@ -250,7 +250,7 @@ func assertedType(e *Node) *Node {
 	return typ
 }
 
-// annotatedType is the type expression of a `: T` annotation on a declaration, or nil.
+// annotatedType is a declaration's `: T` type, or nil.
 func annotatedType(holder *Node) *Node {
 	if holder == nil {
 		return nil
@@ -273,7 +273,7 @@ func annotatedType(holder *Node) *Node {
 	return nil
 }
 
-// libraryType is a type reference, or a union of them with null or undefined, that a library declares.
+// libraryType is a package-declared type reference, optionally nullable.
 func (p *Project) libraryType(t *Node) bool {
 	if t == nil {
 		return false
@@ -301,7 +301,7 @@ func (p *Project) libraryType(t *Node) bool {
 	return false
 }
 
-// libraryBinding follows a type's imports and re-exports to where it is declared.
+// libraryBinding follows imports and re-exports to the declaration.
 func (p *Project) libraryBinding(b *Binding) bool {
 	from := ""
 	if b != nil && b.File != nil {
@@ -341,7 +341,7 @@ func (p *Project) augmented(from string) bool {
 	return a.global || len(a.modules) > 0
 }
 
-// installedPackage is a non-@cloudgear package directory that stays in node_modules after following links.
+// installedPackage is a non-@cloudgear package really inside node_modules.
 func (p *Project) installedPackage(from, specifier string) bool {
 	name, _ := packageName(specifier)
 	if strings.HasPrefix(name, "@cloudgear/") {
@@ -359,7 +359,7 @@ func (p *Project) installedPackage(from, specifier string) bool {
 	}
 }
 
-// libraryFile is an installed package's file; a linked workspace package or @cloudgear's own is not.
+// libraryFile is a non-@cloudgear file inside node_modules.
 func (p *Project) libraryFile(path string) bool {
 	return strings.Contains(filepath.ToSlash(path), "/node_modules/") && !strings.HasPrefix(p.PackageOf(path), "@cloudgear/")
 }
@@ -474,7 +474,7 @@ func (a *augmentations) merge(d *Node) {
 	}
 }
 
-// onlyProcessEnv is a NodeJS namespace that only adds environment variable names.
+// onlyProcessEnv is a NodeJS namespace adding only ProcessEnv.
 func onlyProcessEnv(ns *Node) bool {
 	body := ns.ChildByField("body")
 	if body == nil {

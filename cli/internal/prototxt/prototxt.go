@@ -63,7 +63,7 @@ func encodeFields(m Message, depth int, lines *[]string) {
 			encodeFields(v, depth+1, lines)
 			*lines = append(*lines, indent+"}")
 		case String:
-			*lines = append(*lines, indent+f.Name+": "+Quote(string(v)))
+			*lines = append(*lines, indent+f.Name+": "+Quote(ConfigText(string(v))))
 		case Number:
 			*lines = append(*lines, indent+f.Name+": "+string(v))
 		case Bool:
@@ -103,5 +103,67 @@ func Quote(s string) string {
 		}
 	}
 	b.WriteByte('"')
+	return b.String()
+}
+
+// RefOpen and RefClose wrap the name of an env reference inside a value the analyzer holds.
+const (
+	RefOpen  = "\x00"
+	RefClose = "\x01"
+)
+
+// ConfigText turns the analyzer's reference markers into ${NAME} for a config value. A literal ${ is written $${,
+// and a literal $ that precedes a reference is written ${$}, so config.Expand reads every value back exactly.
+func ConfigText(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		next := ""
+		if i+1 < len(s) {
+			next = s[i+1 : i+2]
+		}
+		switch {
+		case s[i] == RefOpen[0]:
+			b.WriteString("${")
+		case s[i] == RefClose[0]:
+			b.WriteByte('}')
+		case s[i] == '$' && dollarsBeforeReference(s[i:]):
+			b.WriteString("${$}")
+		case s[i] == '$' && next == "{":
+			b.WriteString("$$")
+		default:
+			b.WriteByte(s[i])
+		}
+	}
+	return b.String()
+}
+
+func dollarsBeforeReference(s string) bool {
+	return strings.HasPrefix(strings.TrimLeft(s, "$"), RefOpen)
+}
+
+// FromConfigText is the inverse of ConfigText: it turns written config text back into the analyzer's form.
+func FromConfigText(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		switch {
+		case strings.HasPrefix(s[i:], "$${"):
+			b.WriteString("${")
+			i += 3
+		case strings.HasPrefix(s[i:], "${$}"):
+			b.WriteByte('$')
+			i += 4
+		case strings.HasPrefix(s[i:], "${"):
+			end := strings.IndexByte(s[i:], '}')
+			if end < 0 {
+				b.WriteString(s[i:])
+				return b.String()
+			}
+			b.WriteString(RefOpen + s[i+2:i+end] + RefClose)
+			i += end + 1
+		default:
+			b.WriteByte(s[i])
+			i++
+		}
+	}
 	return b.String()
 }

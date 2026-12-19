@@ -87,6 +87,9 @@ func foreignStores(model *Model, setup *foreignSetup) (map[*foreignBlob]*Store, 
 }
 
 func checkRegion(at, provider, region string) error {
+	if envReferenceSyntax.MatchString(region) {
+		return nil
+	}
 	if provider == "gcp" {
 		if !gcpRegion.MatchString(region) {
 			return fmt.Errorf(`%s: "%s" is not a GCP region such as "us-central1"`, at, region)

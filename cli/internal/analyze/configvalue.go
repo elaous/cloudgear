@@ -9,6 +9,7 @@ import (
 type resolved struct {
 	value string
 	unset string
+	bad   string
 	ok    bool
 }
 
@@ -17,8 +18,20 @@ var envObjects = map[string]bool{"process.env": true, "Bun.env": true, "import.m
 // ConfigString reads a value setup code gives as a string literal, a constant, a template or concatenation of
 // those, or an environment variable (with `??` or `||` defaults).
 func (a *Analyzer) ConfigString(n *tsfront.Node, what string) (string, error) {
+	value, err := a.ConfigStringRef(n, what)
+	if err == nil && envReferenceSyntax.MatchString(value) {
+		return "", fmt.Errorf("%s: env`...` is not supported here; it works in DNS domains and zones, BlobStore URIs, regions and secret paths", what)
+	}
+	return value, err
+}
+
+// ConfigStringRef is ConfigString for a value checked after env references are replaced.
+func (a *Analyzer) ConfigStringRef(n *tsfront.Node, what string) (string, error) {
 	if n != nil {
 		r := a.resolve(n, map[*tsfront.Node]bool{})
+		if r.bad != "" {
+			return "", fmt.Errorf("%s: %s", what, r.bad)
+		}
 		if r.ok && r.unset == "" {
 			return r.value, nil
 		}
@@ -70,6 +83,12 @@ func (a *Analyzer) resolve(n *tsfront.Node, seen map[*tsfront.Node]bool) resolve
 		return resolved{value: out, ok: true}
 	case "binary_expression":
 		return a.resolveBinary(n, seen)
+	case "call_expression":
+		if name, bad, ok := a.envReference(n); bad != "" {
+			return resolved{bad: bad}
+		} else if ok {
+			return resolved{value: envReferenceText(name), ok: true}
+		}
 	}
 	if name, ok := envName(n); ok {
 		if v := a.Env[name]; v != "" {
@@ -144,4 +163,43 @@ func envName(n *tsfront.Node) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// envReference is the variable an env`NAME` tagged template names, when `env` is the one @cloudgear/core exports.
+// Its value stays a reference in the config and is read from the environment on each command.
+func (a *Analyzer) envReference(n *tsfront.Node) (name, bad string, ok bool) {
+	fn, args := n.ChildByField("function"), n.ChildByField("arguments")
+	if fn == nil || args == nil || args.Type != "template_string" {
+		return "", "", false
+	}
+	switch fn.Type {
+	case "identifier":
+		b := a.P.RawReference(fn)
+		if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Specifier != "@cloudgear/core" || b.Import.Imported != "env" {
+			return "", "", false
+		}
+	case "member_expression":
+		obj, prop := fn.ChildByField("object"), fn.ChildByField("property")
+		if obj == nil || prop == nil || obj.Type != "identifier" || prop.Text() != "env" {
+			return "", "", false
+		}
+		b := a.P.RawReference(obj)
+		if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Specifier != "@cloudgear/core" || b.Import.Imported != "*" {
+			return "", "", false
+		}
+	default:
+		return "", "", false
+	}
+	for _, c := range args.Children {
+		switch c.Type {
+		case "string_fragment":
+			name += c.Text()
+		case "template_substitution", "escape_sequence":
+			return "", "env`...` takes a plain variable name, without ${} substitutions or escapes", false
+		}
+	}
+	if !envVariableName.MatchString(name) {
+		return "", "env`" + name + "` is not a variable name: use letters, digits and _, not starting with a digit", false
+	}
+	return name, "", true
 }

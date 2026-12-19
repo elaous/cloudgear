@@ -20,6 +20,7 @@ func resourceGraph(model *analyze.Model, project string) graph.Graph {
 	g := graph.Graph{Title: project + " resource graph"}
 	seen := map[string]bool{}
 	add := func(kind graph.Kind, name, label, detail string) string {
+		name, label, detail = analyze.ShowEnvReferences(name), analyze.ShowEnvReferences(label), analyze.ShowEnvReferences(detail)
 		id := string(kind) + ":" + name
 		if !seen[id] {
 			seen[id] = true

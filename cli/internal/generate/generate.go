@@ -13,7 +13,6 @@ import (
 
 	"github.com/elaous/cloudgear/cli/internal/analyze"
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
-	"github.com/elaous/cloudgear/cli/internal/config"
 	"github.com/elaous/cloudgear/cli/internal/graph"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/prototxt"
@@ -113,6 +112,32 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 
 // GenerateWith is Generate for the given language front end.
 func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, error) {
+	res, err := generateWith(fe, root, opts)
+	if err != nil {
+		if shown := analyze.ShowEnvReferences(err.Error()); shown != err.Error() {
+			return nil, shownError{shown, err}
+		}
+		return nil, err
+	}
+	for i, w := range res.Warnings {
+		res.Warnings[i] = analyze.ShowEnvReferences(w)
+	}
+	for i, n := range res.Notices {
+		res.Notices[i] = analyze.ShowEnvReferences(n)
+	}
+	return res, nil
+}
+
+// shownError is an error whose text has its env reference markers rendered, keeping the cause for errors.As.
+type shownError struct {
+	text  string
+	cause error
+}
+
+func (e shownError) Error() string { return e.text }
+func (e shownError) Unwrap() error { return e.cause }
+
+func generateWith(fe analyze.Frontend, root string, opts Options) (*Result, error) {
 	entry, err := filepath.Abs(opts.Entry)
 	if err != nil {
 		return nil, err
@@ -742,8 +767,8 @@ func edgeFields(model *analyze.Model, configPath string, warnings *[]string) ([]
 	carried := map[string]bool{}
 	carry := func(domain string) []prototxt.Field {
 		for _, p := range previous {
-			if p.domain == domain {
-				carried[domain] = true
+			if p.domain == prototxt.ConfigText(domain) {
+				carried[p.domain] = true
 				return p.fields
 			}
 		}
@@ -834,13 +859,10 @@ type carriedOrigins struct {
 }
 
 // previousAttached reads the attached origins of the config already on disk: the setup cannot express them, so they
-// are carried over. A config that does not decode carries nothing.
+// are carried over. A config that does not parse carries nothing.
 func previousAttached(configPath string) []carriedOrigins {
 	raw, err := os.ReadFile(configPath)
 	if err != nil {
-		return nil
-	}
-	if _, err := config.Decode(string(raw)); err != nil {
 		return nil
 	}
 	parsed, err := prototxt.Parse(string(raw))
@@ -862,7 +884,7 @@ func previousAttached(configPath string) []carriedOrigins {
 					domain = string(v)
 				}
 			case g.Name == "attached":
-				attached = append(attached, g)
+				attached = append(attached, rawToAnalyzerText(g))
 			}
 		}
 		if len(attached) == 0 {
@@ -1054,4 +1076,19 @@ func loopNotices(fn *analyze.Function) []string {
 		}
 	}
 	return out
+}
+
+// rawToAnalyzerText converts the written config text in a parsed field back to the form encodeFields expects.
+func rawToAnalyzerText(f prototxt.Field) prototxt.Field {
+	switch v := f.Value.(type) {
+	case prototxt.String:
+		f.Value = prototxt.String(prototxt.FromConfigText(string(v)))
+	case prototxt.Message:
+		out := make(prototxt.Message, len(v))
+		for i, g := range v {
+			out[i] = rawToAnalyzerText(g)
+		}
+		f.Value = out
+	}
+	return f
 }

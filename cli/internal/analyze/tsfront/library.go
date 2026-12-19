@@ -339,7 +339,7 @@ func (a *augmentations) collect(f *File) {
 			}
 			continue
 		}
-		if c.HasChildOfType("global") {
+		if c.HasChildOfType("global") || strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(c.Text(), "declare")), "global") {
 			if body := c.FirstChildOfType("statement_block"); body != nil {
 				for _, d := range body.NamedChildren() {
 					a.merge(d)

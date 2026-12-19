@@ -80,23 +80,31 @@ func (p *Project) inertArgument(a *Node, depth int) bool {
 	return p.libraryTyped(a, depth)
 }
 
-// narrowed reports whether an instanceof, in or type-guard check could give the variable a project type.
+// narrowed reports whether a check could give the variable a project type.
 func (p *Project) narrowed(b *Binding) bool {
-	names := func(n *Node) bool {
-		n = n.Unwrap()
-		return n != nil && n.Type == "identifier" && n.Text() == b.Name && p.Reference(n) == b
+	if done, ok := p.narrowing[b]; ok {
+		return done
 	}
+	if p.narrowing == nil {
+		p.narrowing = map[*Binding]bool{}
+	}
+	p.narrowing[b] = true
+	rooted := func(n *Node) bool { return p.rootedAt(n, b) }
 	found := false
 	b.File.Root.Walk(func(n *Node) bool {
 		switch n.Type {
 		case "binary_expression":
 			if op := n.ChildByField("operator"); op != nil && (op.Text() == "instanceof" || op.Text() == "in") {
-				found = found || names(n.ChildByField("left")) || names(n.ChildByField("right"))
+				found = found || rooted(n.ChildByField("left")) || rooted(n.ChildByField("right"))
 			}
 		case "call_expression":
+			fn := n.ChildByField("function")
+			if fn != nil && fn.Type == "member_expression" && n.ChildByField("type_arguments") != nil && rooted(fn.ChildByField("object")) {
+				found = true
+			}
 			if args := n.ChildByField("arguments"); args != nil {
 				for _, arg := range args.NamedChildren() {
-					if names(arg) && p.mayGuard(n.ChildByField("function")) {
+					if arg.Type != "comment" && rooted(arg) && p.mayGuard(fn, b) {
 						found = true
 					}
 				}
@@ -104,43 +112,123 @@ func (p *Project) narrowed(b *Binding) bool {
 		}
 		return !found
 	})
+	p.narrowing[b] = found
 	return found
 }
 
-// mayGuard is a callee declared to return `x is T` or `asserts x`, or one whose declaration cannot be read.
-func (p *Project) mayGuard(callee *Node) bool {
-	var decl *Node
-	switch {
-	case callee == nil:
-		return true
-	case callee.Type == "identifier":
-		b := p.Reference(callee)
-		if b == nil {
-			return false
-		}
-		if b.Kind == "import" {
-			return true
-		}
-		decl = b.Decl
-		if decl != nil && decl.Type == "variable_declarator" {
-			decl = decl.ChildByField("value")
-		}
-	case callee.Type == "member_expression":
-		if decl = p.MemberNode(callee); decl == nil {
-			return !p.LibraryTyped(callee.ChildByField("object"))
-		}
-	default:
+// rootedAt says whether n is the variable or a property path from it.
+func (p *Project) rootedAt(n *Node, b *Binding) bool {
+	n = n.Unwrap()
+	for n != nil && (n.Type == "member_expression" || n.Type == "subscript_expression") {
+		n = n.ChildByField("object").Unwrap()
+	}
+	return n != nil && n.Type == "identifier" && n.Text() == b.Name && p.Reference(n) == b
+}
+
+// mayGuard is a callee that may be a type guard for the variable.
+func (p *Project) mayGuard(callee *Node, b *Binding) bool {
+	if callee == nil {
 		return true
 	}
+	switch callee.Type {
+	case "identifier":
+		ref := p.Reference(callee)
+		switch {
+		case ref == nil:
+			return !globals[callee.Text()]
+		case ref.Kind == "import":
+			return p.genericCall(callee.Parent, b)
+		}
+		return p.guardDeclaration(ref.Decl)
+	case "member_expression":
+		if decl := p.MemberNode(callee); decl != nil {
+			return p.guardDeclaration(decl)
+		}
+		obj := callee.ChildByField("object")
+		if obj != nil && obj.Type == "identifier" && p.Reference(obj) == nil && globals[obj.Text()] {
+			return false
+		}
+		if p.rootedAt(obj, b) || p.LibraryTyped(obj) {
+			return p.genericCall(callee.Parent, b)
+		}
+	}
+	return true
+}
+
+// genericCall is a library call whose result types could name a project type.
+func (p *Project) genericCall(call *Node, b *Binding) bool {
+	if call == nil || call.Type != "call_expression" || call.ChildByField("type_arguments") != nil {
+		return true
+	}
+	if args := call.ChildByField("arguments"); args != nil {
+		for _, arg := range args.NamedChildren() {
+			if arg.Type != "comment" && !p.rootedAt(arg, b) && !p.inertArgument(arg, 0) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// guardDeclaration says whether a declaration may return a type predicate.
+func (p *Project) guardDeclaration(decl *Node) bool {
 	if decl == nil {
-		return false
+		return true
+	}
+	if decl.Type == "variable_declarator" {
+		if v := decl.ChildByField("value"); v != nil && annotatedType(decl) == nil {
+			decl = v
+		}
 	}
 	ret := decl.ChildByField("return_type")
 	if ret == nil {
-		return false
+		if t := p.functionType(annotatedType(decl)); t != nil {
+			ret = t.ChildByField("return_type")
+		} else if annotatedType(decl) != nil {
+			return true
+		}
 	}
-	text := strings.TrimSpace(strings.TrimPrefix(ret.Text(), ":"))
-	return strings.HasPrefix(text, "asserts ") || strings.Contains(text, " is ")
+	if ret != nil {
+		text := strings.TrimSpace(strings.TrimPrefix(ret.Text(), ":"))
+		return strings.HasPrefix(text, "asserts ") || strings.Contains(text, " is ")
+	}
+	body := decl.ChildByField("body")
+	if body == nil {
+		return true
+	}
+	// TypeScript infers predicates from instanceof and in checks.
+	inferred := false
+	body.Walk(func(n *Node) bool {
+		if n.Type == "binary_expression" {
+			if op := n.ChildByField("operator"); op != nil && (op.Text() == "instanceof" || op.Text() == "in") {
+				inferred = true
+			}
+		}
+		return !inferred
+	})
+	return inferred
+}
+
+// functionType is a function type, directly or through a local type alias.
+func (p *Project) functionType(t *Node) *Node {
+	for depth := 0; t != nil && depth < 8; depth++ {
+		switch t.Type {
+		case "function_type":
+			return t
+		case "parenthesized_type":
+			if named := t.NamedChildren(); len(named) == 1 {
+				t = named[0]
+				continue
+			}
+		case "type_identifier":
+			if b := p.typeName(t); b != nil && b.Kind == "type" {
+				t = b.Decl.ChildByField("value")
+				continue
+			}
+		}
+		return nil
+	}
+	return nil
 }
 
 // assertedType is the type an `as` or `<T>` assertion names.
@@ -223,7 +311,7 @@ func (p *Project) libraryBinding(b *Binding) bool {
 		if b.Kind != "import" {
 			switch b.Kind {
 			case "class", "interface", "type":
-				return b.File != nil && p.libraryFile(b.File.Path) && !p.augmented(from, p.PackageOf(b.File.Path))
+				return b.File != nil && p.libraryFile(b.File.Path) && !p.augmented(from)
 			}
 			return false
 		}
@@ -234,9 +322,9 @@ func (p *Project) libraryBinding(b *Binding) bool {
 		path := p.Resolve(b.File.Path, spec)
 		switch {
 		case path == "":
-			return !p.isProjectSpecifier(b.File.Path, spec) && p.installedPackage(b.File.Path, spec) && !p.augmented(from, spec)
+			return !p.isProjectSpecifier(b.File.Path, spec) && p.installedPackage(b.File.Path, spec) && !p.augmented(from)
 		case !p.IsAppFile(path):
-			return p.libraryFile(path) && !p.augmented(from, spec, p.PackageOf(path))
+			return p.libraryFile(path) && !p.augmented(from)
 		}
 		target := p.Load(path)
 		if target == nil {
@@ -247,18 +335,10 @@ func (p *Project) libraryBinding(b *Binding) bool {
 	return false
 }
 
-// augmented reports whether project code augments one of the modules or merges a global a package could use.
-func (p *Project) augmented(from string, modules ...string) bool {
+// augmented reports whether project code could change a package's types.
+func (p *Project) augmented(from string) bool {
 	a := p.augmentationsNear(from)
-	if a.global {
-		return true
-	}
-	for _, m := range modules {
-		if a.modules[m] {
-			return true
-		}
-	}
-	return false
+	return a.global || len(a.modules) > 0
 }
 
 // installedPackage is a non-@cloudgear package directory that stays in node_modules after following links.
@@ -284,23 +364,20 @@ func (p *Project) libraryFile(path string) bool {
 	return strings.Contains(filepath.ToSlash(path), "/node_modules/") && !strings.HasPrefix(p.PackageOf(path), "@cloudgear/")
 }
 
-// augmentations are the modules project code declares or augments, and whether it merges into a global type a
-// package type could build on.
+// augmentations note project module declarations and global merges.
 type augmentations struct {
 	modules map[string]bool
 	global  bool
 }
 
-// harmlessGlobals are global types projects extend that server package types do not build on.
+// harmlessGlobals are merged globals server package types do not use.
 var harmlessGlobals = map[string]bool{"Window": true, "ImportMeta": true, "ImportMetaEnv": true}
 
-// augmentationsNear scans the TypeScript files of the package that holds from.
+// augmentationsNear scans the package that holds from and its tsconfig's folder.
 func (p *Project) augmentationsNear(from string) *augmentations {
 	root := filepath.Dir(from)
 	if pkg := findUp(root, "package.json"); pkg != "" {
 		root = filepath.Dir(pkg)
-	} else if cfg := findUp(root, "tsconfig.json"); cfg != "" {
-		root = filepath.Dir(cfg)
 	}
 	if a, ok := p.augments[root]; ok {
 		return a
@@ -310,23 +387,37 @@ func (p *Project) augmentationsNear(from string) *augmentations {
 		p.augments = map[string]*augmentations{}
 	}
 	p.augments[root] = a
-	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return nil
+	roots := []string{root}
+	if cfg := findUp(filepath.Dir(from), "tsconfig.json"); cfg != "" {
+		if dir := filepath.Dir(cfg); dir != root {
+			roots = append(roots, dir)
 		}
-		if d.IsDir() {
-			if path != root && (d.Name() == "node_modules" || strings.HasPrefix(d.Name(), ".")) {
-				return filepath.SkipDir
+		if raw, err := os.ReadFile(cfg); err == nil && (strings.Contains(string(raw), "typeRoots") || strings.Contains(string(raw), `"../`)) {
+			a.global = true
+		}
+	}
+	for _, r := range roots {
+		_ = filepath.WalkDir(r, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			if d.IsDir() {
+				if path != r && (d.Name() == "node_modules" || strings.HasPrefix(d.Name(), ".")) {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			for _, ext := range []string{".ts", ".tsx", ".mts", ".cts"} {
+				if strings.HasSuffix(path, ext) {
+					if f := p.Load(path); f != nil {
+						a.collect(f)
+					}
+					break
+				}
 			}
 			return nil
-		}
-		if strings.HasSuffix(path, ".ts") || strings.HasSuffix(path, ".tsx") {
-			if f := p.Load(path); f != nil {
-				a.collect(f)
-			}
-		}
-		return nil
-	})
+		})
+	}
 	return a
 }
 
@@ -340,17 +431,22 @@ func (a *augmentations) collect(f *File) {
 			continue
 		}
 		if c.HasChildOfType("global") || strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(c.Text(), "declare")), "global") {
-			if body := c.FirstChildOfType("statement_block"); body != nil {
-				for _, d := range body.NamedChildren() {
-					a.merge(d)
-				}
+			body := c.FirstChildOfType("statement_block")
+			if body == nil {
+				a.global = true
+				continue
+			}
+			for _, d := range body.NamedChildren() {
+				a.merge(d)
 			}
 			continue
 		}
 		for _, d := range c.NamedChildren() {
 			if d.Type == "module" {
 				if name, ok := d.ChildByField("name").StringValue(); ok {
-					a.modules[name] = true
+					if !strings.HasPrefix(name, "*.") {
+						a.modules[name] = true
+					}
 					continue
 				}
 			}

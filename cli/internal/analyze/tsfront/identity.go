@@ -538,6 +538,9 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 				return nil
 			}
 			if s := p.typeOf(b.Decl.ChildByField("right"), depth+1); s != nil {
+				if s.elem != nil && s.elem.promised != nil && b.Decl.HasChildOfType("await") {
+					return s.elem.promised
+				}
 				return s.elem
 			}
 			return nil

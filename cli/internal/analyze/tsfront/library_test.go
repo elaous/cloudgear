@@ -111,6 +111,21 @@ export function f(res: Res) { return res.status(1); }`, "shim.d.ts": `declare mo
 		{"global type merged by the project", with(`import type { Res } from "lib";
 declare global { namespace Express { interface User { id: string } } }
 export function f(res: Res) { return res.status(1); }`), "res.status", false},
+		{"narrowed by an inferred type guard", with(`import type { Res } from "lib";
+class Own { status() { return 1; } }
+function isOwn(x: unknown) { return x instanceof Own; }
+export function f(res: Res) { if (isOwn(res)) return res.status(); }`), "res.status", false},
+		{"property path narrowed by instanceof", with(`import type { Req } from "lib";
+class Own { go() { return 1; } }
+export function f(req: Req) { if (req.query instanceof Own) return req.query.go(); }`), "req.query.go", false},
+		{"passed to a project function that is not a guard", with(`import type { Res } from "lib";
+function send(r: Res) { return 1; }
+export function f(res: Res) { send(res); return res.status(1); }`), "res.status", true},
+		{"passed to its own method", with(`import type { Res } from "lib";
+export function f(res: Res) { return res.json(res).status(1); }`), "res.json(res).status", true},
+		{"asset module declarations", with(`import type { Res } from "lib";
+declare module "*.svg" { const src: string; export default src; }
+export function f(res: Res) { return res.status(1); }`), "res.status", true},
 		{"window and environment merged by the project", with(`import type { Res } from "lib";
 declare global { interface Window { tag?: number } namespace NodeJS { interface ProcessEnv { TOKEN: string } } }
 export function f(res: Res) { return res.status(1); }`), "res.status", true},
@@ -141,6 +156,9 @@ export async function f() { for (const r of routes) return r.regex; }`, "r.regex
 		{"call of a function-typed property", `type Route = { regex: RegExp; load: () => Promise<{ default: string }> };
 const routes: Route[] = [];
 export async function f() { for (const r of routes) return (await r.load()).default; }`, "(await r.load()).default", "default: string"},
+		{"for await over an array of promises", `type Route = { regex: RegExp };
+const routes: Promise<Route>[] = [];
+export async function f() { for await (const r of routes) return r.regex; }`, "r.regex", "regex: RegExp"},
 		{"for-in is not typed by its object", `const keys: { k: () => void }[] = [];
 export function f() { for (const k in keys) return k.k; }`, "k.k", ""},
 	}

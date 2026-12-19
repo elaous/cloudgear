@@ -23,6 +23,7 @@ type Project struct {
 	packageNames map[string]string
 	ambient      map[string]map[string]bool
 	augments     map[string]*augmentations
+	narrowing    map[*Binding]bool
 }
 
 func NewProject() *Project {

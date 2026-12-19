@@ -24,13 +24,13 @@
     "@aws-sdk/client-dynamodb": "3.1189.0",
     "@aws-sdk/client-sesv2": "3.1189.0",
     "@aws-sdk/lib-dynamodb": "3.1189.0",
-    "@biomejs/biome": "^2.6.6",
-    "@bufbuild/buf": "^1.75.0",
+    "@biomejs/biome": "^2.6.10",
+    "@bufbuild/buf": "^1.76.0",
     "@bufbuild/protobuf": "^2.17.0",
     "@smithy/protocol-http": "^5.6.2",
     "@smithy/signature-v4": "^5.7.6",
     "@types/bun": "latest",
-    "jose": "^6.2.13",
+    "jose": "^6.3.1",
     "typescript": "^5.7.0"
   },
   "dependencies": {

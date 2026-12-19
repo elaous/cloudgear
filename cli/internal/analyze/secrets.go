@@ -212,6 +212,10 @@ func (a *Analyzer) pathOf(n *tsfront.Node) (*secretPath, error) {
 	if len(args) > 0 {
 		first = args[0]
 	}
+	if ref, ok := a.deferredSecretPath(first); ok {
+		all := strings.HasSuffix(ref, "/*")
+		return &secretPath{store: store, prefix: strings.TrimRight(strings.TrimSuffix(ref, "/*"), "/"), all: all}, nil
+	}
 	text, err := secretString(first, a.where(e)+": SecretStore path")
 	if err != nil {
 		return nil, err
@@ -501,4 +505,16 @@ func (a *Analyzer) readSecretToken(options *tsfront.Node, at string) (*SecretBin
 func plainDeclarator(decl *tsfront.Node) bool {
 	name := decl.ChildByField("name")
 	return name != nil && name.Type == "identifier"
+}
+
+// deferredSecretPath is a path built from env references; the replaced value is checked when a command loads it.
+func (a *Analyzer) deferredSecretPath(n *tsfront.Node) (string, bool) {
+	if n == nil {
+		return "", false
+	}
+	r := a.resolve(n, map[*tsfront.Node]bool{})
+	if !r.ok || r.unset != "" || !envReferenceSyntax.MatchString(r.value) {
+		return "", false
+	}
+	return r.value, true
 }

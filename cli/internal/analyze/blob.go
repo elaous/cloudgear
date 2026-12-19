@@ -165,6 +165,9 @@ func (a *Analyzer) readRegion(options *tsfront.Node, at, provider string) (strin
 	if err != nil || !ok {
 		return "", false, err
 	}
+	if envReferenceSyntax.MatchString(region) {
+		return region, true, nil
+	}
 	if provider == "gcp" {
 		if !gcpRegion.MatchString(region) {
 			return "", false, fmt.Errorf(`%s: "%s" is not a GCP region such as "us-central1"`, at, region)

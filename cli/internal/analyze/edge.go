@@ -83,7 +83,11 @@ func normalizeHostname(name string) (string, error) {
 		masked = strings.Replace(masked, ref, fmt.Sprintf("%s%dz", sentinel, i), 1)
 	}
 	normalized := strings.TrimSuffix(strings.ToLower(trimASCII(masked)), ".")
-	lone := len(refs) == 1 && normalized == fmt.Sprintf("%s%dz", sentinel, 0)
+	rest := normalized
+	for i := range refs {
+		rest = strings.Replace(rest, fmt.Sprintf("%s%dz", sentinel, i), "", 1)
+	}
+	lone := len(refs) > 0 && rest == ""
 	if (!hostnamePattern.MatchString(normalized) && !lone) || len(normalized) > 253 {
 		return "", fmt.Errorf(`Invalid domain name "%s"`, ShowEnvReferences(name))
 	}

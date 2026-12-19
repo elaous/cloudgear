@@ -174,3 +174,29 @@ func TestControlBytesInStringsAreNotReadAsReferences(t *testing.T) {
 		t.Fatalf("a control byte became a reference:\n%s", text)
 	}
 }
+
+func TestEnvThroughANamespaceImportAndTwoReferences(t *testing.T) {
+	header := strings.Replace(envHeader, `import { env } from "@cloudgear/core";`, `import * as core from "@cloudgear/core";`, 1)
+	source := header + "const dns = new DNS(\"gandi\", `${core.env`SUB`}.${core.env`ENV_DOMAIN`}`, { zone: core.env`ENV_ZONE` });\n" +
+		"new Cert(\"aws\", dns);\n" +
+		"export async function f() { return {}; }\nnew FunctionRouter(\"aws\").url(\"GET\", \"/f\", f);\n"
+	text, err := generateZoneApp(t, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, `"${SUB}.${ENV_DOMAIN}"`) || !strings.Contains(text, `"${ENV_ZONE}"`) {
+		t.Fatalf("config:\n%s", text)
+	}
+}
+
+func TestAdjacentReferencesInAHostnameAreAccepted(t *testing.T) {
+	source := envHeader + "const dns = new DNS(\"gandi\", `${env`A`}${env`B`}`, { zone: env`ENV_ZONE` });\nnew Cert(\"aws\", dns);\n" +
+		"export async function f() { return {}; }\nnew FunctionRouter(\"aws\").url(\"GET\", \"/f\", f);\n"
+	text, err := generateZoneApp(t, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, `"${A}${B}"`) {
+		t.Fatalf("config:\n%s", text)
+	}
+}

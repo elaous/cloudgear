@@ -173,11 +173,25 @@ func envName(n *tsfront.Node) (string, bool) {
 // Its value stays a reference in the config and is read from the environment on each command.
 func (a *Analyzer) envReference(n *tsfront.Node) (name, bad string, ok bool) {
 	fn, args := n.ChildByField("function"), n.ChildByField("arguments")
-	if fn == nil || args == nil || fn.Type != "identifier" || args.Type != "template_string" {
+	if fn == nil || args == nil || args.Type != "template_string" {
 		return "", "", false
 	}
-	b := a.P.RawReference(fn)
-	if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Specifier != "@cloudgear/core" || b.Import.Imported != "env" {
+	switch fn.Type {
+	case "identifier":
+		b := a.P.RawReference(fn)
+		if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Specifier != "@cloudgear/core" || b.Import.Imported != "env" {
+			return "", "", false
+		}
+	case "member_expression":
+		obj, prop := fn.ChildByField("object"), fn.ChildByField("property")
+		if obj == nil || prop == nil || obj.Type != "identifier" || prop.Text() != "env" {
+			return "", "", false
+		}
+		b := a.P.RawReference(obj)
+		if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Specifier != "@cloudgear/core" || b.Import.Imported != "*" {
+			return "", "", false
+		}
+	default:
 		return "", "", false
 	}
 	for _, c := range args.Children {

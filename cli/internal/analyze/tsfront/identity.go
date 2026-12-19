@@ -533,6 +533,15 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 		// A static member is looked up on the class itself.
 		return &shape{decl: b, static: true}
 	case "const", "let", "var":
+		if b.Decl != nil && b.Decl.Type == "for_in_statement" {
+			if b.Decl.ChildByField("left") != b.Node || !b.Decl.HasChildOfType("of") {
+				return nil
+			}
+			if s := p.typeOf(b.Decl.ChildByField("right"), depth+1); s != nil {
+				return s.elem
+			}
+			return nil
+		}
 		if b.Decl == nil || b.Decl.ChildByField("name") != b.Node {
 			return nil
 		}
@@ -612,7 +621,8 @@ func (p *Project) memberType(m *member, depth int) *shape {
 // returnType is the shape a method returns, when it says `this` or names one.
 func (p *Project) returnType(m *member, recv *shape) *shape {
 	ret := m.node.ChildByField("return_type")
-	if ret == nil {
+	field := ret == nil
+	if field {
 		ret = m.node.ChildByField("type")
 	}
 	if ret == nil {
@@ -620,6 +630,17 @@ func (p *Project) returnType(m *member, recv *shape) *shape {
 	}
 	if strings.TrimSpace(strings.TrimPrefix(ret.Text(), ":")) == "this" {
 		return recv
+	}
+	// A property typed `() => T` returns T when called.
+	if t := annotatedType(ret); field && t != nil && t.Type == "function_type" {
+		r := t.ChildByField("return_type")
+		if r == nil {
+			return nil
+		}
+		if r.Text() == "this" {
+			return recv
+		}
+		return p.typeNode(r)
 	}
 	return p.annotation(ret)
 }

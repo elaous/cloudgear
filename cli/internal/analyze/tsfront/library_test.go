@@ -92,12 +92,67 @@ export function f(res: Res) { return res.status(1); }`), "res.status", false},
 		{"package that is not installed", map[string]string{"a.ts": `import type { Res } from "missing";
 export function f(res: Res) { return res.status(1); }`}, "res.status", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
+		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
+export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},
+		{"call result with a function argument", with(`import type { Res } from "lib";
+export function f(res: Res) { return res.json(() => 1).status(1); }`), "res.json(() => 1).status", false},
+		{"narrowed by instanceof", with(`import type { Res } from "lib";
+class Own { status() { return 1; } }
+export function f(res: Res) { if (res instanceof Own) return res.status(); }`), "res.status", false},
+		{"narrowed by a type guard", with(`import type { Res } from "lib";
+import type { Res as Own } from "./own";
+function isOwn(x: unknown): x is Own { return true; }
+export function f(res: Res) { if (isOwn(res)) return res.status(1); }`), "res.status", false},
+		{"module augmented by the project", with(`import type { Res } from "lib";
+declare module "lib" { interface Req { extra: string } }
+export function f(res: Res) { return res.status(1); }`), "res.status", false},
+		{"module shimmed by the project", map[string]string{"a.ts": `import type { Res } from "untyped";
+export function f(res: Res) { return res.status(1); }`, "shim.d.ts": `declare module "untyped" { export type Res = { status(n: number): void } }`, "node_modules/untyped/package.json": `{ "name": "untyped" }`}, "res.status", false},
+		{"global type merged by the project", with(`import type { Res } from "lib";
+declare global { namespace Express { interface User { id: string } } }
+export function f(res: Res) { return res.status(1); }`), "res.status", false},
+		{"window and environment merged by the project", with(`import type { Res } from "lib";
+declare global { interface Window { tag?: number } namespace NodeJS { interface ProcessEnv { TOKEN: string } } }
+export function f(res: Res) { return res.status(1); }`), "res.status", true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			p, obj := receiverOf(t, c.files, c.access)
 			if got := p.LibraryTyped(obj); got != c.want {
 				t.Fatalf("LibraryTyped(%s) = %v, want %v", obj.Text(), got, c.want)
+			}
+		})
+	}
+}
+
+func memberAt(t *testing.T, files map[string]string, access string) *Node {
+	t.Helper()
+	p, obj := receiverOf(t, files, access)
+	return p.MemberNode(obj.Parent)
+}
+
+func TestMemberNodeThroughLoopsAndFunctionProperties(t *testing.T) {
+	cases := []struct {
+		name, src, access, want string
+	}{
+		{"for-of over an annotated array", `type Route = { regex: RegExp; load: () => Promise<{ default: string }> };
+const routes: Route[] = [];
+export async function f() { for (const r of routes) return r.regex; }`, "r.regex", "regex: RegExp"},
+		{"call of a function-typed property", `type Route = { regex: RegExp; load: () => Promise<{ default: string }> };
+const routes: Route[] = [];
+export async function f() { for (const r of routes) return (await r.load()).default; }`, "(await r.load()).default", "default: string"},
+		{"for-in is not typed by its object", `const keys: { k: () => void }[] = [];
+export function f() { for (const k in keys) return k.k; }`, "k.k", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			m := memberAt(t, map[string]string{"a.ts": c.src}, c.access)
+			got := ""
+			if m != nil {
+				got = m.Text()
+			}
+			if got != c.want {
+				t.Fatalf("MemberNode(%s) = %q, want %q", c.access, got, c.want)
 			}
 		})
 	}

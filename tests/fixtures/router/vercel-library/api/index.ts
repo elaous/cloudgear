@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 type Handler = (req: VercelRequest, res: VercelResponse) => unknown;
+type Matcher = { load: () => Promise<{ default: Handler }>; names: string[]; regex: RegExp };
 
 export const routes = new Map<string, () => Promise<{ default: Handler }>>(
   Object.entries({
@@ -9,7 +10,7 @@ export const routes = new Map<string, () => Promise<{ default: Handler }>>(
   }),
 );
 
-const matchers = [...routes].map(([template, load]) => {
+const matchers: Matcher[] = [...routes].map(([template, load]) => {
   const names: string[] = [];
   const pattern = template.replace(/\{(\w+)\}/g, (_, name: string) => {
     names.push(name);

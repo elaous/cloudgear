@@ -18,6 +18,15 @@ var envObjects = map[string]bool{"process.env": true, "Bun.env": true, "import.m
 // ConfigString reads a value setup code gives as a string literal, a constant, a template or concatenation of
 // those, or an environment variable (with `??` or `||` defaults).
 func (a *Analyzer) ConfigString(n *tsfront.Node, what string) (string, error) {
+	value, err := a.ConfigStringRef(n, what)
+	if err == nil && envReferenceSyntax.MatchString(value) {
+		return "", fmt.Errorf("%s: env`...` is not supported here; it works in DNS domains and zones, BlobStore URIs, regions and secret paths", what)
+	}
+	return value, err
+}
+
+// ConfigStringRef is ConfigString for a value checked after env references are replaced.
+func (a *Analyzer) ConfigStringRef(n *tsfront.Node, what string) (string, error) {
 	if n != nil {
 		r := a.resolve(n, map[*tsfront.Node]bool{})
 		if r.bad != "" {
@@ -171,8 +180,8 @@ func (a *Analyzer) envReference(n *tsfront.Node) (name, bad string, ok bool) {
 		switch c.Type {
 		case "string_fragment":
 			name += c.Text()
-		case "template_substitution":
-			return "", "env`...` takes a variable name, without ${} substitutions", false
+		case "template_substitution", "escape_sequence":
+			return "", "env`...` takes a plain variable name, without ${} substitutions or escapes", false
 		}
 	}
 	if !envVariableName.MatchString(name) {

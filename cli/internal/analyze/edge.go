@@ -83,9 +83,9 @@ func normalizeHostname(name string) (string, error) {
 		masked = strings.Replace(masked, ref, fmt.Sprintf("%s%dz", sentinel, i), 1)
 	}
 	normalized := strings.TrimSuffix(strings.ToLower(trimASCII(masked)), ".")
-	lone := len(refs) > 0 && !strings.Contains(normalized, ".")
+	lone := len(refs) == 1 && normalized == fmt.Sprintf("%s%dz", sentinel, 0)
 	if (!hostnamePattern.MatchString(normalized) && !lone) || len(normalized) > 253 {
-		return "", fmt.Errorf(`Invalid domain name "%s"`, showEnvReferences(name))
+		return "", fmt.Errorf(`Invalid domain name "%s"`, ShowEnvReferences(name))
 	}
 	for i, ref := range refs {
 		normalized = strings.Replace(normalized, fmt.Sprintf("%s%dz", sentinel, i), ref, 1)
@@ -146,7 +146,7 @@ func newDNS(domain, zone string) (Dns, error) {
 	}
 	if zone == "" {
 		if envReferenceSyntax.MatchString(base) {
-			return Dns{}, fmt.Errorf(`Domain "%s" uses an environment reference, so its zone must be given`, showEnvReferences(d))
+			return Dns{}, fmt.Errorf(`Domain "%s" uses an environment reference, so its zone must be given`, ShowEnvReferences(d))
 		}
 		zone = defaultZone(base)
 	}
@@ -958,7 +958,7 @@ func (a *Analyzer) readDNSDecl(expr *tsfront.Node) (*DNSDecl, error) {
 	if d.ManageZone, err = a.readManageZone(options, at); err != nil {
 		return nil, err
 	}
-	if d.Domain, err = a.ConfigString(argAt(args, 1), at+": DNS domain"); err != nil {
+	if d.Domain, err = a.ConfigStringRef(argAt(args, 1), at+": DNS domain"); err != nil {
 		return nil, wrapAt(at, err)
 	}
 	return d, nil

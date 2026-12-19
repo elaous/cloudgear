@@ -63,7 +63,7 @@ func encodeFields(m Message, depth int, lines *[]string) {
 			encodeFields(v, depth+1, lines)
 			*lines = append(*lines, indent+"}")
 		case String:
-			*lines = append(*lines, indent+f.Name+": "+Quote(configText(string(v))))
+			*lines = append(*lines, indent+f.Name+": "+Quote(ConfigText(string(v))))
 		case Number:
 			*lines = append(*lines, indent+f.Name+": "+string(v))
 		case Bool:
@@ -112,16 +112,23 @@ const (
 	RefClose = "\x01"
 )
 
-// configText turns the analyzer's reference markers into ${NAME} and escapes every other ${ as $${.
-func configText(s string) string {
+// ConfigText turns the analyzer's reference markers into ${NAME} for a config value. A literal ${ is written $${,
+// and a literal $ that precedes a reference is written ${$}, so config.Expand reads every value back exactly.
+func ConfigText(s string) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {
+		next := ""
+		if i+1 < len(s) {
+			next = s[i+1 : i+2]
+		}
 		switch {
 		case s[i] == RefOpen[0]:
 			b.WriteString("${")
 		case s[i] == RefClose[0]:
 			b.WriteByte('}')
-		case s[i] == '$' && strings.HasPrefix(s[i:], "${"):
+		case s[i] == '$' && next == RefOpen:
+			b.WriteString("${$}")
+		case s[i] == '$' && next == "{":
 			b.WriteString("$$")
 		default:
 			b.WriteByte(s[i])

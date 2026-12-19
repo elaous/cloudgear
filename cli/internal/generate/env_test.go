@@ -119,3 +119,21 @@ func TestEnvTagIsChecked(t *testing.T) {
 		})
 	}
 }
+
+func TestNoMarkerBytesInErrors(t *testing.T) {
+	source := envHeader + "const b = env`BUCKET`; new BlobStore(\"aws\", `s3://${b}-Bad`);\n" + envFooter
+	_, err := generateZoneApp(t, source)
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if strings.ContainsAny(err.Error(), "\x00\x01") {
+		t.Fatalf("marker byte in %q", err)
+	}
+}
+
+func TestEnvIsRejectedInUnsupportedPositions(t *testing.T) {
+	source := envHeader + "new BlobStore(\"aws\", \"s3://x\", { prefix: env`P` });\n" + envFooter
+	if _, err := generateZoneApp(t, source); err == nil {
+		t.Fatal("expected env to be rejected here")
+	}
+}

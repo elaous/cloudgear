@@ -7,12 +7,13 @@ import (
 )
 
 var (
-	replacedHost   = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
-	replacedRegion = regexp.MustCompile(`^[a-z]{2,5}(-[a-z]+)+-\d$`)
+	replacedHost      = regexp.MustCompile(`^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$`)
+	replacedAWSRegion = regexp.MustCompile(`^[a-z]{2,5}(-[a-z]+)+-\d$`)
+	replacedGCPRegion = regexp.MustCompile(`^[a-z]+-[a-z]+\d+$`)
 )
 
 // Load replaces the ${NAME} references in a config text, decodes it, and checks what only the replaced values
-// reveal: hostnames, zones, regions and secret paths.
+// reveal: hostnames, zones, regions, paths and secret paths.
 func Load(text string, lookup func(string) (string, bool)) (*Config, error) {
 	replaced, err := Expand(text, lookup)
 	if err != nil {
@@ -36,9 +37,19 @@ func checkReplaced(cfg *Config) error {
 			return err
 		}
 	}
+	for _, name := range zoneNames(cfg) {
+		if err := checkHost(name, ""); err != nil {
+			return err
+		}
+	}
 	for _, r := range regions(cfg) {
-		if cfg.Provider == "aws" && r != "" && !replacedRegion.MatchString(r) {
-			return fmt.Errorf("cloudgear config: %q is not an AWS region such as \"eu-west-1\"", r)
+		if err := checkRegion(r.provider, r.region); err != nil {
+			return err
+		}
+	}
+	for _, c := range cfg.CDN {
+		if err := checkPath(c.Path); err != nil {
+			return err
 		}
 	}
 	for _, p := range secretPaths(cfg) {
@@ -54,16 +65,25 @@ type hostPair struct{ domain, zone string }
 func hostPairs(cfg *Config) []hostPair {
 	var out []hostPair
 	for _, c := range cfg.Certificate {
-		out = append(out, hostPair{c.Domain, c.DNS.Zone})
-	}
-	for _, c := range cfg.CDN {
+		out = append(out, hostPair{c.Domain, c.DNS.Zone}, hostPair{c.DNS.Domain, c.DNS.Zone})
 		out = append(out, hostPair{c.Domain, ""})
 	}
+	for _, c := range cfg.CDN {
+		out = append(out, hostPair{c.Domain, ""}, hostPair{c.Certificate, ""})
+	}
 	if cfg.API != nil {
-		out = append(out, hostPair{cfg.API.Domain, ""})
+		out = append(out, hostPair{cfg.API.Domain, ""}, hostPair{cfg.API.Certificate, ""})
 	}
 	for _, m := range cfg.Mailer {
-		out = append(out, hostPair{m.Domain, m.DNS.Zone})
+		out = append(out, hostPair{m.Domain, m.DNS.Zone}, hostPair{m.DNS.Domain, m.DNS.Zone})
+	}
+	return out
+}
+
+func zoneNames(cfg *Config) []string {
+	var out []string
+	for _, z := range cfg.DNSZone {
+		out = append(out, z.Name)
 	}
 	return out
 }
@@ -75,25 +95,55 @@ func checkHost(domain, zone string) error {
 			return fmt.Errorf("cloudgear config: %q must be a lowercase host name without a trailing dot", h)
 		}
 	}
-	if zone != "" && base != zone && !strings.HasSuffix(base, "."+zone) {
+	if zone != "" && base != "" && base != zone && !strings.HasSuffix(base, "."+zone) {
 		return fmt.Errorf("cloudgear config: domain %q is not inside zone %q", domain, zone)
 	}
 	return nil
 }
 
-func regions(cfg *Config) []string {
-	out := []string{cfg.Region}
+type providerRegion struct{ provider, region string }
+
+func regions(cfg *Config) []providerRegion {
+	out := []providerRegion{{cfg.Provider, cfg.Region}}
 	for _, c := range cfg.Certificate {
-		out = append(out, c.Region)
+		out = append(out, providerRegion{c.Provider, c.Region})
+	}
+	for _, m := range cfg.Mailer {
+		out = append(out, providerRegion{m.Provider, m.Region})
+	}
+	for _, r := range cfg.Resource {
+		out = append(out, providerRegion{cfg.Provider, r.Region})
 	}
 	for _, f := range cfg.Function {
 		for _, s := range f.Secret {
-			if s.Provider == "aws" {
-				out = append(out, s.Region)
-			}
+			out = append(out, providerRegion{s.Provider, s.Region})
 		}
 	}
 	return out
+}
+
+func checkRegion(provider, region string) error {
+	if region == "" {
+		return nil
+	}
+	switch provider {
+	case "aws":
+		if !replacedAWSRegion.MatchString(region) {
+			return fmt.Errorf("cloudgear config: %q is not an AWS region such as \"eu-west-1\"", region)
+		}
+	case "gcp":
+		if !replacedGCPRegion.MatchString(region) {
+			return fmt.Errorf("cloudgear config: %q is not a GCP region such as \"us-central1\"", region)
+		}
+	}
+	return nil
+}
+
+func checkPath(path string) error {
+	if strings.ContainsAny(path, "?*$") || strings.Contains(path, "..") {
+		return fmt.Errorf("cloudgear config: path %q must not contain \"..\", \"?\", \"*\" or \"$\"", path)
+	}
+	return nil
 }
 
 func secretPaths(cfg *Config) []string {

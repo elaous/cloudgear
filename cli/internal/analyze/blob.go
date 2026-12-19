@@ -80,7 +80,7 @@ func parseBlobURI(provider, uri string) (string, error) {
 	if m[1] != "" && (scheme == "undefined" || m[1] != scheme) {
 		return "", fmt.Errorf(`Blob URI "%s" uses scheme "%s", provider "%s" expects "%s"`, uri, m[1], provider, scheme)
 	}
-	if provider == "aws" && !s3Bucket.MatchString(envReferenceSyntax.ReplaceAllString(m[2], "x")) {
+	if provider == "aws" && !s3Bucket.MatchString(envReferenceSyntax.ReplaceAllString(m[2], "xxx")) {
 		return "", fmt.Errorf(`Invalid S3 bucket name "%s": use 3-63 lowercase letters, digits, dots and hyphens`, m[2])
 	}
 	return m[2], nil
@@ -155,7 +155,11 @@ func (a *Analyzer) readStringOption(options *tsfront.Node, name, at string) (val
 	if node == nil {
 		return "", false, fmt.Errorf("%s: %s must be a string literal", at, name)
 	}
-	v, err := a.ConfigString(node, at+": "+name)
+	read := a.ConfigString
+	if name == "region" || name == "zone" || name == "domain" {
+		read = a.ConfigStringRef
+	}
+	v, err := read(node, at+": "+name)
 	return v, err == nil, err
 }
 
@@ -355,7 +359,7 @@ func (a *Analyzer) readBlobArgs(expr *tsfront.Node, at string, isSite bool) (*Bl
 	if d.Provider, err = stringLiteral(providerArg, at+": BlobStore provider"); err != nil {
 		return nil, err
 	}
-	if d.URI, err = a.ConfigString(uriArg, at+": BlobStore URI"); err != nil {
+	if d.URI, err = a.ConfigStringRef(uriArg, at+": BlobStore URI"); err != nil {
 		return nil, err
 	}
 	if d.StorePath, err = a.readStorePath(optionsArg, at); err != nil {

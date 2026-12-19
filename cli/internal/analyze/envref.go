@@ -14,7 +14,7 @@ var (
 
 func envReferenceText(name string) string { return prototxt.RefOpen + name + prototxt.RefClose }
 
-// showEnvReferences renders the markers as ${NAME} for messages.
-func showEnvReferences(s string) string {
+// ShowEnvReferences renders the markers as ${NAME} for messages.
+func ShowEnvReferences(s string) string {
 	return strings.NewReplacer(prototxt.RefOpen, "${", prototxt.RefClose, "}").Replace(s)
 }

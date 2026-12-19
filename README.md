@@ -1516,6 +1516,8 @@ A lookup that fails (timeout, no resolver) is a warning, not a block. It is skip
 
 #### Deploy-time references: env`NAME`
 
+A `cloudgear.prototxt` generated before this feature that contains a literal `${` MUST be regenerated: the loader now reads `${NAME}` as a reference and `$${` as a literal `${`.
+
 `process.env.X` is read by `generate` and its value is written to `cloudgear.prototxt`. For a config that is
 committed and MUST NOT carry a domain, account or bucket name, use the `env` tag from `@cloudgear/core`:
 

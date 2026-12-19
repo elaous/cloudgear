@@ -113,6 +113,32 @@ func Generate(p *tsfront.Project, root string, opts Options) (*Result, error) {
 
 // GenerateWith is Generate for the given language front end.
 func GenerateWith(fe analyze.Frontend, root string, opts Options) (*Result, error) {
+	res, err := generateWith(fe, root, opts)
+	if err != nil {
+		if shown := analyze.ShowEnvReferences(err.Error()); shown != err.Error() {
+			return nil, shownError{shown, err}
+		}
+		return nil, err
+	}
+	for i, w := range res.Warnings {
+		res.Warnings[i] = analyze.ShowEnvReferences(w)
+	}
+	for i, n := range res.Notices {
+		res.Notices[i] = analyze.ShowEnvReferences(n)
+	}
+	return res, nil
+}
+
+// shownError is an error whose text has its env reference markers rendered, keeping the cause for errors.As.
+type shownError struct {
+	text  string
+	cause error
+}
+
+func (e shownError) Error() string { return e.text }
+func (e shownError) Unwrap() error { return e.cause }
+
+func generateWith(fe analyze.Frontend, root string, opts Options) (*Result, error) {
 	entry, err := filepath.Abs(opts.Entry)
 	if err != nil {
 		return nil, err
@@ -742,8 +768,8 @@ func edgeFields(model *analyze.Model, configPath string, warnings *[]string) ([]
 	carried := map[string]bool{}
 	carry := func(domain string) []prototxt.Field {
 		for _, p := range previous {
-			if p.domain == domain {
-				carried[domain] = true
+			if p.domain == prototxt.ConfigText(domain) {
+				carried[p.domain] = true
 				return p.fields
 			}
 		}
@@ -840,12 +866,10 @@ func previousAttached(configPath string) []carriedOrigins {
 	if err != nil {
 		return nil
 	}
-	checked, err := config.Expand(string(raw), func(string) (string, bool) { return "x", true })
-	if err != nil {
-		return nil
-	}
-	if _, err := config.Decode(checked); err != nil {
-		return nil
+	if !strings.Contains(string(raw), "${") {
+		if _, err := config.Decode(string(raw)); err != nil {
+			return nil
+		}
 	}
 	parsed, err := prototxt.Parse(string(raw))
 	if err != nil {

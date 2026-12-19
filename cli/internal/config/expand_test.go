@@ -48,3 +48,21 @@ func TestExpandTouchesOnlyQuotedStrings(t *testing.T) {
 		t.Fatalf("got %q, %v", got, err)
 	}
 }
+
+func TestExpandReadsBackEveryEncodedLiteral(t *testing.T) {
+	none := lookupFrom(nil)
+	for in, want := range map[string]string{
+		`"run $${HOME:-/x} now"`:   `"run ${HOME:-/x} now"`,
+		`"arn/$${aws:username}/*"`: `"arn/${aws:username}/*"`,
+		`"empty $${} and $${1}"`:   `"empty ${} and ${1}"`,
+		`"price ${$}5 and $5"`:     `"price $5 and $5"`,
+		`"literal $$${X}"`:         `"literal $${X}"`,
+		`"${$}${PRICE}"`:           `"$9"`,
+	} {
+		got, err := Expand(in, lookupFrom(map[string]string{"PRICE": "9"}))
+		if err != nil || got != want {
+			t.Errorf("%s: got %q, %v want %q", in, got, err, want)
+		}
+	}
+	_ = none
+}

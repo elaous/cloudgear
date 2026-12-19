@@ -7,10 +7,10 @@ import (
 	"strings"
 )
 
-var reference = regexp.MustCompile(`\$?\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
+var reference = regexp.MustCompile(`^\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
 
-// Expand replaces each ${NAME} inside a quoted string of a config text with the value lookup returns. $${NAME}
-// stays a literal ${NAME}; text outside quotes and comments is copied as it is. It fails naming every variable that
+// Expand replaces each ${NAME} inside a quoted string of a config text with the value lookup returns. $${ is a
+// literal ${ and ${$} a literal $; text outside quotes and comments is copied as it is. It fails naming every variable that
 // is unset or empty, or whose value has a line break.
 func Expand(text string, lookup func(string) (string, bool)) (string, error) {
 	var unset, invalid []string
@@ -59,22 +59,34 @@ func Expand(text string, lookup func(string) (string, bool)) (string, error) {
 
 func expandString(body string, quote byte, lookup func(string) (string, bool), unset, invalid *[]string) string {
 	escape := strings.NewReplacer(`\`, `\\`, string(quote), `\`+string(quote))
-	return reference.ReplaceAllStringFunc(body, func(match string) string {
-		if strings.HasPrefix(match, "$$") {
-			return match[1:]
-		}
-		name := match[2 : len(match)-1]
-		value, ok := lookup(name)
+	var out strings.Builder
+	for i := 0; i < len(body); {
 		switch {
-		case !ok || value == "":
-			*unset = append(*unset, name)
-		case strings.ContainsAny(value, "\r\n"):
-			*invalid = append(*invalid, name)
+		case strings.HasPrefix(body[i:], "$${"):
+			out.WriteString("${")
+			i += 3
+		case strings.HasPrefix(body[i:], "${$}"):
+			out.WriteByte('$')
+			i += 4
 		default:
-			return escape.Replace(value)
+			if m := reference.FindStringSubmatch(body[i:]); m != nil && strings.HasPrefix(body[i:], "${") {
+				value, ok := lookup(m[1])
+				switch {
+				case !ok || value == "":
+					*unset = append(*unset, m[1])
+				case strings.ContainsAny(value, "\r\n"):
+					*invalid = append(*invalid, m[1])
+				default:
+					out.WriteString(escape.Replace(value))
+				}
+				i += len(m[0])
+				continue
+			}
+			out.WriteByte(body[i])
+			i++
 		}
-		return match
-	})
+	}
+	return out.String()
 }
 
 func names(list []string) string {

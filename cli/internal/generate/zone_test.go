@@ -15,6 +15,11 @@ import (
 
 func generateZoneApp(t *testing.T, source string) (string, error) {
 	t.Helper()
+	return generateZoneAppOver(t, source, "")
+}
+
+func generateZoneAppOver(t *testing.T, source, previous string) (string, error) {
+	t.Helper()
 	root, err := filepath.Abs("../../..")
 	if err != nil {
 		t.Fatal(err)
@@ -27,6 +32,11 @@ func generateZoneApp(t *testing.T, source string) (string, error) {
 	entry := filepath.Join(dir, "app.ts")
 	if err := os.WriteFile(entry, []byte(source), 0o644); err != nil {
 		t.Fatal(err)
+	}
+	if previous != "" {
+		if err := os.WriteFile(filepath.Join(dir, "cloudgear.prototxt"), []byte(previous), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	p := tsfront.NewProject()
 	p.Root = root

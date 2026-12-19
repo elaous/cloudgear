@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 )
@@ -51,6 +52,9 @@ func (a *Analyzer) ConfigStringRef(n *tsfront.Node, what string) (string, error)
 
 func (a *Analyzer) resolve(n *tsfront.Node, seen map[*tsfront.Node]bool) resolved {
 	if v, ok := n.StringValue(); ok {
+		if strings.ContainsAny(v, "\x00\x01") {
+			return resolved{ok: true, bad: "a string cannot contain the control characters U+0000 or U+0001"}
+		}
 		return resolved{value: v, ok: true}
 	}
 	switch n.Type {

@@ -137,3 +137,32 @@ func TestEnvIsRejectedInUnsupportedPositions(t *testing.T) {
 		t.Fatal("expected env to be rejected here")
 	}
 }
+
+func TestAttachedOriginsAreStableAcrossRegenerations(t *testing.T) {
+	source := envHeader + envBody + envFooter
+	first, err := generateZoneApp(t, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	marker := `bucket: "web.${ENV_DOMAIN}"`
+	if !strings.Contains(first, marker) {
+		t.Fatalf("no cdn block to attach to:\n%s", first)
+	}
+	attached := "  attached {\n    id: \"api\"\n    origin: \"{\\\"Id\\\":\\\"api\\\",\\\"DomainName\\\":\\\"${API_HOST}\\\",\\\"Note\\\":\\\"$${LIT}\\\"}\"\n  }\n"
+	idx := strings.Index(first, marker)
+	end := idx + strings.Index(first[idx:], "\n") + 1
+	previous := first[:end] + attached + first[end:]
+	second, err := generateZoneAppOver(t, source, previous)
+	if err != nil {
+		t.Fatal(err)
+	}
+	third, err := generateZoneAppOver(t, source, second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{second, third} {
+		if !strings.Contains(text, `\"DomainName\":\"${API_HOST}\"`) || !strings.Contains(text, `$${LIT}`) || strings.Contains(text, "$$$") {
+			t.Fatalf("attached text changed:\n%s", text)
+		}
+	}
+}

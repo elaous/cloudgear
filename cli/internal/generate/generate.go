@@ -866,10 +866,12 @@ func previousAttached(configPath string) []carriedOrigins {
 	if err != nil {
 		return nil
 	}
-	if !strings.Contains(string(raw), "${") {
-		if _, err := config.Decode(string(raw)); err != nil {
-			return nil
-		}
+	expanded, err := config.Expand(string(raw), func(string) (string, bool) { return "x.example.com", true })
+	if err != nil {
+		return nil
+	}
+	if _, err := config.Decode(expanded); err != nil {
+		return nil
 	}
 	parsed, err := prototxt.Parse(string(raw))
 	if err != nil {
@@ -890,7 +892,7 @@ func previousAttached(configPath string) []carriedOrigins {
 					domain = string(v)
 				}
 			case g.Name == "attached":
-				attached = append(attached, g)
+				attached = append(attached, rawToAnalyzerText(g))
 			}
 		}
 		if len(attached) == 0 {
@@ -1082,4 +1084,19 @@ func loopNotices(fn *analyze.Function) []string {
 		}
 	}
 	return out
+}
+
+// rawToAnalyzerText converts the written config text in a parsed field back to the form encodeFields expects.
+func rawToAnalyzerText(f prototxt.Field) prototxt.Field {
+	switch v := f.Value.(type) {
+	case prototxt.String:
+		f.Value = prototxt.String(prototxt.FromConfigText(string(v)))
+	case prototxt.Message:
+		out := make(prototxt.Message, len(v))
+		for i, g := range v {
+			out[i] = rawToAnalyzerText(g)
+		}
+		f.Value = out
+	}
+	return f
 }

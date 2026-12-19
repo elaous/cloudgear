@@ -66,3 +66,10 @@ func TestExpandReadsBackEveryEncodedLiteral(t *testing.T) {
 	}
 	_ = none
 }
+
+func TestExpandKeepsDollarRunsBeforeAReference(t *testing.T) {
+	got, err := Expand(`"${$}${$}${N}"`, lookupFrom(map[string]string{"N": "nv"}))
+	if err != nil || got != `"$$nv"` {
+		t.Fatalf("got %q, %v", got, err)
+	}
+}

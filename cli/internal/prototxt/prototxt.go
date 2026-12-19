@@ -126,12 +126,43 @@ func ConfigText(s string) string {
 			b.WriteString("${")
 		case s[i] == RefClose[0]:
 			b.WriteByte('}')
-		case s[i] == '$' && next == RefOpen:
+		case s[i] == '$' && dollarsBeforeReference(s[i:]):
 			b.WriteString("${$}")
 		case s[i] == '$' && next == "{":
 			b.WriteString("$$")
 		default:
 			b.WriteByte(s[i])
+		}
+	}
+	return b.String()
+}
+
+func dollarsBeforeReference(s string) bool {
+	return strings.HasPrefix(strings.TrimLeft(s, "$"), RefOpen)
+}
+
+// FromConfigText is the inverse of ConfigText: it turns written config text back into the analyzer's form.
+func FromConfigText(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		switch {
+		case strings.HasPrefix(s[i:], "$${"):
+			b.WriteString("${")
+			i += 3
+		case strings.HasPrefix(s[i:], "${$}"):
+			b.WriteByte('$')
+			i += 4
+		case strings.HasPrefix(s[i:], "${"):
+			end := strings.IndexByte(s[i:], '}')
+			if end < 0 {
+				b.WriteString(s[i:])
+				return b.String()
+			}
+			b.WriteString(RefOpen + s[i+2:i+end] + RefClose)
+			i += end + 1
+		default:
+			b.WriteByte(s[i])
+			i++
 		}
 	}
 	return b.String()

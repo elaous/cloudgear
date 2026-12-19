@@ -12,3 +12,12 @@ func TestEncodeEscapesLiteralDollarBracesAndKeepsReferences(t *testing.T) {
 		t.Fatalf("got %q want %q", got, want)
 	}
 }
+
+func TestConfigTextRoundTripsEveryRunOfDollars(t *testing.T) {
+	for _, in := range []string{"$$" + RefOpen + "N" + RefClose, "$$$" + RefOpen + "N" + RefClose + "$", "$${", "$$${x}", "a$" + RefOpen + "N" + RefClose + "${b}"} {
+		text := ConfigText(in)
+		if back := FromConfigText(text); back != in {
+			t.Errorf("%q -> %q -> %q", in, text, back)
+		}
+	}
+}

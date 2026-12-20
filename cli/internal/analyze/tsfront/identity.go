@@ -304,21 +304,28 @@ func (p *Project) bufferExcluded(e *Node, b *Binding) bool {
 // classScopes start code that runs apart from the expression around the class.
 var classScopes = map[string]bool{"class_body": true, "public_field_definition": true, "class_static_block": true}
 
-// overloaded is a method declared more than once in the same body.
+// overloaded is a method whose declarations in the same body disagree on what they return.
 func overloaded(m *Node) bool {
 	if m.Parent == nil {
 		return false
 	}
-	name, count := memberName(m), 0
+	name, ret := memberName(m), returnText(m)
 	for _, c := range m.Parent.Children {
 		switch c.Type {
 		case "method_signature", "method_definition", "abstract_method_signature":
-			if memberName(c) == name {
-				count++
+			if c != m && memberName(c) == name && c.ChildByField("body") == nil && returnText(c) != ret {
+				return true
 			}
 		}
 	}
-	return count > 1
+	return false
+}
+
+func returnText(m *Node) string {
+	if r := m.ChildByField("return_type"); r != nil {
+		return strings.Join(strings.Fields(r.Text()), " ")
+	}
+	return ""
 }
 
 // sameType compares shapes through arrays and promises.

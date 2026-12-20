@@ -706,6 +706,12 @@ func memberNameOf(n *tsfront.Node) string {
 
 // instanceofTarget is the class on the right of `instanceof`, which tests a value without building one.
 func instanceofTarget(n *tsfront.Node) bool {
+	if p := n.Parent; p != nil && p.Type == "member_expression" && p.ChildByField("property") == n {
+		n = p
+	}
+	for n.Parent != nil && n.Parent.Type == "parenthesized_expression" {
+		n = n.Parent
+	}
 	p := n.Parent
 	return p != nil && p.Type == "binary_expression" && p.ChildByField("right") == n && p.ChildByField("operator") != nil && p.ChildByField("operator").Text() == "instanceof"
 }
@@ -784,7 +790,11 @@ func extendsOf(class *tsfront.Node) *tsfront.Node {
 
 // classBase is the project class an `extends` expression names, or nil with ok set when it holds no project code.
 func (a *Analyzer) classBase(v *tsfront.Node) (base *tsfront.Node, ok bool) {
-	if v == nil {
+	return a.classBaseAt(v, 0)
+}
+
+func (a *Analyzer) classBaseAt(v *tsfront.Node, depth int) (base *tsfront.Node, ok bool) {
+	if v == nil || depth > 8 {
 		return nil, false
 	}
 	if a.outsideProject(v) {
@@ -793,7 +803,11 @@ func (a *Analyzer) classBase(v *tsfront.Node) (base *tsfront.Node, ok bool) {
 	var b *tsfront.Binding
 	switch v.Type {
 	case "identifier":
-		b = a.P.Ultimate(a.P.DeclaredAny(v))
+		raw := a.P.DeclaredAny(v)
+		if raw != nil && raw.Kind == "param" {
+			return nil, true
+		}
+		b = a.P.Ultimate(raw)
 	case "member_expression":
 		obj, prop := v.ChildByField("object"), v.ChildByField("property")
 		if obj == nil || prop == nil || obj.Type != "identifier" {
@@ -819,6 +833,8 @@ func (a *Analyzer) classBase(v *tsfront.Node) (base *tsfront.Node, ok bool) {
 	case b.Kind == "const" && b.Decl.Type == "variable_declarator" && plainDeclarator(b.Decl):
 		if c := b.Decl.ChildByField("value"); c != nil && c.Unwrap().Type == "class" {
 			return c.Unwrap(), true
+		} else if c != nil && (c.Unwrap().Type == "identifier" || c.Unwrap().Type == "member_expression") {
+			return a.classBaseAt(c.Unwrap(), depth+1)
 		}
 	}
 	return nil, false

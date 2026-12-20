@@ -231,6 +231,69 @@ Base = class { constructor() { void sb.get("k"); } };
 class Child extends Base {}
 export default async function handler() { return new Child(); }
 `}, nil},
+		{"app class behind a barrel that also re-exports a package", map[string]string{
+			"node_modules/emitter/package.json": `{"name": "emitter", "types": "index.d.ts"}`,
+			"node_modules/emitter/index.d.ts": `export declare class EventEmitter { emit(name: string): boolean; }
+`,
+			"models/db.ts": `export * from "emitter";
+`,
+			"models/repo.ts": `import { sa } from "../stores.ts";
+export class Repo { constructor() { void sa.get("k"); } }
+`,
+			"models/index.ts": `export * from "./db.ts";
+export * from "./repo.ts";
+`,
+			"handler.ts": `import { Repo } from "./models/index.ts";
+import * as models from "./models/index.ts";
+class UserRepo extends Repo {}
+class TeamRepo extends models.Repo {}
+export default async function handler() { new TeamRepo(); return new UserRepo(); }
+`}, []string{"basea"}},
+		{"class type parameter named like a project class", map[string]string{
+			"lib.ts": `import { sa, sb } from "./stores.ts";
+export class Client { get() { return sa.get("k"); } }
+export class Other { get() { return sb.get("k"); } }
+export class Box<Client extends { get(): unknown }> { constructor(private c: Client) {} open(): Client { return this.c; } }
+`,
+			"handler.ts": `import { Box, Other } from "./lib.ts";
+export default async function handler() { return new Box(new Other()).open().get(); }
+`}, nil},
+		{"method type parameter named like a project class", map[string]string{
+			"lib.ts": `import { sa, sb } from "./stores.ts";
+export class Client { get() { return sa.get("k"); } }
+export class Other { get() { return sb.get("k"); } }
+export class Box { open<Client extends { get(): unknown }>(c: Client): Client { return c; } }
+`,
+			"handler.ts": `import { Box, Other } from "./lib.ts";
+export default async function handler() { return new Box().open(new Other()).get(); }
+`}, nil},
+		{"mixin whose base is a parameter", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+type Constructor = new (...args: any[]) => {};
+function Timestamped<TBase extends Constructor>(Base: TBase) { return class extends Base { ts = Date.now(); }; }
+class User { constructor() { void sa.get("k"); } }
+const TimestampedUser = Timestamped(User);
+export default async function handler() { return new TimestampedUser(); }
+`}, []string{"basea"}},
+		{"base held in a constant alias", map[string]string{
+			"node_modules/emitter/package.json": `{"name": "emitter", "types": "index.d.ts"}`,
+			"node_modules/emitter/index.d.ts": `export declare class EventEmitter { emit(name: string): boolean; }
+`,
+			"handler.ts": `import { EventEmitter } from "emitter";
+import { sb } from "./stores.ts";
+const Emitter = EventEmitter;
+class Bus extends Emitter {}
+class A { constructor() { void sb.get("k"); } }
+export default async function handler() { new Bus(); const Base = A; const C = class extends Base {}; return new C(); }
+`}, []string{"baseb"}},
+		{"instanceof in parentheses", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+function Coded<T extends new (...a: any[]) => Error>(B: T) { return class extends B { code = 1; }; }
+export class AppError extends Coded(Error) {}
+export default async function handler() {
+  try { return await sa.get("k"); } catch (e) { if (e instanceof (AppError)) return null; throw e; }
+}
+`}, []string{"basea"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -586,7 +586,7 @@ func (p *Project) bases(owner *Binding) []*Binding {
 
 // typeName resolves a type reference to the class, interface or alias it names.
 func (p *Project) typeName(t *Node) *Binding {
-	if t == nil || t.Type != "type_identifier" {
+	if t == nil || t.Type != "type_identifier" || typeParameter(t) {
 		return nil
 	}
 	b := p.Ultimate(t.File.scopeAt(t).lookup(t.Text()))
@@ -1214,22 +1214,9 @@ func (p *Project) callbackElement(fn *Node, index int, depth int) *shape {
 
 // returnOf is the shape a function returns: the annotated one, or the one every `return` agrees on. An async
 // function returns a promise of it.
-// shadowsAType says whether a type parameter has the name of a project type, which the binder would read instead.
-func (p *Project) shadowsAType(params *Node) bool {
-	if params == nil {
-		return false
-	}
-	for _, tp := range params.NamedChildren() {
-		if name := tp.ChildByField("name"); name != nil && p.typeName(name) != nil {
-			return true
-		}
-	}
-	return false
-}
-
 func (p *Project) returnOf(fn *Node, depth int) *shape {
 	// A generator returns the library's Generator.
-	if fn.HasChildOfType("*") || strings.HasPrefix(fn.Type, "generator_") || p.shadowsAType(fn.ChildByField("type_parameters")) {
+	if fn.HasChildOfType("*") || strings.HasPrefix(fn.Type, "generator_") {
 		return nil
 	}
 	if declared := p.annotation(fn.ChildByField("return_type")); declared != nil {

@@ -563,21 +563,30 @@ func (p *Project) LeavesApp(b *Binding) bool {
 
 // rawExport is the binding or next hop a file exports under a name, before any hop is followed.
 func (p *Project) rawExport(f *File, name string, depth int) *Binding {
+	b, outside := p.rawExportIn(f, name, depth)
+	if b != nil {
+		return b
+	}
+	return outside
+}
+
+// rawExportIn is a name's binding in app files, or failing that a hop into a star export that leaves the app.
+func (p *Project) rawExportIn(f *File, name string, depth int) (*Binding, *Binding) {
 	if depth > 32 {
-		return nil
+		return nil, nil
 	}
 	if e, ok := f.exports[name]; ok {
 		switch {
 		case e.binding != nil:
-			return e.binding
+			return e.binding, nil
 		case e.from != "":
-			return &Binding{Name: name, File: f, Kind: "import", Import: &ImportRef{e.from, e.name}}
+			return &Binding{Name: name, File: f, Kind: "import", Import: &ImportRef{e.from, e.name}}, nil
 		default:
-			return f.scope.lookup(e.name)
+			return f.scope.lookup(e.name), nil
 		}
 	}
 	if name == "default" {
-		return nil
+		return nil, nil
 	}
 	var outside *Binding
 	for _, star := range f.stars {
@@ -589,12 +598,16 @@ func (p *Project) rawExport(f *File, name string, depth int) *Binding {
 			continue
 		}
 		if target := p.Load(path); target != nil {
-			if b := p.rawExport(target, name, depth+1); b != nil {
-				return b
+			b, out := p.rawExportIn(target, name, depth+1)
+			if b != nil {
+				return b, nil
+			}
+			if outside == nil {
+				outside = out
 			}
 		}
 	}
-	return outside
+	return nil, outside
 }
 
 // DeclaredAny is the binding an identifier names in its own file, before imports are followed.

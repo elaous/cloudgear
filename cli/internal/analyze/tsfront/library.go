@@ -55,6 +55,8 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 	case "member_expression":
 		prop := e.ChildByField("property")
 		return prop != nil && prop.Type == "property_identifier" && p.libraryTyped(e.ChildByField("object"), depth+1)
+	case "subscript_expression":
+		return p.libraryTyped(e.ChildByField("object"), depth+1)
 	case "call_expression":
 		fn := e.ChildByField("function")
 		if fn == nil || e.ChildByField("type_arguments") != nil {
@@ -65,6 +67,9 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		}
 		if fn.Type != "member_expression" {
 			return false
+		}
+		if obj := fn.ChildByField("object"); anyResults[fn.Text()] && obj != nil && obj.Type == "identifier" && p.Reference(obj) == nil && p.runtimeGlobal(obj) {
+			return true
 		}
 		if args := e.ChildByField("arguments"); args != nil {
 			for _, arg := range args.NamedChildren() {
@@ -77,6 +82,9 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 	}
 	return false
 }
+
+// anyResults are runtime calls typed `any`, whatever their arguments.
+var anyResults = map[string]bool{"JSON.parse": true}
 
 // runtimeFunctions are global functions whose results are runtime library types.
 var runtimeFunctions = map[string]bool{"fetch": true}

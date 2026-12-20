@@ -128,6 +128,10 @@ export async function f() { const check = await request("/x"); return check.stat
 		{"type parameter named like a package type", with(`import type { Res } from "lib";
 export function f<Res>(res: Res) { return (res as any).status; }
 export function g<Res>(res: Res) { return res.status; }`), "res.status", false},
+		{"element of a parsed JSON value", with(`const o = { id: () => 1 };
+export function f(text: string) { const parsed = JSON.parse(text.trim()); if (Array.isArray(parsed)) return parsed[0].id; }`), "parsed[0].id", true},
+		{"JSON shadowed by the project", with(`const JSON = { parse: (t: string) => ({ id: () => 1 }) };
+export function f(text: string) { const parsed = JSON.parse(text); return parsed.id(); }`), "parsed.id", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},

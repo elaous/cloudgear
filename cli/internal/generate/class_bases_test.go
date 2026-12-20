@@ -141,7 +141,7 @@ class Base { constructor() { void sa.get("k"); } }
 const Child = class extends Base {};
 export default async function handler() { return new Child(); }
 `}, []string{"basea"}},
-		{"mixin over a project base", map[string]string{
+		{"package mixin over a project base", map[string]string{
 			"node_modules/mixins/package.json": `{"name": "mixins", "types": "index.d.ts"}`,
 			"node_modules/mixins/index.d.ts": `export declare function Mixin<T>(base: T): T;
 `,
@@ -150,7 +150,7 @@ import { sa } from "./stores.ts";
 class Base { constructor() { void sa.get("k"); } }
 class Child extends Mixin(Base) {}
 export default async function handler() { return new Child(); }
-`}, nil},
+`}, []string{"basea"}},
 		{"base from a workspace package", map[string]string{
 			"packages/db/package.json": `{"name": "@acme/db", "main": "index.ts"}`,
 			"packages/db/index.ts": `import { sa } from "../../stores.ts";
@@ -204,7 +204,7 @@ import { sa } from "./stores.ts";
 function init() { return sa.get("k"); }
 class Child extends Make({ init }) {}
 export default async function handler() { return new Child(); }
-`}, nil},
+`}, []string{"basea"}},
 		{"instanceof a class whose base cannot be read", map[string]string{
 			"handler.ts": `import { sa } from "./stores.ts";
 function Coded<T extends new (...a: any[]) => Error>(B: T) { return class extends B { code = 1; }; }
@@ -293,6 +293,63 @@ export class AppError extends Coded(Error) {}
 export default async function handler() {
   try { return await sa.get("k"); } catch (e) { if (e instanceof (AppError)) return null; throw e; }
 }
+`}, []string{"basea"}},
+		{"barrels that re-export each other", map[string]string{
+			"node_modules/emitter/package.json": `{"name": "emitter", "types": "index.d.ts"}`,
+			"node_modules/emitter/index.d.ts": `export declare class EventEmitter { emit(name: string): boolean; }
+`,
+			"models/db.ts": `export * from "emitter";
+`,
+			"models/m0.ts": "export * from \"./index.ts\";\nexport class M0 {}\n",
+			"models/m1.ts": "export * from \"./index.ts\";\nexport class M1 {}\n",
+			"models/m2.ts": "export * from \"./index.ts\";\nexport class M2 {}\n",
+			"models/m3.ts": "export * from \"./index.ts\";\nexport class M3 {}\n",
+			"models/m4.ts": "export * from \"./index.ts\";\nexport class M4 {}\n",
+			"models/m5.ts": "export * from \"./index.ts\";\nexport class M5 {}\n",
+			"models/index.ts": `export * from "./db.ts";
+export * from "./m0.ts";
+export * from "./m1.ts";
+export * from "./m2.ts";
+export * from "./m3.ts";
+export * from "./m4.ts";
+export * from "./m5.ts";
+`,
+			"handler.ts": `import { EventEmitter } from "./models/index.ts";
+import { sa } from "./stores.ts";
+class Bus extends EventEmitter {}
+export default async function handler() { new Bus(); return sa.get("k"); }
+`}, []string{"basea"}},
+		{"class with an unreadable base named only as a type", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+const bases = [Error];
+export class AppError extends bases[0] { code = 1; }
+function isAppError(e: unknown): e is AppError { return typeof e === "object"; }
+function report(e: AppError) { return e.code; }
+export default async function handler() {
+  try { return await sa.get("k"); } catch (e) { if (isAppError(e)) report(e); return (e as AppError).code; }
+}
+`}, []string{"basea"}},
+		{"unreadable base of a class a container may build", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+const bases = [Error];
+export class Dep extends bases[0] {}
+function Injectable() { return (_c: unknown) => {}; }
+@Injectable()
+class Service { constructor(private d: Dep) {} }
+export default async function handler() { void Service; return sa.get("k"); }
+`}, nil},
+		{"handbook mixin written inline", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+type Constructor = new (...args: any[]) => {};
+function Timestamped<TBase extends Constructor>(Base: TBase) { return class extends Base { ts = Date.now(); }; }
+class User { constructor() { void sa.get("k"); } }
+class Admin extends Timestamped(User) {}
+export default async function handler() { return new Admin(); }
+`}, []string{"basea"}},
+		{"static block", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+class Cfg { static { void sa.get("k"); } }
+export default async function handler() { return Cfg; }
 `}, []string{"basea"}},
 	}
 	for _, c := range cases {

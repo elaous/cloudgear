@@ -563,7 +563,7 @@ func (p *Project) LeavesApp(b *Binding) bool {
 
 // rawExport is the binding or next hop a file exports under a name, before any hop is followed.
 func (p *Project) rawExport(f *File, name string, depth int) *Binding {
-	b, outside := p.rawExportIn(f, name, depth)
+	b, outside := p.rawExportIn(f, name, depth, map[string]bool{})
 	if b != nil {
 		return b
 	}
@@ -571,10 +571,11 @@ func (p *Project) rawExport(f *File, name string, depth int) *Binding {
 }
 
 // rawExportIn is a name's binding in app files, or failing that a hop into a star export that leaves the app.
-func (p *Project) rawExportIn(f *File, name string, depth int) (*Binding, *Binding) {
-	if depth > 32 {
+func (p *Project) rawExportIn(f *File, name string, depth int, seen map[string]bool) (*Binding, *Binding) {
+	if depth > 32 || seen[f.Path+"#"+name] {
 		return nil, nil
 	}
+	seen[f.Path+"#"+name] = true
 	if e, ok := f.exports[name]; ok {
 		switch {
 		case e.binding != nil:
@@ -598,7 +599,7 @@ func (p *Project) rawExportIn(f *File, name string, depth int) (*Binding, *Bindi
 			continue
 		}
 		if target := p.Load(path); target != nil {
-			b, out := p.rawExportIn(target, name, depth+1)
+			b, out := p.rawExportIn(target, name, depth+1, seen)
 			if b != nil {
 				return b, nil
 			}

@@ -543,7 +543,10 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 		}
 	}
-	traceClasses := func(chain []*tsfront.Node, n *tsfront.Node) {
+	traceClasses := func(chain, code []*tsfront.Node, n *tsfront.Node) {
+		for _, c := range code {
+			trace(c, n, false)
+		}
 		for _, c := range chain {
 			body := c.ChildByField("body")
 			if body == nil {
@@ -557,6 +560,8 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					if v := m.ChildByField("value"); v != nil {
 						trace(v, n, true)
 					}
+				case m.Type == "class_static_block":
+					trace(m, n, false)
 				}
 			}
 		}
@@ -564,14 +569,14 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 	visit := func(n *tsfront.Node) {
 		if n.Type == "class" {
 			// A class expression's walk does not reach its bases, whose constructors run when it is built.
-			chain, err := a.classChain(n)
+			chain, code, err := a.classChain(n)
 			if err != nil {
 				if firstErr == nil {
 					firstErr = err
 				}
 				return
 			}
-			traceClasses(chain[1:], n)
+			traceClasses(chain[1:], code, n)
 			return
 		}
 		if n.Type == "call_expression" {
@@ -669,9 +674,9 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			switch decl.Type {
 			case "class_declaration", "abstract_class_declaration":
-				chain, err := a.classChain(decl)
-				if err != nil && instanceofTarget(n) {
-					chain, err = []*tsfront.Node{decl}, nil
+				chain, code, err := a.classChain(decl)
+				if err != nil && builds(n) == buildsNothing {
+					chain, code, err = []*tsfront.Node{decl}, nil, nil
 				}
 				if err != nil {
 					if firstErr == nil {
@@ -679,12 +684,16 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					}
 					return
 				}
-				traceClasses(chain, n)
+				traceClasses(chain, code, n)
 			case "variable_declarator", "pair", "public_field_definition":
 				if decl.Type == "variable_declarator" && !plainDeclarator(decl) {
 					break
 				}
 				if v := decl.ChildByField("value"); v != nil {
+					if v.Unwrap().Type == "class" && instanceofTarget(n) {
+						// Testing against a class runs none of its code.
+						break
+					}
 					trace(v, n, false)
 				}
 			}
@@ -702,6 +711,46 @@ func memberNameOf(n *tsfront.Node) string {
 		return name.Text()
 	}
 	return ""
+}
+
+type buildKind int
+
+const (
+	buildsMaybe buildKind = iota
+	buildsNothing
+)
+
+// builds says whether a reference to a class can build it: a type builds nothing, except a constructor parameter
+// of a decorated class, which a container may build.
+func builds(n *tsfront.Node) buildKind {
+	if instanceofTarget(n) {
+		return buildsNothing
+	}
+	if n.Type != "type_identifier" && (n.Parent == nil || n.Parent.Type != "type_query") {
+		return buildsMaybe
+	}
+	for p := n.Parent; p != nil; p = p.Parent {
+		if p.Type != "required_parameter" && p.Type != "optional_parameter" {
+			continue
+		}
+		method := p.Parent
+		if method != nil {
+			method = method.Parent
+		}
+		if method == nil || method.Type != "method_definition" || memberNameOf(method) != "constructor" {
+			return buildsNothing
+		}
+		for c := method.Parent; c != nil; c = c.Parent {
+			if c.Type == "class_declaration" || c.Type == "abstract_class_declaration" || c.Type == "class" {
+				if c.HasChildOfType("decorator") {
+					return buildsMaybe
+				}
+				return buildsNothing
+			}
+		}
+		return buildsNothing
+	}
+	return buildsNothing
 }
 
 // instanceofTarget is the class on the right of `instanceof`, which tests a value without building one.
@@ -757,18 +806,25 @@ func (a *Analyzer) namespaceValue(n *tsfront.Node) bool {
 	return p != nil && (p.Type != "member_expression" || p.ChildByField("object") != n) && p.Type != "nested_type_identifier" && p.Type != "nested_identifier" && p.Type != "type_query"
 }
 
-// classChain is a class and the project classes it extends, whose constructors and fields run when it is built.
-func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, error) {
+// classChain is a class and the project classes it extends, whose constructors and fields run when it is built,
+// and the base expressions that are calls, which run as code when the class is defined.
+func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, []*tsfront.Node, error) {
 	out := []*tsfront.Node{decl}
+	var code []*tsfront.Node
 	seen := map[*tsfront.Node]bool{decl: true}
 	for c := decl; c != nil; {
 		ext := extendsOf(c)
 		if ext == nil {
 			break
 		}
-		base, ok := a.classBase(ext.ChildByField("value"))
+		v := ext.ChildByField("value")
+		if v != nil && v.Unwrap().Type == "call_expression" && !a.outsideProject(v) {
+			code = append(code, v)
+			break
+		}
+		base, ok := a.classBase(v)
 		if !ok {
-			return nil, unsupported("a class base that cannot be read (%s)", a.where(ext))
+			return nil, nil, unsupported("a class base that cannot be read (%s)", a.where(ext))
 		}
 		if base == nil || seen[base] {
 			break
@@ -777,7 +833,7 @@ func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, error) {
 		out = append(out, base)
 		c = base
 	}
-	return out, nil
+	return out, code, nil
 }
 
 // extendsOf is a class's own `extends` clause, not one inside a decorator.

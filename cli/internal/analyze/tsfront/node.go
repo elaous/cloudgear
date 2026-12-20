@@ -66,6 +66,23 @@ func (n *Node) Walk(visit func(*Node) bool) {
 	}
 }
 
+// unwrapKeepingType strips parentheses, non-null assertions and `satisfies`, which leave the static type as it is.
+func (n *Node) unwrapKeepingType() *Node {
+	for n != nil {
+		switch n.Type {
+		case "parenthesized_expression", "non_null_expression", "satisfies_expression":
+			inner := n.wrapped()
+			if inner == nil {
+				return n
+			}
+			n = inner
+		default:
+			return n
+		}
+	}
+	return n
+}
+
 // Unwrap strips parentheses, non-null assertions and type assertions.
 func (n *Node) Unwrap() *Node {
 	for n != nil {

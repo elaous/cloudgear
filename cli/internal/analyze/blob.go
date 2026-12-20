@@ -554,7 +554,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			for _, m := range body.Children {
 				switch {
-				case m.Type == "method_definition" && (memberNameOf(m) == "constructor" || a.deep > 0):
+				case m.Type == "method_definition" && (memberNameOf(m) == "constructor" || a.deep > 0 || strings.Contains(memberNameOf(m), "hasInstance")):
 					trace(m, n, true)
 				case m.Type == "public_field_definition":
 					if v := m.ChildByField("value"); v != nil {
@@ -690,10 +690,6 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					break
 				}
 				if v := decl.ChildByField("value"); v != nil {
-					if v.Unwrap().Type == "class" && instanceofTarget(n) {
-						// Testing against a class runs none of its code.
-						break
-					}
 					trace(v, n, false)
 				}
 			}
@@ -720,8 +716,8 @@ const (
 	buildsNothing
 )
 
-// builds says whether a reference to a class can build it: a type builds nothing, except a constructor parameter
-// of a decorated class, which a container may build.
+// builds says whether a reference to a class can build it. A type builds nothing, except where a container may
+// build it from decorator metadata: a decorated parameter or field, or a constructor parameter of a decorated class.
 func builds(n *tsfront.Node) buildKind {
 	if instanceofTarget(n) {
 		return buildsNothing
@@ -730,27 +726,44 @@ func builds(n *tsfront.Node) buildKind {
 		return buildsMaybe
 	}
 	for p := n.Parent; p != nil; p = p.Parent {
-		if p.Type != "required_parameter" && p.Type != "optional_parameter" {
-			continue
-		}
-		method := p.Parent
-		if method != nil {
-			method = method.Parent
-		}
-		if method == nil || method.Type != "method_definition" || memberNameOf(method) != "constructor" {
+		switch p.Type {
+		case "public_field_definition":
+			if p.HasChildOfType("decorator") {
+				return buildsMaybe
+			}
 			return buildsNothing
-		}
-		for c := method.Parent; c != nil; c = c.Parent {
-			if c.Type == "class_declaration" || c.Type == "abstract_class_declaration" || c.Type == "class" {
-				if c.HasChildOfType("decorator") {
-					return buildsMaybe
-				}
+		case "required_parameter", "optional_parameter":
+			if p.HasChildOfType("decorator") {
+				return buildsMaybe
+			}
+			method := p.Parent
+			if method != nil {
+				method = method.Parent
+			}
+			if method == nil || method.Type != "method_definition" || memberNameOf(method) != "constructor" {
 				return buildsNothing
 			}
+			for c := method.Parent; c != nil; c = c.Parent {
+				if c.Type == "class_declaration" || c.Type == "abstract_class_declaration" || c.Type == "class" {
+					if decorated(c) {
+						return buildsMaybe
+					}
+					return buildsNothing
+				}
+			}
+			return buildsNothing
 		}
-		return buildsNothing
 	}
 	return buildsNothing
+}
+
+// decorated is a class with a decorator, written before or after `export`.
+func decorated(class *tsfront.Node) bool {
+	if class.HasChildOfType("decorator") {
+		return true
+	}
+	p := class.Parent
+	return p != nil && p.Type == "export_statement" && p.HasChildOfType("decorator")
 }
 
 // instanceofTarget is the class on the right of `instanceof`, which tests a value without building one.

@@ -27,6 +27,16 @@ export default async function handler() {
   return null;
 }
 `},
+		{"argument is an arrow helper's string result", `import { head } from "blobby";
+import { sa, sb } from "./stores.ts";
+export class Links { url() { return sb.get("k"); } }
+const pathFor = (id: string) => ` + "`img/${id}`" + `;
+export default async function handler() {
+  const existing = await head(pathFor("b"));
+  if (existing.url) return sa.get("k");
+  return null;
+}
+`},
 		{"argument is a template string", `import { head } from "blobby";
 import { sa, sb } from "./stores.ts";
 export class Links { url() { return sb.get("k"); } }

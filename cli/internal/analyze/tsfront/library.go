@@ -493,10 +493,10 @@ func (p *Project) inertArgument(a *Node, depth int) bool {
 			}
 		}
 		if b := p.Reference(a); b != nil && b.Kind == "const" && b.Init != nil && b.Decl != nil && b.Decl.ChildByField("name") == b.Node && annotatedType(b.Decl) == nil && depth < 16 {
-			switch b.Init.Unwrap().Type {
+			switch b.Init.unwrapKeepingType().Type {
 			case "object", "array":
 			default:
-				if p.inertArgument(b.Init.Unwrap(), depth+1) {
+				if p.inertArgument(b.Init.unwrapKeepingType(), depth+1) {
 					return true
 				}
 			}
@@ -515,11 +515,36 @@ func (p *Project) primitiveCall(call *Node, depth int) bool {
 		return false
 	}
 	b := p.Reference(fn)
-	if b == nil || b.Kind != "function" || b.Overloaded || b.Decl == nil {
+	if b == nil || b.Overloaded || b.Decl == nil {
 		return false
 	}
-	decl := b.Decl
-	if decl.ChildByField("type_parameters") != nil || decl.HasChildOfType("async") || decl.HasChildOfType("*") || decl.Type != "function_declaration" {
+	var decl *Node
+	switch {
+	case b.Kind == "function" && b.Decl.Type == "function_declaration":
+		decl = b.Decl
+	case b.Kind == "const" && b.Init != nil && b.Decl.ChildByField("name") == b.Node && annotatedType(b.Decl) == nil:
+		if v := b.Init.unwrapKeepingType(); v.Type == "arrow_function" || v.Type == "function_expression" {
+			decl = v
+		}
+	}
+	if decl == nil {
+		return false
+	}
+	if v, ok := p.primitiveFns[decl]; ok {
+		return v
+	}
+	if p.primitiveFns == nil {
+		p.primitiveFns = map[*Node]bool{}
+	}
+	p.primitiveFns[decl] = false
+	v := p.returnsPrimitives(decl, depth)
+	p.primitiveFns[decl] = v
+	return v
+}
+
+// returnsPrimitives says whether a function's annotation or every value it returns is a primitive.
+func (p *Project) returnsPrimitives(decl *Node, depth int) bool {
+	if decl.ChildByField("type_parameters") != nil || decl.HasChildOfType("async") || decl.HasChildOfType("*") {
 		return false
 	}
 	if t := annotatedType(decl.ChildByField("return_type")); t != nil {
@@ -531,6 +556,9 @@ func (p *Project) primitiveCall(call *Node, depth int) bool {
 	body := decl.ChildByField("body")
 	if body == nil {
 		return false
+	}
+	if body.Type != "statement_block" {
+		return p.inertArgument(body.unwrapKeepingType(), depth+1)
 	}
 	returns, inert := 0, true
 	var visit func(n *Node)
@@ -544,7 +572,7 @@ func (p *Project) primitiveCall(call *Node, depth int) bool {
 			for _, c := range n.NamedChildren() {
 				value = c
 			}
-			if value == nil || !p.inertArgument(value.Unwrap(), depth+1) {
+			if value == nil || !p.inertArgument(value.unwrapKeepingType(), depth+1) {
 				inert = false
 			}
 			return

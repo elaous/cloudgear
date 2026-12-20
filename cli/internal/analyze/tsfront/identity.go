@@ -141,6 +141,8 @@ type shape struct {
 	static bool
 	// record marks an elem read through an index signature, not an array.
 	record bool
+	// primitives marks a mapped type such as Partial<T>: only its members typed with a primitive are read.
+	primitives bool
 }
 
 // staticMember reports a class member declared `static`.
@@ -161,7 +163,7 @@ func (s *shape) file() *File {
 }
 
 func sameShape(a, b *shape) bool {
-	return a != nil && b != nil && a.decl == b.decl && a.lit == b.lit && a.static == b.static && a.promised == nil && b.promised == nil && a.elem == nil && b.elem == nil
+	return a != nil && b != nil && a.decl == b.decl && a.lit == b.lit && a.static == b.static && a.primitives == b.primitives && a.promised == nil && b.promised == nil && a.elem == nil && b.elem == nil
 }
 
 // destructuredKey is the property a top-level `{ key }` or `{ key: name }` pattern binds to node.
@@ -485,6 +487,18 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 	if s == nil || depth > 16 {
 		return nil
 	}
+	if s.primitives {
+		inner := *s
+		inner.primitives = false
+		m := p.findMember(&inner, name, depth+1)
+		if m == nil || (m.node.Type != "property_signature" && m.node.Type != "public_field_definition") {
+			return nil
+		}
+		if t := annotatedType(m.node); t == nil || !primitiveType(t) {
+			return nil
+		}
+		return m
+	}
 	body := s.lit
 	if s.decl != nil {
 		body = s.decl.Decl.ChildByField("body")
@@ -649,7 +663,7 @@ func (p *Project) typeNode(t *Node) *shape {
 		}
 		// These keep the declarations of the type they map, so its members resolve as before.
 		if (name.Text() == "Pick" || name.Text() == "Omit") && len(args.NamedChildren()) == 2 && p.typeName(name) == nil {
-			return p.typeNode(args.NamedChildren()[0])
+			return mappedShape(p.typeNode(args.NamedChildren()[0]))
 		}
 		if len(args.NamedChildren()) != 1 {
 			return nil
@@ -668,7 +682,7 @@ func (p *Project) typeNode(t *Node) *shape {
 				return &shape{elem: inner}
 			}
 		case "Partial", "Required", "Readonly":
-			return inner
+			return mappedShape(inner)
 		}
 	case "union_type":
 		var only *Node
@@ -862,6 +876,15 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		}
 	}
 	return nil
+}
+
+// mappedShape reads a mapped type's members through the type it maps. Its methods and object members are left
+// unread, since a call on one could run any implementation.
+func mappedShape(s *shape) *shape {
+	if s == nil || s.decl == nil {
+		return nil
+	}
+	return &shape{decl: s.decl, primitives: true}
 }
 
 // recordValues is the element shape of `Record<string, V>` or `Record<number, V>`.

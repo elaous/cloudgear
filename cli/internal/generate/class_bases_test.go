@@ -351,6 +351,52 @@ export default async function handler() { return new Admin(); }
 class Cfg { static { void sa.get("k"); } }
 export default async function handler() { return Cfg; }
 `}, []string{"basea"}},
+		{"library generic over a value asserted to a project class", map[string]string{
+			"node_modules/registry/package.json": `{"name": "registry", "types": "index.d.ts"}`,
+			"node_modules/registry/index.d.ts": `export declare function resolve(k: string): unknown;
+export declare function wrap<T>(x: T): T;
+`,
+			"handler.ts": `import { resolve, wrap } from "registry";
+import { sa } from "./stores.ts";
+class Svc { run() { return sa.get("k"); } }
+const svc = resolve("svc") as Svc;
+export default async function handler() { return wrap(svc).run(); }
+`}, nil},
+		{"unreadable base injected into a class decorated before export", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+const bases = [class { constructor() { void sa.get("k"); } }];
+export class Dep extends bases[0] {}
+function Injectable() { return (_c: unknown) => {}; }
+@Injectable()
+export class Service { constructor(private d: Dep) {} }
+export default async function handler() { return Service; }
+`}, nil},
+		{"unreadable base injected through a decorated parameter", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+const bases = [class { constructor() { void sa.get("k"); } }];
+export class Dep extends bases[0] {}
+function Inject() { return (_t: unknown, _k: unknown, _i: number) => {}; }
+export class Service { constructor(@Inject() private d: Dep) {} }
+export default async function handler() { return Service; }
+`}, nil},
+		{"class constant tested with instanceof", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+const Cfg = class { static x = sa.get("k"); };
+export default async function handler(e: unknown) { return e instanceof Cfg; }
+`}, []string{"basea"}},
+		{"class with Symbol.hasInstance tested with instanceof", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+class Probe { static [Symbol.hasInstance](_v: unknown) { void sa.get("k"); return false; } }
+export default async function handler(e: unknown) { return e instanceof Probe; }
+`}, []string{"basea"}},
+		{"interface method through a Readonly type", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+interface Store { configFromEnv(): unknown }
+class FileStore implements Store { configFromEnv() { return sa.get("k"); } }
+interface Deps { store: Store }
+function run(deps: Readonly<Deps>) { return deps.store.configFromEnv(); }
+export default async function handler() { return run({ store: new FileStore() }); }
+`}, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

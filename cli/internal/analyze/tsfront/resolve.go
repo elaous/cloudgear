@@ -27,6 +27,8 @@ type Project struct {
 	libImports   map[string]*libraryReach
 	aliasing     map[*Node]bool
 	plain        map[*Node]bool
+	// primitiveFns memoizes which project functions return only primitives.
+	primitiveFns map[*Node]bool
 	guardedPaths map[*Binding][][]string
 }
 

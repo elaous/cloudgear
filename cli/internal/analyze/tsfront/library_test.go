@@ -325,7 +325,7 @@ export function f(xs: Row[]) { return xs.filter((x) => Array.isArray(x)).map((r)
 		{"destructured with a Readonly annotation", `interface Store { configFromEnv(): number }
 class FileStore { configFromEnv() { return 1; } }
 interface Deps { store: Store }
-export function f() { const { store }: Readonly<Deps> = { store: new FileStore() }; return store.configFromEnv(); }`, "store.configFromEnv", "configFromEnv(): number"},
+export function f() { const { store }: Readonly<Deps> = { store: new FileStore() }; return store.configFromEnv(); }`, "store.configFromEnv", ""},
 		{"destructured with an annotation the analyzer cannot read", `interface Store { configFromEnv(): number }
 class FileStore { configFromEnv() { return 1; } }
 interface Deps { store: Store }

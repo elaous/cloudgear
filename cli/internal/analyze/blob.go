@@ -697,9 +697,20 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 			b = a.P.Reference(n)
 		}
 		if b != nil && b.Kind == "import" && b.Import != nil && b.Import.Imported == "*" {
-			// A module namespace used as a value hides which of its members are used.
 			if p := n.Parent; p == nil || (p.Type != "member_expression" || p.ChildByField("object") != n) && p.Type != "nested_type_identifier" && p.Type != "nested_identifier" {
-				return nil, unsupported("a module namespace used as a value (%s)", a.where(n))
+				if p != nil && p.Type == "type_query" {
+					return nil, nil
+				}
+				// A module namespace used as a value may reach any of its members, so all of them count as used here.
+				exports, ok := a.P.NamespaceTarget(b)
+				if !ok {
+					return nil, unsupported("a module namespace used as a value (%s)", a.where(n))
+				}
+				var decls []*tsfront.Node
+				for _, x := range exports {
+					decls = append(decls, a.bindingDecls(x)...)
+				}
+				return decls, nil
 			}
 		}
 		if b != nil && b.Overloaded {

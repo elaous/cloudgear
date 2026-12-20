@@ -205,6 +205,35 @@ func (p *Project) ReferenceInType(id *Node) *Binding { return p.ReferenceAny(id)
 // ExportNames are the names a file exports.
 func (f *File) ExportNames() []string { return append([]string{}, f.exportOrder...) }
 
+// NamespaceTarget is the project file a namespace import names, with every binding it exports. ok is false when
+// the module is not a project file, or re-exports with `export *` or `export * as`, so its members can't all be
+// listed.
+func (p *Project) NamespaceTarget(b *Binding) (exports []*Binding, ok bool) {
+	if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Imported != "*" {
+		return nil, false
+	}
+	path := p.Resolve(b.File.Path, b.Import.Specifier)
+	if path == "" || !p.IsAppFile(path) {
+		return nil, false
+	}
+	f := p.Load(path)
+	if f == nil || len(f.stars) > 0 {
+		return nil, false
+	}
+	for _, name := range f.exportOrder {
+		if e := f.exports[name]; e != nil && e.from != "" && e.name == "*" {
+			return nil, false
+		}
+		if x := p.ExportOf(f, name); x != nil {
+			if x.Kind == "import" {
+				return nil, false
+			}
+			exports = append(exports, x)
+		}
+	}
+	return exports, true
+}
+
 // BindingIdentity is what a resolved binding is: a library declaration or a project one.
 func (p *Project) BindingIdentity(b *Binding) *Identity { return p.identityOf(b, "") }
 

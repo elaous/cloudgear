@@ -88,8 +88,11 @@ import type { Res as Own } from "./own";
 export function f(res: Res) { return (res as unknown as Own).status(1); }`), "(res as unknown as Own).status", false},
 		{"project type", with(`import type { Res } from "./own";
 export function f(res: Res) { return res.status(1); }`), "res.status", false},
-		{"generic package type", with(`import type { Box } from "lib";
-export function f(b: Box<string>) { return b.value; }`), "b.value", false},
+		{"generic package type over a primitive", with(`import type { Box } from "lib";
+export function f(b: Box<string>) { return b.value; }`), "b.value", true},
+		{"generic package type over a project type", with(`import type { Box } from "lib";
+class Own { go() { return 1; } }
+export function f(b: Box<Own>) { return b.value; }`), "b.value", false},
 		{"cloudgear package", with(`import type { Res } from "@cloudgear/fake";
 export function f(res: Res) { return res.status(1); }`), "res.status", false},
 		{"package that is not installed", map[string]string{"a.ts": `import type { Res } from "missing";

@@ -322,10 +322,14 @@ function isJob(x: any) { return x?.kind === "job"; }
 export function f(xs: Base[]) { return xs.filter((x) => isJob(x)).map((j) => j.run()); }`, "j.run", ""},
 		{"filter through a library guard", `type Row = { size: number };
 export function f(xs: Row[]) { return xs.filter((x) => Array.isArray(x)).map((r) => r.size); }`, "r.size", ""},
+		{"destructured with a Readonly annotation", `interface Store { configFromEnv(): number }
+class FileStore { configFromEnv() { return 1; } }
+interface Deps { store: Store }
+export function f() { const { store }: Readonly<Deps> = { store: new FileStore() }; return store.configFromEnv(); }`, "store.configFromEnv", "configFromEnv(): number"},
 		{"destructured with an annotation the analyzer cannot read", `interface Store { configFromEnv(): number }
 class FileStore { configFromEnv() { return 1; } }
 interface Deps { store: Store }
-export function f() { const { store }: Readonly<Deps> = { store: new FileStore() }; return store.configFromEnv(); }`, "store.configFromEnv", ""},
+export function f() { const { store }: NonNullable<Deps> = { store: new FileStore() }; return store.configFromEnv(); }`, "store.configFromEnv", ""},
 		{"member followed by a spread", `class A { run() { return 1; } }
 declare const other: { store: A };
 const deps = { store: { run: () => 2 }, ...other };

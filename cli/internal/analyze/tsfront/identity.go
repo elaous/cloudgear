@@ -647,6 +647,10 @@ func (p *Project) typeNode(t *Node) *shape {
 		if name.Text() == "Record" && p.typeName(name) == nil {
 			return p.recordValues(args)
 		}
+		// These keep the declarations of the type they map, so its members resolve as before.
+		if (name.Text() == "Pick" || name.Text() == "Omit") && len(args.NamedChildren()) == 2 && p.typeName(name) == nil {
+			return p.typeNode(args.NamedChildren()[0])
+		}
 		if len(args.NamedChildren()) != 1 {
 			return nil
 		}
@@ -663,6 +667,8 @@ func (p *Project) typeNode(t *Node) *shape {
 			if inner != nil {
 				return &shape{elem: inner}
 			}
+		case "Partial", "Required", "Readonly":
+			return inner
 		}
 	case "union_type":
 		var only *Node

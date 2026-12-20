@@ -456,7 +456,12 @@ func (p *Project) inertArgument(a *Node, depth int) bool {
 	case "string", "number", "true", "false", "null", "undefined", "regex":
 		return true
 	case "template_string":
-		return !a.HasChildOfType("template_substitution")
+		// An untagged template is always a string; a tagged one is a call.
+		return true
+	case "call_expression":
+		if p.primitiveCall(a, depth) {
+			return true
+		}
 	case "unary_expression":
 		arg := a.ChildByField("argument")
 		return arg != nil && arg.Type == "number"
@@ -487,11 +492,69 @@ func (p *Project) inertArgument(a *Node, depth int) bool {
 				return true
 			}
 		}
+		if b := p.Reference(a); b != nil && b.Kind == "const" && b.Init != nil && b.Decl != nil && b.Decl.ChildByField("name") == b.Node && annotatedType(b.Decl) == nil && depth < 16 {
+			switch b.Init.Unwrap().Type {
+			case "object", "array":
+			default:
+				if p.inertArgument(b.Init.Unwrap(), depth+1) {
+					return true
+				}
+			}
+		}
 		if a.Type == "shorthand_property_identifier" {
 			return false
 		}
 	}
 	return p.libraryTyped(a, depth)
+}
+
+// primitiveCall is a call of a project function that returns only primitives.
+func (p *Project) primitiveCall(call *Node, depth int) bool {
+	fn := call.ChildByField("function")
+	if fn == nil || fn.Type != "identifier" || call.ChildByField("type_arguments") != nil || depth > 16 {
+		return false
+	}
+	b := p.Reference(fn)
+	if b == nil || b.Kind != "function" || b.Overloaded || b.Decl == nil {
+		return false
+	}
+	decl := b.Decl
+	if decl.ChildByField("type_parameters") != nil || decl.HasChildOfType("async") || decl.HasChildOfType("*") || decl.Type != "function_declaration" {
+		return false
+	}
+	if t := annotatedType(decl.ChildByField("return_type")); t != nil {
+		return primitiveType(t)
+	}
+	if decl.ChildByField("return_type") != nil {
+		return false
+	}
+	body := decl.ChildByField("body")
+	if body == nil {
+		return false
+	}
+	returns, inert := 0, true
+	var visit func(n *Node)
+	visit = func(n *Node) {
+		if !inert || (n != body && functionish[n.Type]) {
+			return
+		}
+		if n.Type == "return_statement" {
+			returns++
+			var value *Node
+			for _, c := range n.NamedChildren() {
+				value = c
+			}
+			if value == nil || !p.inertArgument(value.Unwrap(), depth+1) {
+				inert = false
+			}
+			return
+		}
+		for _, c := range n.Children {
+			visit(c)
+		}
+	}
+	visit(body)
+	return inert && returns > 0
 }
 
 // runtimeClasses are global classes `instanceof` can narrow an unknown value to.

@@ -616,7 +616,7 @@ func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 		if parent == nil || parent.Type != "member_expression" || parent.ChildByField("property") != n {
 			return
 		}
-		if obj := parent.ChildByField("object"); s.p.Member(parent) != nil || s.p.typeOf(obj, 0) != nil || s.p.LibraryTyped(obj) {
+		if obj := parent.ChildByField("object"); s.p.Member(parent) != nil || s.p.typeOf(obj, 0) != nil || s.p.LibraryMembers(obj) {
 			return
 		}
 		s.memberGuesses = append(s.memberGuesses, memberGuess{fmt.Sprintf("%s:%d", rel, lineOf(n)), n.Text()})

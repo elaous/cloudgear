@@ -63,6 +63,99 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 	return false
 }
 
+// LibraryMembers reports whether every member of e is a library declaration.
+func (p *Project) LibraryMembers(e *Node) bool {
+	if p.LibraryTyped(e) {
+		return true
+	}
+	t := p.declaredType(e)
+	return t != nil && p.builtinType(t) && !p.augmentationsNear(e.File.Path).global
+}
+
+// declaredType is the annotated type of a variable, parameter or property access.
+func (p *Project) declaredType(e *Node) *Node {
+	for e != nil && (e.Type == "parenthesized_expression" || e.Type == "non_null_expression") {
+		e = e.wrapped()
+	}
+	if e == nil {
+		return nil
+	}
+	switch e.Type {
+	case "as_expression", "type_assertion":
+		return assertedType(e)
+	case "identifier":
+		b := p.Reference(e)
+		if b == nil || b.Decl == nil || p.narrowed(b) {
+			return nil
+		}
+		switch b.Kind {
+		case "param":
+			if b.Decl.ChildByField("pattern") != b.Node {
+				return nil
+			}
+		case "const", "let", "var":
+			if b.Decl.ChildByField("name") != b.Node {
+				return nil
+			}
+		default:
+			return nil
+		}
+		return annotatedType(b.Decl)
+	case "member_expression":
+		prop := e.ChildByField("property")
+		if prop == nil || prop.Type != "property_identifier" {
+			return nil
+		}
+		if m := p.findMember(p.typeOf(e.ChildByField("object"), 0), prop.Text(), 0); m != nil {
+			return annotatedType(m.node)
+		}
+	}
+	return nil
+}
+
+// builtinGenerics are global generic types whose own members are library declarations.
+var builtinGenerics = map[string]bool{
+	"Record": true, "Array": true, "ReadonlyArray": true, "Map": true, "ReadonlyMap": true, "Set": true,
+	"ReadonlySet": true, "Promise": true, "PromiseLike": true,
+}
+
+// builtinType is a primitive, array, global collection or package type.
+func (p *Project) builtinType(t *Node) bool {
+	switch t.Type {
+	case "predefined_type":
+		switch t.Text() {
+		case "string", "number", "boolean", "bigint", "symbol":
+			return true
+		}
+		return false
+	case "literal_type":
+		return t.Text() != "null" && t.Text() != "undefined"
+	case "array_type":
+		return true
+	case "parenthesized_type":
+		if named := t.NamedChildren(); len(named) == 1 {
+			return p.builtinType(named[0])
+		}
+		return false
+	case "union_type":
+		found := false
+		for _, c := range t.NamedChildren() {
+			if (c.Type == "predefined_type" || c.Type == "literal_type") && (c.Text() == "undefined" || c.Text() == "null") {
+				continue
+			}
+			if !p.builtinType(c) {
+				return false
+			}
+			found = true
+		}
+		return found
+	case "generic_type":
+		name := t.ChildByField("name")
+		return name != nil && name.Type == "type_identifier" && builtinGenerics[name.Text()] && name.File.scopeAt(name).lookup(name.Text()) == nil
+	}
+	return p.libraryType(t)
+}
+
 // runtimeGlobals are runtime objects whose members never run project code.
 var runtimeGlobals = map[string]bool{
 	"console": true, "Math": true, "JSON": true, "Object": true, "Array": true, "Number": true, "String": true,

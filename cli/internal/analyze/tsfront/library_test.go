@@ -190,3 +190,35 @@ export function f() { for (const k in keys) return k.k; }`, "k.k", ""},
 		})
 	}
 }
+
+func TestLibraryMembers(t *testing.T) {
+	cases := []struct {
+		name   string
+		files  map[string]string
+		access string
+		want   bool
+	}{
+		{"optional record property of a project interface", map[string]string{"a.ts": `interface Req { headers?: Record<string, string | undefined> }
+const o = { authorization: () => 1 };
+export function f(req: Req) { return req.headers?.authorization; }`}, "req.headers?.authorization", true},
+		{"string parameter", map[string]string{"a.ts": `export function f(s: string) { return s.startsWith("a"); }`}, "s.startsWith", true},
+		{"array of a project class", map[string]string{"a.ts": `class Own { push() { return 1; } }
+export function f(xs: Own[]) { return xs.push(new Own()); }`}, "xs.push", true},
+		{"map of a project class", map[string]string{"a.ts": `class Own { get() { return 1; } }
+export function f(m: Map<string, Own>) { return m.get("a"); }`}, "m.get", true},
+		{"project type", map[string]string{"a.ts": `class Own { get() { return 1; } }
+export function f(o: Own | undefined) { return o!.get(); }`}, "o!.get", false},
+		{"record shadowed by the project", map[string]string{"a.ts": `type Record<K extends string, V> = { [k in K]: V } & { go(): void };
+export function f(r: Record<string, number>) { return r.go(); }`}, "r.go", false},
+		{"global array merged by the project", map[string]string{"a.ts": `declare global { interface Array<T> { go(): void } }
+export function f(xs: number[]) { return xs.go(); }`}, "xs.go", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			p, obj := receiverOf(t, c.files, c.access)
+			if got := p.LibraryMembers(obj); got != c.want {
+				t.Fatalf("LibraryMembers(%s) = %v, want %v", obj.Text(), got, c.want)
+			}
+		})
+	}
+}

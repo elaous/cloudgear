@@ -1002,6 +1002,7 @@ tests/fixtures/router/vercel/api/writer.ts
 tests/fixtures/router/vercel/bad-escape.ts
 tests/fixtures/router/vercel/bad-generated.ts
 tests/fixtures/router/vercel/bad-include.ts
+tests/fixtures/router/vercel/bad-lead.ts
 tests/fixtures/router/vercel/bad-link.ts
 tests/fixtures/router/vercel/bad-outside.ts
 tests/fixtures/router/vercel/bad-request.ts

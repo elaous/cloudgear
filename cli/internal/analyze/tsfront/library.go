@@ -54,12 +54,12 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		return false
 	case "new_expression":
 		ctor := e.ChildByField("constructor")
-		return ctor != nil && ctor.Type == "identifier" && runtimeConstructors[ctor.Text()] && e.ChildByField("type_arguments") == nil && p.Reference(ctor) == nil && p.runtimeGlobal(ctor)
+		return ctor != nil && ctor.Type == "identifier" && runtimeConstructors[ctor.Text()] && e.ChildByField("type_arguments") == nil && p.untouchedGlobal(ctor)
 	case "member_expression":
 		prop := e.ChildByField("property")
-		return prop != nil && prop.Type == "property_identifier" && p.libraryTyped(e.ChildByField("object"), depth+1)
+		return prop != nil && prop.Type == "property_identifier" && !p.guardedPath(e) && p.libraryTyped(e.ChildByField("object"), depth+1)
 	case "subscript_expression":
-		return p.libraryTyped(e.ChildByField("object"), depth+1)
+		return !p.guardedPath(e) && p.libraryTyped(e.ChildByField("object"), depth+1)
 	case "call_expression":
 		fn := e.ChildByField("function")
 		if fn == nil || e.ChildByField("type_arguments") != nil {
@@ -251,7 +251,21 @@ func (p *Project) pathNarrowed(e *Node) bool {
 	}
 	if root.Type == "identifier" {
 		b := p.Reference(root)
-		return b == nil || p.narrowed(b)
+		if b == nil || p.narrowed(b) {
+			return true
+		}
+		for n := e; n != nil && n != root; {
+			if p.guardedPath(n) {
+				return true
+			}
+			switch n.Type {
+			case "member_expression", "subscript_expression":
+				n = n.ChildByField("object")
+			default:
+				n = n.wrapped()
+			}
+		}
+		return false
 	}
 	if root.Type != "this" {
 		return true
@@ -361,7 +375,11 @@ var runtimeGlobals = map[string]bool{
 }
 
 // runtimeConstructors build non-generic runtime objects.
-var runtimeConstructors = map[string]bool{"URL": true, "URLSearchParams": true, "Date": true}
+var runtimeConstructors = map[string]bool{
+	"URL": true, "URLSearchParams": true, "Date": true, "AbortController": true, "Headers": true, "FormData": true,
+	"Request": true, "Response": true, "Blob": true, "TextEncoder": true, "TextDecoder": true, "RegExp": true,
+	"Error": true, "TypeError": true, "RangeError": true,
+}
 
 // runtimeGlobal is an undeclared runtime global the project does not redeclare.
 func (p *Project) runtimeGlobal(id *Node) bool {
@@ -373,8 +391,25 @@ func (p *Project) untouchedGlobal(id *Node) bool {
 	if p.ReferenceAny(id) != nil || p.ambientNames(id.File.Path)[id.Text()] {
 		return false
 	}
-	return !p.augmentationsNear(id.File.Path).global
+	for n := id.Parent; n != nil; n = n.Parent {
+		if n.Type == "internal_module" || n.Type == "module" {
+			return false
+		}
+	}
+	a := p.augmentationsNear(id.File.Path)
+	if a.global {
+		return false
+	}
+	for m := range a.modules {
+		if runtimeTypeModules[m] || nodeBuiltins[strings.Split(strings.TrimPrefix(m, "node:"), "/")[0]] {
+			return false
+		}
+	}
+	return true
 }
+
+// runtimeTypeModules declare the classes behind runtime globals such as Response.
+var runtimeTypeModules = map[string]bool{"undici-types": true, "undici": true, "bun": true, "bun-types": true}
 
 // inertArguments says whether no argument of a call can carry a project type.
 func (p *Project) inertArguments(call *Node, depth int) bool {
@@ -463,7 +498,7 @@ func (p *Project) inertArgument(a *Node, depth int) bool {
 var runtimeClasses = map[string]bool{
 	"Error": true, "TypeError": true, "RangeError": true, "SyntaxError": true, "ReferenceError": true, "EvalError": true,
 	"URIError": true, "AggregateError": true, "Date": true, "RegExp": true, "URL": true, "URLSearchParams": true,
-	"ArrayBuffer": true, "Uint8Array": true, "Response": true, "Request": true, "Headers": true,
+	"ArrayBuffer": true, "Uint8Array": true, "Response": true, "Request": true, "Headers": true, "Buffer": true,
 }
 
 // unknownNarrowedToRuntime is an unknown or any variable only narrowed by instanceof runtime classes.
@@ -536,16 +571,42 @@ func isConstructorSide(n *Node) bool {
 
 // narrowed reports whether a check could give the variable a project type.
 func (p *Project) narrowed(b *Binding) bool {
-	if done, ok := p.narrowing[b]; ok {
-		return done
+	if done, ok := p.narrowing[b]; ok && done.files == len(p.files) {
+		return done.found
 	}
 	if p.narrowing == nil {
-		p.narrowing = map[*Binding]bool{}
+		p.narrowing = map[*Binding]narrowState{}
 	}
-	p.narrowing[b] = true
+	p.narrowing[b] = narrowState{found: true, files: len(p.files)}
+	delete(p.guardedPaths, b)
 	rooted := func(n *Node) bool { return p.rootedAt(n, b) }
 	found := false
-	b.File.Root.Walk(func(n *Node) bool {
+	// Importing files can narrow the binding too.
+	files := []*File{b.File}
+	for _, f := range p.files {
+		if f != nil && f != b.File {
+			files = append(files, f)
+		}
+	}
+	for _, f := range files {
+		if found {
+			break
+		}
+		p.narrowIn(f, b, rooted, &found)
+	}
+	p.narrowing[b] = narrowState{found: found, files: len(p.files)}
+	return found
+}
+
+// narrowState memoizes narrowed for the set of files loaded when it ran.
+type narrowState struct {
+	found bool
+	files int
+}
+
+func (p *Project) narrowIn(f *File, b *Binding, rooted func(*Node) bool, out *bool) {
+	found := false
+	f.Root.Walk(func(n *Node) bool {
 		switch n.Type {
 		case "binary_expression":
 			if op := n.ChildByField("operator"); op != nil && (op.Text() == "instanceof" || op.Text() == "in") {
@@ -564,16 +625,105 @@ func (p *Project) narrowed(b *Binding) bool {
 			}
 			if args := n.ChildByField("arguments"); args != nil {
 				for _, arg := range args.NamedChildren() {
-					if arg.Type != "comment" && rooted(arg) && p.mayGuard(fn, b) {
-						found = true
+					if arg.Type == "comment" || !rooted(arg) || !p.mayGuard(fn, b) {
+						continue
 					}
+					// A guard on a property path narrows only that path.
+					if path := pathSegments(arg); path != nil {
+						if p.guardedPaths == nil {
+							p.guardedPaths = map[*Binding][][]string{}
+						}
+						p.guardedPaths[b] = append(p.guardedPaths[b], path)
+						continue
+					}
+					found = true
 				}
 			}
 		}
 		return !found
 	})
-	p.narrowing[b] = found
-	return found
+	*out = *out || found
+}
+
+// pathSegments splits a property path such as `r.status`, `r["status"]` or `r[0]` into its keys after the root,
+// with "*" for a computed index; it is nil for anything that is not a property path.
+func pathSegments(n *Node) []string {
+	n = n.Unwrap()
+	if n == nil {
+		return nil
+	}
+	var key string
+	switch n.Type {
+	case "member_expression":
+		prop := n.ChildByField("property")
+		if prop == nil {
+			return nil
+		}
+		key = prop.Text()
+	case "subscript_expression":
+		index := n.ChildByField("index")
+		if index == nil {
+			return nil
+		}
+		key = "*"
+		if v, ok := index.StringValue(); ok {
+			key = v
+		} else if index.Type == "number" {
+			key = index.Text()
+		}
+	default:
+		return nil
+	}
+	object := n.ChildByField("object").Unwrap()
+	if object != nil && object.Type == "identifier" {
+		return []string{key}
+	}
+	prefix := pathSegments(object)
+	if prefix == nil {
+		return nil
+	}
+	return append(prefix, key)
+}
+
+// samePath compares two paths key by key, with "*" matching any key.
+func samePath(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] && a[i] != "*" && b[i] != "*" {
+			return false
+		}
+	}
+	return true
+}
+
+// guardedPath is a property path that was passed to a possible type guard.
+func (p *Project) guardedPath(n *Node) bool {
+	path := pathSegments(n)
+	if path == nil {
+		return false
+	}
+	root := n.Unwrap()
+	for root != nil && (root.Type == "member_expression" || root.Type == "subscript_expression") {
+		root = root.ChildByField("object").Unwrap()
+	}
+	if root == nil || root.Type != "identifier" {
+		return false
+	}
+	b := p.Reference(root)
+	if b == nil {
+		return false
+	}
+	if p.narrowed(b) {
+		return true
+	}
+	for _, g := range p.guardedPaths[b] {
+		if samePath(g, path) {
+			return true
+		}
+	}
+	return false
 }
 
 // rootedAt says whether n is the variable or a property path from it.
@@ -582,7 +732,7 @@ func (p *Project) rootedAt(n *Node, b *Binding) bool {
 	for n != nil && (n.Type == "member_expression" || n.Type == "subscript_expression") {
 		n = n.ChildByField("object").Unwrap()
 	}
-	return n != nil && n.Type == "identifier" && n.Text() == b.Name && p.Reference(n) == b
+	return n != nil && n.Type == "identifier" && p.Reference(n) == b
 }
 
 // mayGuard is a callee that may be a type guard for the variable.
@@ -760,6 +910,9 @@ func (p *Project) libraryType(t *Node) bool {
 			return false
 		}
 		b := t.File.scopeAt(t).lookup(t.Text())
+		if b == nil && (runtimeConstructors[t.Text()] || runtimeClasses[t.Text()]) {
+			return p.untouchedGlobal(t)
+		}
 		if u := p.Ultimate(b); u != nil && u.Kind == "type" && u.Decl != nil && p.IsAppFile(u.File.Path) {
 			b = u
 			if b.Decl.ChildByField("type_parameters") != nil || p.aliasing[b.Decl] {
@@ -1138,10 +1291,12 @@ func (a *augmentations) merge(d *Node) {
 	case "internal_module", "module":
 		a.global = a.global || name != "NodeJS" || !onlyProcessEnv(d)
 	case "function_signature", "function_declaration":
-		a.global = a.global || runtimeGlobals[name] || runtimeFunctions[name]
+		a.global = a.global || runtimeGlobals[name] || runtimeFunctions[name] || runtimeConstructors[name]
+	case "type_alias_declaration":
+		a.global = a.global || runtimeConstructors[name] || runtimeClasses[name] || builtinGenerics[name]
 	case "lexical_declaration", "variable_declaration":
 		for _, v := range d.NamedChildren() {
-			if n := v.ChildByField("name"); v.Type == "variable_declarator" && n != nil && (runtimeGlobals[n.Text()] || runtimeFunctions[n.Text()]) {
+			if n := v.ChildByField("name"); v.Type == "variable_declarator" && n != nil && (runtimeGlobals[n.Text()] || runtimeFunctions[n.Text()] || runtimeConstructors[n.Text()]) {
 				a.global = true
 			}
 		}

@@ -156,6 +156,38 @@ export async function f() { const page = await list(own as any); return page.cur
 export async function f(c) { const page = await list({ cursor: c }); return page.cursor; }`), "page.cursor", false},
 		{"project function imported", with(`import { list } from "./own";
 export async function f() { const page = await list({ prefix: "x" }); return page.cursor; }`), "page.cursor", false},
+		{"local holding a new AbortController", with(`const o = { signal: () => 1 };
+export function f() { const controller = new AbortController(); setTimeout(() => controller.abort(), 1); return controller.signal; }`), "controller.signal", true},
+		{"AbortController declared by the project", with(`class AbortController { signal() { return 1; } }
+export function f() { const controller = new AbortController(); return controller.signal(); }`), "controller.signal", false},
+		{"let annotated with a built-in type", with(`const o = { status: () => 1 };
+export async function f(u: string) { let r: Response; r = await fetch(u); return r.status; }`), "r.status", true},
+		{"built-in type name declared by the project", with(`interface Response { status(): number }
+export function f(r: Response) { return r.status(); }`), "r.status", false},
+		{"built-in type name declared by a merged namespace", with(`export namespace API { export interface Response { status(): number } }
+export namespace API { export function f(r: Response) { return r.status(); } }`), "r.status", false},
+		{"built-in type behind an augmented undici", with(`declare module "undici-types" { interface Response { typed(): number } }
+const o = { typed: () => 1 };
+export async function f(u: string) { let r: Response; r = await fetch(u); return r.typed(); }`), "r.typed", false},
+		{"property of a built-in passed to a Set lookup", with(`const o = { status: () => 1 };
+const REDIRECT = new Set([301, 302]);
+export async function f(u: string) { let r: Response; r = await fetch(u); if (!REDIRECT.has(r.status)) return; return r.status; }`), "r.status", true},
+		{"property path passed to a project guard", with(`class Own { go() { return 1; } }
+function isOwn(x: unknown): x is Own { return x instanceof Own; }
+export function f(r: Response) { if (isOwn(r.body)) return r.body.go(); }`), "r.body.go", false},
+		{"computed read of a guarded property", with(`class Own { go() { return 1; } }
+function isOwn(x: unknown): x is Own { return x instanceof Own; }
+const k = "body";
+export function f(r: Response) { if (isOwn(r.body)) return r[k].go(); }`), "r[k].go", false},
+		{"numeric and string index of a guarded element", with(`class Own { go() { return 1; } }
+function isOwn(x: unknown): x is Own { return x instanceof Own; }
+export function f(r: Response) { if (isOwn(r["0"].body)) return r[0].body.go(); }`), "r[0].body.go", false},
+		{"guard in an importing file", map[string]string{
+			"b.ts": `export const r: Response = new Response();`,
+			"a.ts": `import { r as s } from "./b";
+class Own { go() { return 1; } }
+function isOwn(x: unknown): x is Own { return x instanceof Own; }
+export function f() { if (isOwn(s.body)) return s.body.go(); }`}, "s.body.go", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},
@@ -240,6 +272,92 @@ export function f(byTier: Record<string, Totals>, k: string) { const totals = by
 export function f(byTier: Record<string, Totals>, k: string) { const totals = byTier[k] || { count: () => 1 }; return totals.count; }`, "totals.count", ""},
 		{"record keyed by a union is not read", `interface Totals { count: number }
 export function f(byTier: Record<"a" | "b", Totals>) { return byTier["a"].count; }`, "byTier[\"a\"].count", ""},
+		{"callback after filter on an asserted array", `declare const raw: unknown;
+export function f() { const rows = raw as { source: string; n: number }[]; return rows.filter((r) => r.n > 1).map((r) => r.source); }`, "r.source", "source: string"},
+		{"element found in an annotated array", `type Row = { source: string };
+export function f(rows: Row[]) { const r = rows.find((x) => x.source); if (!r) return; return r.source; }`, "r.source", "source: string"},
+		{"nullable array defaulted to an empty array", `type Row = { blocked_until: string | null };
+export function f(rows: Row[] | null | undefined) { return (rows || []).map((r) => r.blocked_until); }`, "r.blocked_until", "blocked_until: string | null"},
+		{"const with quoted keys", `const CONFIG = { "source_health": { "limit": 3 } };
+export const n = CONFIG.source_health.limit;`, "CONFIG.source_health", `"source_health": { "limit": 3 }`},
+		{"nested quoted key", `const CONFIG = { "source_health": { "limit": 3 } };
+export const n = CONFIG.source_health.limit;`, "CONFIG.source_health.limit", `"limit": 3`},
+		{"comparator of sort after slice", `interface Deployment { createdAt?: number }
+export function f(ds: Deployment[]) { return ds.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); }`, "b.createdAt", "createdAt?: number"},
+		{"index parameter of map is not an element", `type Row = { size: number };
+export function f(rows: Row[]) { return rows.map((r, i) => i.size); }`, "i.size", ""},
+		{"loop over a conditional slice", `type Row = { source: string };
+declare const raw: unknown;
+export function f(limit: number) { const cold = raw as Row[]; const work = limit ? cold.slice(0, limit) : cold; for (const r of work) return r.source; }`, "r.source", "source: string"},
+		{"conditional between different types", `type A = { source: string };
+type B = { source: number };
+declare const a: A; declare const b: B;
+export function f(c: boolean) { const x = c ? a : b; return x.source; }`, "x.source", ""},
+		{"map after a filter that narrows with instanceof", `class Base { run() { return 1; } }
+class Job extends Base { run() { return 2; } }
+export function f(xs: Base[]) { return xs.filter((x) => x instanceof Job).map((j) => j.run()); }`, "j.run", ""},
+		{"element found by a guard function", `class Base { run() { return 1; } }
+class Job extends Base { run() { return 2; } }
+function isJob(x: Base): x is Job { return x instanceof Job; }
+export function f(xs: Base[]) { const j = xs.find(isJob); if (!j) return; return j.run(); }`, "j.run", ""},
+		{"filter with a string method", `type Row = { name: string; size: number };
+export function f(rows: Row[]) { return rows.filter((r) => r.name.startsWith("a")).map((r) => r.size); }`, "r.size", "size: number"},
+		{"conditional with an asserted null", `class A { run() { return 1; } }
+class B { run() { return 2; } }
+export function f(c: boolean, b: B) { const v = c ? (null as unknown as A) : b; return v.run(); }`, "v.run", ""},
+		{"conditional between a class and an instance", `class Foo { static make() { return 1; } make() { return 2; } }
+export function f(c: boolean) { const v = c ? Foo : new Foo(); return v.make(); }`, "v.make", ""},
+		{"destructured from an asserted object", `interface Deps { store: { configFromEnv(): number } }
+declare const deps: unknown;
+export function f() { const { store } = deps as Deps; return store.configFromEnv(); }`, "store.configFromEnv", "configFromEnv(): number"},
+		{"renamed while destructuring", `interface Deps { store: { configFromEnv(): number } }
+export function f(deps: Deps) { const { store: s } = deps; return s.configFromEnv(); }`, "s.configFromEnv", "configFromEnv(): number"},
+		{"filter comparing a narrowing to true", `class Base { run() { return 1; } }
+class Job extends Base { run() { return 2; } }
+export function f(xs: Base[]) { return xs.filter((x) => (x instanceof Job) === true).map((j) => j.run()); }`, "j.run", ""},
+		{"filter through a project function", `class Base { run() { return 1; } }
+class Job extends Base { run() { return 2; } }
+function isJob(x: Base): x is Job;
+function isJob(x: any) { return x?.kind === "job"; }
+export function f(xs: Base[]) { return xs.filter((x) => isJob(x)).map((j) => j.run()); }`, "j.run", ""},
+		{"filter through a library guard", `type Row = { size: number };
+export function f(xs: Row[]) { return xs.filter((x) => Array.isArray(x)).map((r) => r.size); }`, "r.size", ""},
+		{"destructured with an annotation the analyzer cannot read", `interface Store { configFromEnv(): number }
+class FileStore { configFromEnv() { return 1; } }
+interface Deps { store: Store }
+export function f() { const { store }: Readonly<Deps> = { store: new FileStore() }; return store.configFromEnv(); }`, "store.configFromEnv", ""},
+		{"member followed by a spread", `class A { run() { return 1; } }
+declare const other: { store: A };
+const deps = { store: { run: () => 2 }, ...other };
+export function f() { return deps.store.run(); }`, "deps.store.run", ""},
+		{"filter narrowing through a const in a block", `class Base { run() { return 1; } }
+class Job extends Base { run() { return 2; } }
+export function f(xs: Base[]) { return xs.filter((x) => { const ok = x instanceof Job; return ok; }).map((j) => j.run()); }`, "j.run", ""},
+		{"filter narrowing with typeof", `interface Sized { length: number }
+export function f(xs: Sized[]) { return xs.filter((x) => typeof x === "string").map((s) => s.length); }`, "s.length", ""},
+		{"method followed by a spread", `interface R { run(): number }
+declare const other: R;
+const o = { run() { return 1; }, ...other };
+export function f() { return o.run(); }`, "o.run", ""},
+		{"union of a project type and Buffer", `interface Out { contentType: string; buf: Uint8Array }
+interface Proxy { transform(): Promise<Out | Buffer> }
+export async function f(proxy: Proxy) { const out = await proxy.transform(); return (!Buffer.isBuffer(out) && out.contentType) || "x"; }`, "out.contentType", "contentType: string"},
+		{"union read where it may be a Buffer", `interface Out { toString(): string }
+declare const raw: Out | Buffer;
+export function f() { const out: Out | Buffer = raw; if (Buffer.isBuffer(out)) return out.toString(); }`, "out.toString", ""},
+		{"union read after an or", `interface Out { contentType: string }
+declare const raw: Out | Buffer;
+export function f() { const out: Out | Buffer = raw; return !Buffer.isBuffer(out) || out.contentType; }`, "out.contentType", ""},
+		{"overloaded method return", `interface A { contentType: string }
+interface B { contentType: string }
+interface Proxy { transform(x: string): Promise<A | Buffer>; transform(x: number): Promise<B | Buffer> }
+export async function f(proxy: Proxy) { const out = await proxy.transform(1); return !Buffer.isBuffer(out) && out.contentType; }`, "out.contentType", ""},
+		{"union outside the Buffer check", `interface Out { contentType: string }
+interface Proxy { transform(): Promise<Out | Buffer> }
+export async function f(proxy: Proxy) { const out = await proxy.transform(); return out.contentType; }`, "out.contentType", ""},
+		{"union of two project types", `interface A { contentType: string }
+interface B { contentType: number }
+export function f(out: A | B) { return out.contentType; }`, "out.contentType", ""},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

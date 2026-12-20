@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -50,7 +51,7 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		return false
 	case "new_expression":
 		ctor := e.ChildByField("constructor")
-		return ctor != nil && ctor.Type == "identifier" && p.Reference(ctor) == nil && p.runtimeGlobal(ctor)
+		return ctor != nil && ctor.Type == "identifier" && runtimeConstructors[ctor.Text()] && e.ChildByField("type_arguments") == nil && p.Reference(ctor) == nil && p.runtimeGlobal(ctor)
 	case "member_expression":
 		prop := e.ChildByField("property")
 		return prop != nil && prop.Type == "property_identifier" && p.libraryTyped(e.ChildByField("object"), depth+1)
@@ -190,10 +191,16 @@ func (p *Project) declaredTypeAt(e *Node, depth int) *Node {
 			return nil
 		}
 		t := p.declaredTypeAt(named[0], depth+1)
-		if t != nil && t.Type == "generic_type" {
+		if t == nil {
+			return nil
+		}
+		if t.Type == "generic_type" {
 			if name, args := t.ChildByField("name"), t.ChildByField("type_arguments"); name != nil && args != nil && (name.Text() == "Promise" || name.Text() == "PromiseLike") && len(args.NamedChildren()) == 1 {
 				return args.NamedChildren()[0]
 			}
+		}
+		if strings.Contains(t.Text(), "Promise") {
+			return nil
 		}
 		return t
 	case "call_expression":
@@ -209,12 +216,92 @@ func (p *Project) declaredTypeAt(e *Node, depth int) *Node {
 		if prop == nil || prop.Type != "property_identifier" {
 			return nil
 		}
+		if p.pathNarrowed(e) {
+			return nil
+		}
 		if m := p.findMember(p.typeOf(e.ChildByField("object"), 0), prop.Text(), 0); m != nil {
-			return annotatedType(m.node)
+			switch m.node.Type {
+			case "property_signature", "public_field_definition", "required_parameter":
+				return annotatedType(m.node)
+			}
 		}
 	}
 	return nil
 }
+
+// pathNarrowed reports whether a check could narrow a property path.
+func (p *Project) pathNarrowed(e *Node) bool {
+	root := e
+	for root != nil && (root.Type == "member_expression" || root.Type == "subscript_expression" || root.Type == "non_null_expression" || root.Type == "parenthesized_expression") {
+		if root.Type == "member_expression" || root.Type == "subscript_expression" {
+			root = root.ChildByField("object")
+		} else {
+			root = root.wrapped()
+		}
+	}
+	if root == nil {
+		return true
+	}
+	if root.Type == "identifier" {
+		b := p.Reference(root)
+		return b == nil || p.narrowed(b)
+	}
+	if root.Type != "this" {
+		return true
+	}
+	thisPath := func(n *Node) bool { return n != nil && strings.HasPrefix(n.Unwrap().Text(), "this.") }
+	found := false
+	e.File.Root.Walk(func(n *Node) bool {
+		switch n.Type {
+		case "binary_expression":
+			op := n.ChildByField("operator")
+			if op == nil {
+				break
+			}
+			for _, side := range []*Node{n.ChildByField("left"), n.ChildByField("right")} {
+				switch {
+				case op.Text() == "instanceof" || op.Text() == "in":
+					found = found || thisPath(side)
+				case narrowingOperators[op.Text()]:
+					if u := side.Unwrap(); u != nil && u.Type == "member_expression" && isConstructorRead(u) && thisPath(u) {
+						found = true
+					}
+				}
+			}
+		case "call_expression":
+			if args := n.ChildByField("arguments"); args != nil {
+				for _, arg := range args.NamedChildren() {
+					if thisPath(arg) && p.thisGuard(n.ChildByField("function")) {
+						found = true
+					}
+				}
+			}
+		}
+		return !found
+	})
+	return found
+}
+
+// thisGuard is a callee that may narrow a `this` path passed to it.
+func (p *Project) thisGuard(callee *Node) bool {
+	if callee == nil || callee.Type != "identifier" {
+		return callee == nil || callee.Type != "member_expression" || p.MemberNode(callee) == nil || p.guardDeclaration(p.MemberNode(callee))
+	}
+	b := p.Reference(callee)
+	if b == nil {
+		return !globals[callee.Text()]
+	}
+	return b.Kind == "import" || p.guardDeclaration(b.Decl)
+}
+
+// isConstructorRead is `x.constructor`.
+func isConstructorRead(n *Node) bool {
+	prop := n.ChildByField("property")
+	return prop != nil && prop.Text() == "constructor"
+}
+
+// narrowingOperators can narrow an operand's type.
+var narrowingOperators = map[string]bool{"instanceof": true, "in": true, "==": true, "===": true, "!=": true, "!==": true}
 
 // builtinGenerics are global generic types whose own members are library declarations.
 var builtinGenerics = map[string]bool{
@@ -266,6 +353,9 @@ var runtimeGlobals = map[string]bool{
 	"URLSearchParams": true, "Buffer": true,
 }
 
+// runtimeConstructors build non-generic runtime objects.
+var runtimeConstructors = map[string]bool{"URL": true, "URLSearchParams": true, "Date": true}
+
 // runtimeGlobal is an undeclared runtime global the project does not redeclare.
 func (p *Project) runtimeGlobal(id *Node) bool {
 	name := id.Text()
@@ -314,6 +404,12 @@ func (p *Project) narrowed(b *Binding) bool {
 		case "binary_expression":
 			if op := n.ChildByField("operator"); op != nil && (op.Text() == "instanceof" || op.Text() == "in") {
 				found = found || rooted(n.ChildByField("left")) || rooted(n.ChildByField("right"))
+			} else if op != nil && narrowingOperators[op.Text()] {
+				for _, side := range []*Node{n.ChildByField("left"), n.ChildByField("right")} {
+					if side = side.Unwrap(); side != nil && side.Type == "member_expression" && isConstructorRead(side) && rooted(side) {
+						found = true
+					}
+				}
 			}
 		case "call_expression":
 			fn := n.ChildByField("function")
@@ -514,11 +610,19 @@ func (p *Project) libraryType(t *Node) bool {
 		}
 		return found
 	case "type_identifier":
+		if typeParameter(t) {
+			return false
+		}
 		b := t.File.scopeAt(t).lookup(t.Text())
 		if b != nil && b.Kind == "type" && b.Decl != nil && p.IsAppFile(b.File.Path) {
-			if b.Decl.ChildByField("type_parameters") != nil {
+			if b.Decl.ChildByField("type_parameters") != nil || p.aliasing[b.Decl] {
 				return false
 			}
+			if p.aliasing == nil {
+				p.aliasing = map[*Node]bool{}
+			}
+			p.aliasing[b.Decl] = true
+			defer delete(p.aliasing, b.Decl)
 			return p.libraryType(b.Decl.ChildByField("value"))
 		}
 		return p.libraryBinding(b)
@@ -536,6 +640,20 @@ func (p *Project) libraryType(t *Node) bool {
 			}
 		}
 		return p.libraryBinding(name.File.scopeAt(name).lookup(name.Text()))
+	}
+	return false
+}
+
+// typeParameter reports whether an enclosing declaration binds the name as a type parameter.
+func typeParameter(t *Node) bool {
+	for n := t.Parent; n != nil; n = n.Parent {
+		if params := n.ChildByField("type_parameters"); params != nil {
+			for _, tp := range params.NamedChildren() {
+				if name := tp.ChildByField("name"); tp.Type == "type_parameter" && name != nil && name.Text() == t.Text() {
+					return true
+				}
+			}
+		}
 	}
 	return false
 }
@@ -561,7 +679,13 @@ func (p *Project) libraryBinding(b *Binding) bool {
 		path := p.Resolve(b.File.Path, spec)
 		switch {
 		case path == "":
-			return !p.isProjectSpecifier(b.File.Path, spec) && p.installedPackage(b.File.Path, spec) && !p.augmented(from, "", spec)
+			if p.isProjectSpecifier(b.File.Path, spec) || !p.installedPackage(b.File.Path, spec) {
+				return false
+			}
+			if p.typesPackage(b.File.Path, spec) {
+				return !p.augmented(from, "")
+			}
+			return !p.shimmed(from, spec)
 		case !p.IsAppFile(path):
 			return p.libraryFile(path) && !p.augmented(from, path, spec, p.PackageOf(path))
 		}
@@ -583,16 +707,24 @@ func (p *Project) augmented(from, libFile string, names ...string) bool {
 	if len(a.modules) == 0 {
 		return false
 	}
+	if libFile == "" || !strings.HasSuffix(libFile, ".d.ts") {
+		return true
+	}
+	reach := p.libraryImports(libFile)
+	if reach.unknown {
+		return true
+	}
 	reached := map[string]bool{}
 	for _, n := range names {
 		reached[n] = true
 	}
-	if libFile != "" {
-		for spec := range p.libraryImports(libFile) {
-			reached[spec] = true
-		}
+	for spec := range reach.specs {
+		reached[spec] = true
 	}
 	for m := range a.modules {
+		if reach.builtin && nodeBuiltins[strings.Split(strings.TrimPrefix(m, "node:"), "/")[0]] {
+			return true
+		}
 		for spec := range reached {
 			if _, ok := matchPattern(m, spec); ok {
 				return true
@@ -602,47 +734,105 @@ func (p *Project) augmented(from, libFile string, names ...string) bool {
 	return false
 }
 
-// libraryImports are the package specifiers a library file reaches, transitively.
-func (p *Project) libraryImports(start string) map[string]bool {
+// shimmed reports whether project code declares this untyped module or merges globals.
+func (p *Project) shimmed(from, spec string) bool {
+	a := p.augmentationsNear(from)
+	if a.global {
+		return true
+	}
+	for m := range a.modules {
+		if _, ok := matchPattern(m, spec); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// typesPackage reports whether an @types package declares the module.
+func (p *Project) typesPackage(from, spec string) bool {
+	name, _ := packageName(spec)
+	types := "@types/" + strings.Replace(strings.TrimPrefix(name, "@"), "/", "__", 1)
+	for c := filepath.Dir(from); ; c = filepath.Dir(c) {
+		if st, err := os.Stat(filepath.Join(c, "node_modules", types)); err == nil && st.IsDir() {
+			return true
+		}
+		if filepath.Dir(c) == c {
+			return false
+		}
+	}
+}
+
+// libraryReach is what a library's declarations can see.
+type libraryReach struct {
+	specs map[string]bool
+	// builtin is set when Node's built-in module types are reached.
+	builtin bool
+	// unknown is set when a reached module cannot be read.
+	unknown bool
+}
+
+var (
+	moduleRef    = regexp.MustCompile(`(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"']+)["']`)
+	referenceRef = regexp.MustCompile(`///\s*<reference\s+types\s*=\s*["']([^"']+)["']`)
+)
+
+// libraryImports follows a library file's module references, transitively.
+func (p *Project) libraryImports(start string) *libraryReach {
 	if got, ok := p.libImports[start]; ok {
 		return got
 	}
-	out := map[string]bool{}
+	out := &libraryReach{specs: map[string]bool{}}
 	if p.libImports == nil {
-		p.libImports = map[string]map[string]bool{}
+		p.libImports = map[string]*libraryReach{}
 	}
 	p.libImports[start] = out
 	seen := map[string]bool{}
 	queue := []string{start}
-	for len(queue) > 0 && len(seen) < 500 {
+	for len(queue) > 0 {
+		if len(seen) >= 500 {
+			out.unknown = true
+			break
+		}
 		path := queue[0]
 		queue = queue[1:]
 		if seen[path] {
 			continue
 		}
 		seen[path] = true
-		f := p.Load(path)
-		if f == nil {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			out.unknown = true
 			continue
 		}
-		f.Root.Walk(func(n *Node) bool {
-			if n.Type != "import_statement" && n.Type != "export_statement" {
-				return true
+		text := string(raw)
+		for _, m := range referenceRef.FindAllStringSubmatch(text, -1) {
+			if m[1] == "node" {
+				out.builtin = true
+				continue
 			}
-			spec, ok := n.ChildByField("source").StringValue()
-			if !ok {
-				return false
+			out.unknown = true
+		}
+		for _, m := range moduleRef.FindAllStringSubmatch(text, -1) {
+			spec := m[1]
+			bare := strings.TrimPrefix(spec, "node:")
+			if strings.HasPrefix(spec, "node:") || nodeBuiltins[strings.Split(bare, "/")[0]] {
+				out.builtin = true
+				out.specs[spec] = true
+				out.specs[bare] = true
+				continue
 			}
 			if !strings.HasPrefix(spec, ".") {
-				out[spec] = true
+				out.specs[spec] = true
 				name, _ := packageName(spec)
-				out[name] = true
+				out.specs[name] = true
 			}
-			if next := p.Resolve(path, spec); next != "" {
-				queue = append(queue, next)
+			next := p.Resolve(path, spec)
+			if next == "" {
+				out.unknown = true
+				continue
 			}
-			return false
-		})
+			queue = append(queue, next)
+		}
 	}
 	return out
 }
@@ -676,14 +866,19 @@ type augmentations struct {
 	global  bool
 }
 
+var extendsRef = regexp.MustCompile(`"extends"\s*:\s*"([^"]+)"`)
+
 // harmlessGlobals are merged globals server package types do not use.
 var harmlessGlobals = map[string]bool{"Window": true, "ImportMeta": true, "ImportMetaEnv": true}
 
 // augmentationsNear scans the package that holds from.
 func (p *Project) augmentationsNear(from string) *augmentations {
 	root := filepath.Dir(from)
+	cfg := findUp(root, "tsconfig.json")
 	if pkg := findUp(root, "package.json"); pkg != "" {
 		root = filepath.Dir(pkg)
+	} else if cfg != "" {
+		root = filepath.Dir(cfg)
 	}
 	if a, ok := p.augments[root]; ok {
 		return a
@@ -694,9 +889,27 @@ func (p *Project) augmentationsNear(from string) *augmentations {
 	}
 	p.augments[root] = a
 	roots := []string{root}
-	if cfg := findUp(filepath.Dir(from), "tsconfig.json"); cfg != "" && strings.HasPrefix(cfg, root+string(filepath.Separator)) {
-		if raw, err := os.ReadFile(cfg); err == nil && (strings.Contains(string(raw), "typeRoots") || strings.Contains(string(raw), `"../`)) {
+	for depth := 0; cfg != "" && strings.HasPrefix(cfg, root+string(filepath.Separator)) && depth < 8; depth++ {
+		raw, err := os.ReadFile(cfg)
+		if err != nil {
+			break
+		}
+		text := string(raw)
+		if strings.Contains(text, "typeRoots") || strings.Contains(text, `"../`) {
 			a.global = true
+			break
+		}
+		m := extendsRef.FindStringSubmatch(text)
+		if m == nil {
+			break
+		}
+		if !strings.HasPrefix(m[1], ".") {
+			a.global = true
+			break
+		}
+		cfg = filepath.Join(filepath.Dir(cfg), m[1])
+		if !strings.HasSuffix(cfg, ".json") {
+			cfg += ".json"
 		}
 	}
 	for _, r := range roots {
@@ -777,6 +990,14 @@ func (a *augmentations) merge(d *Node) {
 		a.global = a.global || !harmlessGlobals[name]
 	case "internal_module", "module":
 		a.global = a.global || name != "NodeJS" || !onlyProcessEnv(d)
+	case "function_signature", "function_declaration":
+		a.global = a.global || runtimeGlobals[name] || runtimeFunctions[name]
+	case "lexical_declaration", "variable_declaration":
+		for _, v := range d.NamedChildren() {
+			if n := v.ChildByField("name"); v.Type == "variable_declarator" && n != nil && (runtimeGlobals[n.Text()] || runtimeFunctions[n.Text()]) {
+				a.global = true
+			}
+		}
 	}
 }
 

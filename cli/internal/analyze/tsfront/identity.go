@@ -462,7 +462,11 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 	case "binary_expression":
 		// `x || {}` and `x ?? {}` only add an empty default.
 		if op := e.ChildByField("operator"); op != nil && (op.Text() == "||" || op.Text() == "??") {
-			if right := e.ChildByField("right").Unwrap(); right != nil && right.Type == "object" && len(right.NamedChildren()) == 0 {
+			right := e.ChildByField("right")
+			for right != nil && right.Type == "parenthesized_expression" {
+				right = right.wrapped()
+			}
+			if right != nil && right.Type == "object" && len(right.NamedChildren()) == 0 {
 				return p.typeOf(e.ChildByField("left"), depth+1)
 			}
 		}
@@ -645,7 +649,7 @@ func (p *Project) returnType(m *member, recv *shape) *shape {
 	// A property typed `() => T` returns T when called.
 	if t := annotatedType(ret); field && t != nil && t.Type == "function_type" {
 		r := t.ChildByField("return_type")
-		if r == nil {
+		if r == nil || t.ChildByField("type_parameters") != nil {
 			return nil
 		}
 		if r.Text() == "this" {

@@ -24,7 +24,8 @@ type Project struct {
 	ambient      map[string]map[string]bool
 	augments     map[string]*augmentations
 	narrowing    map[*Binding]bool
-	libImports   map[string]map[string]bool
+	libImports   map[string]*libraryReach
+	aliasing     map[*Node]bool
 }
 
 func NewProject() *Project {

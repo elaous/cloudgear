@@ -111,6 +111,23 @@ async function request() { return new Own(); }
 export async function f() { const check = await request(); return check.status(); }`), "check.status", false},
 		{"fetch shadowed by the project", with(`function fetch(p: string) { return { status: () => 1 }; }
 export async function f() { const check = await fetch("/x"); return check.status; }`), "check.status", false},
+		{"new generic runtime object", with(`class Own { run() { return 1; } }
+export async function f() { const r = await new Promise<Own>((res) => res(new Own())); return r.run(); }`), "r.run", false},
+		{"package typed by an @types package with a project augmentation", map[string]string{
+			"node_modules/expr/package.json":        `{ "name": "expr", "main": "index.js" }`,
+			"node_modules/@types/expr/package.json": `{ "name": "@types/expr", "types": "index.d.ts" }`,
+			"a.ts": `import type { Req } from "expr";
+declare module "expr-core" { interface Req { db: { put(): void } } }
+export function f(req: Req) { return req.db; }`}, "req.db", false},
+		{"narrowed by a constructor check", with(`import type { Res } from "lib";
+class Own { status() { return 1; } }
+export function f(res: Res) { if (res.constructor === Own) return res.status(); }`), "res.status", false},
+		{"fetch redeclared in a global block", with(`declare global { function fetch(p: string): Promise<{ status(): void }>; }
+async function request(path: string) { return await fetch(path); }
+export async function f() { const check = await request("/x"); return check.status; }`), "check.status", false},
+		{"type parameter named like a package type", with(`import type { Res } from "lib";
+export function f<Res>(res: Res) { return (res as any).status; }
+export function g<Res>(res: Res) { return res.status; }`), "res.status", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},
@@ -187,6 +204,9 @@ const routes: Promise<Route>[] = [];
 export async function f() { for await (const r of routes) return r.regex; }`, "r.regex", "regex: RegExp"},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
+		{"default that is an asserted object", `interface A { a?: string }
+interface B { b?: string }
+export function f(x?: A) { const o = x || ({} as B); return o.b; }`, "o.b", ""},
 		{"for-in is not typed by its object", `const keys: { k: () => void }[] = [];
 export function f() { for (const k in keys) return k.k; }`, "k.k", ""},
 	}
@@ -243,6 +263,14 @@ export async function f(pool: Pool) { const client = await pool.connect(); retur
 			"a.ts": `import type { Box } from "neon";
 class Own { query() { return 1; } }
 export function f(b: Box<Own>) { return b.query(); }`}, "b.query", false},
+		{"field narrowed through this", map[string]string{
+			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
+			"node_modules/neon/index.d.ts":   `export type Pool = { backup(): void };`,
+			"a.ts": `import type { Pool } from "neon";
+class MyPool { backup() { return 1; } }
+export class Job { pool: Pool | undefined; run() { if (this.pool instanceof MyPool) return this.pool.backup(); } }`}, "this.pool.backup", false},
+		{"awaited union holding a project promise", map[string]string{"a.ts": `class Own { run() { return 1; } }
+export async function f(p: Promise<Own> | undefined) { const r = await p!; return r.run(); }`}, "r.run", false},
 		{"global array merged by the project", map[string]string{"a.ts": `declare global { interface Array<T> { go(): void } }
 export function f(xs: number[]) { return xs.go(); }`}, "xs.go", false},
 	}

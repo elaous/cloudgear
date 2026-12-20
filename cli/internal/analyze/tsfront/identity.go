@@ -650,7 +650,7 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 			return nil
 		}
 		if b.Decl.Type == "arrow_function" && b.Decl.ChildByField("parameter") == b.Node {
-			return p.callbackElement(b.Decl, depth+1)
+			return p.callbackElement(b.Decl, 0, depth+1)
 		}
 		if b.Decl.ChildByField("pattern") != b.Node {
 			return nil
@@ -658,8 +658,14 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 		if declared := p.annotation(b.Decl); declared != nil {
 			return declared
 		}
-		if fn := b.Decl.Parent; fn != nil && fn.Parent != nil && fn.Parent.Type == "arrow_function" {
-			return p.callbackElement(fn.Parent, depth+1)
+		if params := b.Decl.Parent; params != nil && params.Parent != nil && (params.Parent.Type == "arrow_function" || params.Parent.Type == "function_expression") {
+			index := -1
+			for i, c := range params.NamedChildren() {
+				if c == b.Decl {
+					index = i
+				}
+			}
+			return p.callbackElement(params.Parent, index, depth+1)
 		}
 		return nil
 	}
@@ -747,10 +753,13 @@ var sameArray = map[string]bool{"filter": true, "slice": true, "sort": true, "re
 // oneElement are array methods that return one of the elements.
 var oneElement = map[string]bool{"find": true, "findLast": true, "at": true, "pop": true, "shift": true}
 
+// comparators are array methods whose callback takes two elements.
+var comparators = map[string]bool{"sort": true, "toSorted": true}
+
 var elementCallbacks = map[string]bool{"map": true, "forEach": true, "filter": true, "find": true, "some": true, "every": true, "flatMap": true}
 
 // callbackElement types the first parameter of a callback given to an array method as the array's element.
-func (p *Project) callbackElement(fn *Node, depth int) *shape {
+func (p *Project) callbackElement(fn *Node, index int, depth int) *shape {
 	args := fn.Parent
 	if args == nil || args.Type != "arguments" || args.Parent == nil || args.Parent.Type != "call_expression" {
 		return nil
@@ -762,7 +771,8 @@ func (p *Project) callbackElement(fn *Node, depth int) *shape {
 	if callee == nil || callee.Type != "member_expression" {
 		return nil
 	}
-	if prop := callee.ChildByField("property"); prop == nil || !elementCallbacks[prop.Text()] {
+	prop := callee.ChildByField("property")
+	if prop == nil || !(index == 0 && elementCallbacks[prop.Text()] || (index == 0 || index == 1) && comparators[prop.Text()]) {
 		return nil
 	}
 	if recv := p.typeOf(callee.ChildByField("object"), depth+1); recv != nil {

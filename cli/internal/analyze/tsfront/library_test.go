@@ -254,6 +254,10 @@ export function f(rows: Row[] | null | undefined) { return (rows || []).map((r) 
 export const n = CONFIG.source_health.limit;`, "CONFIG.source_health", `"source_health": { "limit": 3 }`},
 		{"nested quoted key", `const CONFIG = { "source_health": { "limit": 3 } };
 export const n = CONFIG.source_health.limit;`, "CONFIG.source_health.limit", `"limit": 3`},
+		{"comparator of sort after slice", `interface Deployment { createdAt?: number }
+export function f(ds: Deployment[]) { return ds.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); }`, "b.createdAt", "createdAt?: number"},
+		{"index parameter of map is not an element", `type Row = { size: number };
+export function f(rows: Row[]) { return rows.map((r, i) => i.size); }`, "i.size", ""},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

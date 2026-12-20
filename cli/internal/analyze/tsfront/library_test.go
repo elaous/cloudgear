@@ -343,7 +343,15 @@ export function f() { return o.run(); }`, "o.run", ""},
 interface Proxy { transform(): Promise<Out | Buffer> }
 export async function f(proxy: Proxy) { const out = await proxy.transform(); return (!Buffer.isBuffer(out) && out.contentType) || "x"; }`, "out.contentType", "contentType: string"},
 		{"union read where it may be a Buffer", `interface Out { toString(): string }
-export function f(out: Out | Buffer) { if (Buffer.isBuffer(out)) return out.toString(); }`, "out.toString", ""},
+declare const raw: Out | Buffer;
+export function f() { const out: Out | Buffer = raw; if (Buffer.isBuffer(out)) return out.toString(); }`, "out.toString", ""},
+		{"union read after an or", `interface Out { contentType: string }
+declare const raw: Out | Buffer;
+export function f() { const out: Out | Buffer = raw; return !Buffer.isBuffer(out) || out.contentType; }`, "out.contentType", ""},
+		{"overloaded method return", `interface A { contentType: string }
+interface B { contentType: string }
+interface Proxy { transform(x: string): Promise<A | Buffer>; transform(x: number): Promise<B | Buffer> }
+export async function f(proxy: Proxy) { const out = await proxy.transform(1); return !Buffer.isBuffer(out) && out.contentType; }`, "out.contentType", ""},
 		{"union outside the Buffer check", `interface Out { contentType: string }
 interface Proxy { transform(): Promise<Out | Buffer> }
 export async function f(proxy: Proxy) { const out = await proxy.transform(); return out.contentType; }`, "out.contentType", ""},

@@ -223,7 +223,7 @@ func (p *Project) notBufferShape(e *Node, b *Binding) *shape {
 			return nil
 		}
 		m := p.findMember(recv, prop.Text(), 0)
-		if m == nil || m.node.ChildByField("type_parameters") != nil {
+		if m == nil || m.node.ChildByField("type_parameters") != nil || overloaded(m.node) {
 			return nil
 		}
 		t = annotatedType(m.node.ChildByField("return_type"))
@@ -261,7 +261,7 @@ func (p *Project) notBufferShape(e *Node, b *Binding) *shape {
 
 // bufferExcluded says e is read on the right of `!Buffer.isBuffer(x) && ...` for the same x.
 func (p *Project) bufferExcluded(e *Node, b *Binding) bool {
-	for child, n := e, e.Parent; n != nil && !functionish[n.Type]; child, n = n, n.Parent {
+	for child, n := e, e.Parent; n != nil && !functionish[n.Type] && !classScopes[n.Type]; child, n = n, n.Parent {
 		if n.Type != "binary_expression" || n.ChildByField("right") != child {
 			continue
 		}
@@ -299,6 +299,26 @@ func (p *Project) bufferExcluded(e *Node, b *Binding) bool {
 		}
 	}
 	return false
+}
+
+// classScopes start code that runs apart from the expression around the class.
+var classScopes = map[string]bool{"class_body": true, "public_field_definition": true, "class_static_block": true}
+
+// overloaded is a method declared more than once in the same body.
+func overloaded(m *Node) bool {
+	if m.Parent == nil {
+		return false
+	}
+	name, count := memberName(m), 0
+	for _, c := range m.Parent.Children {
+		switch c.Type {
+		case "method_signature", "method_definition", "abstract_method_signature":
+			if memberName(c) == name {
+				count++
+			}
+		}
+	}
+	return count > 1
 }
 
 // sameType compares shapes through arrays and promises.
@@ -932,6 +952,9 @@ func (p *Project) memberType(m *member, depth int) *shape {
 
 // returnType is the shape a method returns, when it says `this` or names one.
 func (p *Project) returnType(m *member, recv *shape) *shape {
+	if overloaded(m.node) {
+		return nil
+	}
 	ret := m.node.ChildByField("return_type")
 	field := ret == nil
 	if field {

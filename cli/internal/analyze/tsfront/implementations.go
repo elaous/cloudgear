@@ -80,7 +80,7 @@ func (p *Project) implementationsOf(m *Node, within map[*File]bool, subclassesOn
 	}
 	var out []*Node
 	for _, n := range found {
-		if (within == nil || within[n.File]) && (!codeOnly || functionValued(n) || n.Type == "shorthand_property_identifier") {
+		if (within == nil || within[n.File]) && (!codeOnly || !holdsData(n)) {
 			out = append(out, n)
 		}
 	}
@@ -98,60 +98,89 @@ func ReadOnlyAccess(access *Node) bool {
 		break
 	}
 	p := access.Parent
-	return p == nil || p.Type != "call_expression" || p.ChildByField("function") != access
+	if p == nil {
+		return true
+	}
+	switch p.Type {
+	case "call_expression":
+		return p.ChildByField("function") != access
+	case "new_expression":
+		return p.ChildByField("constructor") != access
+	}
+	return true
 }
 
 // plainlyFunction is a member whose declaration says it is a function: a method, or a property typed with a
-// function type, a callable object type, or an alias of one.
+// function or constructor type, a callable object type, `Function`, `typeof` a value, or an alias or union of one.
 func (p *Project) plainlyFunction(m *Node) bool {
 	switch m.Type {
 	case "method_signature", "abstract_method_signature", "method_definition":
 		return true
 	}
 	t := annotatedType(m)
-	for depth := 0; t != nil && depth < 8; depth++ {
-		switch t.Type {
-		case "parenthesized_type":
-			if named := t.NamedChildren(); len(named) == 1 {
-				t = named[0]
-				continue
+	return t != nil && p.declaresFunction(t, 0)
+}
+
+func (p *Project) declaresFunction(t *Node, depth int) bool {
+	if t == nil || depth > 8 {
+		return false
+	}
+	switch t.Type {
+	case "parenthesized_type":
+		if named := t.NamedChildren(); len(named) == 1 {
+			return p.declaresFunction(named[0], depth+1)
+		}
+	case "function_type", "constructor_type", "type_query":
+		return true
+	case "object_type":
+		return t.HasChildOfType("call_signature") || t.HasChildOfType("construct_signature")
+	case "union_type", "intersection_type":
+		for _, c := range t.NamedChildren() {
+			if p.declaresFunction(c, depth+1) {
+				return true
 			}
-			return false
-		case "function_type":
-			return true
-		case "object_type":
-			return t.HasChildOfType("call_signature")
-		case "type_identifier":
-			if typeParameter(t) {
-				return false
-			}
-			b := p.Ultimate(t.File.scopeAt(t).lookup(t.Text()))
-			if b == nil || b.Decl == nil {
-				return false
-			}
-			switch b.Kind {
-			case "type":
-				t = b.Decl.ChildByField("value")
-				continue
-			case "interface":
-				body := b.Decl.ChildByField("body")
-				return body != nil && body.HasChildOfType("call_signature")
-			}
+		}
+	case "nested_type_identifier":
+		if b, outside := p.NestedType(t); b != nil && !outside {
+			return p.namedFunctionType(b, depth)
+		}
+	case "type_identifier", "generic_type":
+		name := t
+		if t.Type == "generic_type" {
+			name = t.ChildByField("name")
+		}
+		if name == nil || name.Type != "type_identifier" || typeParameter(name) {
 			return false
 		}
-		return false
+		b := p.Ultimate(name.File.scopeAt(name).lookup(name.Text()))
+		if b == nil {
+			return name.Text() == "Function" || name.Text() == "CallableFunction"
+		}
+		return p.namedFunctionType(b, depth)
 	}
 	return false
 }
 
-// functionValued is an implementation whose value is code: a method, or a pair or field holding a function.
-func functionValued(n *Node) bool {
+func (p *Project) namedFunctionType(b *Binding, depth int) bool {
+	if b.Decl == nil {
+		return false
+	}
+	switch b.Kind {
+	case "type":
+		return p.declaresFunction(b.Decl.ChildByField("value"), depth+1)
+	case "interface":
+		body := b.Decl.ChildByField("body")
+		return body != nil && (body.HasChildOfType("call_signature") || body.HasChildOfType("construct_signature"))
+	}
+	return false
+}
+
+// holdsData is a pair or field whose value is a plain literal, which cannot be the function a read takes.
+func holdsData(n *Node) bool {
 	switch n.Type {
-	case "method_definition":
-		return true
 	case "pair", "public_field_definition":
 		v := n.ChildByField("value")
-		return v != nil && functionish[v.Unwrap().Type]
+		return v == nil || plainLiteral(v)
 	}
 	return false
 }
@@ -552,8 +581,7 @@ func (p *Project) baseClass(class *Node) (next *Node, readable, foreign bool) {
 	b := p.ReferenceAny(v)
 	switch {
 	case b == nil:
-		// A global from a script file may be app code.
-		return nil, false, false
+		return nil, true, true
 	case b.Kind == "class" && b.Decl != nil && p.IsAppFile(b.File.Path):
 		return b.Decl, true, false
 	case b.Decl != nil && !p.IsAppFile(b.File.Path):

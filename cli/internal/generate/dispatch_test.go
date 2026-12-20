@@ -254,3 +254,60 @@ export default async function handler() { return send({ status: 200, body: await
 		t.Fatalf("uses %v, want basea and not baseb", got)
 	}
 }
+
+func TestFunctionMembersReadFromARegistry(t *testing.T) {
+	registry := map[string]string{
+		"jobs.ts": `export interface Job { run: (() => unknown) | undefined; Make: new () => unknown }
+export const jobs: Job[] = [];
+`,
+		"impl.ts": `import { sa } from "./stores.ts";
+import { jobs } from "./jobs.ts";
+function go() { return sa.get("k"); }
+class G { constructor() { void sa.get("k"); } }
+jobs.push({ run: go, Make: G });
+`,
+	}
+	cases := map[string]string{
+		"call": `import "./impl.ts";
+import { jobs } from "./jobs.ts";
+export default async function handler() { return jobs.map((j) => j.run?.call(j)); }
+`,
+		"value called later": `import "./impl.ts";
+import { jobs } from "./jobs.ts";
+export default async function handler() { return jobs.map((j) => { const f = j.run; return f?.(); }); }
+`,
+		"constructor": `import "./impl.ts";
+import { jobs } from "./jobs.ts";
+export default async function handler() { return jobs.map((j) => new j.Make()); }
+`,
+	}
+	for name, handler := range cases {
+		t.Run(name, func(t *testing.T) {
+			files := map[string]string{"handler.ts": handler}
+			for k, v := range registry {
+				files[k] = v
+			}
+			m, err := analyzeFiles(t, files)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := usedResources(m); !got["basea"] {
+				t.Fatalf("uses %v, want basea", got)
+			}
+		})
+	}
+}
+
+func TestErrorSubclassesAreNotSubclassesOfEverything(t *testing.T) {
+	m, err := analyzeFiles(t, map[string]string{"handler.ts": `import { sa, sb } from "./stores.ts";
+export class AppError extends Error { run() { return sb.get("x"); } }
+class A { run() { return sa.get("k"); } go() { return this.run(); } }
+export default async function handler() { if (Math.random() > 2) throw new AppError("x"); return new A().go(); }
+`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := usedResources(m); !got["basea"] || got["baseb"] {
+		t.Fatalf("uses %v, want basea and not baseb", got)
+	}
+}

@@ -457,7 +457,11 @@ func (s *envScan) declarations(n *Node) []*Node {
 		if s.p.ExactReceiver(obj) {
 			return out
 		}
-		impls := s.p.Implementations(m.node, s.within, obj != nil && obj.Type == "this")
+		thisOnly := obj != nil && obj.Type == "this"
+		impls := s.p.Implementations(m.node, s.within, thisOnly)
+		if ReadOnlyAccess(parent) {
+			impls = s.p.ImplementationsRead(m.node, s.within, thisOnly)
+		}
 		if len(impls) == 0 && m.node.Type == "abstract_method_signature" {
 			s.unresolvedAt(n, "abstract method")
 		}

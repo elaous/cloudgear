@@ -9,6 +9,19 @@ import "sort"
 // members in within count; nil means every loaded app file. With subclassesOnly, as for a call on `this`, only
 // overrides in subclasses of m's class count.
 func (p *Project) Implementations(m *Node, within map[*File]bool, subclassesOnly bool) []*Node {
+	return p.implementationsOf(m, within, subclassesOnly, false)
+}
+
+// ImplementationsRead are the implementations a read of m as a value, not a call, can take: only when m is plainly
+// a function, and only implementations that are code, since other values ran where their object was built.
+func (p *Project) ImplementationsRead(m *Node, within map[*File]bool, subclassesOnly bool) []*Node {
+	if m == nil || !p.plainlyFunction(m) {
+		return nil
+	}
+	return p.implementationsOf(m, within, subclassesOnly, true)
+}
+
+func (p *Project) implementationsOf(m *Node, within map[*File]bool, subclassesOnly, codeOnly bool) []*Node {
 	if m == nil || m.Parent == nil || !p.IsAppFile(m.File.Path) {
 		return nil
 	}
@@ -67,11 +80,80 @@ func (p *Project) Implementations(m *Node, within map[*File]bool, subclassesOnly
 	}
 	var out []*Node
 	for _, n := range found {
-		if within == nil || within[n.File] {
+		if (within == nil || within[n.File]) && (!codeOnly || functionValued(n) || n.Type == "shorthand_property_identifier") {
 			out = append(out, n)
 		}
 	}
 	return out
+}
+
+// ReadOnlyAccess is `x.m` used as a value that is not called, such as `x.body` passed on.
+func ReadOnlyAccess(access *Node) bool {
+	for access.Parent != nil {
+		switch access.Parent.Type {
+		case "parenthesized_expression", "non_null_expression", "as_expression", "satisfies_expression", "type_assertion":
+			access = access.Parent
+			continue
+		}
+		break
+	}
+	p := access.Parent
+	return p == nil || p.Type != "call_expression" || p.ChildByField("function") != access
+}
+
+// plainlyFunction is a member whose declaration says it is a function: a method, or a property typed with a
+// function type, a callable object type, or an alias of one.
+func (p *Project) plainlyFunction(m *Node) bool {
+	switch m.Type {
+	case "method_signature", "abstract_method_signature", "method_definition":
+		return true
+	}
+	t := annotatedType(m)
+	for depth := 0; t != nil && depth < 8; depth++ {
+		switch t.Type {
+		case "parenthesized_type":
+			if named := t.NamedChildren(); len(named) == 1 {
+				t = named[0]
+				continue
+			}
+			return false
+		case "function_type":
+			return true
+		case "object_type":
+			return t.HasChildOfType("call_signature")
+		case "type_identifier":
+			if typeParameter(t) {
+				return false
+			}
+			b := p.Ultimate(t.File.scopeAt(t).lookup(t.Text()))
+			if b == nil || b.Decl == nil {
+				return false
+			}
+			switch b.Kind {
+			case "type":
+				t = b.Decl.ChildByField("value")
+				continue
+			case "interface":
+				body := b.Decl.ChildByField("body")
+				return body != nil && body.HasChildOfType("call_signature")
+			}
+			return false
+		}
+		return false
+	}
+	return false
+}
+
+// functionValued is an implementation whose value is code: a method, or a pair or field holding a function.
+func functionValued(n *Node) bool {
+	switch n.Type {
+	case "method_definition":
+		return true
+	case "pair", "public_field_definition":
+		v := n.ChildByField("value")
+		return v != nil && functionish[v.Unwrap().Type]
+	}
+	return false
 }
 
 // ExactReceiver is a receiver whose class is known exactly and typed as such: `super`, `new C()`, or a const with
@@ -470,7 +552,8 @@ func (p *Project) baseClass(class *Node) (next *Node, readable, foreign bool) {
 	b := p.ReferenceAny(v)
 	switch {
 	case b == nil:
-		return nil, true, true
+		// A global from a script file may be app code.
+		return nil, false, false
 	case b.Kind == "class" && b.Decl != nil && p.IsAppFile(b.File.Path):
 		return b.Decl, true, false
 	case b.Decl != nil && !p.IsAppFile(b.File.Path):

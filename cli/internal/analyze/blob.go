@@ -1098,7 +1098,11 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 			return decls, nil
 		}
 		// A call through an interface, a type literal or a class may run any implementation or override.
-		impls := a.P.Implementations(m, a.bundle, obj != nil && obj.Type == "this")
+		thisOnly := obj != nil && obj.Type == "this"
+		impls := a.P.Implementations(m, a.bundle, thisOnly)
+		if tsfront.ReadOnlyAccess(parent) {
+			impls = a.P.ImplementationsRead(m, a.bundle, thisOnly)
+		}
 		if len(impls) == 0 && m.Type == "abstract_method_signature" {
 			return nil, unsupported("an abstract method with no implementation this can find (%s)", a.where(n))
 		}

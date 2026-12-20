@@ -239,3 +239,18 @@ export default async function handler() { return all.map((s) => s.run()); }
 		})
 	}
 }
+
+func TestReadsOfLooselyTypedMembersStayInTheirHandler(t *testing.T) {
+	m, err := analyzeFiles(t, map[string]string{"handler.ts": `import { sa, sb } from "./stores.ts";
+interface Res { status: number; body: unknown }
+function send(r: Res) { return JSON.stringify(r.body); }
+export async function other() { return send({ status: 200, body: await sb.get("z") }); }
+export default async function handler() { return send({ status: 200, body: await sa.get("k") }); }
+`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := usedResources(m); !got["basea"] || got["baseb"] {
+		t.Fatalf("uses %v, want basea and not baseb", got)
+	}
+}

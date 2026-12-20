@@ -162,6 +162,21 @@ func sameShape(a, b *shape) bool {
 	return a != nil && b != nil && a.decl == b.decl && a.lit == b.lit && a.promised == nil && b.promised == nil && a.elem == nil && b.elem == nil
 }
 
+// sameType compares shapes through arrays and promises.
+func sameType(a, b *shape) bool {
+	for a != nil && b != nil {
+		switch {
+		case a.elem != nil && b.elem != nil:
+			a, b = a.elem, b.elem
+		case a.promised != nil && b.promised != nil:
+			a, b = a.promised, b.promised
+		default:
+			return sameShape(a, b)
+		}
+	}
+	return false
+}
+
 // A member is a declaration in a shape, with the shape it was found in.
 type member struct {
 	node  *Node
@@ -493,6 +508,21 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 					return left
 				}
 			}
+		}
+		return nil
+	case "ternary_expression":
+		yes, no := e.ChildByField("consequence"), e.ChildByField("alternative")
+		if yes == nil || no == nil {
+			return nil
+		}
+		if p.nullish(yes) {
+			return p.typeOf(no, depth+1)
+		}
+		if p.nullish(no) {
+			return p.typeOf(yes, depth+1)
+		}
+		if a, b := p.typeOf(yes, depth+1), p.typeOf(no, depth+1); sameType(a, b) {
+			return a
 		}
 		return nil
 	case "this":

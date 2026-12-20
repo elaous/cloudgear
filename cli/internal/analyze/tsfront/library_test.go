@@ -258,6 +258,13 @@ export const n = CONFIG.source_health.limit;`, "CONFIG.source_health.limit", `"l
 export function f(ds: Deployment[]) { return ds.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); }`, "b.createdAt", "createdAt?: number"},
 		{"index parameter of map is not an element", `type Row = { size: number };
 export function f(rows: Row[]) { return rows.map((r, i) => i.size); }`, "i.size", ""},
+		{"loop over a conditional slice", `type Row = { source: string };
+declare const raw: unknown;
+export function f(limit: number) { const cold = raw as Row[]; const work = limit ? cold.slice(0, limit) : cold; for (const r of work) return r.source; }`, "r.source", "source: string"},
+		{"conditional between different types", `type A = { source: string };
+type B = { source: number };
+declare const a: A; declare const b: B;
+export function f(c: boolean) { const x = c ? a : b; return x.source; }`, "x.source", ""},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

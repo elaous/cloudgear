@@ -1,6 +1,6 @@
 # Command-line reference
 
-Every `cloudgear` command and option. `cloudgear --help` prints the same list. For what `generate` infers from the code, see [generate.md](generate.md); for remote state, see [state.md](state.md); for adopting existing resources, see [import.md](import.md).
+Every `cloudgear` command and option. `cloudgear --help` prints the commands and most of the options. For what `generate` infers from the code, see [generate.md](generate.md); for remote state, see [state.md](state.md); for adopting existing resources, see [import.md](import.md).
 
 ## Commands and options
 
@@ -17,7 +17,7 @@ cloudgear check-dns          # check public DNS for what the plan creates or cha
 cloudgear state pull|push|unlock|show  # move, unlock or print the state (see state.md)
 ```
 
-`cloudgear --help` prints the commands and options. `generate` writes the
+`generate` writes the
 config (`cloudgear.prototxt`) and the resource graph (`cloudgear.graph.svg`), adds the variables the functions
 read to `local.env`, and writes the function bundles under `.cloudgear/build/`; `apply` keeps `.cloudgear/state.json` and
 `.cloudgear/endpoints.json` next to the config. Try it on the example app:
@@ -52,12 +52,13 @@ Options (the command an option applies to is in parentheses):
 | `--from-envfile <file>`, `--allow-unignored`, `--path <path>`, `--all` | Options of `secrets set` (see [secrets.md](secrets.md)) |
 | `--write-policies <dir>` | Also write the IAM policies of imported functions' roles and bucket policies there as JSON (`import`) |
 | `--state <url>` | Keep state in S3: `s3://<bucket>/<prefix>[?region=<region>]` (default `$CLOUDGEAR_STATE`, then `.cloudgear/state.json`; see [state.md](state.md)) |
-| `--force`, `--from <file>` | Overwrite existing remote state or push this file instead of `.cloudgear/state.json` (`state push`); remove the lock (`state unlock`) |
+| `--force` | Overwrite existing remote state (`state push`), or remove the lock (`state unlock`) |
+| `--from <file>` | Push this state file instead of `.cloudgear/state.json` (`state push`) |
 | `--allow-empty-remote` | Start from an empty remote state although a local one has entries (`apply`, `destroy`) |
 | `--ignore-unsaved` | Go on although a `state.json.unsaved` file exists (`apply`, `destroy`) |
-| `--no-build` | Do not run site build commands |
-| `--build` | Build the Go artifact a Go setup names (`go build` for linux, zipped) before reading it |
-| `--bundler <command>` | Bundle functions with this shell command instead of Bun; it gets `CLOUDGEAR_ENTRY` (the entry file) and `CLOUDGEAR_OUTFILE` (where it MUST write the ESM bundle) |
+| `--no-build` | Do not run site build commands (`generate`) |
+| `--build` | Build the Go artifact a Go setup names (`go build` for linux, zipped) before reading it (`generate`) |
+| `--bundler <command>` | Bundle functions with this shell command instead of Bun; it gets `CLOUDGEAR_ENTRY` (the entry file) and `CLOUDGEAR_OUTFILE` (where it MUST write the ESM bundle) (`generate`) |
 
 See [`examples/router-app`](../examples/router-app) for a complete app and [`examples/cdn-app`](../examples/cdn-app) for one with
 domains and a CDN.

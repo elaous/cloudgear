@@ -1,11 +1,9 @@
 # cloudgear
 
-Write your HTTP API in TypeScript and cloudgear plans the cloud infrastructure from it, reviewable before you apply.
-
 Write an HTTP API as plain TypeScript functions, and cloudgear infers the
 cloud infrastructure for it: one serverless function per routed function,
 the storage those functions use, and the least-privilege permissions
-between them. Think Terraform, but the config is derived from your code.
+between them, in a plan you review before you apply. Think Terraform, but the config is derived from your code.
 
 ## Requirements
 
@@ -27,10 +25,10 @@ go install github.com/elaous/cloudgear/cli/cmd/cloudgear@vX.Y.Z
 cloudgear --version
 ```
 
+Replace `X.Y.Z` with a version from the [Releases page](https://github.com/elaous/cloudgear/releases).
 Prebuilt CLI binaries, the TypeScript packages, the Python package and the Go runtime are covered in
 [docs/install.md](docs/install.md). To work on cloudgear itself, clone the repository, run `bun install`, and build
 the CLI with `cd cli && go install ./cmd/cloudgear`.
-
 
 ## Quick start
 
@@ -80,7 +78,7 @@ created. `plan` shows the result before anything is created. To try it without w
 app, run `generate` and `plan` in [`examples/router-app`](examples/router-app) (3 functions, 2 resources), or in
 [`examples/cdn-app`](examples/cdn-app) for an app with domains and a CDN.
 
-`cloudgear --help` lists every command and option; [docs/cli.md](docs/cli.md) explains them.
+`cloudgear --help` lists the commands and their options; [docs/cli.md](docs/cli.md) covers every command and option.
 
 ## Documentation
 

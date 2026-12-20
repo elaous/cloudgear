@@ -250,6 +250,10 @@ export function f() { const rows = raw as { source: string; n: number }[]; retur
 export function f(rows: Row[]) { const r = rows.find((x) => x.source); if (!r) return; return r.source; }`, "r.source", "source: string"},
 		{"nullable array defaulted to an empty array", `type Row = { blocked_until: string | null };
 export function f(rows: Row[] | null | undefined) { return (rows || []).map((r) => r.blocked_until); }`, "r.blocked_until", "blocked_until: string | null"},
+		{"const with quoted keys", `const CONFIG = { "source_health": { "limit": 3 } };
+export const n = CONFIG.source_health.limit;`, "CONFIG.source_health", `"source_health": { "limit": 3 }`},
+		{"nested quoted key", `const CONFIG = { "source_health": { "limit": 3 } };
+export const n = CONFIG.source_health.limit;`, "CONFIG.source_health.limit", `"limit": 3`},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

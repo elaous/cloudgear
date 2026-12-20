@@ -217,10 +217,20 @@ func memberKey(n *Node) string {
 }
 
 func memberName(n *Node) string {
-	if name := n.ChildByField("name"); name != nil {
-		return name.Text()
+	return keyName(n.ChildByField("name"))
+}
+
+// keyName is a property key's name, with a quoted key unquoted.
+func keyName(key *Node) string {
+	if key == nil {
+		return ""
 	}
-	return ""
+	if key.Type == "string" {
+		if v, ok := key.StringValue(); ok {
+			return v
+		}
+	}
+	return key.Text()
 }
 
 // findMember looks a name up in a shape and the classes it extends.
@@ -248,7 +258,7 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 					return &member{node: m, owner: s}
 				}
 			case "pair":
-				if key := m.ChildByField("key"); key != nil && key.Text() == name {
+				if key := m.ChildByField("key"); key != nil && keyName(key) == name {
 					return &member{node: m, owner: s}
 				}
 			case "shorthand_property_identifier":

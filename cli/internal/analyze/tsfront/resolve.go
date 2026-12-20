@@ -35,6 +35,8 @@ type Project struct {
 	closures        map[*File]closureEntry
 	shapes          map[*File]*fileShapes
 	classShapes     map[*Node]*classShape
+	objectShapes    map[*Node]objectShape
+	index           *shapeIndex
 }
 
 func NewProject() *Project {

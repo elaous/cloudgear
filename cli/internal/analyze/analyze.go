@@ -1313,10 +1313,17 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 		entries = append(entries, a.P.Load(filepath.Join(a.Root, target.file)))
 	}
 	for _, entry := range entries {
-		if entry != nil {
-			for f := range a.P.ImportClosure(entry) {
-				a.bundle[f] = true
-			}
+		if entry == nil {
+			continue
+		}
+		closure := a.P.ImportClosure(entry)
+		if closure == nil {
+			// A computed import can reach any file, so every loaded one counts.
+			a.bundle = nil
+			break
+		}
+		for f := range closure {
+			a.bundle[f] = true
 		}
 	}
 	fn.bundle = a.bundle

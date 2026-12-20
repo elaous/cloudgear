@@ -130,3 +130,53 @@ export default async function handler() { return new B().run(); }
 		t.Fatalf("uses %v, want basea and not baseb", got)
 	}
 }
+
+func TestCallsOnValuesOfAKnownClass(t *testing.T) {
+	cases := []struct {
+		name, handler string
+		want, not     string
+	}{
+		{"this calls reach only subclasses", `import { sa, sb } from "./stores.ts";
+class CreateUser { execute() { return this.validate(); } validate() { return sa.get("k"); } }
+class DeleteUser { execute() { return this.validate(); } validate() { return sb.get("k"); } }
+void DeleteUser;
+export default async function handler() { return new CreateUser().execute(); }
+`, "basea", "baseb"},
+		{"value asserted to an interface", `import { sa } from "./stores.ts";
+interface Reader { read(): unknown }
+class Repo { read() { return sa.get("k"); } }
+export default async function handler() { const r = new Repo() as unknown as Reader; return r.read(); }
+`, "basea", ""},
+		{"class with a library base and an interface it shares with that base", `import { EventEmitter } from "emitter";
+import { sa } from "./stores.ts";
+interface Bus { emit(name: string): boolean; flush(): unknown }
+class AppBus extends EventEmitter { flush() { return sa.get("k"); } }
+function use(b: Bus) { return b.flush(); }
+export default async function handler() { return use(new AppBus() as unknown as Bus); }
+`, "basea", ""},
+		{"function property typed with an alias", `import { sa } from "./stores.ts";
+type Runner = () => unknown;
+interface Deps { run: Runner }
+class Impl { run() { return sa.get("k"); } }
+function use(d: Deps) { return d.run(); }
+export default async function handler() { return use(new Impl()); }
+`, "basea", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			m, err := analyzeFiles(t, map[string]string{
+				"handler.ts":                        c.handler,
+				"node_modules/emitter/package.json": `{"name": "emitter", "types": "index.d.ts"}`,
+				"node_modules/emitter/index.d.ts": `export declare class EventEmitter { emit(name: string): boolean; }
+`,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := usedResources(m)
+			if !got[c.want] || (c.not != "" && got[c.not]) {
+				t.Fatalf("uses %v, want %s and not %q", got, c.want, c.not)
+			}
+		})
+	}
+}

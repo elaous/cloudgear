@@ -6,8 +6,9 @@ import "sort"
 // interface, a type literal or a class, a value of that type can be any class instance or object literal with the
 // same members, and a subclass can override a class's method. Types are matched by member names alone, so this
 // can list more than the checker would; a member that holds no code, like a data property, lists nothing. Only
-// members in within count; nil means every loaded app file.
-func (p *Project) Implementations(m *Node, within map[*File]bool) []*Node {
+// members in within count; nil means every loaded app file. With subclassesOnly, as for a call on `this`, only
+// overrides in subclasses of m's class count.
+func (p *Project) Implementations(m *Node, within map[*File]bool, subclassesOnly bool) []*Node {
 	if m == nil || m.Parent == nil || !p.IsAppFile(m.File.Path) {
 		return nil
 	}
@@ -23,34 +24,42 @@ func (p *Project) Implementations(m *Node, within map[*File]bool) []*Node {
 	if m.Parent.Type == "class_body" {
 		owner = m.Parent.Parent
 	}
-	key := implementationKey{m, len(p.files)}
+	key := implementationKey{m, len(p.files), subclassesOnly}
 	found, ok := p.implementations[key]
 	if !ok {
-		for _, path := range p.appPaths() {
-			idx := p.shapesOf(p.files[path])
-			for _, c := range idx.classes {
-				if c == owner {
+		idx := p.shapeIndex()
+		candidates := append(append([]*Node{}, idx.byName[name]...), idx.open...)
+		seen := map[*Node]bool{}
+		for _, c := range candidates {
+			if seen[c] || c == owner {
+				continue
+			}
+			seen[c] = true
+			if c.Type == "object" {
+				if !subclassesOnly && (owner == nil || !closed) {
+					found = append(found, p.objectImplementations(c, name, required)...)
+				}
+				continue
+			}
+			if owner != nil {
+				if sub, extends := p.overridesBelow(c, owner, name); extends {
+					found = append(found, sub...)
 					continue
 				}
-				if owner != nil {
-					if sub, extends := p.overridesBelow(c, owner, name); extends {
-						found = append(found, sub...)
-						continue
-					}
-					// A class that does not extend the owner can stand for it only if the owner has no private
-					// member, which a value of the owner's type must share.
-					if closed {
-						continue
-					}
-				}
-				found = append(found, p.classImplementations(c, name, required)...)
-			}
-			if owner == nil || !closed {
-				for _, o := range idx.objects {
-					found = append(found, objectImplementations(o, name, required)...)
+				// A class that does not extend the owner can stand for it only if the owner has no private
+				// member, which a value of the owner's type must share.
+				if closed || subclassesOnly {
+					continue
 				}
 			}
+			found = append(found, p.classImplementations(c, name, required)...)
 		}
+		sort.SliceStable(found, func(i, j int) bool {
+			if found[i].File.Path != found[j].File.Path {
+				return found[i].File.Path < found[j].File.Path
+			}
+			return found[i].Start < found[j].Start
+		})
 		if p.implementations == nil {
 			p.implementations = map[implementationKey][]*Node{}
 		}
@@ -65,9 +74,67 @@ func (p *Project) Implementations(m *Node, within map[*File]bool) []*Node {
 	return out
 }
 
+// ExactReceiver is a receiver whose class is known exactly and typed as such: `super`, `new C()`, or a const with
+// no annotation that holds `new C()`.
+func (p *Project) ExactReceiver(obj *Node) bool {
+	if obj == nil {
+		return false
+	}
+	if obj.Type == "super" || obj.unwrapKeepingType().Type == "new_expression" {
+		return true
+	}
+	if obj.Type == "identifier" {
+		if b := p.Reference(obj); b != nil && b.Kind == "const" && b.Init != nil && b.Decl != nil && b.Decl.ChildByField("name") == b.Node {
+			return annotatedType(b.Decl) == nil && b.Init.unwrapKeepingType().Type == "new_expression"
+		}
+	}
+	return false
+}
+
 type implementationKey struct {
-	member *Node
+	member         *Node
+	files          int
+	subclassesOnly bool
+}
+
+// shapeIndex lists the app's classes and object literals by the member names they have; open lists those that
+// may have any name, through a base that cannot be read, a spread or a computed key.
+type shapeIndex struct {
 	files  int
+	byName map[string][]*Node
+	open   []*Node
+}
+
+func (p *Project) shapeIndex() *shapeIndex {
+	if p.index != nil && p.index.files == len(p.files) {
+		return p.index
+	}
+	idx := &shapeIndex{files: len(p.files), byName: map[string][]*Node{}}
+	for _, path := range p.appPaths() {
+		shapes := p.shapesOf(p.files[path])
+		for _, c := range shapes.classes {
+			cs := p.classShapeOf(c)
+			if cs.open || cs.foreign {
+				idx.open = append(idx.open, c)
+				continue
+			}
+			for n := range cs.names {
+				idx.byName[n] = append(idx.byName[n], c)
+			}
+		}
+		for _, o := range shapes.objects {
+			names, open := objectNames(o)
+			if open {
+				idx.open = append(idx.open, o)
+				continue
+			}
+			for n := range names {
+				idx.byName[n] = append(idx.byName[n], o)
+			}
+		}
+	}
+	p.index = idx
+	return idx
 }
 
 // fileShapes are the classes and object literals of a file, found once.
@@ -107,7 +174,7 @@ func (p *Project) appPaths() []string {
 	return paths
 }
 
-// codeMember is a member a call can run: a method, or a property typed with a function.
+// codeMember is a member a call can run: a method, or a property whose type may be a function.
 func codeMember(m *Node) bool {
 	switch m.Type {
 	case "method_signature", "abstract_method_signature":
@@ -119,12 +186,35 @@ func codeMember(m *Node) bool {
 			return true
 		}
 		t := annotatedType(m)
-		for t != nil && t.Type == "parenthesized_type" && len(t.NamedChildren()) == 1 {
-			t = t.NamedChildren()[0]
+		if t == nil {
+			return false
 		}
-		return t != nil && t.Type == "function_type"
+		return mayBeCallable(t)
 	}
 	return false
+}
+
+// mayBeCallable is a type that is not plainly data, such as a primitive, an array or an object type with no call
+// signature.
+func mayBeCallable(t *Node) bool {
+	switch t.Type {
+	case "parenthesized_type":
+		if named := t.NamedChildren(); len(named) == 1 {
+			return mayBeCallable(named[0])
+		}
+	case "predefined_type", "literal_type", "array_type", "tuple_type", "template_literal_type":
+		return false
+	case "object_type":
+		return t.HasChildOfType("call_signature")
+	case "union_type", "intersection_type":
+		for _, c := range t.NamedChildren() {
+			if mayBeCallable(c) {
+				return true
+			}
+		}
+		return false
+	}
+	return true
 }
 
 // ownerNames are the required instance member names a value must have to be of the type that declares a member,
@@ -197,7 +287,9 @@ func parameterProperties(ctor *Node) []*Node {
 type classShape struct {
 	names map[string]bool
 	open  bool
-	chain []*Node
+	// foreign marks a class with a base outside the app, which may supply any member but holds no app code.
+	foreign bool
+	chain   []*Node
 }
 
 func (p *Project) classShapeOf(class *Node) *classShape {
@@ -216,6 +308,9 @@ func (p *Project) classShapeOf(class *Node) *classShape {
 					if staticMember(m) {
 						continue
 					}
+					if name := m.ChildByField("name"); name != nil && name.Type == "computed_property_name" {
+						s.open = true
+					}
 					s.names[memberName(m)] = true
 					if m.Type == "method_definition" && memberName(m) == "constructor" {
 						for _, prop := range parameterProperties(m) {
@@ -227,9 +322,12 @@ func (p *Project) classShapeOf(class *Node) *classShape {
 				}
 			}
 		}
-		next, readable := p.baseClass(c)
+		next, readable, foreign := p.baseClass(c)
 		if !readable {
 			s.open = true
+		}
+		if foreign {
+			s.foreign = true
 		}
 		c = next
 	}
@@ -275,7 +373,7 @@ func (p *Project) overridesBelow(class, owner *Node, name string) ([]*Node, bool
 // classImplementations are a class's members named name, along its bases, when it has every required name.
 func (p *Project) classImplementations(class *Node, name string, required map[string]bool) []*Node {
 	s := p.classShapeOf(class)
-	if !s.open {
+	if !s.open && !s.foreign {
 		if !s.names[name] {
 			return nil
 		}
@@ -292,60 +390,66 @@ func (p *Project) classImplementations(class *Node, name string, required map[st
 	return members
 }
 
-// baseClass is the app class a class extends, and whether its base, if any, could be read.
-func (p *Project) baseClass(class *Node) (*Node, bool) {
+// baseClass is the app class a class extends, whether its base, if any, could be read, and whether the base is
+// outside the app.
+func (p *Project) baseClass(class *Node) (next *Node, readable, foreign bool) {
 	h := class.FirstChildOfType("class_heritage")
 	if h == nil {
-		return nil, true
+		return nil, true, false
 	}
 	ext := h.FirstChildOfType("extends_clause")
 	if ext == nil {
-		return nil, true
+		return nil, true, false
 	}
 	v := ext.ChildByField("value")
 	if v == nil || v.Type != "identifier" {
-		return nil, false
+		return nil, false, false
 	}
 	b := p.ReferenceAny(v)
 	switch {
 	case b == nil:
-		return nil, true
+		return nil, true, true
 	case b.Kind == "class" && b.Decl != nil && p.IsAppFile(b.File.Path):
-		return b.Decl, true
-	case b.Decl != nil && !p.IsAppFile(b.File.Path), b.Kind == "import":
-		return nil, true
+		return b.Decl, true, false
+	case b.Decl != nil && !p.IsAppFile(b.File.Path):
+		return nil, true, true
+	case b.Kind == "import" && b.Import != nil && !p.isProjectSpecifier(b.File.Path, b.Import.Specifier):
+		return nil, true, true
 	}
-	return nil, false
+	return nil, false, false
+}
+
+// objectNames are an object literal's member names, and whether it may have others through a spread or a
+// computed key.
+func objectNames(obj *Node) (map[string]bool, bool) {
+	names := map[string]bool{}
+	open := false
+	for _, c := range obj.NamedChildren() {
+		switch c.Type {
+		case "pair":
+			if key := c.ChildByField("key"); key != nil && key.Type == "computed_property_name" {
+				open = true
+				continue
+			}
+			names[keyName(c.ChildByField("key"))] = true
+		case "method_definition":
+			if key := c.ChildByField("name"); key != nil && key.Type == "computed_property_name" {
+				open = true
+				continue
+			}
+			names[memberName(c)] = true
+		case "shorthand_property_identifier":
+			names[c.Text()] = true
+		case "spread_element":
+			open = true
+		}
+	}
+	return names, open
 }
 
 // objectImplementations are an object literal's members named name, when it has every required name.
-func objectImplementations(obj *Node, name string, required map[string]bool) []*Node {
-	names := map[string]bool{}
-	var members []*Node
-	open := false
-	for _, c := range obj.NamedChildren() {
-		var n string
-		switch c.Type {
-		case "pair":
-			n = keyName(c.ChildByField("key"))
-		case "method_definition":
-			n = memberName(c)
-		case "shorthand_property_identifier":
-			n = c.Text()
-		case "spread_element":
-			open = true
-			continue
-		default:
-			continue
-		}
-		names[n] = true
-		if n == name {
-			members = append(members, c)
-		}
-	}
-	if len(members) == 0 {
-		return nil
-	}
+func (p *Project) objectImplementations(obj *Node, name string, required map[string]bool) []*Node {
+	names, open := p.objectNamesOf(obj)
 	if !open {
 		for r := range required {
 			if !names[r] {
@@ -353,5 +457,39 @@ func objectImplementations(obj *Node, name string, required map[string]bool) []*
 			}
 		}
 	}
+	var members []*Node
+	for _, c := range obj.NamedChildren() {
+		switch c.Type {
+		case "pair":
+			if keyName(c.ChildByField("key")) == name {
+				members = append(members, c)
+			}
+		case "method_definition":
+			if memberName(c) == name {
+				members = append(members, c)
+			}
+		case "shorthand_property_identifier":
+			if c.Text() == name {
+				members = append(members, c)
+			}
+		}
+	}
 	return members
+}
+
+func (p *Project) objectNamesOf(obj *Node) (map[string]bool, bool) {
+	if e, ok := p.objectShapes[obj]; ok {
+		return e.names, e.open
+	}
+	names, open := objectNames(obj)
+	if p.objectShapes == nil {
+		p.objectShapes = map[*Node]objectShape{}
+	}
+	p.objectShapes[obj] = objectShape{names, open}
+	return names, open
+}
+
+type objectShape struct {
+	names map[string]bool
+	open  bool
 }

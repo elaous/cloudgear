@@ -56,7 +56,13 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		return prop != nil && prop.Type == "property_identifier" && p.libraryTyped(e.ChildByField("object"), depth+1)
 	case "call_expression":
 		fn := e.ChildByField("function")
-		if fn == nil || fn.Type != "member_expression" || e.ChildByField("type_arguments") != nil {
+		if fn == nil || e.ChildByField("type_arguments") != nil {
+			return false
+		}
+		if fn.Type == "identifier" {
+			return p.libraryCall(fn, depth+1)
+		}
+		if fn.Type != "member_expression" {
 			return false
 		}
 		if args := e.ChildByField("arguments"); args != nil {
@@ -69,6 +75,70 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		return p.libraryTyped(fn, depth+1)
 	}
 	return false
+}
+
+// runtimeFunctions are global functions whose results are runtime library types.
+var runtimeFunctions = map[string]bool{"fetch": true}
+
+// libraryCall says whether calling the named function yields a library type.
+func (p *Project) libraryCall(fn *Node, depth int) bool {
+	b := p.Reference(fn)
+	if b == nil {
+		return runtimeFunctions[fn.Text()] && p.ReferenceAny(fn) == nil && !p.ambientNames(fn.File.Path)[fn.Text()] && !p.augmentationsNear(fn.File.Path).global
+	}
+	decl := b.Decl
+	switch {
+	case b.Kind == "function":
+	case b.Kind == "const" && decl != nil && decl.Type == "variable_declarator" && annotatedType(decl) == nil:
+		decl = decl.ChildByField("value")
+	default:
+		return false
+	}
+	if decl == nil || decl.ChildByField("type_parameters") != nil {
+		return false
+	}
+	switch decl.Type {
+	case "function_declaration", "function_expression", "arrow_function":
+	default:
+		return false
+	}
+	if ret := decl.ChildByField("return_type"); ret != nil {
+		return p.libraryType(annotatedType(ret))
+	}
+	return p.libraryReturns(decl, depth)
+}
+
+// libraryReturns says whether every value a function returns is library-typed.
+func (p *Project) libraryReturns(fn *Node, depth int) bool {
+	body := fn.ChildByField("body")
+	if body == nil {
+		return false
+	}
+	if body.Type != "statement_block" {
+		return p.libraryTyped(body, depth+1)
+	}
+	found, ok := false, true
+	var visit func(n *Node)
+	visit = func(n *Node) {
+		if !ok || (n != body && functionish[n.Type]) {
+			return
+		}
+		if n.Type == "return_statement" {
+			for _, c := range n.NamedChildren() {
+				if c.Type == "comment" {
+					continue
+				}
+				found = true
+				ok = ok && p.libraryTyped(c, depth+1)
+			}
+			return
+		}
+		for _, c := range n.Children {
+			visit(c)
+		}
+	}
+	visit(body)
+	return found && ok
 }
 
 // LibraryMembers reports whether every member of e is a library declaration.

@@ -103,6 +103,14 @@ export function f(e: unknown) { console.error("failed", e); return o; }`), "cons
 		{"runtime global shadowed by the project", with(`const console = { error: () => 1 };
 export function f() { return console.error(); }`), "console.error", false},
 		{"new runtime object", with(`export function f(u: string) { return new URL(u).pathname; }`), "new URL(u).pathname", true},
+		{"local from an unannotated function returning fetch", with(`const o = { status: () => 1 };
+async function request(path: string) { return await fetch(path); }
+export async function f() { const check = await request("/x"); return check.status; }`), "check.status", true},
+		{"unannotated function returning a project value", with(`class Own { status() { return 1; } }
+async function request() { return new Own(); }
+export async function f() { const check = await request(); return check.status(); }`), "check.status", false},
+		{"fetch shadowed by the project", with(`function fetch(p: string) { return { status: () => 1 }; }
+export async function f() { const check = await fetch("/x"); return check.status; }`), "check.status", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},

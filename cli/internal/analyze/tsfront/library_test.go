@@ -210,6 +210,26 @@ export function f(m: Map<string, Own>) { return m.get("a"); }`}, "m.get", true},
 export function f(o: Own | undefined) { return o!.get(); }`}, "o!.get", false},
 		{"record shadowed by the project", map[string]string{"a.ts": `type Record<K extends string, V> = { [k in K]: V } & { go(): void };
 export function f(r: Record<string, number>) { return r.go(); }`}, "r.go", false},
+		{"local from a project function returning a library alias", map[string]string{
+			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
+			"node_modules/neon/index.d.ts":   `export type Fn<A extends boolean, B extends boolean> = { query(s: string): Promise<unknown> };`,
+			"a.ts": `import type { Fn } from "neon";
+type Sql = Fn<false, false>;
+const o = { query: () => 1 };
+function getSql(): Sql | null { return null; }
+export async function f() { const client = getSql(); if (!client) return; return client.query("x"); }`}, "client.query", true},
+		{"awaited library call", map[string]string{
+			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
+			"node_modules/neon/index.d.ts":   `export type Conn = { query(s: string): void }; export type Pool = { connect(): Promise<Conn> };`,
+			"a.ts": `import type { Pool } from "neon";
+const o = { query: () => 1 };
+export async function f(pool: Pool) { const client = await pool.connect(); return client.query("x"); }`}, "client.query", true},
+		{"library generic over a project type", map[string]string{
+			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
+			"node_modules/neon/index.d.ts":   `export type Box<T> = { query(): T };`,
+			"a.ts": `import type { Box } from "neon";
+class Own { query() { return 1; } }
+export function f(b: Box<Own>) { return b.query(); }`}, "b.query", false},
 		{"global array merged by the project", map[string]string{"a.ts": `declare global { interface Array<T> { go(): void } }
 export function f(xs: number[]) { return xs.go(); }`}, "xs.go", false},
 	}

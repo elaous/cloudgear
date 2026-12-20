@@ -39,7 +39,15 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		default:
 			return false
 		}
-		return p.libraryType(annotatedType(b.Decl)) && !p.narrowed(b)
+		if t := annotatedType(b.Decl); t != nil || b.Kind != "const" || b.Init == nil {
+			return p.libraryType(t) && !p.narrowed(b)
+		}
+		return p.libraryTyped(b.Init, depth+1) && !p.narrowed(b)
+	case "await_expression":
+		if named := e.NamedChildren(); len(named) == 1 {
+			return p.libraryTyped(named[0], depth+1)
+		}
+		return false
 	case "new_expression":
 		ctor := e.ChildByField("constructor")
 		return ctor != nil && ctor.Type == "identifier" && p.Reference(ctor) == nil && p.runtimeGlobal(ctor)
@@ -72,12 +80,14 @@ func (p *Project) LibraryMembers(e *Node) bool {
 	return t != nil && p.builtinType(t) && !p.augmentationsNear(e.File.Path).global
 }
 
-// declaredType is the annotated type of a variable, parameter or property access.
-func (p *Project) declaredType(e *Node) *Node {
+// declaredType is the type expression an expression is declared with.
+func (p *Project) declaredType(e *Node) *Node { return p.declaredTypeAt(e, 0) }
+
+func (p *Project) declaredTypeAt(e *Node, depth int) *Node {
 	for e != nil && (e.Type == "parenthesized_expression" || e.Type == "non_null_expression") {
 		e = e.wrapped()
 	}
-	if e == nil {
+	if e == nil || depth > 16 {
 		return nil
 	}
 	switch e.Type {
@@ -100,7 +110,30 @@ func (p *Project) declaredType(e *Node) *Node {
 		default:
 			return nil
 		}
-		return annotatedType(b.Decl)
+		if t := annotatedType(b.Decl); t != nil || b.Kind != "const" || b.Init == nil {
+			return t
+		}
+		return p.declaredTypeAt(b.Init, depth+1)
+	case "await_expression":
+		named := e.NamedChildren()
+		if len(named) != 1 {
+			return nil
+		}
+		t := p.declaredTypeAt(named[0], depth+1)
+		if t != nil && t.Type == "generic_type" {
+			if name, args := t.ChildByField("name"), t.ChildByField("type_arguments"); name != nil && args != nil && (name.Text() == "Promise" || name.Text() == "PromiseLike") && len(args.NamedChildren()) == 1 {
+				return args.NamedChildren()[0]
+			}
+		}
+		return t
+	case "call_expression":
+		fn := e.ChildByField("function")
+		if fn == nil || fn.Type != "identifier" || e.ChildByField("type_arguments") != nil {
+			return nil
+		}
+		if b := p.Reference(fn); b != nil && b.Kind == "function" && b.Decl != nil && b.Decl.ChildByField("type_parameters") == nil {
+			return annotatedType(b.Decl.ChildByField("return_type"))
+		}
 	case "member_expression":
 		prop := e.ChildByField("property")
 		if prop == nil || prop.Type != "property_identifier" {
@@ -411,7 +444,28 @@ func (p *Project) libraryType(t *Node) bool {
 		}
 		return found
 	case "type_identifier":
-		return p.libraryBinding(t.File.scopeAt(t).lookup(t.Text()))
+		b := t.File.scopeAt(t).lookup(t.Text())
+		if b != nil && b.Kind == "type" && b.Decl != nil && p.IsAppFile(b.File.Path) {
+			if b.Decl.ChildByField("type_parameters") != nil {
+				return false
+			}
+			return p.libraryType(b.Decl.ChildByField("value"))
+		}
+		return p.libraryBinding(b)
+	case "generic_type":
+		// Literal or primitive arguments cannot name project code.
+		name, args := t.ChildByField("name"), t.ChildByField("type_arguments")
+		if name == nil || args == nil || name.Type != "type_identifier" {
+			return false
+		}
+		for _, a := range args.NamedChildren() {
+			switch a.Type {
+			case "predefined_type", "literal_type", "comment":
+			default:
+				return false
+			}
+		}
+		return p.libraryBinding(name.File.scopeAt(name).lookup(name.Text()))
 	}
 	return false
 }

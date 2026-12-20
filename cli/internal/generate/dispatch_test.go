@@ -326,3 +326,33 @@ export default async function handler() { return f({ store: sa, body: 1 }); }
 		t.Fatalf("uses %v, want basea and not baseb", got)
 	}
 }
+
+func TestMaybeFunctionMembersReadByValueReachClassMethods(t *testing.T) {
+	cases := map[string]string{
+		"typeof a wrapped const": `import { sa } from "./stores.ts";
+function wrap<F>(f: F): F { return f; }
+const load = wrap(async (k: string) => k);
+interface R { load: typeof load }
+class Impl implements R { load(k: string) { return sa.get(k); } }
+function use(r: R) { const g = r.load; return g("k"); }
+export default async function handler() { return use(new Impl()); }
+`,
+		"value or thunk": `import { sa } from "./stores.ts";
+interface R { value: string | (() => unknown) }
+class Impl implements R { value() { return sa.get("k"); } }
+function use(r: R) { const v = r.value; return typeof v === "function" ? v() : v; }
+export default async function handler() { return use(new Impl()); }
+`,
+	}
+	for name, handler := range cases {
+		t.Run(name, func(t *testing.T) {
+			m, err := analyzeFiles(t, map[string]string{"handler.ts": handler})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := usedResources(m); !got["basea"] {
+				t.Fatalf("uses %v, want basea", got)
+			}
+		})
+	}
+}

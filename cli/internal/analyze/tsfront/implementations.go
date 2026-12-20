@@ -15,10 +15,49 @@ func (p *Project) Implementations(m *Node, within map[*File]bool, subclassesOnly
 // ImplementationsRead are the implementations a read of m as a value, not a call, can take: only when m is plainly
 // a function, and only implementations that are code, since other values ran where their object was built.
 func (p *Project) ImplementationsRead(m *Node, within map[*File]bool, subclassesOnly bool) []*Node {
-	if m == nil || !p.plainlyFunction(m) {
+	if m == nil {
 		return nil
 	}
-	return p.implementationsOf(m, within, subclassesOnly, true)
+	if p.plainlyFunction(m) {
+		return p.implementationsOf(m, within, subclassesOnly, true)
+	}
+	if !p.codeMember(m) {
+		return nil
+	}
+	// A member that may or may not be a function keeps only implementations that are plainly code.
+	var out []*Node
+	for _, n := range p.implementationsOf(m, within, subclassesOnly, true) {
+		if p.codeShaped(n) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// codeShaped is an implementation that is plainly code: a method, or a pair, field or shorthand member whose value
+// is a function or a class, or names one.
+func (p *Project) codeShaped(n *Node) bool {
+	var v *Node
+	switch n.Type {
+	case "method_definition":
+		return true
+	case "pair", "public_field_definition":
+		v = n.ChildByField("value")
+	case "shorthand_property_identifier":
+		v = n
+	}
+	if v == nil {
+		return false
+	}
+	v = v.Unwrap()
+	if functionish[v.Type] || v.Type == "class" {
+		return true
+	}
+	if v.Type == "identifier" || v.Type == "shorthand_property_identifier" {
+		b := p.Ultimate(v.File.refs[v])
+		return b != nil && (b.Kind == "function" || b.Kind == "class")
+	}
+	return false
 }
 
 func (p *Project) implementationsOf(m *Node, within map[*File]bool, subclassesOnly, codeOnly bool) []*Node {
@@ -190,8 +229,16 @@ func (p *Project) queriesFunction(t *Node) bool {
 	case "function", "class":
 		return true
 	case "const", "let":
+		if t := annotatedType(b.Decl); t != nil && b.Decl.ChildByField("name") == b.Node {
+			return p.declaresFunction(t, 0)
+		}
 		if b.Init != nil {
 			v := b.Init.Unwrap()
+			if v.Type == "identifier" {
+				if r := p.Ultimate(v.File.refs[v]); r != nil {
+					return r.Kind == "function" || r.Kind == "class"
+				}
+			}
 			return functionish[v.Type] || v.Type == "class"
 		}
 	}

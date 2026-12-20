@@ -130,11 +130,26 @@ func (p *Project) declaresFunction(t *Node, depth int) bool {
 		if named := t.NamedChildren(); len(named) == 1 {
 			return p.declaresFunction(named[0], depth+1)
 		}
-	case "function_type", "constructor_type", "type_query":
+	case "function_type", "constructor_type":
 		return true
+	case "type_query":
+		return p.queriesFunction(t)
 	case "object_type":
 		return t.HasChildOfType("call_signature") || t.HasChildOfType("construct_signature")
-	case "union_type", "intersection_type":
+	case "union_type":
+		// Every member but null and undefined must be a function, or reads of the data members would count.
+		seen := false
+		for _, c := range t.NamedChildren() {
+			if txt := c.Text(); (c.Type == "literal_type" || c.Type == "predefined_type") && (txt == "undefined" || txt == "null" || txt == "void") {
+				continue
+			}
+			if !p.declaresFunction(c, depth+1) {
+				return false
+			}
+			seen = true
+		}
+		return seen
+	case "intersection_type":
 		for _, c := range t.NamedChildren() {
 			if p.declaresFunction(c, depth+1) {
 				return true
@@ -154,9 +169,31 @@ func (p *Project) declaresFunction(t *Node, depth int) bool {
 		}
 		b := p.Ultimate(name.File.scopeAt(name).lookup(name.Text()))
 		if b == nil {
-			return name.Text() == "Function" || name.Text() == "CallableFunction"
+			return name.Text() == "Function" || name.Text() == "CallableFunction" || name.Text() == "NewableFunction"
 		}
 		return p.namedFunctionType(b, depth)
+	}
+	return false
+}
+
+// queriesFunction is `typeof x` where x is a function, a class, or a const holding a function or class.
+func (p *Project) queriesFunction(t *Node) bool {
+	named := t.NamedChildren()
+	if len(named) != 1 || named[0].Type != "identifier" {
+		return false
+	}
+	b := p.Ultimate(named[0].File.scopeAt(named[0]).lookup(named[0].Text()))
+	if b == nil {
+		return false
+	}
+	switch b.Kind {
+	case "function", "class":
+		return true
+	case "const", "let":
+		if b.Init != nil {
+			v := b.Init.Unwrap()
+			return functionish[v.Type] || v.Type == "class"
+		}
 	}
 	return false
 }

@@ -311,3 +311,18 @@ export default async function handler() { if (Math.random() > 2) throw new AppEr
 		t.Fatalf("uses %v, want basea and not baseb", got)
 	}
 }
+
+func TestTypeofAndMixedUnionDataMembersStayInTheirHandler(t *testing.T) {
+	m, err := analyzeFiles(t, map[string]string{"handler.ts": `import { sa, sb } from "./stores.ts";
+interface Deps { store: typeof sa; body: unknown | (() => unknown) }
+function f(d: Deps) { void d.body; return d.store.get("k"); }
+export function other() { return f({ store: sb, body: sb.get("z") }); }
+export default async function handler() { return f({ store: sa, body: 1 }); }
+`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := usedResources(m); !got["basea"] || got["baseb"] {
+		t.Fatalf("uses %v, want basea and not baseb", got)
+	}
+}

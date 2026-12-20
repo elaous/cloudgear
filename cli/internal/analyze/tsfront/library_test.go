@@ -156,6 +156,10 @@ export async function f() { const page = await list(own as any); return page.cur
 export async function f(c) { const page = await list({ cursor: c }); return page.cursor; }`), "page.cursor", false},
 		{"project function imported", with(`import { list } from "./own";
 export async function f() { const page = await list({ prefix: "x" }); return page.cursor; }`), "page.cursor", false},
+		{"local holding a new AbortController", with(`const o = { signal: () => 1 };
+export function f() { const controller = new AbortController(); setTimeout(() => controller.abort(), 1); return controller.signal; }`), "controller.signal", true},
+		{"AbortController declared by the project", with(`class AbortController { signal() { return 1; } }
+export function f() { const controller = new AbortController(); return controller.signal(); }`), "controller.signal", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},

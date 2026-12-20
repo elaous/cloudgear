@@ -54,7 +54,7 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		return false
 	case "new_expression":
 		ctor := e.ChildByField("constructor")
-		return ctor != nil && ctor.Type == "identifier" && runtimeConstructors[ctor.Text()] && e.ChildByField("type_arguments") == nil && p.Reference(ctor) == nil && p.runtimeGlobal(ctor)
+		return ctor != nil && ctor.Type == "identifier" && runtimeConstructors[ctor.Text()] && e.ChildByField("type_arguments") == nil && p.untouchedGlobal(ctor)
 	case "member_expression":
 		prop := e.ChildByField("property")
 		return prop != nil && prop.Type == "property_identifier" && p.libraryTyped(e.ChildByField("object"), depth+1)
@@ -361,7 +361,11 @@ var runtimeGlobals = map[string]bool{
 }
 
 // runtimeConstructors build non-generic runtime objects.
-var runtimeConstructors = map[string]bool{"URL": true, "URLSearchParams": true, "Date": true}
+var runtimeConstructors = map[string]bool{
+	"URL": true, "URLSearchParams": true, "Date": true, "AbortController": true, "Headers": true, "FormData": true,
+	"Request": true, "Response": true, "Blob": true, "TextEncoder": true, "TextDecoder": true, "RegExp": true,
+	"Error": true, "TypeError": true, "RangeError": true,
+}
 
 // runtimeGlobal is an undeclared runtime global the project does not redeclare.
 func (p *Project) runtimeGlobal(id *Node) bool {

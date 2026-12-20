@@ -33,6 +33,8 @@ type Project struct {
 	// implementations memoizes Implementations while the set of loaded files stays the same.
 	implementations map[implementationKey][]*Node
 	closures        map[*File]closureEntry
+	shapes          map[*File]*fileShapes
+	classShapes     map[*Node]*classShape
 }
 
 func NewProject() *Project {

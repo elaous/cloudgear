@@ -64,6 +64,8 @@ type Function struct {
 	Source SourceRef
 	// scan is the front end's handle for the environment scan; nil for a foreign function.
 	scan any
+	// bundle are the app files the function's bundle holds; only their classes can implement what it calls.
+	bundle map[*tsfront.File]bool
 	// Foreign is set for a function that is a prebuilt zip.
 	Foreign *Foreign
 }
@@ -1305,7 +1307,19 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 		_ = p
 	}
 	t := &tallies{by: map[string]*tally{}}
-	a.bundle = a.P.ImportClosure(fnNode.File)
+	a.bundle = map[*tsfront.File]bool{}
+	entries := []*tsfront.File{file, fnNode.File}
+	if target.file != "" {
+		entries = append(entries, a.P.Load(filepath.Join(a.Root, target.file)))
+	}
+	for _, entry := range entries {
+		if entry != nil {
+			for f := range a.P.ImportClosure(entry) {
+				a.bundle[f] = true
+			}
+		}
+	}
+	fn.bundle = a.bundle
 	if err := a.collectUsage(fnNode, t, map[*tsfront.Node]bool{}); err != nil {
 		return nil, err
 	}

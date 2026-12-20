@@ -49,7 +49,7 @@ func (t *TypeScript) EnvUse(fn *Function) EnvUse {
 	if !ok {
 		return EnvUse{}
 	}
-	use := t.P.ScanEnvUse(node)
+	use := t.P.ScanEnvUseWithin(node, fn.bundle)
 	out := EnvUse{Dynamic: use.Dynamic, Unresolved: use.Unresolved, Variables: make(map[string]EnvVar, len(use.Variables))}
 	for name, v := range use.Variables {
 		out.Variables[name] = EnvVar{Required: v.Required, Files: v.Files}

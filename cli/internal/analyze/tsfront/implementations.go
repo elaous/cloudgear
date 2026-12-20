@@ -5,7 +5,8 @@ import "sort"
 // Implementations are the app's members that a call through m may run instead of m: when m is declared on an
 // interface, a type literal or a class, a value of that type can be any class instance or object literal with the
 // same members, and a subclass can override a class's method. Types are matched by member names alone, so this
-// can list more than the checker would; a member that holds no code, like a data property, lists nothing.
+// can list more than the checker would; a member that holds no code, like a data property, lists nothing. Only
+// members in within count; nil means every loaded app file.
 func (p *Project) Implementations(m *Node, within map[*File]bool) []*Node {
 	if m == nil || m.Parent == nil || !p.IsAppFile(m.File.Path) {
 		return nil
@@ -14,7 +15,7 @@ func (p *Project) Implementations(m *Node, within map[*File]bool) []*Node {
 	if name == "" || !codeMember(m) || staticMember(m) {
 		return nil
 	}
-	required := ownerNames(m.Parent)
+	required, closed := ownerNames(m.Parent)
 	if required == nil {
 		return nil
 	}
@@ -26,20 +27,29 @@ func (p *Project) Implementations(m *Node, within map[*File]bool) []*Node {
 	found, ok := p.implementations[key]
 	if !ok {
 		for _, path := range p.appPaths() {
-			f := p.files[path]
-			f.Root.Walk(func(n *Node) bool {
-				switch n.Type {
-				case "class_declaration", "abstract_class_declaration", "class":
-					if n != owner {
-						found = append(found, p.classImplementations(n, name, required, owner)...)
+			idx := p.shapesOf(p.files[path])
+			for _, c := range idx.classes {
+				if c == owner {
+					continue
+				}
+				if owner != nil {
+					if sub, extends := p.overridesBelow(c, owner, name); extends {
+						found = append(found, sub...)
+						continue
 					}
-				case "object":
-					if owner == nil {
-						found = append(found, objectImplementations(n, name, required)...)
+					// A class that does not extend the owner can stand for it only if the owner has no private
+					// member, which a value of the owner's type must share.
+					if closed {
+						continue
 					}
 				}
-				return true
-			})
+				found = append(found, p.classImplementations(c, name, required)...)
+			}
+			if owner == nil || !closed {
+				for _, o := range idx.objects {
+					found = append(found, objectImplementations(o, name, required)...)
+				}
+			}
 		}
 		if p.implementations == nil {
 			p.implementations = map[implementationKey][]*Node{}
@@ -55,68 +65,35 @@ func (p *Project) Implementations(m *Node, within map[*File]bool) []*Node {
 	return out
 }
 
-// ImportClosure is a file and every app file its static and literal dynamic imports reach.
-func (p *Project) ImportClosure(f *File) map[*File]bool {
-	if c, ok := p.closures[f]; ok && c.files == len(p.files) {
-		return c.set
-	}
-	set := map[*File]bool{}
-	var visit func(f *File)
-	visit = func(f *File) {
-		if f == nil || set[f] {
-			return
-		}
-		set[f] = true
-		for _, spec := range moduleSpecifiers(f) {
-			if path := p.Resolve(f.Path, spec); path != "" && p.IsAppFile(path) {
-				visit(p.Load(path))
-			}
-		}
-	}
-	visit(f)
-	if p.closures == nil {
-		p.closures = map[*File]closureEntry{}
-	}
-	p.closures[f] = closureEntry{set, len(p.files)}
-	return set
-}
-
-type closureEntry struct {
-	set   map[*File]bool
-	files int
-}
-
-func moduleSpecifiers(f *File) []string {
-	var out []string
-	f.Root.Walk(func(n *Node) bool {
-		switch n.Type {
-		case "import_statement", "export_statement":
-			if spec, ok := n.ChildByField("source").StringValue(); ok {
-				out = append(out, spec)
-			} else if req := n.FirstChildOfType("import_require_clause"); req != nil {
-				if spec, ok := req.ChildByField("source").StringValue(); ok {
-					out = append(out, spec)
-				}
-			}
-		case "call_expression":
-			if fn := n.ChildByField("function"); fn != nil && (fn.Type == "import" || (fn.Type == "identifier" && fn.Text() == "require")) {
-				if args := n.ChildByField("arguments"); args != nil {
-					if named := args.NamedChildren(); len(named) > 0 {
-						if spec, ok := named[0].StringValue(); ok {
-							out = append(out, spec)
-						}
-					}
-				}
-			}
-		}
-		return true
-	})
-	return out
-}
-
 type implementationKey struct {
 	member *Node
 	files  int
+}
+
+// fileShapes are the classes and object literals of a file, found once.
+type fileShapes struct {
+	classes, objects []*Node
+}
+
+func (p *Project) shapesOf(f *File) *fileShapes {
+	if s, ok := p.shapes[f]; ok {
+		return s
+	}
+	s := &fileShapes{}
+	f.Root.Walk(func(n *Node) bool {
+		switch n.Type {
+		case "class_declaration", "abstract_class_declaration", "class":
+			s.classes = append(s.classes, n)
+		case "object":
+			s.objects = append(s.objects, n)
+		}
+		return true
+	})
+	if p.shapes == nil {
+		p.shapes = map[*File]*fileShapes{}
+	}
+	p.shapes[f] = s
+	return s
 }
 
 func (p *Project) appPaths() []string {
@@ -150,26 +127,43 @@ func codeMember(m *Node) bool {
 	return false
 }
 
-// ownerNames are the instance member names a value must have to be of the type that declares a member.
-func ownerNames(body *Node) map[string]bool {
+// ownerNames are the required instance member names a value must have to be of the type that declares a member,
+// and whether the type has a private member, which only the type itself and its subclasses can have.
+func ownerNames(body *Node) (map[string]bool, bool) {
 	switch body.Type {
 	case "interface_body", "object_type", "class_body":
 	default:
-		return nil
+		return nil, false
 	}
 	names := map[string]bool{}
+	closed := false
 	for _, c := range body.Children {
 		switch c.Type {
 		case "method_signature", "property_signature", "abstract_method_signature", "method_definition", "public_field_definition":
-			if staticMember(c) || privateMember(c) {
+			if staticMember(c) {
 				continue
 			}
-			if n := memberName(c); n != "" && n != "constructor" {
+			if privateMember(c) {
+				closed = true
+				continue
+			}
+			n := memberName(c)
+			if c.Type == "method_definition" && n == "constructor" {
+				for _, prop := range parameterProperties(c) {
+					if privateMember(prop) {
+						closed = true
+					} else if pat := prop.ChildByField("pattern"); pat != nil {
+						names[pat.Text()] = true
+					}
+				}
+				continue
+			}
+			if n != "" && !c.HasChildOfType("?") {
 				names[n] = true
 			}
 		}
 	}
-	return names
+	return names, closed
 }
 
 func privateMember(m *Node) bool {
@@ -184,19 +178,37 @@ func privateMember(m *Node) bool {
 	return false
 }
 
-// classImplementations are a class's members named name, along its bases, when it has every required name. For a
-// member of the class owner, they are the overrides in classes that extend owner, below it.
-func (p *Project) classImplementations(class *Node, name string, required map[string]bool, owner *Node) []*Node {
-	names := map[string]bool{}
-	var members []*Node
-	open, reached := false, false
+// parameterProperties are a constructor's parameters that declare members, like `constructor(readonly id: string)`.
+func parameterProperties(ctor *Node) []*Node {
+	params := ctor.ChildByField("parameters")
+	if params == nil {
+		return nil
+	}
+	var out []*Node
+	for _, q := range params.NamedChildren() {
+		if q.HasChildOfType("accessibility_modifier") || q.HasChildOfType("readonly") || q.HasChildOfType("override_modifier") {
+			out = append(out, q)
+		}
+	}
+	return out
+}
+
+// classShape is a class's instance member names along its readable bases, and whether a base could not be read.
+type classShape struct {
+	names map[string]bool
+	open  bool
+	chain []*Node
+}
+
+func (p *Project) classShapeOf(class *Node) *classShape {
+	if s, ok := p.classShapes[class]; ok {
+		return s
+	}
+	s := &classShape{names: map[string]bool{}}
 	seen := map[*Node]bool{}
 	for c := class; c != nil && !seen[c]; {
 		seen[c] = true
-		if c == owner {
-			reached = true
-			break
-		}
+		s.chain = append(s.chain, c)
 		if body := c.ChildByField("body"); body != nil {
 			for _, m := range body.Children {
 				switch m.Type {
@@ -204,37 +216,78 @@ func (p *Project) classImplementations(class *Node, name string, required map[st
 					if staticMember(m) {
 						continue
 					}
-					n := memberName(m)
-					names[n] = true
-					if n == name && m.Type != "abstract_method_signature" && codeMember(m) {
-						members = append(members, m)
+					s.names[memberName(m)] = true
+					if m.Type == "method_definition" && memberName(m) == "constructor" {
+						for _, prop := range parameterProperties(m) {
+							if pat := prop.ChildByField("pattern"); pat != nil {
+								s.names[pat.Text()] = true
+							}
+						}
 					}
 				}
 			}
 		}
 		next, readable := p.baseClass(c)
 		if !readable {
-			// A base this cannot read may supply any member.
-			open = true
+			s.open = true
 		}
 		c = next
 	}
-	if len(members) == 0 {
-		return nil
+	if p.classShapes == nil {
+		p.classShapes = map[*Node]*classShape{}
 	}
-	if owner != nil {
-		// An unread base may be owner itself.
-		if reached || open {
-			return members
+	p.classShapes[class] = s
+	return s
+}
+
+// ownMembers are a class's own instance members named name that hold code.
+func ownMembers(class *Node, name string) []*Node {
+	var out []*Node
+	if body := class.ChildByField("body"); body != nil {
+		for _, m := range body.Children {
+			switch m.Type {
+			case "method_definition", "public_field_definition":
+				if !staticMember(m) && memberName(m) == name && codeMember(m) {
+					out = append(out, m)
+				}
+			}
 		}
-		return nil
 	}
-	if !open {
+	return out
+}
+
+// overridesBelow are the members named name in class and its bases below owner, and whether class extends owner
+// or has a base that cannot be read, which may be owner.
+func (p *Project) overridesBelow(class, owner *Node, name string) ([]*Node, bool) {
+	s := p.classShapeOf(class)
+	reached := false
+	var members []*Node
+	for _, c := range s.chain {
+		if c == owner {
+			reached = true
+			break
+		}
+		members = append(members, ownMembers(c, name)...)
+	}
+	return members, reached || s.open
+}
+
+// classImplementations are a class's members named name, along its bases, when it has every required name.
+func (p *Project) classImplementations(class *Node, name string, required map[string]bool) []*Node {
+	s := p.classShapeOf(class)
+	if !s.open {
+		if !s.names[name] {
+			return nil
+		}
 		for r := range required {
-			if !names[r] {
+			if !s.names[r] {
 				return nil
 			}
 		}
+	}
+	var members []*Node
+	for _, c := range s.chain {
+		members = append(members, ownMembers(c, name)...)
 	}
 	return members
 }
@@ -273,11 +326,10 @@ func objectImplementations(obj *Node, name string, required map[string]bool) []*
 	for _, c := range obj.NamedChildren() {
 		var n string
 		switch c.Type {
-		case "pair", "method_definition":
+		case "pair":
+			n = keyName(c.ChildByField("key"))
+		case "method_definition":
 			n = memberName(c)
-			if c.Type == "pair" {
-				n = keyName(c.ChildByField("key"))
-			}
 		case "shorthand_property_identifier":
 			n = c.Text()
 		case "spread_element":

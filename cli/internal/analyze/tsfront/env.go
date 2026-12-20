@@ -243,8 +243,8 @@ func declaresRouter(s *Node) bool {
 
 type envScan struct {
 	p *Project
-	// entry is the file the scanned function is in; implementations count only from files it imports.
-	entry   *File
+	// within are the files implementations of what the code calls can come from.
+	within  map[*File]bool
 	files   map[*File]bool
 	regions map[*Node]bool
 	queue   []*Node
@@ -453,7 +453,14 @@ func (s *envScan) declarations(n *Node) []*Node {
 		if m.node.Type == "method_definition" {
 			out = append(out, m.node)
 		}
-		for _, impl := range s.p.Implementations(m.node, s.p.ImportClosure(s.entry)) {
+		if obj := parent.ChildByField("object"); obj != nil && (obj.Type == "super" || obj.Unwrap().Type == "new_expression") {
+			return out
+		}
+		impls := s.p.Implementations(m.node, s.within)
+		if len(impls) == 0 && m.node.Type == "abstract_method_signature" {
+			s.unresolvedAt(n, "abstract method")
+		}
+		for _, impl := range impls {
 			if impl.Type == "shorthand_property_identifier" {
 				out = append(out, s.bindingRegion(s.p.Reference(impl))...)
 				continue
@@ -701,7 +708,16 @@ func (s *envScan) followImport(spec *Node) {
 // ScanEnvUse finds the environment variables a function reaches: its own code, the project code it uses, and the
 // top-level code of the files that code imports.
 func (p *Project) ScanEnvUse(fn *Node) EnvUse {
-	s := &envScan{p: p, entry: fn.File, files: map[*File]bool{}, regions: map[*Node]bool{}, aliases: map[*Node]bool{}, vars: map[string]*EnvVar{}, dynamic: map[string]bool{}, unresolved: map[string]bool{}}
+	return p.ScanEnvUseWithin(fn, nil)
+}
+
+// ScanEnvUseWithin scans like ScanEnvUse, counting implementations of what the code calls only from within, or
+// from the files fn's file imports when within is nil.
+func (p *Project) ScanEnvUseWithin(fn *Node, within map[*File]bool) EnvUse {
+	if within == nil {
+		within = p.ImportClosure(fn.File)
+	}
+	s := &envScan{p: p, within: within, files: map[*File]bool{}, regions: map[*Node]bool{}, aliases: map[*Node]bool{}, vars: map[string]*EnvVar{}, dynamic: map[string]bool{}, unresolved: map[string]bool{}}
 	s.addFile(fn.File)
 	s.addRegion(fn)
 	// Instance methods also run constructor and field initializers.

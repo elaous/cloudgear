@@ -41,6 +41,18 @@ import { make } from "./impl.ts";
 function use(r: Reader) { return r.read(); }
 export default async function handler() { void sa; return use(make()); }
 `},
+		{"class implementing an abstract class", `import { sa } from "./stores.ts";
+abstract class Repo { abstract find(): unknown }
+class PgRepo implements Repo { find() { return sa.get("k"); } }
+function call(x: Repo) { return x.find(); }
+export default async function handler() { return call(new PgRepo()); }
+`},
+		{"interface with optional members and parameter properties", `import { sa } from "./stores.ts";
+interface Reader { label?: string; readonly bucket: string; read(): unknown }
+class R { constructor(readonly bucket: string) {} read() { return sa.get("k"); } }
+function use(r: Reader) { return r.read(); }
+export default async function handler() { return use(new R("b")); }
+`},
 	}
 	extra := map[string]string{
 		"reader.ts": `export interface Reader { read(): unknown }
@@ -70,5 +82,51 @@ export function make(): Reader { return new Impl(); }
 				t.Fatalf("uses %v, want %s", got, want)
 			}
 		})
+	}
+}
+
+func TestImplementationsComeFromTheBundleEntry(t *testing.T) {
+	files := map[string]string{
+		"setup.ts": `import { FunctionRouter } from "@cloudgear/functions";
+import { svc } from "./main.ts";
+
+new FunctionRouter("aws").url("GET", "/h", svc.handle, { name: "h" });
+`,
+		"reader.ts": `export interface Reader { read(): unknown }
+`,
+		"service.ts": `import type { Reader } from "./reader.ts";
+export class Service { constructor(private r: Reader) {} handle() { return this.r.read(); } }
+`,
+		"s3.ts": `import { sa } from "./stores.ts";
+import type { Reader } from "./reader.ts";
+export class S3Reader implements Reader { read() { return sa.get("k"); } }
+`,
+		"main.ts": `import { Service } from "./service.ts";
+import { S3Reader } from "./s3.ts";
+export const svc = new Service(new S3Reader());
+`,
+	}
+	m, err := analyzeFiles(t, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := usedResources(m); !got["basea"] {
+		t.Fatalf("uses %v, want basea from the reader main.ts builds", got)
+	}
+}
+
+func TestSuperCallsDoNotReachSiblingOverrides(t *testing.T) {
+	m, err := analyzeFiles(t, map[string]string{"handler.ts": `import { sa, sb } from "./stores.ts";
+class A { run(): unknown { return sa.get("k"); } }
+class B extends A { run() { return super.run(); } }
+class C extends A { run() { return sb.get("k"); } }
+void C;
+export default async function handler() { return new B().run(); }
+`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := usedResources(m); !got["basea"] || got["baseb"] {
+		t.Fatalf("uses %v, want basea and not baseb", got)
 	}
 }

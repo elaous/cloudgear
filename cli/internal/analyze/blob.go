@@ -1093,8 +1093,16 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 			return nil, unsupported("an overloaded method (%s)", a.where(n))
 		}
 		decls := []*tsfront.Node{m}
+		// `super.m()` runs the base's m, and `new C().m()` runs C's.
+		if obj := parent.ChildByField("object"); obj != nil && (obj.Type == "super" || obj.Unwrap().Type == "new_expression") {
+			return decls, nil
+		}
 		// A call through an interface, a type literal or a class may run any implementation or override.
-		for _, impl := range a.P.Implementations(m, a.bundle) {
+		impls := a.P.Implementations(m, a.bundle)
+		if len(impls) == 0 && m.Type == "abstract_method_signature" {
+			return nil, unsupported("an abstract method with no implementation this can find (%s)", a.where(n))
+		}
+		for _, impl := range impls {
 			if impl.Type == "shorthand_property_identifier" {
 				decls = append(decls, a.bindingDecls(a.P.Reference(impl))...)
 				continue

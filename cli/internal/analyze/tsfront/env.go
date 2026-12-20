@@ -540,7 +540,7 @@ func (s *envScan) scan(region *Node) {
 		}
 		s.noteUnresolved(n, region, rel)
 		switch n.Type {
-		case "identifier", "type_identifier", "property_identifier":
+		case "identifier", "type_identifier", "property_identifier", "shorthand_property_identifier":
 			if n != region {
 				for _, d := range s.declarations(n) {
 					if s.p.IsAppFile(d.File.Path) {

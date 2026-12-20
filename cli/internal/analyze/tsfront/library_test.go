@@ -94,6 +94,12 @@ export function f(b: Box<string>) { return b.value; }`), "b.value", false},
 export function f(res: Res) { return res.status(1); }`), "res.status", false},
 		{"package that is not installed", map[string]string{"a.ts": `import type { Res } from "missing";
 export function f(res: Res) { return res.status(1); }`}, "res.status", false},
+		{"runtime global the project does not declare", with(`const o = { error: () => 1 };
+export function f(e: unknown) { console.error("failed", e); return o; }`), "console.error", true},
+		{"window, which projects extend", with(`export function f() { return window.name; }`), "window.name", false},
+		{"runtime global shadowed by the project", with(`const console = { error: () => 1 };
+export function f() { return console.error(); }`), "console.error", false},
+		{"new runtime object", with(`export function f(u: string) { return new URL(u).pathname; }`), "new URL(u).pathname", true},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},

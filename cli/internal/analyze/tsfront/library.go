@@ -21,7 +21,10 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		return p.libraryType(assertedType(e))
 	case "identifier":
 		b := p.Reference(e)
-		if b == nil || b.Decl == nil {
+		if b == nil {
+			return p.runtimeGlobal(e)
+		}
+		if b.Decl == nil {
 			return false
 		}
 		switch b.Kind {
@@ -37,6 +40,9 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 			return false
 		}
 		return p.libraryType(annotatedType(b.Decl)) && !p.narrowed(b)
+	case "new_expression":
+		ctor := e.ChildByField("constructor")
+		return ctor != nil && ctor.Type == "identifier" && p.Reference(ctor) == nil && p.runtimeGlobal(ctor)
 	case "member_expression":
 		prop := e.ChildByField("property")
 		return prop != nil && prop.Type == "property_identifier" && p.libraryTyped(e.ChildByField("object"), depth+1)
@@ -55,6 +61,22 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		return p.libraryTyped(fn, depth+1)
 	}
 	return false
+}
+
+// runtimeGlobals are runtime objects whose members never run project code.
+var runtimeGlobals = map[string]bool{
+	"console": true, "Math": true, "JSON": true, "Object": true, "Array": true, "Number": true, "String": true,
+	"Boolean": true, "Promise": true, "Reflect": true, "Date": true, "Intl": true, "Symbol": true, "URL": true,
+	"URLSearchParams": true, "Buffer": true,
+}
+
+// runtimeGlobal is an undeclared runtime global the project does not redeclare.
+func (p *Project) runtimeGlobal(id *Node) bool {
+	name := id.Text()
+	if !runtimeGlobals[name] || p.ReferenceAny(id) != nil || p.ambientNames(id.File.Path)[name] {
+		return false
+	}
+	return !p.augmentationsNear(id.File.Path).global
 }
 
 // inertArgument cannot carry a project type into a generic method's result.

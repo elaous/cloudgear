@@ -774,7 +774,6 @@ func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, error) {
 	return out, nil
 }
 
-
 // usageDeclarations are the declarations an identifier-like node names, as the type checker reports them. Where
 // the checker would resolve a name but this cannot, it is an error: skipping it would drop a permission.
 func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {

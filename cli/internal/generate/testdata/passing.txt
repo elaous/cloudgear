@@ -29,6 +29,7 @@ tests/fixtures/router/blob/getter-region.ts
 tests/fixtures/router/blob/getter.ts
 tests/fixtures/router/blob/imported-const.ts
 tests/fixtures/router/blob/lazy.ts
+tests/fixtures/router/blob/namespace-value.ts
 tests/fixtures/router/blob/shorthand-member.ts
 tests/fixtures/router/blob/spread-after.ts
 tests/fixtures/router/blob/stores.ts

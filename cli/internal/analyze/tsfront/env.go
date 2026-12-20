@@ -402,7 +402,7 @@ func (s *envScan) addWholeFile(f *File) {
 func (s *envScan) declarations(n *Node) []*Node {
 	var b *Binding
 	switch n.Type {
-	case "identifier":
+	case "identifier", "shorthand_property_identifier":
 		b = s.p.Reference(n)
 		if b == nil {
 			// Declaration names and base classes are names too.

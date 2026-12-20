@@ -358,6 +358,19 @@ export async function f(proxy: Proxy) { const out = await proxy.transform(); ret
 		{"union of two project types", `interface A { contentType: string }
 interface B { contentType: number }
 export function f(out: A | B) { return out.contentType; }`, "out.contentType", ""},
+		{"discriminant of a union alias", `type Plan = { kind: "origin"; url: string } | { kind: "shed"; reason: string } | { kind: "skip" };
+declare function plan(): Promise<Plan>;
+export async function f() { const p = await plan(); return p.kind; }`, "p.kind", `kind: "origin"`},
+		{"member of one union alternative", `type Plan = { kind: "origin"; url: string } | { kind: "shed"; reason: string };
+declare const p: Plan;
+export function f() { if (p.kind === "origin") return p.url; }`, "p.url", "url: string"},
+		{"union member holding code", `type Plan = { kind: "a"; run(): void } | { kind: "b"; run(): number };
+declare const p: Plan;
+export function f() { return p.run(); }`, "p.run", ""},
+		{"union member typed by a project type", `type Inner = { go(): void };
+type Plan = { kind: "a"; inner: Inner } | { kind: "b" };
+declare const p: Plan;
+export function f() { return p.inner; }`, "p.inner", ""},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

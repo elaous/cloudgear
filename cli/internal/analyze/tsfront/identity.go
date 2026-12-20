@@ -328,6 +328,35 @@ func returnText(m *Node) string {
 	return ""
 }
 
+// unionMember finds a member of a union of object types when it holds only a primitive in every member that
+// declares it: such declarations hold no code, so any one of them stands for all.
+func (p *Project) unionMember(u *Node, name string, depth int) *member {
+	var found *member
+	for _, c := range u.NamedChildren() {
+		if c.Type == "comment" || ((c.Type == "predefined_type" || c.Type == "literal_type") && (c.Text() == "null" || c.Text() == "undefined")) {
+			continue
+		}
+		alt := p.typeNode(c)
+		if alt == nil || alt.elem != nil || alt.promised != nil {
+			return nil
+		}
+		m := p.findMember(alt, name, depth+1)
+		if m == nil {
+			continue
+		}
+		if m.node.Type != "property_signature" {
+			return nil
+		}
+		if t := annotatedType(m.node); t == nil || !primitiveType(t) {
+			return nil
+		}
+		if found == nil {
+			found = m
+		}
+	}
+	return found
+}
+
 // sameType compares shapes through arrays and promises.
 func sameType(a, b *shape) bool {
 	for a != nil && b != nil {
@@ -427,6 +456,9 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 	if s.decl != nil {
 		body = s.decl.Decl.ChildByField("body")
 		if s.decl.Kind == "type" {
+			if v := s.decl.Decl.ChildByField("value"); v != nil && v.Type == "union_type" {
+				return p.unionMember(v, name, depth)
+			}
 			body = aliasLiteral(s.decl)
 		}
 	}

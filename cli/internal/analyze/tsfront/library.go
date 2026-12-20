@@ -311,7 +311,7 @@ func (p *Project) libraryBinding(b *Binding) bool {
 		if b.Kind != "import" {
 			switch b.Kind {
 			case "class", "interface", "type":
-				return b.File != nil && p.libraryFile(b.File.Path) && !p.augmented(from)
+				return b.File != nil && p.libraryFile(b.File.Path) && !p.augmented(from, b.File.Path, p.PackageOf(b.File.Path))
 			}
 			return false
 		}
@@ -322,9 +322,9 @@ func (p *Project) libraryBinding(b *Binding) bool {
 		path := p.Resolve(b.File.Path, spec)
 		switch {
 		case path == "":
-			return !p.isProjectSpecifier(b.File.Path, spec) && p.installedPackage(b.File.Path, spec) && !p.augmented(from)
+			return !p.isProjectSpecifier(b.File.Path, spec) && p.installedPackage(b.File.Path, spec) && !p.augmented(from, "", spec)
 		case !p.IsAppFile(path):
-			return p.libraryFile(path) && !p.augmented(from)
+			return p.libraryFile(path) && !p.augmented(from, path, spec, p.PackageOf(path))
 		}
 		target := p.Load(path)
 		if target == nil {
@@ -335,10 +335,77 @@ func (p *Project) libraryBinding(b *Binding) bool {
 	return false
 }
 
-// augmented reports whether project code could change a package's types.
-func (p *Project) augmented(from string) bool {
+// augmented reports whether project code could change the library's types.
+func (p *Project) augmented(from, libFile string, names ...string) bool {
 	a := p.augmentationsNear(from)
-	return a.global || len(a.modules) > 0
+	if a.global {
+		return true
+	}
+	if len(a.modules) == 0 {
+		return false
+	}
+	reached := map[string]bool{}
+	for _, n := range names {
+		reached[n] = true
+	}
+	if libFile != "" {
+		for spec := range p.libraryImports(libFile) {
+			reached[spec] = true
+		}
+	}
+	for m := range a.modules {
+		for spec := range reached {
+			if _, ok := matchPattern(m, spec); ok {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// libraryImports are the package specifiers a library file reaches, transitively.
+func (p *Project) libraryImports(start string) map[string]bool {
+	if got, ok := p.libImports[start]; ok {
+		return got
+	}
+	out := map[string]bool{}
+	if p.libImports == nil {
+		p.libImports = map[string]map[string]bool{}
+	}
+	p.libImports[start] = out
+	seen := map[string]bool{}
+	queue := []string{start}
+	for len(queue) > 0 && len(seen) < 500 {
+		path := queue[0]
+		queue = queue[1:]
+		if seen[path] {
+			continue
+		}
+		seen[path] = true
+		f := p.Load(path)
+		if f == nil {
+			continue
+		}
+		f.Root.Walk(func(n *Node) bool {
+			if n.Type != "import_statement" && n.Type != "export_statement" {
+				return true
+			}
+			spec, ok := n.ChildByField("source").StringValue()
+			if !ok {
+				return false
+			}
+			if !strings.HasPrefix(spec, ".") {
+				out[spec] = true
+				name, _ := packageName(spec)
+				out[name] = true
+			}
+			if next := p.Resolve(path, spec); next != "" {
+				queue = append(queue, next)
+			}
+			return false
+		})
+	}
+	return out
 }
 
 // installedPackage is a non-@cloudgear package really inside node_modules.

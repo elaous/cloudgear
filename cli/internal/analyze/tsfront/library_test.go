@@ -160,6 +160,10 @@ export async function f() { const page = await list({ prefix: "x" }); return pag
 export function f() { const controller = new AbortController(); setTimeout(() => controller.abort(), 1); return controller.signal; }`), "controller.signal", true},
 		{"AbortController declared by the project", with(`class AbortController { signal() { return 1; } }
 export function f() { const controller = new AbortController(); return controller.signal(); }`), "controller.signal", false},
+		{"let annotated with a built-in type", with(`const o = { status: () => 1 };
+export async function f(u: string) { let r: Response; r = await fetch(u); return r.status; }`), "r.status", true},
+		{"built-in type name declared by the project", with(`interface Response { status(): number }
+export function f(r: Response) { return r.status(); }`), "r.status", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},
@@ -302,6 +306,15 @@ export function f() { const { store }: Readonly<Deps> = { store: new FileStore()
 declare const other: { store: A };
 const deps = { store: { run: () => 2 }, ...other };
 export function f() { return deps.store.run(); }`, "deps.store.run", ""},
+		{"filter narrowing through a const in a block", `class Base { run() { return 1; } }
+class Job extends Base { run() { return 2; } }
+export function f(xs: Base[]) { return xs.filter((x) => { const ok = x instanceof Job; return ok; }).map((j) => j.run()); }`, "j.run", ""},
+		{"filter narrowing with typeof", `interface Sized { length: number }
+export function f(xs: Sized[]) { return xs.filter((x) => typeof x === "string").map((s) => s.length); }`, "s.length", ""},
+		{"method followed by a spread", `interface R { run(): number }
+declare const other: R;
+const o = { run() { return 1; }, ...other };
+export function f() { return o.run(); }`, "o.run", ""},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

@@ -305,6 +305,9 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 					}
 				}
 				if memberName(m) == name {
+					if s.decl == nil && spreadAfter(m) {
+						return nil
+					}
 					return &member{node: m, owner: s}
 				}
 			case "pair":
@@ -887,32 +890,10 @@ func (p *Project) plainCallbackOf(call *Node, depth int) bool {
 	if body == nil {
 		return false
 	}
-	if body.Type != "statement_block" {
-		return p.plainExpression(body, depth)
-	}
-	plain := true
-	var visit func(n *Node)
-	visit = func(n *Node) {
-		if !plain || (n != body && functionish[n.Type]) {
-			return
-		}
-		if n.Type == "return_statement" {
-			for _, c := range n.NamedChildren() {
-				if c.Type != "comment" && !p.plainExpression(c, depth) {
-					plain = false
-				}
-			}
-			return
-		}
-		for _, c := range n.Children {
-			visit(c)
-		}
-	}
-	visit(body)
-	return plain
+	return p.plainExpression(body, depth)
 }
 
-// plainExpression is a returned value that cannot narrow a parameter to another type: it holds no
+// plainExpression is a callback body that cannot narrow a parameter to another type: it holds no
 // `instanceof`, `in`, assertion, nested function, or call other than a numeric global or a method of a
 // primitive field with literal arguments.
 func (p *Project) plainExpression(e *Node, depth int) bool {
@@ -926,6 +907,10 @@ func (p *Project) plainExpression(e *Node, depth int) bool {
 			plain = false
 		case n.Type == "binary_expression":
 			if op := n.ChildByField("operator"); op == nil || op.Text() == "instanceof" || op.Text() == "in" {
+				plain = false
+			}
+		case n.Type == "unary_expression":
+			if op := n.ChildByField("operator"); op == nil || op.Text() == "typeof" {
 				plain = false
 			}
 		case n.Type == "call_expression":

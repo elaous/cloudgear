@@ -206,7 +206,23 @@ func (p *Project) NestedType(t *Node) (b *Binding, outside bool) {
 		return nil, false
 	}
 	module, name := t.ChildByField("module"), t.ChildByField("name")
-	if module == nil || name == nil || module.Type != "identifier" {
+	if module == nil || name == nil {
+		return nil, false
+	}
+	if module.Type == "nested_identifier" {
+		// `A.B.C`: only a root outside the app is read, as holding no app code.
+		root := module
+		for root != nil && root.Type == "nested_identifier" {
+			root = root.NamedChildren()[0]
+		}
+		if root != nil && root.Type == "identifier" {
+			if r := root.File.scopeAt(root).lookup(root.Text()); r == nil || (r.Kind == "import" && p.LeavesApp(r)) {
+				return nil, true
+			}
+		}
+		return nil, false
+	}
+	if module.Type != "identifier" {
 		return nil, false
 	}
 	ns := module.File.scopeAt(module).lookup(module.Text())
@@ -214,30 +230,47 @@ func (p *Project) NestedType(t *Node) (b *Binding, outside bool) {
 		// A global namespace such as Express holds no app code.
 		return nil, true
 	}
-	if ns.Kind == "namespace" {
+	if ns.Kind == "import" && ns.Import != nil && ns.Import.Imported != "*" {
+		if p.LeavesApp(ns) {
+			return nil, true
+		}
+		ns = p.Ultimate(ns)
+		if ns == nil {
+			return nil, false
+		}
+	}
+	switch {
+	case ns.Kind == "namespace":
 		if body := ns.Decl.ChildByField("body"); body != nil {
 			if sc := ns.File.scopeOf[body]; sc != nil {
 				return p.Ultimate(sc.names[name.Text()]), false
 			}
 		}
 		return nil, false
-	}
-	if ns.Kind != "import" || ns.Import == nil {
+	case ns.Kind == "enum":
+		// An enum member type is a number or string.
+		return ns, false
+	case ns.Kind != "import" || ns.Import == nil || ns.Import.Imported != "*":
 		return nil, false
 	}
-	if ns.Import.Imported != "*" {
-		if p.LeavesApp(ns) {
-			return nil, true
-		}
-		if ns = p.Ultimate(ns); ns == nil || ns.Kind != "import" || ns.Import == nil || ns.Import.Imported != "*" {
-			return nil, false
-		}
+	if target := p.Load(p.Resolve(ns.File.Path, ns.Import.Specifier)); target != nil && target.exportsAssigned() {
+		return nil, false
 	}
 	hop := &Binding{Name: name.Text(), File: ns.File, Kind: "import", Import: &ImportRef{ns.Import.Specifier, name.Text()}}
 	if p.LeavesApp(hop) {
 		return nil, true
 	}
 	return p.Ultimate(hop), false
+}
+
+// exportsAssigned is a file whose exports are replaced with `export =` or `export import`.
+func (f *File) exportsAssigned() bool {
+	for _, st := range f.Root.Children {
+		if st.Type == "export_statement" && (st.HasChildOfType("=") || st.HasChildOfType("import_alias")) {
+			return true
+		}
+	}
+	return false
 }
 
 // DeclarationOf is the declaration node a binding stands for.
@@ -267,10 +300,8 @@ func (p *Project) NamespaceTarget(b *Binding) (exports []*Binding, ok bool) {
 	if f == nil || len(f.stars) > 0 {
 		return nil, false
 	}
-	for _, st := range f.Root.Children {
-		if st.Type == "export_statement" && (st.HasChildOfType("=") || st.HasChildOfType("import_alias")) {
-			return nil, false
-		}
+	if f.exportsAssigned() {
+		return nil, false
 	}
 	for _, name := range f.exportOrder {
 		if e := f.exports[name]; e != nil && e.from != "" && e.name == "*" {

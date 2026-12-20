@@ -497,6 +497,37 @@ function Inject() { return (_t: unknown, _k: unknown) => {}; }
 export class Ctl { @Inject() dep!: N.Dep; }
 export default async function handler() { return new Ctl(); }
 `}, []string{"basea"}},
+		{"three-part global type in a decorated parameter", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+function Inject(_k: string) { return (_t: unknown, _p: unknown, _i: number) => {}; }
+function Injectable() { return (_c: unknown) => {}; }
+@Injectable()
+export class Ctl { constructor(@Inject("F") private file: Express.Multer.File) {} }
+export default async function handler() { new Ctl({} as never); return sa.get("k"); }
+`}, []string{"basea"}},
+		{"namespace member reached through export =", map[string]string{
+			"mod.ts": `import { sa, sb } from "./stores.ts";
+class Dep { constructor() { void sa.get("k"); } }
+namespace Api { export class Dep { constructor() { void sb.get("k"); } } }
+void Dep;
+export = Api;
+`,
+			"handler.ts": `import M = require("./mod.ts");
+function Inject() { return (_t: unknown, _k: unknown) => {}; }
+export class Ctl { @Inject() dep!: M.Dep; }
+export default async function handler() { return new Ctl(); }
+`}, nil},
+		{"named import of an app namespace in a decorated parameter", map[string]string{
+			"ns.ts": `export namespace Api { export interface Cfg { url: string } }
+`,
+			"handler.ts": `import { Api } from "./ns.ts";
+import { sa } from "./stores.ts";
+function Inject(_k: string) { return (_t: unknown, _p: unknown, _i: number) => {}; }
+function Injectable() { return (_c: unknown) => {}; }
+@Injectable()
+export class Ctl { constructor(@Inject("C") private c: Api.Cfg) {} }
+export default async function handler() { new Ctl({ url: "" }); return sa.get("k"); }
+`}, []string{"basea"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

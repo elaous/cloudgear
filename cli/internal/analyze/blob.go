@@ -524,7 +524,18 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			scope := scopeOf(from, root)
 			t.calls.Edge(scope, target, inLoop(from, scope))
 		}
-		if !visited[target] && firstErr == nil {
+		if firstErr != nil {
+			return
+		}
+		again := false
+		if a.deep > 0 {
+			if a.deepSeen == nil {
+				a.deepSeen = map[*tsfront.Node]bool{}
+			}
+			again = !a.deepSeen[target]
+			a.deepSeen[target] = true
+		}
+		if !visited[target] || again {
 			if err := a.collectUsage(target, t, visited); err != nil {
 				firstErr = err
 			}
@@ -626,7 +637,14 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			switch decl.Type {
 			case "class_declaration", "abstract_class_declaration":
-				for _, c := range a.classChain(decl) {
+				chain, err := a.classChain(decl)
+				if err != nil {
+					if firstErr == nil {
+						firstErr = err
+					}
+					return
+				}
+				for _, c := range chain {
 					body := c.ChildByField("body")
 					if body == nil {
 						continue
@@ -708,36 +726,54 @@ func (a *Analyzer) namespaceValue(n *tsfront.Node) bool {
 }
 
 // classChain is a class and, where code reached it through a namespace value, the project classes it extends.
-func (a *Analyzer) classChain(decl *tsfront.Node) []*tsfront.Node {
+func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, error) {
 	out := []*tsfront.Node{decl}
 	if a.deep == 0 {
-		return out
+		return out, nil
 	}
 	seen := map[*tsfront.Node]bool{decl: true}
 	for c := decl; c != nil; {
-		var next *tsfront.Node
+		var next, unread *tsfront.Node
 		c.Walk(func(n *tsfront.Node) bool {
-			if next != nil || n.Type == "class_body" {
+			if next != nil || unread != nil || n.Type == "class_body" {
 				return false
 			}
-			if n.Type == "extends_clause" {
-				if v := n.ChildByField("value"); v != nil && v.Type == "identifier" {
-					if b := a.P.Reference(v); b != nil && b.Kind == "class" && b.Decl != nil && a.isLocal(b.Decl) && !seen[b.Decl] {
-						next = b.Decl
-					}
+			if n.Type != "extends_clause" {
+				return true
+			}
+			v := n.ChildByField("value")
+			if v == nil || v.Type != "identifier" {
+				unread = n
+				return false
+			}
+			b := a.P.ReferenceAny(v)
+			switch {
+			case b == nil:
+				// A global base holds no project code.
+			case b.Kind == "import":
+				// A base from a package holds no project code.
+			case b.Kind == "class" && b.Decl != nil && a.isLocal(b.Decl):
+				if !seen[b.Decl] {
+					next = b.Decl
 				}
-				return false
+			case b.Decl != nil && !a.isLocal(b.Decl):
+			default:
+				unread = n
 			}
-			return true
+			return false
 		})
+		if unread != nil {
+			return nil, unsupported("a class base that cannot be read, reached through a module namespace used as a value (%s)", a.where(unread))
+		}
 		if next != nil {
 			seen[next] = true
 			out = append(out, next)
 		}
 		c = next
 	}
-	return out
+	return out, nil
 }
+
 
 // usageDeclarations are the declarations an identifier-like node names, as the type checker reports them. Where
 // the checker would resolve a name but this cannot, it is an error: skipping it would drop a permission.

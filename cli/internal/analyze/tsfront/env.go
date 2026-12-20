@@ -409,7 +409,7 @@ func (s *envScan) declarations(n *Node) []*Node {
 			b = s.p.ReferenceAny(n)
 		}
 		if b != nil && b.Kind == "import" && b.Import != nil && b.Import.Imported == "*" {
-			if parent := n.Parent; parent == nil || parent.Type != "member_expression" || parent.ChildByField("object") != n {
+			if parent := n.Parent; parent != nil && (parent.Type != "member_expression" || parent.ChildByField("object") != n) && parent.Type != "nested_type_identifier" && parent.Type != "nested_identifier" && parent.Type != "type_query" {
 				// A module namespace used as a value may reach any of its exports.
 				exports, ok := s.p.NamespaceTarget(b)
 				if !ok {

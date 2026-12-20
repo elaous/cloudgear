@@ -332,13 +332,31 @@ func returnText(m *Node) string {
 // declares it: such declarations hold no code, so any one of them stands for all.
 func (p *Project) unionMember(u *Node, name string, depth int) *member {
 	var found *member
-	for _, c := range u.NamedChildren() {
-		if c.Type == "comment" || ((c.Type == "predefined_type" || c.Type == "literal_type") && (c.Text() == "null" || c.Text() == "undefined")) {
+	for _, c := range unionMembers(u) {
+		if (c.Type == "predefined_type" || c.Type == "literal_type") && (c.Text() == "null" || c.Text() == "undefined") {
 			continue
 		}
+		// Only an object type written out in full shows every member it has.
 		alt := p.typeNode(c)
 		if alt == nil || alt.elem != nil || alt.promised != nil {
 			return nil
+		}
+		lit := alt.lit
+		if alt.decl != nil {
+			if alt.decl.Kind != "type" {
+				return nil
+			}
+			lit = aliasLiteral(alt.decl)
+		}
+		if lit == nil || lit.Type != "object_type" {
+			return nil
+		}
+		for _, m := range lit.NamedChildren() {
+			switch m.Type {
+			case "property_signature", "method_signature", "comment":
+			default:
+				return nil
+			}
 		}
 		m := p.findMember(alt, name, depth+1)
 		if m == nil {
@@ -355,6 +373,21 @@ func (p *Project) unionMember(u *Node, name string, depth int) *member {
 		}
 	}
 	return found
+}
+
+// unionMembers flattens `A | B | C`, which parses as nested unions.
+func unionMembers(u *Node) []*Node {
+	var out []*Node
+	for _, c := range u.NamedChildren() {
+		switch c.Type {
+		case "comment":
+		case "union_type":
+			out = append(out, unionMembers(c)...)
+		default:
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // sameType compares shapes through arrays and promises.

@@ -367,6 +367,11 @@ export function f() { if (p.kind === "origin") return p.url; }`, "p.url", "url: 
 		{"union member holding code", `type Plan = { kind: "a"; run(): void } | { kind: "b"; run(): number };
 declare const p: Plan;
 export function f() { return p.run(); }`, "p.run", ""},
+		{"union alternative that is an interface", `interface Impl { url(): string }
+interface Svc extends Impl { kind: "b" }
+type Plan = { kind: "a"; url: string } | Svc;
+declare const p: Plan;
+export function f() { return p.url; }`, "p.url", ""},
 		{"union member typed by a project type", `type Inner = { go(): void };
 type Plan = { kind: "a"; inner: Inner } | { kind: "b" };
 declare const p: Plan;

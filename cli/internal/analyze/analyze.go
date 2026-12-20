@@ -116,6 +116,8 @@ type Analyzer struct {
 	// deep counts traces under way from a module namespace used as a value, where any method of a class reached
 	// may run.
 	deep int
+	// deepSeen are the nodes already traced while deep is set; a node traced before only normally is walked again.
+	deepSeen map[*tsfront.Node]bool
 	// Root is the working directory: paths in messages are relative to it.
 	Root string
 	// Env is the environment setup code can read; unused until a construct needs it.

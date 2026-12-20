@@ -342,6 +342,11 @@ export function f() { return o.run(); }`, "o.run", ""},
 		{"union of a project type and Buffer", `interface Out { contentType: string; buf: Uint8Array }
 interface Proxy { transform(): Promise<Out | Buffer> }
 export async function f(proxy: Proxy) { const out = await proxy.transform(); return (!Buffer.isBuffer(out) && out.contentType) || "x"; }`, "out.contentType", "contentType: string"},
+		{"union read where it may be a Buffer", `interface Out { toString(): string }
+export function f(out: Out | Buffer) { if (Buffer.isBuffer(out)) return out.toString(); }`, "out.toString", ""},
+		{"union outside the Buffer check", `interface Out { contentType: string }
+interface Proxy { transform(): Promise<Out | Buffer> }
+export async function f(proxy: Proxy) { const out = await proxy.transform(); return out.contentType; }`, "out.contentType", ""},
 		{"union of two project types", `interface A { contentType: string }
 interface B { contentType: number }
 export function f(out: A | B) { return out.contentType; }`, "out.contentType", ""},

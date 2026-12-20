@@ -193,6 +193,114 @@ func spreadAfter(m *Node) bool {
 	return false
 }
 
+// notBufferShape types a const declared `T | Buffer` where `!Buffer.isBuffer(x) && ...` has ruled Buffer out.
+func (p *Project) notBufferShape(e *Node, b *Binding) *shape {
+	if b == nil || b.Kind != "const" || b.Decl == nil || b.Decl.Type != "variable_declarator" || b.Decl.ChildByField("name") != b.Node || !p.bufferExcluded(e, b) {
+		return nil
+	}
+	t, awaited := annotatedType(b.Decl), false
+	if t == nil {
+		init := b.Decl.ChildByField("value")
+		for init != nil && init.Type == "parenthesized_expression" {
+			init = init.wrapped()
+		}
+		if init != nil && init.Type == "await_expression" {
+			awaited = true
+			if named := init.NamedChildren(); len(named) == 1 {
+				init = named[0]
+			}
+		}
+		if init == nil || init.Type != "call_expression" || init.ChildByField("type_arguments") != nil {
+			return nil
+		}
+		fn := init.ChildByField("function")
+		if fn == nil || fn.Type != "member_expression" {
+			return nil
+		}
+		prop := fn.ChildByField("property")
+		recv := p.typeOf(fn.ChildByField("object"), 0)
+		if prop == nil || recv == nil {
+			return nil
+		}
+		m := p.findMember(recv, prop.Text(), 0)
+		if m == nil || m.node.ChildByField("type_parameters") != nil {
+			return nil
+		}
+		t = annotatedType(m.node.ChildByField("return_type"))
+	}
+	if t != nil && awaited && t.Type == "generic_type" {
+		name, args := t.ChildByField("name"), t.ChildByField("type_arguments")
+		if name == nil || name.Text() != "Promise" || p.typeName(name) != nil || args == nil || len(args.NamedChildren()) != 1 {
+			return nil
+		}
+		t = args.NamedChildren()[0]
+	} else if awaited {
+		return nil
+	}
+	if t == nil || t.Type != "union_type" {
+		return nil
+	}
+	var only *Node
+	buffer := false
+	for _, c := range t.NamedChildren() {
+		switch {
+		case (c.Type == "predefined_type" || c.Type == "literal_type") && (c.Text() == "null" || c.Text() == "undefined"):
+		case c.Type == "type_identifier" && c.Text() == "Buffer" && c.File.scopeAt(c).lookup("Buffer") == nil && p.untouchedGlobal(c):
+			buffer = true
+		case only == nil:
+			only = c
+		default:
+			return nil
+		}
+	}
+	if !buffer || only == nil {
+		return nil
+	}
+	return p.typeNode(only)
+}
+
+// bufferExcluded says e is read on the right of `!Buffer.isBuffer(x) && ...` for the same x.
+func (p *Project) bufferExcluded(e *Node, b *Binding) bool {
+	for child, n := e, e.Parent; n != nil && !functionish[n.Type]; child, n = n, n.Parent {
+		if n.Type != "binary_expression" || n.ChildByField("right") != child {
+			continue
+		}
+		if op := n.ChildByField("operator"); op == nil || op.Text() != "&&" {
+			continue
+		}
+		left := n.ChildByField("left")
+		for left != nil && left.Type == "parenthesized_expression" {
+			left = left.wrapped()
+		}
+		if left == nil || left.Type != "unary_expression" {
+			continue
+		}
+		if op := left.ChildByField("operator"); op == nil || op.Text() != "!" {
+			continue
+		}
+		call := left.ChildByField("argument")
+		for call != nil && call.Type == "parenthesized_expression" {
+			call = call.wrapped()
+		}
+		if call == nil || call.Type != "call_expression" {
+			continue
+		}
+		fn, args := call.ChildByField("function"), call.ChildByField("arguments")
+		if fn == nil || fn.Type != "member_expression" || args == nil {
+			continue
+		}
+		obj, prop := fn.ChildByField("object"), fn.ChildByField("property")
+		if obj == nil || obj.Type != "identifier" || obj.Text() != "Buffer" || prop == nil || prop.Text() != "isBuffer" || p.Reference(obj) != nil || !p.untouchedGlobal(obj) {
+			continue
+		}
+		named := args.NamedChildren()
+		if len(named) == 1 && named[0].Type == "identifier" && p.Reference(named[0]) == b {
+			return true
+		}
+	}
+	return false
+}
+
 // sameType compares shapes through arrays and promises.
 func sameType(a, b *shape) bool {
 	for a != nil && b != nil {
@@ -473,10 +581,6 @@ func (p *Project) typeNode(t *Node) *shape {
 			if c.Type == "literal_type" && (c.Text() == "null" || c.Text() == "undefined") {
 				continue
 			}
-			// A library member's declarations are library code, which the analyzer skips anyway.
-			if p.libraryType(c) {
-				continue
-			}
 			if only != nil {
 				return nil
 			}
@@ -603,7 +707,11 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			return &shape{decl: b}
 		}
 	case "identifier", "shorthand_property_identifier":
-		return p.bindingShape(p.Reference(e), depth)
+		b := p.Reference(e)
+		if s := p.notBufferShape(e, b); s != nil {
+			return s
+		}
+		return p.bindingShape(b, depth)
 	case "member_expression":
 		if ns := p.Member(e); ns != nil {
 			return p.bindingShape(p.Ultimate(ns), depth)

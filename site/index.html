@@ -96,7 +96,7 @@ export async function getFoo(input: types.GetFooInput) {
 
       <h3>A secret (TypeScript)</h3>
       <p>A function declares the secrets it reads, so IAM can grant exactly those.</p>
-      <p class="file">Excerpt of README.md, "Secrets"</p>
+      <p class="file">Excerpt of docs/secrets.md</p>
 <pre tabindex="0" role="region" aria-label="Code example 3"><code>import { FunctionRouter } from "@cloudgear/functions";
 import { SecretStore } from "@cloudgear/secrets";
 
@@ -109,7 +109,7 @@ new FunctionRouter("aws")
 
       <h3>A schedule (TypeScript)</h3>
       <p>Cron expressions are five fields, always UTC. On AWS each becomes an EventBridge rule.</p>
-      <p class="file">Excerpt of README.md, "Scheduled functions"</p>
+      <p class="file">Excerpt of docs/schedules-and-events.md, "Scheduled functions"</p>
 <pre tabindex="0" role="region" aria-label="Code example 4"><code>import { FunctionRouter, cron, schedule } from "@cloudgear/functions";
 
 export class Jobs {

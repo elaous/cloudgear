@@ -132,6 +132,18 @@ export function g<Res>(res: Res) { return res.status; }`), "res.status", false},
 export function f(text: string) { const parsed = JSON.parse(text.trim()); if (Array.isArray(parsed)) return parsed[0].id; }`), "parsed[0].id", true},
 		{"JSON shadowed by the project", with(`const JSON = { parse: (t: string) => ({ id: () => 1 }) };
 export function f(text: string) { const parsed = JSON.parse(text); return parsed.id(); }`), "parsed.id", false},
+		{"unknown narrowed to Error", with(`const o = { message: () => 1 };
+export function f(err: unknown) { return String((err instanceof Error && err.message) || err); }`), "err.message", true},
+		{"caught value narrowed to Error", with(`const o = { message: () => 1 };
+export function f() { try { return 1; } catch (err) { if (err instanceof Error) return err.message; } }`), "err.message", true},
+		{"unknown also narrowed to a project class", with(`class Own { message() { return 1; } }
+export function f(err: unknown) { if (err instanceof Own) return err.message(); if (err instanceof Error) return err.message; }`), "err.message", false},
+		{"Error shadowed by the project", with(`class Error { message() { return 1; } }
+export function f(err: unknown) { if (err instanceof Error) return err.message(); }`), "err.message", false},
+		{"destructured caught value", with(`const o = { message: () => 1 };
+export function f() { try { return 1; } catch ({ cause }) { if (cause instanceof Error) return cause.message; } }`), "cause.message", false},
+		{"unannotated parameter narrowed to Error", with(`const o = { message: () => 1 };
+export function f(err) { if (err instanceof Error) return err.message; }`), "err.message", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},

@@ -28,6 +28,9 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		if b.Decl == nil {
 			return false
 		}
+		if p.unknownNarrowedToRuntime(b) {
+			return true
+		}
 		switch b.Kind {
 		case "param":
 			if b.Decl.ChildByField("pattern") != b.Node {
@@ -366,8 +369,12 @@ var runtimeConstructors = map[string]bool{"URL": true, "URLSearchParams": true, 
 
 // runtimeGlobal is an undeclared runtime global the project does not redeclare.
 func (p *Project) runtimeGlobal(id *Node) bool {
-	name := id.Text()
-	if !runtimeGlobals[name] || p.ReferenceAny(id) != nil || p.ambientNames(id.File.Path)[name] {
+	return runtimeGlobals[id.Text()] && p.untouchedGlobal(id)
+}
+
+// untouchedGlobal is a global name the project neither redeclares nor merges.
+func (p *Project) untouchedGlobal(id *Node) bool {
+	if p.ReferenceAny(id) != nil || p.ambientNames(id.File.Path)[id.Text()] {
 		return false
 	}
 	return !p.augmentationsNear(id.File.Path).global
@@ -394,6 +401,81 @@ func (p *Project) inertArgument(a *Node, depth int) bool {
 		}
 	}
 	return p.libraryTyped(a, depth)
+}
+
+// runtimeClasses are global classes `instanceof` can narrow an unknown value to.
+var runtimeClasses = map[string]bool{
+	"Error": true, "TypeError": true, "RangeError": true, "SyntaxError": true, "ReferenceError": true, "EvalError": true,
+	"URIError": true, "AggregateError": true, "Date": true, "RegExp": true, "URL": true, "URLSearchParams": true,
+	"ArrayBuffer": true, "Uint8Array": true, "Response": true, "Request": true, "Headers": true,
+}
+
+// unknownNarrowedToRuntime is an unknown or any variable only narrowed by instanceof runtime classes.
+func (p *Project) unknownNarrowedToRuntime(b *Binding) bool {
+	switch b.Kind {
+	case "catch":
+		if b.Decl.ChildByField("parameter") != b.Node {
+			return false
+		}
+	case "param":
+		if b.Decl.ChildByField("pattern") != b.Node {
+			return false
+		}
+	default:
+		return false
+	}
+	t := annotatedType(b.Decl)
+	if t == nil && b.Kind != "catch" {
+		return false
+	}
+	if t != nil && (t.Type != "predefined_type" || (t.Text() != "unknown" && t.Text() != "any")) {
+		return false
+	}
+	found, ok := false, true
+	b.File.Root.Walk(func(n *Node) bool {
+		switch n.Type {
+		case "binary_expression":
+			op := n.ChildByField("operator")
+			if op == nil {
+				break
+			}
+			left, right := n.ChildByField("left"), n.ChildByField("right")
+			if !p.rootedAt(left, b) && !p.rootedAt(right, b) {
+				break
+			}
+			if op.Text() == "instanceof" {
+				l := left.Unwrap()
+				if l != nil && l.Type == "identifier" && right != nil && right.Type == "identifier" && p.runtimeClass(right) {
+					found = true
+					break
+				}
+				ok = false
+			} else if op.Text() == "in" || narrowingOperators[op.Text()] && (isConstructorSide(left) || isConstructorSide(right)) {
+				ok = false
+			}
+		case "call_expression":
+			if args := n.ChildByField("arguments"); args != nil {
+				for _, arg := range args.NamedChildren() {
+					if arg.Type != "comment" && p.rootedAt(arg, b) && p.mayGuard(n.ChildByField("function"), b) {
+						ok = false
+					}
+				}
+			}
+		}
+		return ok
+	})
+	return found && ok
+}
+
+// runtimeClass is a runtime class the project neither redeclares nor merges.
+func (p *Project) runtimeClass(id *Node) bool {
+	return runtimeClasses[id.Text()] && p.untouchedGlobal(id)
+}
+
+// isConstructorSide is a `x.constructor` operand.
+func isConstructorSide(n *Node) bool {
+	n = n.Unwrap()
+	return n != nil && n.Type == "member_expression" && isConstructorRead(n)
 }
 
 // narrowed reports whether a check could give the variable a project type.

@@ -554,7 +554,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			for _, m := range body.Children {
 				switch {
-				case m.Type == "method_definition" && (memberNameOf(m) == "constructor" || a.deep > 0 || strings.Contains(memberNameOf(m), "hasInstance")):
+				case m.Type == "method_definition" && (memberNameOf(m) == "constructor" || a.deep > 0 || (m.HasChildOfType("static") && strings.HasPrefix(memberNameOf(m), "["))):
 					trace(m, n, true)
 				case m.Type == "public_field_definition":
 					if v := m.ChildByField("value"); v != nil {
@@ -562,6 +562,17 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					}
 				case m.Type == "class_static_block":
 					trace(m, n, false)
+				}
+				// A container may build what a decorated field or setter is typed with.
+				switch {
+				case m.Type == "public_field_definition" && memberDecorated(m):
+					if t := m.ChildByField("type"); t != nil {
+						trace(t, n, false)
+					}
+				case m.Type == "method_definition" && m.HasChildOfType("set") && memberDecorated(m):
+					if params := m.ChildByField("parameters"); params != nil {
+						trace(params, n, false)
+					}
 				}
 			}
 		}
@@ -728,7 +739,7 @@ func builds(n *tsfront.Node) buildKind {
 	for p := n.Parent; p != nil; p = p.Parent {
 		switch p.Type {
 		case "public_field_definition":
-			if p.HasChildOfType("decorator") {
+			if memberDecorated(p) {
 				return buildsMaybe
 			}
 			return buildsNothing
@@ -740,8 +751,22 @@ func builds(n *tsfront.Node) buildKind {
 			if method != nil {
 				method = method.Parent
 			}
-			if method == nil || method.Type != "method_definition" || memberNameOf(method) != "constructor" {
+			if method == nil || method.Type != "method_definition" {
 				return buildsNothing
+			}
+			if method.HasChildOfType("set") && memberDecorated(method) {
+				return buildsMaybe
+			}
+			if memberNameOf(method) != "constructor" {
+				return buildsNothing
+			}
+			// One decorated parameter makes the compiler record every constructor parameter's type.
+			if params := method.ChildByField("parameters"); params != nil {
+				for _, q := range params.NamedChildren() {
+					if q.HasChildOfType("decorator") {
+						return buildsMaybe
+					}
+				}
 			}
 			for c := method.Parent; c != nil; c = c.Parent {
 				if c.Type == "class_declaration" || c.Type == "abstract_class_declaration" || c.Type == "class" {
@@ -755,6 +780,32 @@ func builds(n *tsfront.Node) buildKind {
 		}
 	}
 	return buildsNothing
+}
+
+// memberDecorated is a class member with a decorator, written on it or just before it in the class body.
+func memberDecorated(m *tsfront.Node) bool {
+	if m.HasChildOfType("decorator") {
+		return true
+	}
+	if m.Parent == nil || m.Parent.Type != "class_body" {
+		return false
+	}
+	siblings := m.Parent.Children
+	for i, c := range siblings {
+		if c != m {
+			continue
+		}
+		for j := i - 1; j >= 0; j-- {
+			switch siblings[j].Type {
+			case "comment":
+			case "decorator":
+				return true
+			default:
+				return false
+			}
+		}
+	}
+	return false
 }
 
 // decorated is a class with a decorator, written before or after `export`.

@@ -462,6 +462,10 @@ func (p *Project) inertArgument(a *Node, depth int) bool {
 		if p.primitiveCall(a, depth) {
 			return true
 		}
+	case "as_expression", "type_assertion":
+		if t := assertedType(a); t != nil && primitiveType(t) {
+			return true
+		}
 	case "unary_expression":
 		arg := a.ChildByField("argument")
 		return arg != nil && arg.Type == "number"
@@ -538,7 +542,11 @@ func (p *Project) primitiveCall(call *Node, depth int) bool {
 	}
 	p.primitiveFns[decl] = false
 	v := p.returnsPrimitives(decl, depth)
-	p.primitiveFns[decl] = v
+	if v || depth == 0 {
+		p.primitiveFns[decl] = v
+	} else {
+		delete(p.primitiveFns, decl)
+	}
 	return v
 }
 

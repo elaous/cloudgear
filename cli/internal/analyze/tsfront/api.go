@@ -105,7 +105,7 @@ func (p *Project) TypeProperties(param *Node) (names map[string]bool, any bool, 
 		return nil, false, false
 	}
 	s := p.typeNode(t)
-	if s == nil || s.promised != nil || s.elem != nil {
+	if s == nil || s.promised != nil || s.elem != nil || s.primitives {
 		return nil, false, false
 	}
 	names = map[string]bool{}

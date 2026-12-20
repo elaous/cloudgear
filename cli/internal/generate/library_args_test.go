@@ -37,6 +37,16 @@ export default async function handler() {
   return null;
 }
 `},
+		{"argument asserted to a string", `import { head } from "blobby";
+import { sa, sb } from "./stores.ts";
+export class Links { url() { return sb.get("k"); } }
+export default async function handler(q: unknown) {
+  const id = q as string;
+  const existing = await head(id);
+  if (existing.url) return sa.get("k");
+  return null;
+}
+`},
 		{"argument is a template string", `import { head } from "blobby";
 import { sa, sb } from "./stores.ts";
 export class Links { url() { return sb.get("k"); } }

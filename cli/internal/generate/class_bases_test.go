@@ -34,7 +34,9 @@ func analyzeFiles(t *testing.T, files map[string]string) (*analyze.Model, error)
 	if err := os.Symlink(filepath.Join(repo, "node_modules", "@cloudgear"), filepath.Join(dir, "node_modules", "@cloudgear")); err != nil {
 		t.Fatal(err)
 	}
-	files["setup.ts"] = basesSetup
+	if _, ok := files["setup.ts"]; !ok {
+		files["setup.ts"] = basesSetup
+	}
 	files["stores.ts"] = basesStores
 	for name, body := range files {
 		path := filepath.Join(dir, name)
@@ -396,6 +398,44 @@ class FileStore implements Store { configFromEnv() { return sa.get("k"); } }
 interface Deps { store: Store }
 function run(deps: Readonly<Deps>) { return deps.store.configFromEnv(); }
 export default async function handler() { return run({ store: new FileStore() }); }
+`}, nil},
+		{"undecorated constructor parameter beside a decorated one", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+const bases = [class { constructor() { void sa.get("k"); } }];
+export class Dep extends bases[0] {}
+export class Other {}
+function Inject() { return (_t: unknown, _k: unknown, _i: number) => {}; }
+export class Service { constructor(@Inject() private o: Other, private d: Dep) {} }
+export default async function handler() { return Service; }
+`}, nil},
+		{"class injected into a decorated field", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+export class Dep { constructor() { void sa.get("k"); } }
+function Inject() { return (_t: unknown, _k: unknown) => {}; }
+export class Ctl { @Inject() dep!: Dep; }
+export default async function handler() { return new Ctl(); }
+`}, []string{"basea"}},
+		{"class injected through a decorated setter", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+export class Dep { constructor() { void sa.get("k"); } }
+function Inject() { return (_t: unknown, _k: unknown, _d: unknown) => {}; }
+export class Ctl { @Inject() set dep(_d: Dep) {} }
+export default async function handler() { return new Ctl(); }
+`}, []string{"basea"}},
+		{"static method named by a symbol constant", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+const hi = Symbol.hasInstance;
+class Probe { static [hi](_v: unknown) { void sa.get("k"); return false; } }
+export default async function handler(e: unknown) { return e instanceof Probe; }
+`}, []string{"basea"}},
+		{"Omit of a route input that drops a path parameter", map[string]string{
+			"setup.ts": `import { FunctionRouter } from "@cloudgear/functions";
+import { item } from "./handler.ts";
+
+new FunctionRouter("aws").url("GET", "/items/{id}", item);
+`,
+			"handler.ts": `interface In { id: string; name: string }
+export function item(input: Omit<In, "id">) { return input; }
 `}, nil},
 	}
 	for _, c := range cases {

@@ -533,7 +533,12 @@ func (p *Project) Member(access *Node) *Binding {
 // ReferenceAny resolves an identifier by name even where it is not a value reference, such as the base class in
 // `extends Base`; the type checker follows those too.
 func (p *Project) ReferenceAny(id *Node) *Binding {
-	return p.Ultimate(id.File.scopeAt(id).lookup(id.Text()))
+	return p.Ultimate(p.DeclaredAny(id))
+}
+
+// DeclaredAny is the binding an identifier names in its own file, before imports are followed.
+func (p *Project) DeclaredAny(id *Node) *Binding {
+	return id.File.scopeAt(id).lookup(id.Text())
 }
 
 var dataExtensions = map[string]bool{

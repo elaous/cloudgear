@@ -509,6 +509,8 @@ type tallies struct {
 	warnings []string
 	notices  []string
 	calls    callgraph.Graph
+	// deepSeen are the nodes already traced while deep is set; a node traced before only normally is walked again.
+	deepSeen map[*tsfront.Node]bool
 }
 
 // collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
@@ -529,11 +531,11 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 		}
 		again := false
 		if a.deep > 0 {
-			if a.deepSeen == nil {
-				a.deepSeen = map[*tsfront.Node]bool{}
+			if t.deepSeen == nil {
+				t.deepSeen = map[*tsfront.Node]bool{}
 			}
-			again = !a.deepSeen[target]
-			a.deepSeen[target] = true
+			again = !t.deepSeen[target]
+			t.deepSeen[target] = true
 		}
 		if !visited[target] || again {
 			if err := a.collectUsage(target, t, visited); err != nil {
@@ -619,7 +621,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					record(call, callgraph.Site{Kind: callgraph.KindBlob, Resource: store.Resource.Name, Operation: op, At: a.whereAt(at)})
 				}
 				if found.widened && !isAliasInit(n) {
-					t.notices = append(t.notices, fmt.Sprintf(`%s: BlobStore "%s" %s; calls made through it are not counted`, a.where(n), store.Resource.Name, widenedHow(n)))
+					t.notices = addUnique(t.notices, fmt.Sprintf(`%s: BlobStore "%s" %s; calls made through it are not counted`, a.where(n), store.Resource.Name, widenedHow(n)))
 				}
 				tl.ops = addUnique(tl.ops, found.ops...)
 				tl.grants = addUnique(tl.grants, found.grants...)
@@ -725,12 +727,9 @@ func (a *Analyzer) namespaceValue(n *tsfront.Node) bool {
 	return p != nil && (p.Type != "member_expression" || p.ChildByField("object") != n) && p.Type != "nested_type_identifier" && p.Type != "nested_identifier" && p.Type != "type_query"
 }
 
-// classChain is a class and, where code reached it through a namespace value, the project classes it extends.
+// classChain is a class and the project classes it extends, whose constructors and fields run when it is built.
 func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, error) {
 	out := []*tsfront.Node{decl}
-	if a.deep == 0 {
-		return out, nil
-	}
 	seen := map[*tsfront.Node]bool{decl: true}
 	for c := decl; c != nil; {
 		var next, unread *tsfront.Node
@@ -742,14 +741,27 @@ func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, error) {
 				return true
 			}
 			v := n.ChildByField("value")
+			if v != nil && v.Type == "member_expression" {
+				// `extends pkg.Base` holds no project code when pkg comes from a package.
+				if o := v.ChildByField("object"); o != nil && o.Type == "identifier" {
+					if b := a.P.Ultimate(a.P.DeclaredAny(o)); b != nil && b.Kind == "import" && !a.P.IsProjectSpecifier(b.File.Path, b.Import.Specifier) {
+						return false
+					}
+				}
+			}
 			if v == nil || v.Type != "identifier" {
 				unread = n
 				return false
 			}
-			b := a.P.ReferenceAny(v)
+			raw := a.P.DeclaredAny(v)
+			b := a.P.Ultimate(raw)
 			switch {
-			case b == nil:
+			case raw == nil:
 				// A global base holds no project code.
+			case b == nil:
+				unread = n
+			case b.Kind == "import" && a.P.IsProjectSpecifier(b.File.Path, b.Import.Specifier):
+				unread = n
 			case b.Kind == "import":
 				// A base from a package holds no project code.
 			case b.Kind == "class" && b.Decl != nil && a.isLocal(b.Decl):
@@ -763,7 +775,7 @@ func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, error) {
 			return false
 		})
 		if unread != nil {
-			return nil, unsupported("a class base that cannot be read, reached through a module namespace used as a value (%s)", a.where(unread))
+			return nil, unsupported("a class base that cannot be read (%s)", a.where(unread))
 		}
 		if next != nil {
 			seen[next] = true

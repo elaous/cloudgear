@@ -390,7 +390,7 @@ func (a *Analyzer) noteBusValue(n, decl *tsfront.Node, t *tallies) {
 			return
 		}
 	}
-	t.warnings = append(t.warnings, fmt.Sprintf(`%s: EventBus "%s" is used as a value; publishes made through it are not traced, so call bus.publish on the variable`, a.where(n), bus.Name))
+	t.warnings = addUnique(t.warnings, fmt.Sprintf(`%s: EventBus "%s" is used as a value; publishes made through it are not traced, so call bus.publish on the variable`, a.where(n), bus.Name))
 }
 
 func sortedPublishes(names []string) []string {

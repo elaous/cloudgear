@@ -821,6 +821,12 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		}
 		switch fn.Type {
 		case "member_expression":
+			if b := p.Ultimate(p.Member(fn)); b != nil {
+				if b.Kind == "function" {
+					return p.returnOf(b.Decl, depth+1)
+				}
+				return nil
+			}
 			recv := p.typeOf(fn.ChildByField("object"), depth+1)
 			prop := fn.ChildByField("property")
 			if recv == nil || prop == nil {

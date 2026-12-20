@@ -54,6 +54,38 @@ func TestModuleNamespacePassedAsAValue(t *testing.T) {
 		}
 	}
 
+	model, err = analyzeSetup("setup-config.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found = false
+	for _, u := range model.Functions[0].Uses {
+		if u.Resource == "nsconfig" && len(u.Accesses) > 0 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("uses %+v, want nsconfig behind a member of a result read through a namespace", model.Functions[0].Uses)
+	}
+
+	model, err = analyzeSetup("setup-constructed.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found = false
+	for _, u := range model.Functions[0].Uses {
+		if u.Resource == "nsbuilt" && len(u.Accesses) > 0 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("uses %+v, want nsbuilt from the constructor a class inherits", model.Functions[0].Uses)
+	}
+
+	if _, err := analyzeSetup("setup-required.ts"); err == nil || !strings.Contains(err.Error(), "class base that cannot be read") {
+		t.Fatalf("err = %v, want a base imported with require refused", err)
+	}
+
 	if _, err := analyzeSetup("setup-reexport.ts"); err == nil || !strings.Contains(err.Error(), "module namespace used as a value") {
 		t.Fatalf("err = %v, want the namespace of a module with export * refused", err)
 	}

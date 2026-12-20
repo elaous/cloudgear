@@ -356,3 +356,14 @@ export default async function handler() { return use(new Impl()); }
 		})
 	}
 }
+
+func TestCircularTypeofDoesNotCrash(t *testing.T) {
+	_, err := analyzeFiles(t, map[string]string{"handler.ts": `import { sa } from "./stores.ts";
+type T = typeof a;
+const a: T = () => sa.get("k");
+interface R { load: T }
+function use(r: R) { const g = r.load; return g(); }
+export default async function handler() { return use({ load: a }); }
+`})
+	_ = err
+}

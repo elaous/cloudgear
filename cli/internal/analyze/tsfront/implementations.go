@@ -172,7 +172,7 @@ func (p *Project) declaresFunction(t *Node, depth int) bool {
 	case "function_type", "constructor_type":
 		return true
 	case "type_query":
-		return p.queriesFunction(t)
+		return p.queriesFunction(t, depth)
 	case "object_type":
 		return t.HasChildOfType("call_signature") || t.HasChildOfType("construct_signature")
 	case "union_type":
@@ -216,7 +216,7 @@ func (p *Project) declaresFunction(t *Node, depth int) bool {
 }
 
 // queriesFunction is `typeof x` where x is a function, a class, or a const holding a function or class.
-func (p *Project) queriesFunction(t *Node) bool {
+func (p *Project) queriesFunction(t *Node, depth int) bool {
 	named := t.NamedChildren()
 	if len(named) != 1 || named[0].Type != "identifier" {
 		return false
@@ -229,8 +229,8 @@ func (p *Project) queriesFunction(t *Node) bool {
 	case "function", "class":
 		return true
 	case "const", "let":
-		if t := annotatedType(b.Decl); t != nil && b.Decl.ChildByField("name") == b.Node {
-			return p.declaresFunction(t, 0)
+		if ann := annotatedType(b.Decl); ann != nil && b.Decl.ChildByField("name") == b.Node {
+			return p.declaresFunction(ann, depth+1)
 		}
 		if b.Init != nil {
 			v := b.Init.Unwrap()

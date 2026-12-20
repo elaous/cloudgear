@@ -535,6 +535,21 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 	return nil
 }
 
+// nullish is a `null` or an unshadowed `undefined`.
+func (p *Project) nullish(e *Node) bool {
+	e = e.Unwrap()
+	if e == nil {
+		return false
+	}
+	switch e.Type {
+	case "null", "undefined":
+		return true
+	case "identifier":
+		return e.Text() == "undefined" && p.Reference(e) == nil
+	}
+	return false
+}
+
 // bindingShape is the shape of the value a binding holds.
 func (p *Project) bindingShape(b *Binding, depth int) *shape {
 	if b == nil {
@@ -712,10 +727,10 @@ func (p *Project) returnOf(fn *Node, depth int) *shape {
 			for _, c := range n.NamedChildren() {
 				value = c
 			}
-			s := (*shape)(nil)
-			if value != nil {
-				s = p.typeOf(value, depth+1)
+			if value == nil || p.nullish(value) {
+				return
 			}
+			s := p.typeOf(value, depth+1)
 			switch {
 			case s == nil:
 				consistent = false

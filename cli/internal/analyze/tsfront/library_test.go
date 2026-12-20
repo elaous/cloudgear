@@ -218,6 +218,8 @@ export async function f() { for (const r of routes) return (await r.load()).defa
 		{"for await over an array of promises", `type Route = { regex: RegExp };
 const routes: Promise<Route>[] = [];
 export async function f() { for await (const r of routes) return r.regex; }`, "r.regex", "regex: RegExp"},
+		{"local function returning an object or null", `function parse(s: string) { if (!s) return null; if (s === "x") return; return { tier: s, id: s }; }
+export function f(xs: string[]) { for (const x of xs) { const p = parse(x); if (!p) continue; return p.tier; } }`, "p.tier", "tier: s"},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

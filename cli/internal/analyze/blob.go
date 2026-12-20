@@ -543,7 +543,37 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 		}
 	}
+	traceClasses := func(chain []*tsfront.Node, n *tsfront.Node) {
+		for _, c := range chain {
+			body := c.ChildByField("body")
+			if body == nil {
+				continue
+			}
+			for _, m := range body.Children {
+				switch {
+				case m.Type == "method_definition" && (memberNameOf(m) == "constructor" || a.deep > 0):
+					trace(m, n, true)
+				case m.Type == "public_field_definition":
+					if v := m.ChildByField("value"); v != nil {
+						trace(v, n, true)
+					}
+				}
+			}
+		}
+	}
 	visit := func(n *tsfront.Node) {
+		if n.Type == "class" {
+			// A class expression's walk does not reach its bases, whose constructors run when it is built.
+			chain, err := a.classChain(n)
+			if err != nil {
+				if firstErr == nil {
+					firstErr = err
+				}
+				return
+			}
+			traceClasses(chain[1:], n)
+			return
+		}
 		if n.Type == "call_expression" {
 			before := len(t.secrets)
 			if err := a.noteSecretCall(n, &t.secrets); err != nil {
@@ -569,8 +599,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			a.deep++
 			defer func() { a.deep-- }()
 		}
-		for i := 0; i < len(decls); i++ {
-			decl := decls[i]
+		for _, decl := range decls {
 			if decl.Type == "variable_declarator" && decl.ChildByField("name") == n {
 				continue
 			}
@@ -639,39 +668,24 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				continue
 			}
 			switch decl.Type {
-			case "class_declaration", "abstract_class_declaration", "class":
+			case "class_declaration", "abstract_class_declaration":
 				chain, err := a.classChain(decl)
+				if err != nil && instanceofTarget(n) {
+					chain, err = []*tsfront.Node{decl}, nil
+				}
 				if err != nil {
 					if firstErr == nil {
 						firstErr = err
 					}
 					return
 				}
-				for _, c := range chain {
-					body := c.ChildByField("body")
-					if body == nil {
-						continue
-					}
-					for _, m := range body.Children {
-						switch {
-						case m.Type == "method_definition" && (memberNameOf(m) == "constructor" || a.deep > 0):
-							trace(m, n, true)
-						case m.Type == "public_field_definition":
-							if v := m.ChildByField("value"); v != nil {
-								trace(v, n, true)
-							}
-						}
-					}
-				}
+				traceClasses(chain, n)
 			case "variable_declarator", "pair", "public_field_definition":
 				if decl.Type == "variable_declarator" && !plainDeclarator(decl) {
 					break
 				}
 				if v := decl.ChildByField("value"); v != nil {
 					trace(v, n, false)
-					if v.Unwrap().Type == "class" {
-						decls = append(decls, v.Unwrap())
-					}
 				}
 			}
 		}
@@ -688,6 +702,12 @@ func memberNameOf(n *tsfront.Node) string {
 		return name.Text()
 	}
 	return ""
+}
+
+// instanceofTarget is the class on the right of `instanceof`, which tests a value without building one.
+func instanceofTarget(n *tsfront.Node) bool {
+	p := n.Parent
+	return p != nil && p.Type == "binary_expression" && p.ChildByField("right") == n && p.ChildByField("operator") != nil && p.ChildByField("operator").Text() == "instanceof"
 }
 
 // declFunction is the function a declaration is or holds.
@@ -736,33 +756,30 @@ func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, error) {
 	out := []*tsfront.Node{decl}
 	seen := map[*tsfront.Node]bool{decl: true}
 	for c := decl; c != nil; {
-		var next, unread *tsfront.Node
-		c.Walk(func(n *tsfront.Node) bool {
-			if next != nil || unread != nil || n.Type == "class_body" {
-				return false
-			}
-			if n.Type != "extends_clause" {
-				return true
-			}
-			base, ok := a.classBase(n.ChildByField("value"))
-			switch {
-			case !ok:
-				unread = n
-			case base != nil && !seen[base]:
-				next = base
-			}
-			return false
-		})
-		if unread != nil {
-			return nil, unsupported("a class base that cannot be read (%s)", a.where(unread))
+		ext := extendsOf(c)
+		if ext == nil {
+			break
 		}
-		if next != nil {
-			seen[next] = true
-			out = append(out, next)
+		base, ok := a.classBase(ext.ChildByField("value"))
+		if !ok {
+			return nil, unsupported("a class base that cannot be read (%s)", a.where(ext))
 		}
-		c = next
+		if base == nil || seen[base] {
+			break
+		}
+		seen[base] = true
+		out = append(out, base)
+		c = base
 	}
 	return out, nil
+}
+
+// extendsOf is a class's own `extends` clause, not one inside a decorator.
+func extendsOf(class *tsfront.Node) *tsfront.Node {
+	if h := class.FirstChildOfType("class_heritage"); h != nil {
+		return h.FirstChildOfType("extends_clause")
+	}
+	return nil
 }
 
 // classBase is the project class an `extends` expression names, or nil with ok set when it holds no project code.
@@ -778,6 +795,16 @@ func (a *Analyzer) classBase(v *tsfront.Node) (base *tsfront.Node, ok bool) {
 	case "identifier":
 		b = a.P.Ultimate(a.P.DeclaredAny(v))
 	case "member_expression":
+		obj, prop := v.ChildByField("object"), v.ChildByField("property")
+		if obj == nil || prop == nil || obj.Type != "identifier" {
+			return nil, false
+		}
+		if ns := a.P.DeclaredAny(obj); ns != nil && ns.Kind == "import" && ns.Import != nil && ns.Import.Imported == "*" {
+			hop := &tsfront.Binding{Name: prop.Text(), File: ns.File, Kind: "import", Import: &tsfront.ImportRef{Specifier: ns.Import.Specifier, Imported: prop.Text()}}
+			if a.P.LeavesApp(hop) {
+				return nil, true
+			}
+		}
 		b = a.P.Ultimate(a.P.Member(v))
 	}
 	if b == nil || b.Decl == nil {
@@ -789,7 +816,7 @@ func (a *Analyzer) classBase(v *tsfront.Node) (base *tsfront.Node, ok bool) {
 	switch {
 	case b.Kind == "class":
 		return b.Decl, true
-	case b.Decl.Type == "variable_declarator" && plainDeclarator(b.Decl):
+	case b.Kind == "const" && b.Decl.Type == "variable_declarator" && plainDeclarator(b.Decl):
 		if c := b.Decl.ChildByField("value"); c != nil && c.Unwrap().Type == "class" {
 			return c.Unwrap(), true
 		}
@@ -797,7 +824,7 @@ func (a *Analyzer) classBase(v *tsfront.Node) (base *tsfront.Node, ok bool) {
 	return nil, false
 }
 
-// outsideProject says whether every name in an expression is a global or comes from a package.
+// outsideProject says whether every name in an expression is a global or comes from outside the app's source.
 func (a *Analyzer) outsideProject(e *tsfront.Node) bool {
 	inside := false
 	e.Walk(func(n *tsfront.Node) bool {
@@ -808,31 +835,15 @@ func (a *Analyzer) outsideProject(e *tsfront.Node) bool {
 		case "arrow_function", "function_expression", "function", "generator_function", "class":
 			inside = true
 			return false
-		}
-		if n.Type != "identifier" {
-			return true
-		}
-		if raw := a.P.DeclaredAny(n); raw != nil && !a.fromPackage(raw) {
-			inside = true
-		}
-		return false
-	})
-	return !inside
-}
-
-// fromPackage follows a binding's import hops and says whether one leaves the project.
-func (a *Analyzer) fromPackage(b *tsfront.Binding) bool {
-	for depth := 0; b != nil && b.Kind == "import" && b.Import != nil && depth < 32; depth++ {
-		if !a.P.IsProjectSpecifier(b.File.Path, b.Import.Specifier) {
-			return true
-		}
-		target := a.P.Load(a.P.Resolve(b.File.Path, b.Import.Specifier))
-		if target == nil || b.Import.Imported == "*" {
+		case "identifier", "shorthand_property_identifier":
+			if raw := a.P.DeclaredAny(n); raw != nil && !a.P.LeavesApp(raw) {
+				inside = true
+			}
 			return false
 		}
-		b = a.P.ExportOf(target, b.Import.Imported)
-	}
-	return false
+		return true
+	})
+	return !inside
 }
 
 // usageDeclarations are the declarations an identifier-like node names, as the type checker reports them. Where

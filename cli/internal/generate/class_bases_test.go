@@ -41,6 +41,12 @@ func analyzeFiles(t *testing.T, files map[string]string) (*analyze.Model, error)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
+		if target, ok := strings.CutPrefix(body, "-> "); ok {
+			if err := os.Symlink(filepath.Join(dir, target), path); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
 		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -143,6 +149,86 @@ export default async function handler() { return new Child(); }
 import { sa } from "./stores.ts";
 class Base { constructor() { void sa.get("k"); } }
 class Child extends Mixin(Base) {}
+export default async function handler() { return new Child(); }
+`}, nil},
+		{"base from a workspace package", map[string]string{
+			"packages/db/package.json": `{"name": "@acme/db", "main": "index.ts"}`,
+			"packages/db/index.ts": `import { sa } from "../../stores.ts";
+export class Repo { constructor() { void sa.get("k"); } }
+`,
+			"node_modules/@acme/db": "-> packages/db",
+			"handler.ts": `import { Repo } from "@acme/db";
+class Users extends Repo {}
+export default async function handler() { return new Users(); }
+`}, []string{"basea"}},
+		{"generic function whose type parameter shadows nothing", map[string]string{
+			"lib.ts": `import { sa } from "./stores.ts";
+export class Client { get() { return sa.get("k"); } }
+export async function connect<T extends object>(opts: T): Promise<Client> { void opts; return new Client(); }
+`,
+			"handler.ts": `import { connect } from "./lib.ts";
+export default async function handler() { const c = await connect({}); return c.get(); }
+`}, []string{"basea"}},
+		{"package class re-exported by a project file", map[string]string{
+			"node_modules/emitter/package.json": `{"name": "emitter", "types": "index.d.ts"}`,
+			"node_modules/emitter/index.d.ts": `export declare class EventEmitter { emit(name: string): boolean; }
+`,
+			"lib.ts": `export { EventEmitter } from "emitter";
+`,
+			"star.ts": `export * from "emitter";
+`,
+			"handler.ts": `import { EventEmitter } from "./lib.ts";
+import * as lib from "./lib.ts";
+import { EventEmitter as Starred } from "./star.ts";
+import { sa } from "./stores.ts";
+class Bus extends EventEmitter {}
+class Hub extends lib.EventEmitter {}
+class Tap extends Starred {}
+export default async function handler() { new Bus(); new Hub(); new Tap(); return sa.get("k"); }
+`}, []string{"basea"}},
+		{"extends inside a decorator", map[string]string{
+			"handler.ts": `import { sa, sb } from "./stores.ts";
+class A { constructor() { void sa.get("k"); } }
+class B { constructor() { void sb.get("k"); } }
+function dec(_c: unknown) { return (_t: unknown) => {}; }
+@dec(class extends A {})
+class Child extends B {}
+export default async function handler() { return new Child(); }
+`}, []string{"baseb"}},
+		{"shorthand project value in a package mixin", map[string]string{
+			"node_modules/mixins/package.json": `{"name": "mixins", "types": "index.d.ts"}`,
+			"node_modules/mixins/index.d.ts": `export declare function Make(o: object): new () => object;
+`,
+			"handler.ts": `import { Make } from "mixins";
+import { sa } from "./stores.ts";
+function init() { return sa.get("k"); }
+class Child extends Make({ init }) {}
+export default async function handler() { return new Child(); }
+`}, nil},
+		{"instanceof a class whose base cannot be read", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+function Coded<T extends new (...a: any[]) => Error>(B: T) { return class extends B { code = 1; }; }
+export class AppError extends Coded(Error) {}
+export default async function handler() {
+  try { return await sa.get("k"); } catch (e) { if (e instanceof AppError) return null; throw e; }
+}
+`}, []string{"basea"}},
+		{"class expression passed to a call", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+class Base { constructor() { void sa.get("k"); } }
+function register<T>(c: T) { return c; }
+export default async function handler() { const Child = register(class extends Base {}); return new Child(); }
+`}, []string{"basea"}},
+		{"class expression built in place", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+class Base { constructor() { void sa.get("k"); } }
+export default async function handler() { return new (class extends Base {})(); }
+`}, []string{"basea"}},
+		{"base held in a let", map[string]string{
+			"handler.ts": `import { sa, sb } from "./stores.ts";
+let Base = class { constructor() { void sa.get("k"); } };
+Base = class { constructor() { void sb.get("k"); } };
+class Child extends Base {}
 export default async function handler() { return new Child(); }
 `}, nil},
 	}

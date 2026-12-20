@@ -536,6 +536,67 @@ func (p *Project) ReferenceAny(id *Node) *Binding {
 	return p.Ultimate(p.DeclaredAny(id))
 }
 
+// LeavesApp follows a binding's import and re-export hops without loading package typings, and says whether one
+// reaches code outside the app's own source files.
+func (p *Project) LeavesApp(b *Binding) bool {
+	seen := map[string]bool{}
+	for depth := 0; b != nil && depth < 32; depth++ {
+		if b.Kind != "import" || b.Import == nil {
+			return b.File != nil && !p.IsAppFile(b.File.Path)
+		}
+		path := p.Resolve(b.File.Path, b.Import.Specifier)
+		if path == "" {
+			return !p.isProjectSpecifier(b.File.Path, b.Import.Specifier)
+		}
+		if !p.IsAppFile(path) {
+			return true
+		}
+		target := p.Load(path)
+		if target == nil || b.Import.Imported == "*" || seen[path+"#"+b.Import.Imported] {
+			return false
+		}
+		seen[path+"#"+b.Import.Imported] = true
+		b = p.rawExport(target, b.Import.Imported, 0)
+	}
+	return false
+}
+
+// rawExport is the binding or next hop a file exports under a name, before any hop is followed.
+func (p *Project) rawExport(f *File, name string, depth int) *Binding {
+	if depth > 32 {
+		return nil
+	}
+	if e, ok := f.exports[name]; ok {
+		switch {
+		case e.binding != nil:
+			return e.binding
+		case e.from != "":
+			return &Binding{Name: name, File: f, Kind: "import", Import: &ImportRef{e.from, e.name}}
+		default:
+			return f.scope.lookup(e.name)
+		}
+	}
+	if name == "default" {
+		return nil
+	}
+	var outside *Binding
+	for _, star := range f.stars {
+		path := p.Resolve(f.Path, star)
+		if path == "" || !p.IsAppFile(path) {
+			if outside == nil {
+				outside = &Binding{Name: name, File: f, Kind: "import", Import: &ImportRef{star, name}}
+			}
+			continue
+		}
+		if target := p.Load(path); target != nil {
+			if b := p.rawExport(target, name, depth+1); b != nil {
+				return b
+			}
+		}
+	}
+	return outside
+}
+
 // DeclaredAny is the binding an identifier names in its own file, before imports are followed.
 func (p *Project) DeclaredAny(id *Node) *Binding {
 	return id.File.scopeAt(id).lookup(id.Text())

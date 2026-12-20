@@ -1,0 +1,172 @@
+package generate
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/elaous/cloudgear/cli/internal/analyze"
+	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+)
+
+const basesSetup = `import { FunctionRouter } from "@cloudgear/functions";
+
+new FunctionRouter("aws").url("GET", "/h", "./handler.ts", { name: "h" });
+`
+
+const basesStores = `import { BlobStore } from "@cloudgear/blob";
+
+export const sa = new BlobStore("aws", "://basea");
+export const sb = new BlobStore("aws", "://baseb");
+`
+
+func analyzeFiles(t *testing.T, files map[string]string) (*analyze.Model, error) {
+	t.Helper()
+	repo, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "node_modules"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(repo, "node_modules", "@cloudgear"), filepath.Join(dir, "node_modules", "@cloudgear")); err != nil {
+		t.Fatal(err)
+	}
+	files["setup.ts"] = basesSetup
+	files["stores.ts"] = basesStores
+	for name, body := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := tsfront.NewProject()
+	p.Root = dir
+	return analyze.NewTypeScript(p).Analyze(analyze.Input{Root: dir, Entry: filepath.Join(dir, "setup.ts")})
+}
+
+func usedResources(m *analyze.Model) map[string]bool {
+	out := map[string]bool{}
+	for _, u := range m.Functions[0].Uses {
+		if len(u.Accesses) > 0 {
+			out[u.Resource] = true
+		}
+	}
+	return out
+}
+
+func TestResultsAndClassBasesAreNeverHalfRead(t *testing.T) {
+	cases := []struct {
+		name  string
+		files map[string]string
+		// want are the resources the handler reaches; empty means the analyzer must refuse.
+		want []string
+	}{
+		{"overloaded function through a namespace", map[string]string{
+			"lib.ts": `import { sa, sb } from "./stores.ts";
+export class A { run() { return sa.get("k"); } }
+export class B { run() { return sb.get("k"); } }
+export function make(k: "a"): A;
+export function make(k: "b"): B;
+export function make(k: string) { return (k === "a" ? new A() : new B()) as A; }
+`,
+			"handler.ts": `import * as lib from "./lib.ts";
+export default async function handler() { return lib.make("b").run(); }
+`}, nil},
+		{"type parameter named like a project class", map[string]string{
+			"lib.ts": `import { sa } from "./stores.ts";
+export class Item { run() { return sa.get("k"); } }
+export function pick<Item>(x: Item): Item { return x; }
+`,
+			"handler.ts": `import * as lib from "./lib.ts";
+import { sb } from "./stores.ts";
+class Other { run() { return sb.get("k"); } }
+export default async function handler() { return lib.pick(new Other()).run(); }
+`}, nil},
+		{"generator result", map[string]string{
+			"lib.ts": `import { sa } from "./stores.ts";
+export class Cursor { next() { return sa.get("k"); } }
+export function* items() { return new Cursor(); }
+`,
+			"handler.ts": `import * as lib from "./lib.ts";
+export default async function handler() { return lib.items().next(); }
+`}, nil},
+		{"package base typed with export =", map[string]string{
+			"node_modules/emitter/package.json": `{"name": "emitter", "types": "index.d.ts"}`,
+			"node_modules/emitter/index.d.ts": `declare class EventEmitter { emit(name: string): boolean; }
+export = EventEmitter;
+`,
+			"handler.ts": `import EventEmitter from "emitter";
+import { sa } from "./stores.ts";
+class Bus extends EventEmitter {}
+export default async function handler() { new Bus(); return sa.get("k"); }
+`}, []string{"basea"}},
+		{"package base built by a call", map[string]string{
+			"node_modules/effectish/package.json": `{"name": "effectish", "types": "index.d.ts"}`,
+			"node_modules/effectish/index.d.ts": `export declare const Data: { TaggedError(tag: string): new () => Error };
+`,
+			"handler.ts": `import { Data } from "effectish";
+import { sa } from "./stores.ts";
+class NotFound extends Data.TaggedError("NotFound") {}
+export default async function handler() { new NotFound(); return sa.get("k"); }
+`}, []string{"basea"}},
+		{"base read through a project namespace", map[string]string{
+			"base.ts": `import { sa } from "./stores.ts";
+export class Base { constructor() { void sa.get("k"); } }
+`,
+			"handler.ts": `import * as m from "./base.ts";
+class Child extends m.Base {}
+export default async function handler() { return new Child(); }
+`}, []string{"basea"}},
+		{"base held in a constant", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+const Base = class { constructor() { void sa.get("k"); } };
+class Child extends Base {}
+export default async function handler() { return new Child(); }
+`}, []string{"basea"}},
+		{"class expression with a project base", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+class Base { constructor() { void sa.get("k"); } }
+const Child = class extends Base {};
+export default async function handler() { return new Child(); }
+`}, []string{"basea"}},
+		{"mixin over a project base", map[string]string{
+			"node_modules/mixins/package.json": `{"name": "mixins", "types": "index.d.ts"}`,
+			"node_modules/mixins/index.d.ts": `export declare function Mixin<T>(base: T): T;
+`,
+			"handler.ts": `import { Mixin } from "mixins";
+import { sa } from "./stores.ts";
+class Base { constructor() { void sa.get("k"); } }
+class Child extends Mixin(Base) {}
+export default async function handler() { return new Child(); }
+`}, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			m, err := analyzeFiles(t, c.files)
+			if len(c.want) == 0 {
+				if err == nil {
+					t.Fatalf("uses %v, want the analyzer to refuse", usedResources(m))
+				}
+				if !strings.Contains(err.Error(), "not supported") {
+					t.Fatalf("err = %v, want a refusal", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := usedResources(m)
+			for _, w := range c.want {
+				if !got[w] {
+					t.Errorf("uses %v, want %s", got, w)
+				}
+			}
+		})
+	}
+}

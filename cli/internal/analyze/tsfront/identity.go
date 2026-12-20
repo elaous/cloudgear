@@ -822,7 +822,7 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		switch fn.Type {
 		case "member_expression":
 			if b := p.Ultimate(p.Member(fn)); b != nil {
-				if b.Kind == "function" {
+				if b.Kind == "function" && !b.Overloaded {
 					return p.returnOf(b.Decl, depth+1)
 				}
 				return nil
@@ -850,7 +850,7 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			}
 			return p.returnType(m, recv)
 		case "identifier":
-			if b := p.Reference(fn); b != nil && b.Kind == "function" {
+			if b := p.Reference(fn); b != nil && b.Kind == "function" && !b.Overloaded {
 				return p.returnOf(b.Decl, depth+1)
 			}
 		}
@@ -1215,6 +1215,10 @@ func (p *Project) callbackElement(fn *Node, index int, depth int) *shape {
 // returnOf is the shape a function returns: the annotated one, or the one every `return` agrees on. An async
 // function returns a promise of it.
 func (p *Project) returnOf(fn *Node, depth int) *shape {
+	// A type parameter can shadow a project type; a generator returns the library's Generator.
+	if fn.ChildByField("type_parameters") != nil || fn.HasChildOfType("*") || strings.HasPrefix(fn.Type, "generator_") {
+		return nil
+	}
 	if declared := p.annotation(fn.ChildByField("return_type")); declared != nil {
 		return declared
 	}

@@ -569,7 +569,8 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			a.deep++
 			defer func() { a.deep-- }()
 		}
-		for _, decl := range decls {
+		for i := 0; i < len(decls); i++ {
+			decl := decls[i]
 			if decl.Type == "variable_declarator" && decl.ChildByField("name") == n {
 				continue
 			}
@@ -638,7 +639,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				continue
 			}
 			switch decl.Type {
-			case "class_declaration", "abstract_class_declaration":
+			case "class_declaration", "abstract_class_declaration", "class":
 				chain, err := a.classChain(decl)
 				if err != nil {
 					if firstErr == nil {
@@ -668,6 +669,9 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				}
 				if v := decl.ChildByField("value"); v != nil {
 					trace(v, n, false)
+					if v.Unwrap().Type == "class" {
+						decls = append(decls, v.Unwrap())
+					}
 				}
 			}
 		}
@@ -740,37 +744,12 @@ func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, error) {
 			if n.Type != "extends_clause" {
 				return true
 			}
-			v := n.ChildByField("value")
-			if v != nil && v.Type == "member_expression" {
-				// `extends pkg.Base` holds no project code when pkg comes from a package.
-				if o := v.ChildByField("object"); o != nil && o.Type == "identifier" {
-					if b := a.P.Ultimate(a.P.DeclaredAny(o)); b != nil && b.Kind == "import" && !a.P.IsProjectSpecifier(b.File.Path, b.Import.Specifier) {
-						return false
-					}
-				}
-			}
-			if v == nil || v.Type != "identifier" {
-				unread = n
-				return false
-			}
-			raw := a.P.DeclaredAny(v)
-			b := a.P.Ultimate(raw)
+			base, ok := a.classBase(n.ChildByField("value"))
 			switch {
-			case raw == nil:
-				// A global base holds no project code.
-			case b == nil:
+			case !ok:
 				unread = n
-			case b.Kind == "import" && a.P.IsProjectSpecifier(b.File.Path, b.Import.Specifier):
-				unread = n
-			case b.Kind == "import":
-				// A base from a package holds no project code.
-			case b.Kind == "class" && b.Decl != nil && a.isLocal(b.Decl):
-				if !seen[b.Decl] {
-					next = b.Decl
-				}
-			case b.Decl != nil && !a.isLocal(b.Decl):
-			default:
-				unread = n
+			case base != nil && !seen[base]:
+				next = base
 			}
 			return false
 		})
@@ -784,6 +763,76 @@ func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, error) {
 		c = next
 	}
 	return out, nil
+}
+
+// classBase is the project class an `extends` expression names, or nil with ok set when it holds no project code.
+func (a *Analyzer) classBase(v *tsfront.Node) (base *tsfront.Node, ok bool) {
+	if v == nil {
+		return nil, false
+	}
+	if a.outsideProject(v) {
+		return nil, true
+	}
+	var b *tsfront.Binding
+	switch v.Type {
+	case "identifier":
+		b = a.P.Ultimate(a.P.DeclaredAny(v))
+	case "member_expression":
+		b = a.P.Ultimate(a.P.Member(v))
+	}
+	if b == nil || b.Decl == nil {
+		return nil, false
+	}
+	if !a.isLocal(b.Decl) {
+		return nil, true
+	}
+	switch {
+	case b.Kind == "class":
+		return b.Decl, true
+	case b.Decl.Type == "variable_declarator" && plainDeclarator(b.Decl):
+		if c := b.Decl.ChildByField("value"); c != nil && c.Unwrap().Type == "class" {
+			return c.Unwrap(), true
+		}
+	}
+	return nil, false
+}
+
+// outsideProject says whether every name in an expression is a global or comes from a package.
+func (a *Analyzer) outsideProject(e *tsfront.Node) bool {
+	inside := false
+	e.Walk(func(n *tsfront.Node) bool {
+		if inside {
+			return false
+		}
+		switch n.Type {
+		case "arrow_function", "function_expression", "function", "generator_function", "class":
+			inside = true
+			return false
+		}
+		if n.Type != "identifier" {
+			return true
+		}
+		if raw := a.P.DeclaredAny(n); raw != nil && !a.fromPackage(raw) {
+			inside = true
+		}
+		return false
+	})
+	return !inside
+}
+
+// fromPackage follows a binding's import hops and says whether one leaves the project.
+func (a *Analyzer) fromPackage(b *tsfront.Binding) bool {
+	for depth := 0; b != nil && b.Kind == "import" && b.Import != nil && depth < 32; depth++ {
+		if !a.P.IsProjectSpecifier(b.File.Path, b.Import.Specifier) {
+			return true
+		}
+		target := a.P.Load(a.P.Resolve(b.File.Path, b.Import.Specifier))
+		if target == nil || b.Import.Imported == "*" {
+			return false
+		}
+		b = a.P.ExportOf(target, b.Import.Imported)
+	}
+	return false
 }
 
 // usageDeclarations are the declarations an identifier-like node names, as the type checker reports them. Where

@@ -289,6 +289,18 @@ type Sql = Fn<false, false>;
 const o = { query: () => 1 };
 function getSql(): Sql | null { return null; }
 export async function f() { const client = getSql(); if (!client) return; return client.query("x"); }`}, "client.query", true},
+		{"parameter typed by a library alias from another project file", map[string]string{
+			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
+			"node_modules/neon/index.d.ts":   `export type Fn<A extends boolean, B extends boolean> = { query(s: string): Promise<unknown> };`,
+			"db.ts": `import type { Fn } from "neon";
+export type Sql = Fn<false, false>;`,
+			"a.ts": `import type { Sql } from "./db.ts";
+const o = { query: () => 1 };
+export async function f(sql: Sql | null) { if (!sql) return; return sql.query("x"); }`}, "sql.query", true},
+		{"parameter typed by a project alias of a project type", map[string]string{
+			"db.ts": `export type Sql = { query(s: string): number };`,
+			"a.ts": `import type { Sql } from "./db.ts";
+export function f(sql: Sql | null) { if (!sql) return; return sql.query("x"); }`}, "sql.query", false},
 		{"awaited library call", map[string]string{
 			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
 			"node_modules/neon/index.d.ts":   `export type Conn = { query(s: string): void }; export type Pool = { connect(): Promise<Conn> };`,

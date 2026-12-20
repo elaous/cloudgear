@@ -760,7 +760,8 @@ func (p *Project) libraryType(t *Node) bool {
 			return false
 		}
 		b := t.File.scopeAt(t).lookup(t.Text())
-		if b != nil && b.Kind == "type" && b.Decl != nil && p.IsAppFile(b.File.Path) {
+		if u := p.Ultimate(b); u != nil && u.Kind == "type" && u.Decl != nil && p.IsAppFile(u.File.Path) {
+			b = u
 			if b.Decl.ChildByField("type_parameters") != nil || p.aliasing[b.Decl] {
 				return false
 			}

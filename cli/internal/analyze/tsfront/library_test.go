@@ -248,6 +248,8 @@ export function f(byTier: Record<"a" | "b", Totals>) { return byTier["a"].count;
 export function f() { const rows = raw as { source: string; n: number }[]; return rows.filter((r) => r.n > 1).map((r) => r.source); }`, "r.source", "source: string"},
 		{"element found in an annotated array", `type Row = { source: string };
 export function f(rows: Row[]) { const r = rows.find((x) => x.source); if (!r) return; return r.source; }`, "r.source", "source: string"},
+		{"nullable array defaulted to an empty array", `type Row = { blocked_until: string | null };
+export function f(rows: Row[] | null | undefined) { return (rows || []).map((r) => r.blocked_until); }`, "r.blocked_until", "blocked_until: string | null"},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

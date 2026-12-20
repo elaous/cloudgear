@@ -466,7 +466,7 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		}
 		return nil
 	case "binary_expression":
-		// `x || {}` and `x ?? {}` only add an empty default.
+		// `x || {}`, `x || []` and `x ?? {}` only add an empty default.
 		if op := e.ChildByField("operator"); op != nil && (op.Text() == "||" || op.Text() == "??") {
 			right := e.ChildByField("right")
 			for right != nil && right.Type == "parenthesized_expression" {
@@ -475,6 +475,11 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			if right != nil && right.Type == "object" {
 				left := p.typeOf(e.ChildByField("left"), depth+1)
 				if left != nil && p.inertDefault(left, right) {
+					return left
+				}
+			}
+			if right != nil && right.Type == "array" && len(right.NamedChildren()) == 0 {
+				if left := p.typeOf(e.ChildByField("left"), depth+1); left != nil && left.elem != nil {
 					return left
 				}
 			}

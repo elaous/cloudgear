@@ -62,8 +62,8 @@ deleted, only forgotten.
 Options:
   --config <file>        Config file (default: cloudgear.prototxt)
   --state <url>          Keep state in S3: s3://<bucket>/<prefix>[?region=<region>] (default: $CLOUDGEAR_STATE, then
-                         .cloudgear/state.json) (plan, check-dns)
-  --dns-server <ip>      Resolver for the DNS check (default: the system's) (check-dns)
+                         .cloudgear/state.json) (every command that reads or writes state)
+  --dns-server <ip>      Resolver for the DNS check (default: the system's) (check-dns, apply)
   --force                Overwrite existing remote state (state push), remove the lock (state unlock)
   --from <file>          Push this state file instead of .cloudgear/state.json (state push)
   --auto-approve         Apply or destroy without asking (apply, destroy)
@@ -75,6 +75,7 @@ Options:
   --tag <key=value>      Extra tag or label on the resources (repeatable)
   --allow-empty-remote   Start from an empty remote state although a local one has entries (apply, destroy)
   --ignore-unsaved       Go on although a state.json.unsaved file exists (apply, destroy)
+  --permissions          Also list the access each function gets, as a change from the state (plan, apply, destroy)
   --project <name>       Project name used to prefix function names
   --invoker <arn>        IAM role/user ARN or account id allowed to call the functions (repeatable)
   --reserved-concurrency <n>  Cap each function's concurrent executions
@@ -97,6 +98,7 @@ Options:
   --arn <arn>            Import exactly this certificate, distribution, function, rule or bucket (import)
   --write-policies <dir> Also write the IAM policies of imported functions' roles and bucket policies there as JSON (import)
   -h, --help             Show this text
+  --version              Print the version (alone)
 `
 
 type options struct {

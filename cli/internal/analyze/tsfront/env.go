@@ -428,6 +428,11 @@ func (s *envScan) declarations(n *Node) []*Node {
 		}
 	case "type_identifier":
 		b = s.p.typeName(n)
+	case "nested_type_identifier":
+		var outside bool
+		if b, outside = s.p.NestedType(n); b == nil && !outside {
+			s.unresolvedAt(n, "type")
+		}
 	case "property_identifier":
 		parent := n.Parent
 		if parent == nil || parent.Type != "member_expression" || parent.ChildByField("property") != n {
@@ -444,6 +449,15 @@ func (s *envScan) declarations(n *Node) []*Node {
 		return nil
 	}
 	return s.bindingRegion(b)
+}
+
+// unresolvedAt records a name the scan could not follow.
+func (s *envScan) unresolvedAt(n *Node, what string) {
+	rel, err := filepath.Rel(s.p.Root, n.File.Path)
+	if err != nil {
+		rel = n.File.Path
+	}
+	s.unresolved[fmt.Sprintf("%s:%d: %s (%s)", filepath.ToSlash(rel), lineOf(n), n.Text(), what)] = true
 }
 
 // bindingRegion is the declaration a function, class or variable binding scans.
@@ -547,7 +561,7 @@ func (s *envScan) scan(region *Node) {
 		}
 		s.noteUnresolved(n, region, rel)
 		switch n.Type {
-		case "identifier", "type_identifier", "property_identifier", "shorthand_property_identifier":
+		case "identifier", "type_identifier", "nested_type_identifier", "property_identifier", "shorthand_property_identifier":
 			if n != region {
 				for _, d := range s.declarations(n) {
 					if s.p.IsAppFile(d.File.Path) {

@@ -70,3 +70,17 @@ export const v = [m];`)
 	}
 	return p, b
 }
+
+func TestEnvReadThroughANamespaceQualifiedType(t *testing.T) {
+	files := map[string]string{
+		"dep.ts": `export class Dep { v = process.env.DEP_VAR; }`,
+		"a.ts": `import * as d from "./dep";
+function Inject() { return (_t: unknown, _k: unknown) => {}; }
+class Ctl { @Inject() dep!: d.Dep; }
+export function f() { return new Ctl(); }`,
+	}
+	use := scanOf(t, files, "a.ts", "f")
+	if _, ok := use.Variables["DEP_VAR"]; !ok {
+		t.Errorf("variables %v, want DEP_VAR read through d.Dep", use.Variables)
+	}
+}

@@ -188,8 +188,8 @@ func (p *Project) MemberNode(access *Node) *Node {
 // ClassOfType is the class declaration a type reference names.
 func (p *Project) ClassOfType(t *Node) *Node {
 	if t != nil && t.Type == "nested_type_identifier" {
-		if s := p.typeNode(t); s != nil && s.decl != nil && s.decl.Kind == "class" {
-			return s.decl.Decl
+		if b, _ := p.NestedType(t); b != nil && b.Kind == "class" {
+			return b.Decl
 		}
 		return nil
 	}
@@ -197,6 +197,47 @@ func (p *Project) ClassOfType(t *Node) *Node {
 		return b.Decl
 	}
 	return nil
+}
+
+// NestedType resolves `ns.Name` in a type: the binding the namespace exports under that name, and whether the
+// name leaves the app's own source. A nil binding that stays in the app is unread.
+func (p *Project) NestedType(t *Node) (b *Binding, outside bool) {
+	if t == nil || t.Type != "nested_type_identifier" {
+		return nil, false
+	}
+	module, name := t.ChildByField("module"), t.ChildByField("name")
+	if module == nil || name == nil || module.Type != "identifier" {
+		return nil, false
+	}
+	ns := module.File.scopeAt(module).lookup(module.Text())
+	if ns == nil {
+		// A global namespace such as Express holds no app code.
+		return nil, true
+	}
+	if ns.Kind == "namespace" {
+		if body := ns.Decl.ChildByField("body"); body != nil {
+			if sc := ns.File.scopeOf[body]; sc != nil {
+				return p.Ultimate(sc.names[name.Text()]), false
+			}
+		}
+		return nil, false
+	}
+	if ns.Kind != "import" || ns.Import == nil {
+		return nil, false
+	}
+	if ns.Import.Imported != "*" {
+		if p.LeavesApp(ns) {
+			return nil, true
+		}
+		if ns = p.Ultimate(ns); ns == nil || ns.Kind != "import" || ns.Import == nil || ns.Import.Imported != "*" {
+			return nil, false
+		}
+	}
+	hop := &Binding{Name: name.Text(), File: ns.File, Kind: "import", Import: &ImportRef{ns.Import.Specifier, name.Text()}}
+	if p.LeavesApp(hop) {
+		return nil, true
+	}
+	return p.Ultimate(hop), false
 }
 
 // DeclarationOf is the declaration node a binding stands for.

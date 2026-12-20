@@ -1057,15 +1057,16 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 			return []*tsfront.Node{c}, nil
 		}
 	case "nested_type_identifier":
-		if c := a.P.ClassOfType(n); c != nil {
-			return []*tsfront.Node{c}, nil
-		}
-		if m := n.ChildByField("module"); m != nil && m.Type == "identifier" {
-			if raw := a.P.DeclaredAny(m); raw == nil || a.P.LeavesApp(raw) {
-				return nil, nil
-			}
-		}
-		if builds(n) == buildsMaybe {
+		b, outside := a.P.NestedType(n)
+		switch {
+		case outside:
+			return nil, nil
+		case b != nil && b.Kind == "class":
+			return []*tsfront.Node{b.Decl}, nil
+		case b != nil && (b.Kind == "interface" || b.Kind == "type" || b.Kind == "enum"):
+			// Decorator metadata records a plain Object, Number or String for these, so nothing is built.
+			return nil, nil
+		case builds(n) == buildsMaybe:
 			return nil, unsupported("a type a container may build that cannot be read (%s)", a.where(n))
 		}
 	case "property_identifier":

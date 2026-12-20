@@ -474,6 +474,29 @@ class Checker { [Symbol.hasInstance](_v: unknown) { void sa.get("k"); return fal
 const checker = new Checker();
 export default async function handler(e: unknown) { return e instanceof checker; }
 `}, []string{"basea"}},
+		{"namespace types that hold no code in decorated positions", map[string]string{
+			"types.ts": `export interface Config { url: string }
+export type Opts = { retries: number };
+export enum Mode { A, B }
+`,
+			"handler.ts": `import * as t from "./types.ts";
+import { sa } from "./stores.ts";
+function Inject(_k?: string) { return (_t: unknown, _p: unknown, _i?: number) => {}; }
+function Injectable() { return (_c: unknown) => {}; }
+@Injectable()
+export class Ctl {
+  @Inject() opts!: t.Opts;
+  constructor(@Inject("CFG") private cfg: t.Config, @Inject("M") private m: t.Mode) {}
+}
+export default async function handler() { new Ctl({ url: "" }, 0); return sa.get("k"); }
+`}, []string{"basea"}},
+		{"class in a local namespace injected into a field", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+namespace N { export class Dep { constructor() { void sa.get("k"); } } }
+function Inject() { return (_t: unknown, _k: unknown) => {}; }
+export class Ctl { @Inject() dep!: N.Dep; }
+export default async function handler() { return new Ctl(); }
+`}, []string{"basea"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -169,6 +169,12 @@ export namespace API { export function f(r: Response) { return r.status(); } }`)
 		{"built-in type behind an augmented undici", with(`declare module "undici-types" { interface Response { typed(): number } }
 const o = { typed: () => 1 };
 export async function f(u: string) { let r: Response; r = await fetch(u); return r.typed(); }`), "r.typed", false},
+		{"property of a built-in passed to a Set lookup", with(`const o = { status: () => 1 };
+const REDIRECT = new Set([301, 302]);
+export async function f(u: string) { let r: Response; r = await fetch(u); if (!REDIRECT.has(r.status)) return; return r.status; }`), "r.status", true},
+		{"property path passed to a project guard", with(`class Own { go() { return 1; } }
+function isOwn(x: unknown): x is Own { return x instanceof Own; }
+export function f(r: Response) { if (isOwn(r.body)) return r.body.go(); }`), "r.body.go", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},

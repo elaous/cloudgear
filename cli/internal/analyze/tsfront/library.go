@@ -57,9 +57,9 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		return ctor != nil && ctor.Type == "identifier" && runtimeConstructors[ctor.Text()] && e.ChildByField("type_arguments") == nil && p.untouchedGlobal(ctor)
 	case "member_expression":
 		prop := e.ChildByField("property")
-		return prop != nil && prop.Type == "property_identifier" && p.libraryTyped(e.ChildByField("object"), depth+1)
+		return prop != nil && prop.Type == "property_identifier" && !p.guardedPath(e) && p.libraryTyped(e.ChildByField("object"), depth+1)
 	case "subscript_expression":
-		return p.libraryTyped(e.ChildByField("object"), depth+1)
+		return !p.guardedPath(e) && p.libraryTyped(e.ChildByField("object"), depth+1)
 	case "call_expression":
 		fn := e.ChildByField("function")
 		if fn == nil || e.ChildByField("type_arguments") != nil {
@@ -251,7 +251,21 @@ func (p *Project) pathNarrowed(e *Node) bool {
 	}
 	if root.Type == "identifier" {
 		b := p.Reference(root)
-		return b == nil || p.narrowed(b)
+		if b == nil || p.narrowed(b) {
+			return true
+		}
+		for n := e; n != nil && n != root; {
+			if p.guardedPath(n) {
+				return true
+			}
+			switch n.Type {
+			case "member_expression", "subscript_expression":
+				n = n.ChildByField("object")
+			default:
+				n = n.wrapped()
+			}
+		}
+		return false
 	}
 	if root.Type != "this" {
 		return true
@@ -585,9 +599,21 @@ func (p *Project) narrowed(b *Binding) bool {
 			}
 			if args := n.ChildByField("arguments"); args != nil {
 				for _, arg := range args.NamedChildren() {
-					if arg.Type != "comment" && rooted(arg) && p.mayGuard(fn, b) {
-						found = true
+					if arg.Type == "comment" || !rooted(arg) || !p.mayGuard(fn, b) {
+						continue
 					}
+					// A guard on a property path narrows only that path.
+					if path := pathKey(arg); path != "" {
+						if p.guardedPaths == nil {
+							p.guardedPaths = map[*Binding]map[string]bool{}
+						}
+						if p.guardedPaths[b] == nil {
+							p.guardedPaths[b] = map[string]bool{}
+						}
+						p.guardedPaths[b][path] = true
+						continue
+					}
+					found = true
 				}
 			}
 		}
@@ -595,6 +621,75 @@ func (p *Project) narrowed(b *Binding) bool {
 	})
 	p.narrowing[b] = found
 	return found
+}
+
+// pathKey names a property path such as `r.status` or `r["status"]`, or is empty for anything else.
+func pathKey(n *Node) string {
+	n = n.Unwrap()
+	if n == nil {
+		return ""
+	}
+	switch n.Type {
+	case "member_expression":
+		prop := n.ChildByField("property")
+		if prop == nil {
+			return ""
+		}
+		return pathRoot(n.ChildByField("object")) + "." + prop.Text()
+	case "subscript_expression":
+		index := n.ChildByField("index")
+		if index == nil {
+			return ""
+		}
+		v, ok := index.StringValue()
+		if !ok {
+			return pathRoot(n.ChildByField("object")) + "[]"
+		}
+		return pathRoot(n.ChildByField("object")) + "." + v
+	}
+	return ""
+}
+
+func pathRoot(n *Node) string {
+	n = n.Unwrap()
+	if n != nil && n.Type == "identifier" {
+		return n.Text()
+	}
+	if k := pathKey(n); k != "" {
+		return k
+	}
+	return "?"
+}
+
+// guardedPath is a property path that was passed to a possible type guard.
+func (p *Project) guardedPath(n *Node) bool {
+	key := pathKey(n)
+	if key == "" {
+		return false
+	}
+	root := n.Unwrap()
+	for root != nil && (root.Type == "member_expression" || root.Type == "subscript_expression") {
+		root = root.ChildByField("object").Unwrap()
+	}
+	if root == nil || root.Type != "identifier" {
+		return false
+	}
+	b := p.Reference(root)
+	if b == nil {
+		return false
+	}
+	p.narrowed(b)
+	paths := p.guardedPaths[b]
+	if paths[key] {
+		return true
+	}
+	// A computed index matches any element.
+	for k := range paths {
+		if strings.HasSuffix(k, "[]") && strings.HasPrefix(key, strings.TrimSuffix(k, "[]")) {
+			return true
+		}
+	}
+	return false
 }
 
 // rootedAt says whether n is the variable or a property path from it.

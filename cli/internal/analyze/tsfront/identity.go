@@ -512,7 +512,7 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 	if body != nil {
 		for _, m := range body.Children {
 			switch m.Type {
-			case "method_definition", "public_field_definition", "method_signature", "property_signature":
+			case "method_definition", "public_field_definition", "method_signature", "property_signature", "abstract_method_signature":
 				if s.decl != nil && s.decl.Kind == "class" {
 					if staticMember(m) != s.static || (m.Type == "method_definition" && memberName(m) == "constructor") {
 						continue

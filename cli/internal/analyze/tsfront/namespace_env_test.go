@@ -84,3 +84,17 @@ export function f() { return new Ctl(); }`,
 		t.Errorf("variables %v, want DEP_VAR read through d.Dep", use.Variables)
 	}
 }
+
+func TestEnvReadThroughAnInterfaceImplementation(t *testing.T) {
+	files := map[string]string{
+		"impl.ts": `export interface Reader { read(): unknown }
+export class Repo implements Reader { read() { return process.env.REPO_VAR; } }`,
+		"a.ts": `import { Repo, type Reader } from "./impl";
+function use(r: Reader) { return r.read(); }
+export function f() { return use(new Repo()); }`,
+	}
+	use := scanOf(t, files, "a.ts", "f")
+	if _, ok := use.Variables["REPO_VAR"]; !ok {
+		t.Errorf("variables %v, want REPO_VAR read through Reader.read", use.Variables)
+	}
+}

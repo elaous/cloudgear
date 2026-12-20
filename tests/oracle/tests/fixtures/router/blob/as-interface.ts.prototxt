@@ -31,6 +31,16 @@ function {
     path: "build/h/index.mjs"
     sha256: "<hash>"
   }
+  permission {
+    resource: "zzbucket"
+    path: ""
+    action: "s3:GetObject"
+    action: "s3:ListBucket"
+  }
+  env {
+    key: "CLOUDGEAR_BLOB_ZZBUCKET"
+    value_from: "zzbucket"
+  }
   reserved_concurrency: 0
 }
 authenticated: "iam"

@@ -30,6 +30,9 @@ type Project struct {
 	// primitiveFns memoizes which project functions return only primitives.
 	primitiveFns map[*Node]bool
 	guardedPaths map[*Binding][][]string
+	// implementations memoizes Implementations while the set of loaded files stays the same.
+	implementations map[implementationKey][]*Node
+	closures        map[*File]closureEntry
 }
 
 func NewProject() *Project {

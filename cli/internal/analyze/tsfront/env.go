@@ -242,7 +242,9 @@ func declaresRouter(s *Node) bool {
 }
 
 type envScan struct {
-	p       *Project
+	p *Project
+	// entry is the file the scanned function is in; implementations count only from files it imports.
+	entry   *File
 	files   map[*File]bool
 	regions map[*Node]bool
 	queue   []*Node
@@ -443,10 +445,22 @@ func (s *envScan) declarations(n *Node) []*Node {
 			break
 		}
 		recv := s.p.typeOf(parent.ChildByField("object"), 0)
-		if m := s.p.findMember(recv, n.Text(), 0); m != nil && m.node.Type == "method_definition" {
-			return []*Node{m.node}
+		m := s.p.findMember(recv, n.Text(), 0)
+		if m == nil {
+			return nil
 		}
-		return nil
+		var out []*Node
+		if m.node.Type == "method_definition" {
+			out = append(out, m.node)
+		}
+		for _, impl := range s.p.Implementations(m.node, s.p.ImportClosure(s.entry)) {
+			if impl.Type == "shorthand_property_identifier" {
+				out = append(out, s.bindingRegion(s.p.Reference(impl))...)
+				continue
+			}
+			out = append(out, impl)
+		}
+		return out
 	}
 	return s.bindingRegion(b)
 }
@@ -687,7 +701,7 @@ func (s *envScan) followImport(spec *Node) {
 // ScanEnvUse finds the environment variables a function reaches: its own code, the project code it uses, and the
 // top-level code of the files that code imports.
 func (p *Project) ScanEnvUse(fn *Node) EnvUse {
-	s := &envScan{p: p, files: map[*File]bool{}, regions: map[*Node]bool{}, aliases: map[*Node]bool{}, vars: map[string]*EnvVar{}, dynamic: map[string]bool{}, unresolved: map[string]bool{}}
+	s := &envScan{p: p, entry: fn.File, files: map[*File]bool{}, regions: map[*Node]bool{}, aliases: map[*Node]bool{}, vars: map[string]*EnvVar{}, dynamic: map[string]bool{}, unresolved: map[string]bool{}}
 	s.addFile(fn.File)
 	s.addRegion(fn)
 	// Instance methods also run constructor and field initializers.

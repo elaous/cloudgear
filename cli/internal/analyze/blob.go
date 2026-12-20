@@ -1092,7 +1092,16 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 		case m.Type == "method_signature" && m.Parent != nil && m.Parent.Type == "class_body":
 			return nil, unsupported("an overloaded method (%s)", a.where(n))
 		}
-		return []*tsfront.Node{m}, nil
+		decls := []*tsfront.Node{m}
+		// A call through an interface, a type literal or a class may run any implementation or override.
+		for _, impl := range a.P.Implementations(m, a.bundle) {
+			if impl.Type == "shorthand_property_identifier" {
+				decls = append(decls, a.bindingDecls(a.P.Reference(impl))...)
+				continue
+			}
+			decls = append(decls, impl)
+		}
+		return decls, nil
 	}
 	return nil, nil
 }

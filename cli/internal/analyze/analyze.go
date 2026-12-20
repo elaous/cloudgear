@@ -116,6 +116,8 @@ type Analyzer struct {
 	// deep counts traces under way from a module namespace used as a value, where any method of a class reached
 	// may run.
 	deep int
+	// bundle are the files the function being traced imports; only their classes can implement what it calls.
+	bundle map[*tsfront.File]bool
 	// Root is the working directory: paths in messages are relative to it.
 	Root string
 	// Env is the environment setup code can read; unused until a construct needs it.
@@ -1303,6 +1305,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 		_ = p
 	}
 	t := &tallies{by: map[string]*tally{}}
+	a.bundle = a.P.ImportClosure(fnNode.File)
 	if err := a.collectUsage(fnNode, t, map[*tsfront.Node]bool{}); err != nil {
 		return nil, err
 	}

@@ -1,0 +1,335 @@
+package tsfront
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+const libraryTypes = `export type Res = { status(code: number): Res; json(body: unknown): Res };
+export type Box<T> = { value: T };
+export interface Req { query: Record<string, string> }
+export declare function list(o: { prefix?: string; cursor?: string; limit?: number }): Promise<{ hasMore: boolean; cursor?: string }>;
+`
+
+func receiverOf(t *testing.T, files map[string]string, access string) (*Project, *Node) {
+	t.Helper()
+	dir := t.TempDir()
+	for name, text := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := NewProject()
+	p.Root = dir
+	f := p.Load(filepath.Join(dir, "a.ts"))
+	var found *Node
+	f.Root.Walk(func(n *Node) bool {
+		if found == nil && n.Type == "member_expression" && n.Text() == access {
+			found = n.ChildByField("object")
+		}
+		return found == nil
+	})
+	if found == nil {
+		t.Fatalf("no access %s", access)
+	}
+	return p, found
+}
+
+func TestLibraryTyped(t *testing.T) {
+	installed := map[string]string{
+		"node_modules/lib/package.json":             `{ "name": "lib", "types": "index.d.ts" }`,
+		"node_modules/lib/index.d.ts":               libraryTypes,
+		"node_modules/untyped/package.json":         `{ "name": "untyped", "main": "index.js" }`,
+		"node_modules/@cloudgear/fake/package.json": `{ "name": "@cloudgear/fake", "types": "index.d.ts" }`,
+		"node_modules/@cloudgear/fake/index.d.ts":   libraryTypes,
+		"node_modules/lib2/package.json":            `{ "name": "lib2", "types": "index.d.ts" }`,
+		"node_modules/lib2/index.d.ts": `import type { Base } from "dep";
+export type Res = Base & { status(n: number): void };`,
+		"types.ts": `export type { Res } from "lib";`,
+		"own.ts": `export type Res = { status(code: number): Res };
+export async function list(o: { prefix?: string }) { return { cursor: () => o }; }`,
+	}
+	with := func(a string) map[string]string {
+		out := map[string]string{"a.ts": a}
+		for k, v := range installed {
+			out[k] = v
+		}
+		return out
+	}
+	cases := []struct {
+		name   string
+		files  map[string]string
+		access string
+		want   bool
+	}{
+		{"parameter of a package type", with(`import type { Res } from "lib";
+export function f(res: Res) { return res.status(1); }`), "res.status", true},
+		{"variable of a package interface", with(`import type { Req } from "lib";
+export function f(r: unknown) { const req: Req = r as Req; return req.query; }`), "req.query", true},
+		{"call result with literal arguments", with(`import type { Res } from "lib";
+export function f(res: Res) { return res.status(500).json({}); }`), "res.status(500).json", true},
+		{"call result with an object argument", with(`import type { Res } from "lib";
+export function f(res: Res) { return res.json({ go() {} }).status(1); }`), "res.json({ go() {} }).status", false},
+		{"property of a package type", with(`import type { Req } from "lib";
+export function f(req: Req) { return req.query.a; }`), "req.query.a", true},
+		{"union with undefined", with(`import type { Res } from "lib";
+export function f(res: Res | undefined) { return res!.status(1); }`), "res!.status", true},
+		{"package without declarations", with(`import type { Res } from "untyped";
+export function f(res: Res) { return res.status(1); }`), "res.status", true},
+		{"re-exported by a project file", with(`import type { Res } from "./types";
+export function f(res: Res) { return res.status(1); }`), "res.status", true},
+		{"asserted to a package type", with(`import type { Res } from "lib";
+export function f(x: unknown) { return (x as Res).status(1); }`), "(x as Res).status", true},
+		{"package value asserted to a project type", with(`import type { Res } from "lib";
+import type { Res as Own } from "./own";
+export function f(res: Res) { return (res as unknown as Own).status(1); }`), "(res as unknown as Own).status", false},
+		{"project type", with(`import type { Res } from "./own";
+export function f(res: Res) { return res.status(1); }`), "res.status", false},
+		{"generic package type over a primitive", with(`import type { Box } from "lib";
+export function f(b: Box<string>) { return b.value; }`), "b.value", true},
+		{"generic package type over a project type", with(`import type { Box } from "lib";
+class Own { go() { return 1; } }
+export function f(b: Box<Own>) { return b.value; }`), "b.value", false},
+		{"cloudgear package", with(`import type { Res } from "@cloudgear/fake";
+export function f(res: Res) { return res.status(1); }`), "res.status", false},
+		{"package that is not installed", map[string]string{"a.ts": `import type { Res } from "missing";
+export function f(res: Res) { return res.status(1); }`}, "res.status", false},
+		{"runtime global the project does not declare", with(`const o = { error: () => 1 };
+export function f(e: unknown) { console.error("failed", e); return o; }`), "console.error", true},
+		{"window, which projects extend", with(`export function f() { return window.name; }`), "window.name", false},
+		{"runtime global shadowed by the project", with(`const console = { error: () => 1 };
+export function f() { return console.error(); }`), "console.error", false},
+		{"new runtime object", with(`export function f(u: string) { return new URL(u).pathname; }`), "new URL(u).pathname", true},
+		{"local from an unannotated function returning fetch", with(`const o = { status: () => 1 };
+async function request(path: string) { return await fetch(path); }
+export async function f() { const check = await request("/x"); return check.status; }`), "check.status", true},
+		{"unannotated function returning a project value", with(`class Own { status() { return 1; } }
+async function request() { return new Own(); }
+export async function f() { const check = await request(); return check.status(); }`), "check.status", false},
+		{"fetch shadowed by the project", with(`function fetch(p: string) { return { status: () => 1 }; }
+export async function f() { const check = await fetch("/x"); return check.status; }`), "check.status", false},
+		{"new generic runtime object", with(`class Own { run() { return 1; } }
+export async function f() { const r = await new Promise<Own>((res) => res(new Own())); return r.run(); }`), "r.run", false},
+		{"package typed by an @types package with a project augmentation", map[string]string{
+			"node_modules/expr/package.json":        `{ "name": "expr", "main": "index.js" }`,
+			"node_modules/@types/expr/package.json": `{ "name": "@types/expr", "types": "index.d.ts" }`,
+			"a.ts": `import type { Req } from "expr";
+declare module "expr-core" { interface Req { db: { put(): void } } }
+export function f(req: Req) { return req.db; }`}, "req.db", false},
+		{"narrowed by a constructor check", with(`import type { Res } from "lib";
+class Own { status() { return 1; } }
+export function f(res: Res) { if (res.constructor === Own) return res.status(); }`), "res.status", false},
+		{"fetch redeclared in a global block", with(`declare global { function fetch(p: string): Promise<{ status(): void }>; }
+async function request(path: string) { return await fetch(path); }
+export async function f() { const check = await request("/x"); return check.status; }`), "check.status", false},
+		{"type parameter named like a package type", with(`import type { Res } from "lib";
+export function f<Res>(res: Res) { return (res as any).status; }
+export function g<Res>(res: Res) { return res.status; }`), "res.status", false},
+		{"element of a parsed JSON value", with(`const o = { id: () => 1 };
+export function f(text: string) { const parsed = JSON.parse(text.trim()); if (Array.isArray(parsed)) return parsed[0].id; }`), "parsed[0].id", true},
+		{"JSON shadowed by the project", with(`const JSON = { parse: (t: string) => ({ id: () => 1 }) };
+export function f(text: string) { const parsed = JSON.parse(text); return parsed.id(); }`), "parsed.id", false},
+		{"unknown narrowed to Error", with(`const o = { message: () => 1 };
+export function f(err: unknown) { return String((err instanceof Error && err.message) || err); }`), "err.message", true},
+		{"caught value narrowed to Error", with(`const o = { message: () => 1 };
+export function f() { try { return 1; } catch (err) { if (err instanceof Error) return err.message; } }`), "err.message", true},
+		{"unknown also narrowed to a project class", with(`class Own { message() { return 1; } }
+export function f(err: unknown) { if (err instanceof Own) return err.message(); if (err instanceof Error) return err.message; }`), "err.message", false},
+		{"Error shadowed by the project", with(`class Error { message() { return 1; } }
+export function f(err: unknown) { if (err instanceof Error) return err.message(); }`), "err.message", false},
+		{"destructured caught value", with(`const o = { message: () => 1 };
+export function f() { try { return 1; } catch ({ cause }) { if (cause instanceof Error) return cause.message; } }`), "cause.message", false},
+		{"unannotated parameter narrowed to Error", with(`const o = { message: () => 1 };
+export function f(err) { if (err instanceof Error) return err.message; }`), "err.message", false},
+		{"package function called with plain values", with(`import { list } from "lib";
+const own = { cursor: () => 1 };
+export async function f(cursor: string | undefined) { const page = await list({ prefix: "x/", cursor, limit: 1000 }); return page.hasMore ? page.cursor : undefined; }`), "page.cursor", true},
+		{"package function called with a project value", with(`import { list } from "lib";
+const own = { cursor: () => 1 };
+export async function f() { const page = await list(own as any); return page.cursor; }`), "page.cursor", false},
+		{"package function called with an unannotated value", with(`import { list } from "lib";
+export async function f(c) { const page = await list({ cursor: c }); return page.cursor; }`), "page.cursor", false},
+		{"project function imported", with(`import { list } from "./own";
+export async function f() { const page = await list({ prefix: "x" }); return page.cursor; }`), "page.cursor", false},
+		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
+		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
+export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},
+		{"call result with a function argument", with(`import type { Res } from "lib";
+export function f(res: Res) { return res.json(() => 1).status(1); }`), "res.json(() => 1).status", false},
+		{"narrowed by instanceof", with(`import type { Res } from "lib";
+class Own { status() { return 1; } }
+export function f(res: Res) { if (res instanceof Own) return res.status(); }`), "res.status", false},
+		{"narrowed by a type guard", with(`import type { Res } from "lib";
+import type { Res as Own } from "./own";
+function isOwn(x: unknown): x is Own { return true; }
+export function f(res: Res) { if (isOwn(res)) return res.status(1); }`), "res.status", false},
+		{"module augmented by the project", with(`import type { Res } from "lib";
+declare module "lib" { interface Req { extra: string } }
+export function f(res: Res) { return res.status(1); }`), "res.status", false},
+		{"module shimmed by the project", map[string]string{"a.ts": `import type { Res } from "untyped";
+export function f(res: Res) { return res.status(1); }`, "shim.d.ts": `declare module "untyped" { export type Res = { status(n: number): void } }`, "node_modules/untyped/package.json": `{ "name": "untyped" }`}, "res.status", false},
+		{"global type merged by the project", with(`import type { Res } from "lib";
+declare global { namespace Express { interface User { id: string } } }
+export function f(res: Res) { return res.status(1); }`), "res.status", false},
+		{"narrowed by an inferred type guard", with(`import type { Res } from "lib";
+class Own { status() { return 1; } }
+function isOwn(x: unknown) { return x instanceof Own; }
+export function f(res: Res) { if (isOwn(res)) return res.status(); }`), "res.status", false},
+		{"property path narrowed by instanceof", with(`import type { Req } from "lib";
+class Own { go() { return 1; } }
+export function f(req: Req) { if (req.query instanceof Own) return req.query.go(); }`), "req.query.go", false},
+		{"passed to a project function that is not a guard", with(`import type { Res } from "lib";
+function send(r: Res) { return 1; }
+export function f(res: Res) { send(res); return res.status(1); }`), "res.status", true},
+		{"passed to its own method", with(`import type { Res } from "lib";
+export function f(res: Res) { return res.json(res).status(1); }`), "res.json(res).status", true},
+		{"unrelated module augmented by the project", with(`import type { Res } from "lib";
+declare module "other-pkg" { interface Page { ready(): void } }
+export function f(res: Res) { return res.status(1); }`), "res.status", true},
+		{"dependency of the package augmented by the project", with(`import type { Res } from "lib2";
+declare module "dep" { interface Base { db: { get(): void } } }
+export function f(res: Res) { return res.status(1); }`), "res.status", false},
+		{"asset module declarations", with(`import type { Res } from "lib";
+declare module "*.svg" { const src: string; export default src; }
+export function f(res: Res) { return res.status(1); }`), "res.status", true},
+		{"window and environment merged by the project", with(`import type { Res } from "lib";
+declare global { interface Window { tag?: number } namespace NodeJS { interface ProcessEnv { TOKEN: string } } }
+export function f(res: Res) { return res.status(1); }`), "res.status", true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			p, obj := receiverOf(t, c.files, c.access)
+			if got := p.LibraryTyped(obj); got != c.want {
+				t.Fatalf("LibraryTyped(%s) = %v, want %v", obj.Text(), got, c.want)
+			}
+		})
+	}
+}
+
+func memberAt(t *testing.T, files map[string]string, access string) *Node {
+	t.Helper()
+	p, obj := receiverOf(t, files, access)
+	return p.MemberNode(obj.Parent)
+}
+
+func TestMemberNodeThroughLoopsAndFunctionProperties(t *testing.T) {
+	cases := []struct {
+		name, src, access, want string
+	}{
+		{"for-of over an annotated array", `type Route = { regex: RegExp; load: () => Promise<{ default: string }> };
+const routes: Route[] = [];
+export async function f() { for (const r of routes) return r.regex; }`, "r.regex", "regex: RegExp"},
+		{"call of a function-typed property", `type Route = { regex: RegExp; load: () => Promise<{ default: string }> };
+const routes: Route[] = [];
+export async function f() { for (const r of routes) return (await r.load()).default; }`, "(await r.load()).default", "default: string"},
+		{"for await over an array of promises", `type Route = { regex: RegExp };
+const routes: Promise<Route>[] = [];
+export async function f() { for await (const r of routes) return r.regex; }`, "r.regex", "regex: RegExp"},
+		{"local function returning an object or null", `function parse(s: string) { if (!s) return null; if (s === "x") return; return { tier: s, id: s }; }
+export function f(xs: string[]) { for (const x of xs) { const p = parse(x); if (!p) continue; return p.tier; } }`, "p.tier", "tier: s"},
+		{"record read defaulted to a literal", `interface Totals { count: number; bytes: number }
+export function f(keys: string[]) { const byTier: Record<string, Totals> = {}; for (const k of keys) { const totals = byTier[k] || { count: 0, bytes: 0 }; totals.count++; } }`, "totals.count", "count: number"},
+		{"default literal with a key the type lacks", `interface Totals { count: number }
+export function f(byTier: Record<string, Totals>, k: string) { const totals = byTier[k] || { count: 0, extra: 0 }; return totals.count; }`, "totals.count", ""},
+		{"default literal with a non-primitive value", `interface Totals { count: unknown }
+export function f(byTier: Record<string, Totals>, k: string) { const totals = byTier[k] || { count: () => 1 }; return totals.count; }`, "totals.count", ""},
+		{"record keyed by a union is not read", `interface Totals { count: number }
+export function f(byTier: Record<"a" | "b", Totals>) { return byTier["a"].count; }`, "byTier[\"a\"].count", ""},
+		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
+export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
+		{"default that is an asserted object", `interface A { a?: string }
+interface B { b?: string }
+export function f(x?: A) { const o = x || ({} as B); return o.b; }`, "o.b", ""},
+		{"for-in is not typed by its object", `const keys: { k: () => void }[] = [];
+export function f() { for (const k in keys) return k.k; }`, "k.k", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			m := memberAt(t, map[string]string{"a.ts": c.src}, c.access)
+			got := ""
+			if m != nil {
+				got = m.Text()
+			}
+			if got != c.want {
+				t.Fatalf("MemberNode(%s) = %q, want %q", c.access, got, c.want)
+			}
+		})
+	}
+}
+
+func TestLibraryMembers(t *testing.T) {
+	cases := []struct {
+		name   string
+		files  map[string]string
+		access string
+		want   bool
+	}{
+		{"optional record property of a project interface", map[string]string{"a.ts": `interface Req { headers?: Record<string, string | undefined> }
+const o = { authorization: () => 1 };
+export function f(req: Req) { return req.headers?.authorization; }`}, "req.headers?.authorization", true},
+		{"string parameter", map[string]string{"a.ts": `export function f(s: string) { return s.startsWith("a"); }`}, "s.startsWith", true},
+		{"array of a project class", map[string]string{"a.ts": `class Own { push() { return 1; } }
+export function f(xs: Own[]) { return xs.push(new Own()); }`}, "xs.push", true},
+		{"map of a project class", map[string]string{"a.ts": `class Own { get() { return 1; } }
+export function f(m: Map<string, Own>) { return m.get("a"); }`}, "m.get", true},
+		{"project type", map[string]string{"a.ts": `class Own { get() { return 1; } }
+export function f(o: Own | undefined) { return o!.get(); }`}, "o!.get", false},
+		{"record shadowed by the project", map[string]string{"a.ts": `type Record<K extends string, V> = { [k in K]: V } & { go(): void };
+export function f(r: Record<string, number>) { return r.go(); }`}, "r.go", false},
+		{"local from a project function returning a library alias", map[string]string{
+			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
+			"node_modules/neon/index.d.ts":   `export type Fn<A extends boolean, B extends boolean> = { query(s: string): Promise<unknown> };`,
+			"a.ts": `import type { Fn } from "neon";
+type Sql = Fn<false, false>;
+const o = { query: () => 1 };
+function getSql(): Sql | null { return null; }
+export async function f() { const client = getSql(); if (!client) return; return client.query("x"); }`}, "client.query", true},
+		{"parameter typed by a library alias from another project file", map[string]string{
+			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
+			"node_modules/neon/index.d.ts":   `export type Fn<A extends boolean, B extends boolean> = { query(s: string): Promise<unknown> };`,
+			"db.ts": `import type { Fn } from "neon";
+export type Sql = Fn<false, false>;`,
+			"a.ts": `import type { Sql } from "./db.ts";
+const o = { query: () => 1 };
+export async function f(sql: Sql | null) { if (!sql) return; return sql.query("x"); }`}, "sql.query", true},
+		{"parameter typed by a project alias of a project type", map[string]string{
+			"db.ts": `export type Sql = { query(s: string): number };`,
+			"a.ts": `import type { Sql } from "./db.ts";
+export function f(sql: Sql | null) { if (!sql) return; return sql.query("x"); }`}, "sql.query", false},
+		{"awaited library call", map[string]string{
+			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
+			"node_modules/neon/index.d.ts":   `export type Conn = { query(s: string): void }; export type Pool = { connect(): Promise<Conn> };`,
+			"a.ts": `import type { Pool } from "neon";
+const o = { query: () => 1 };
+export async function f(pool: Pool) { const client = await pool.connect(); return client.query("x"); }`}, "client.query", true},
+		{"library generic over a project type", map[string]string{
+			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
+			"node_modules/neon/index.d.ts":   `export type Box<T> = { query(): T };`,
+			"a.ts": `import type { Box } from "neon";
+class Own { query() { return 1; } }
+export function f(b: Box<Own>) { return b.query(); }`}, "b.query", false},
+		{"field narrowed through this", map[string]string{
+			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
+			"node_modules/neon/index.d.ts":   `export type Pool = { backup(): void };`,
+			"a.ts": `import type { Pool } from "neon";
+class MyPool { backup() { return 1; } }
+export class Job { pool: Pool | undefined; run() { if (this.pool instanceof MyPool) return this.pool.backup(); } }`}, "this.pool.backup", false},
+		{"awaited union holding a project promise", map[string]string{"a.ts": `class Own { run() { return 1; } }
+export async function f(p: Promise<Own> | undefined) { const r = await p!; return r.run(); }`}, "r.run", false},
+		{"global array merged by the project", map[string]string{"a.ts": `declare global { interface Array<T> { go(): void } }
+export function f(xs: number[]) { return xs.go(); }`}, "xs.go", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			p, obj := receiverOf(t, c.files, c.access)
+			if got := p.LibraryMembers(obj); got != c.want {
+				t.Fatalf("LibraryMembers(%s) = %v, want %v", obj.Text(), got, c.want)
+			}
+		})
+	}
+}

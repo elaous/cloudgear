@@ -772,6 +772,7 @@ tests/fixtures/router/schedule/query-bad.ts
 tests/fixtures/router/schedule/query-dup.ts
 tests/fixtures/router/schedule/query-forms.ts
 tests/fixtures/router/schedule/query-proto.ts
+tests/fixtures/router/schedule/query.ts
 tests/fixtures/router/schedule/substitution.ts
 tests/fixtures/router/scheduleflow/dec-accessor-bad-cron.ts
 tests/fixtures/router/scheduleflow/dec-accessor.ts
@@ -1009,3 +1010,5 @@ tests/fixtures/router/vercel/bad-response.ts
 tests/fixtures/router/vercel/bad-root.ts
 tests/fixtures/router/vercel/collide.ts
 tests/fixtures/router/vercel/main.ts
+tests/fixtures/router/vercel/many.ts
+tests/fixtures/router/vercel/mixed.ts

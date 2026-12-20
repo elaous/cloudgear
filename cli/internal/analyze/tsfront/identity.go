@@ -330,24 +330,8 @@ func (p *Project) typeName(t *Node) *Binding {
 // annotation is the shape named by a `: T` annotation: a plain reference, a type literal, `Promise<T>`, `T[]`, or a
 // union with only one type besides undefined and null.
 func (p *Project) annotation(holder *Node) *shape {
-	if holder == nil {
-		return nil
-	}
-	ann := holder
-	if holder.Type != "type_annotation" {
-		ann = holder.ChildByField("type")
-		if ann == nil {
-			ann = holder.FirstChildOfType("type_annotation")
-		}
-	}
-	if ann == nil {
-		return nil
-	}
-	for _, c := range ann.NamedChildren() {
-		if c.Type == "comment" {
-			continue
-		}
-		return p.typeNode(c)
+	if t := annotatedType(holder); t != nil {
+		return p.typeNode(t)
 	}
 	return nil
 }
@@ -388,7 +372,13 @@ func (p *Project) typeNode(t *Node) *shape {
 		}
 	case "generic_type":
 		name, args := t.ChildByField("name"), t.ChildByField("type_arguments")
-		if name == nil || args == nil || len(args.NamedChildren()) != 1 {
+		if name == nil || args == nil {
+			return nil
+		}
+		if name.Text() == "Record" && p.typeName(name) == nil {
+			return p.recordValues(args)
+		}
+		if len(args.NamedChildren()) != 1 {
 			return nil
 		}
 		inner := p.typeNode(args.NamedChildren()[0])
@@ -431,20 +421,8 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 	}
 	// An assertion gives the expression the asserted type; one this cannot read leaves it unknown.
 	if e.Type == "as_expression" || e.Type == "type_assertion" {
-		var typ *Node
-		for _, c := range e.NamedChildren() {
-			if c.Type == "comment" {
-				continue
-			}
-			if e.Type == "type_assertion" && c.Type == "type_arguments" {
-				if named := c.NamedChildren(); len(named) == 1 {
-					typ = named[0]
-				}
-			} else if e.Type == "as_expression" {
-				typ = c
-			}
-		}
-		if typ == nil || (typ.Type == "type_identifier" && typ.Text() == "const") || typ.Text() == "const" {
+		typ := assertedType(e)
+		if typ == nil || typ.Text() == "const" {
 			return p.typeOf(e.wrapped(), depth+1)
 		}
 		return p.typeNode(typ)
@@ -485,6 +463,21 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 	case "subscript_expression":
 		if recv := p.typeOf(e.ChildByField("object"), depth+1); recv != nil {
 			return recv.elem
+		}
+		return nil
+	case "binary_expression":
+		// `x || {}` and `x ?? {}` only add an empty default.
+		if op := e.ChildByField("operator"); op != nil && (op.Text() == "||" || op.Text() == "??") {
+			right := e.ChildByField("right")
+			for right != nil && right.Type == "parenthesized_expression" {
+				right = right.wrapped()
+			}
+			if right != nil && right.Type == "object" {
+				left := p.typeOf(e.ChildByField("left"), depth+1)
+				if left != nil && p.inertDefault(left, right) {
+					return left
+				}
+			}
 		}
 		return nil
 	case "this":
@@ -551,6 +544,55 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 	return nil
 }
 
+// recordValues is the element shape of `Record<string, V>` or `Record<number, V>`.
+func (p *Project) recordValues(args *Node) *shape {
+	named := args.NamedChildren()
+	if len(named) != 2 || named[0].Type != "predefined_type" || (named[0].Text() != "string" && named[0].Text() != "number") {
+		return nil
+	}
+	if v := p.typeNode(named[1]); v != nil {
+		return &shape{elem: v}
+	}
+	return nil
+}
+
+// inertDefault is an object literal of primitive values whose keys the shape already declares.
+func (p *Project) inertDefault(s *shape, lit *Node) bool {
+	for _, c := range lit.NamedChildren() {
+		switch c.Type {
+		case "comment":
+		case "pair":
+			key, value := c.ChildByField("key"), c.ChildByField("value")
+			if key == nil || value == nil || key.Type != "property_identifier" || p.findMember(s, key.Text(), 0) == nil {
+				return false
+			}
+			switch value.Unwrap().Type {
+			case "number", "string", "true", "false", "null", "undefined":
+			default:
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// nullish is a `null` or an unshadowed `undefined`.
+func (p *Project) nullish(e *Node) bool {
+	e = e.Unwrap()
+	if e == nil {
+		return false
+	}
+	switch e.Type {
+	case "null", "undefined":
+		return true
+	case "identifier":
+		return e.Text() == "undefined" && p.Reference(e) == nil
+	}
+	return false
+}
+
 // bindingShape is the shape of the value a binding holds.
 func (p *Project) bindingShape(b *Binding, depth int) *shape {
 	if b == nil {
@@ -561,6 +603,18 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 		// A static member is looked up on the class itself.
 		return &shape{decl: b, static: true}
 	case "const", "let", "var":
+		if b.Decl != nil && b.Decl.Type == "for_in_statement" {
+			if b.Decl.ChildByField("left") != b.Node || !b.Decl.HasChildOfType("of") {
+				return nil
+			}
+			if s := p.typeOf(b.Decl.ChildByField("right"), depth+1); s != nil {
+				if s.elem != nil && s.elem.promised != nil && b.Decl.HasChildOfType("await") {
+					return s.elem.promised
+				}
+				return s.elem
+			}
+			return nil
+		}
 		if b.Decl == nil || b.Decl.ChildByField("name") != b.Node {
 			return nil
 		}
@@ -640,7 +694,8 @@ func (p *Project) memberType(m *member, depth int) *shape {
 // returnType is the shape a method returns, when it says `this` or names one.
 func (p *Project) returnType(m *member, recv *shape) *shape {
 	ret := m.node.ChildByField("return_type")
-	if ret == nil {
+	field := ret == nil
+	if field {
 		ret = m.node.ChildByField("type")
 	}
 	if ret == nil {
@@ -648,6 +703,17 @@ func (p *Project) returnType(m *member, recv *shape) *shape {
 	}
 	if strings.TrimSpace(strings.TrimPrefix(ret.Text(), ":")) == "this" {
 		return recv
+	}
+	// A property typed `() => T` returns T when called.
+	if t := annotatedType(ret); field && t != nil && t.Type == "function_type" {
+		r := t.ChildByField("return_type")
+		if r == nil || t.ChildByField("type_parameters") != nil {
+			return nil
+		}
+		if r.Text() == "this" {
+			return recv
+		}
+		return p.typeNode(r)
 	}
 	return p.annotation(ret)
 }
@@ -704,10 +770,10 @@ func (p *Project) returnOf(fn *Node, depth int) *shape {
 			for _, c := range n.NamedChildren() {
 				value = c
 			}
-			s := (*shape)(nil)
-			if value != nil {
-				s = p.typeOf(value, depth+1)
+			if value == nil || p.nullish(value) {
+				return
 			}
+			s := p.typeOf(value, depth+1)
 			switch {
 			case s == nil:
 				consistent = false

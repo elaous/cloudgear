@@ -372,7 +372,13 @@ func (p *Project) typeNode(t *Node) *shape {
 		}
 	case "generic_type":
 		name, args := t.ChildByField("name"), t.ChildByField("type_arguments")
-		if name == nil || args == nil || len(args.NamedChildren()) != 1 {
+		if name == nil || args == nil {
+			return nil
+		}
+		if name.Text() == "Record" && p.typeName(name) == nil {
+			return p.recordValues(args)
+		}
+		if len(args.NamedChildren()) != 1 {
 			return nil
 		}
 		inner := p.typeNode(args.NamedChildren()[0])
@@ -466,8 +472,11 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			for right != nil && right.Type == "parenthesized_expression" {
 				right = right.wrapped()
 			}
-			if right != nil && right.Type == "object" && len(right.NamedChildren()) == 0 {
-				return p.typeOf(e.ChildByField("left"), depth+1)
+			if right != nil && right.Type == "object" {
+				left := p.typeOf(e.ChildByField("left"), depth+1)
+				if left != nil && p.inertDefault(left, right) {
+					return left
+				}
 			}
 		}
 		return nil
@@ -533,6 +542,40 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		}
 	}
 	return nil
+}
+
+// recordValues is the element shape of `Record<string, V>` or `Record<number, V>`.
+func (p *Project) recordValues(args *Node) *shape {
+	named := args.NamedChildren()
+	if len(named) != 2 || named[0].Type != "predefined_type" || (named[0].Text() != "string" && named[0].Text() != "number") {
+		return nil
+	}
+	if v := p.typeNode(named[1]); v != nil {
+		return &shape{elem: v}
+	}
+	return nil
+}
+
+// inertDefault is an object literal of primitive values whose keys the shape already declares.
+func (p *Project) inertDefault(s *shape, lit *Node) bool {
+	for _, c := range lit.NamedChildren() {
+		switch c.Type {
+		case "comment":
+		case "pair":
+			key, value := c.ChildByField("key"), c.ChildByField("value")
+			if key == nil || value == nil || key.Type != "property_identifier" || p.findMember(s, key.Text(), 0) == nil {
+				return false
+			}
+			switch value.Unwrap().Type {
+			case "number", "string", "true", "false", "null", "undefined":
+			default:
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // nullish is a `null` or an unshadowed `undefined`.

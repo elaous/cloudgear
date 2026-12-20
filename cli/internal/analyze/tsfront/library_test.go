@@ -220,6 +220,14 @@ const routes: Promise<Route>[] = [];
 export async function f() { for await (const r of routes) return r.regex; }`, "r.regex", "regex: RegExp"},
 		{"local function returning an object or null", `function parse(s: string) { if (!s) return null; if (s === "x") return; return { tier: s, id: s }; }
 export function f(xs: string[]) { for (const x of xs) { const p = parse(x); if (!p) continue; return p.tier; } }`, "p.tier", "tier: s"},
+		{"record read defaulted to a literal", `interface Totals { count: number; bytes: number }
+export function f(keys: string[]) { const byTier: Record<string, Totals> = {}; for (const k of keys) { const totals = byTier[k] || { count: 0, bytes: 0 }; totals.count++; } }`, "totals.count", "count: number"},
+		{"default literal with a key the type lacks", `interface Totals { count: number }
+export function f(byTier: Record<string, Totals>, k: string) { const totals = byTier[k] || { count: 0, extra: 0 }; return totals.count; }`, "totals.count", ""},
+		{"default literal with a non-primitive value", `interface Totals { count: unknown }
+export function f(byTier: Record<string, Totals>, k: string) { const totals = byTier[k] || { count: () => 1 }; return totals.count; }`, "totals.count", ""},
+		{"record keyed by a union is not read", `interface Totals { count: number }
+export function f(byTier: Record<"a" | "b", Totals>) { return byTier["a"].count; }`, "byTier[\"a\"].count", ""},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

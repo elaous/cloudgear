@@ -175,6 +175,19 @@ export async function f(u: string) { let r: Response; r = await fetch(u); if (!R
 		{"property path passed to a project guard", with(`class Own { go() { return 1; } }
 function isOwn(x: unknown): x is Own { return x instanceof Own; }
 export function f(r: Response) { if (isOwn(r.body)) return r.body.go(); }`), "r.body.go", false},
+		{"computed read of a guarded property", with(`class Own { go() { return 1; } }
+function isOwn(x: unknown): x is Own { return x instanceof Own; }
+const k = "body";
+export function f(r: Response) { if (isOwn(r.body)) return r[k].go(); }`), "r[k].go", false},
+		{"numeric and string index of a guarded element", with(`class Own { go() { return 1; } }
+function isOwn(x: unknown): x is Own { return x instanceof Own; }
+export function f(r: Response) { if (isOwn(r["0"].body)) return r[0].body.go(); }`), "r[0].body.go", false},
+		{"guard in an importing file", map[string]string{
+			"b.ts": `export const r: Response = new Response();`,
+			"a.ts": `import { r as s } from "./b";
+class Own { go() { return 1; } }
+function isOwn(x: unknown): x is Own { return x instanceof Own; }
+export function f() { if (isOwn(s.body)) return s.body.go(); }`}, "s.body.go", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},

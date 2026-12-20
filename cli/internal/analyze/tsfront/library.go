@@ -571,16 +571,42 @@ func isConstructorSide(n *Node) bool {
 
 // narrowed reports whether a check could give the variable a project type.
 func (p *Project) narrowed(b *Binding) bool {
-	if done, ok := p.narrowing[b]; ok {
-		return done
+	if done, ok := p.narrowing[b]; ok && done.files == len(p.files) {
+		return done.found
 	}
 	if p.narrowing == nil {
-		p.narrowing = map[*Binding]bool{}
+		p.narrowing = map[*Binding]narrowState{}
 	}
-	p.narrowing[b] = true
+	p.narrowing[b] = narrowState{found: true, files: len(p.files)}
+	delete(p.guardedPaths, b)
 	rooted := func(n *Node) bool { return p.rootedAt(n, b) }
 	found := false
-	b.File.Root.Walk(func(n *Node) bool {
+	// Importing files can narrow the binding too.
+	files := []*File{b.File}
+	for _, f := range p.files {
+		if f != nil && f != b.File {
+			files = append(files, f)
+		}
+	}
+	for _, f := range files {
+		if found {
+			break
+		}
+		p.narrowIn(f, b, rooted, &found)
+	}
+	p.narrowing[b] = narrowState{found: found, files: len(p.files)}
+	return found
+}
+
+// narrowState memoizes narrowed for the set of files loaded when it ran.
+type narrowState struct {
+	found bool
+	files int
+}
+
+func (p *Project) narrowIn(f *File, b *Binding, rooted func(*Node) bool, out *bool) {
+	found := false
+	f.Root.Walk(func(n *Node) bool {
 		switch n.Type {
 		case "binary_expression":
 			if op := n.ChildByField("operator"); op != nil && (op.Text() == "instanceof" || op.Text() == "in") {
@@ -603,14 +629,11 @@ func (p *Project) narrowed(b *Binding) bool {
 						continue
 					}
 					// A guard on a property path narrows only that path.
-					if path := pathKey(arg); path != "" {
+					if path := pathSegments(arg); path != nil {
 						if p.guardedPaths == nil {
-							p.guardedPaths = map[*Binding]map[string]bool{}
+							p.guardedPaths = map[*Binding][][]string{}
 						}
-						if p.guardedPaths[b] == nil {
-							p.guardedPaths[b] = map[string]bool{}
-						}
-						p.guardedPaths[b][path] = true
+						p.guardedPaths[b] = append(p.guardedPaths[b], path)
 						continue
 					}
 					found = true
@@ -619,52 +642,66 @@ func (p *Project) narrowed(b *Binding) bool {
 		}
 		return !found
 	})
-	p.narrowing[b] = found
-	return found
+	*out = *out || found
 }
 
-// pathKey names a property path such as `r.status` or `r["status"]`, or is empty for anything else.
-func pathKey(n *Node) string {
+// pathSegments splits a property path such as `r.status`, `r["status"]` or `r[0]` into its keys after the root,
+// with "*" for a computed index; it is nil for anything that is not a property path.
+func pathSegments(n *Node) []string {
 	n = n.Unwrap()
 	if n == nil {
-		return ""
+		return nil
 	}
+	var key string
 	switch n.Type {
 	case "member_expression":
 		prop := n.ChildByField("property")
 		if prop == nil {
-			return ""
+			return nil
 		}
-		return pathRoot(n.ChildByField("object")) + "." + prop.Text()
+		key = prop.Text()
 	case "subscript_expression":
 		index := n.ChildByField("index")
 		if index == nil {
-			return ""
+			return nil
 		}
-		v, ok := index.StringValue()
-		if !ok {
-			return pathRoot(n.ChildByField("object")) + "[]"
+		key = "*"
+		if v, ok := index.StringValue(); ok {
+			key = v
+		} else if index.Type == "number" {
+			key = index.Text()
 		}
-		return pathRoot(n.ChildByField("object")) + "." + v
+	default:
+		return nil
 	}
-	return ""
+	object := n.ChildByField("object").Unwrap()
+	if object != nil && object.Type == "identifier" {
+		return []string{key}
+	}
+	prefix := pathSegments(object)
+	if prefix == nil {
+		return nil
+	}
+	return append(prefix, key)
 }
 
-func pathRoot(n *Node) string {
-	n = n.Unwrap()
-	if n != nil && n.Type == "identifier" {
-		return n.Text()
+// samePath compares two paths key by key, with "*" matching any key.
+func samePath(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
 	}
-	if k := pathKey(n); k != "" {
-		return k
+	for i := range a {
+		if a[i] != b[i] && a[i] != "*" && b[i] != "*" {
+			return false
+		}
 	}
-	return "?"
+	return true
 }
 
 // guardedPath is a property path that was passed to a possible type guard.
 func (p *Project) guardedPath(n *Node) bool {
-	key := pathKey(n)
-	if key == "" {
+	path := pathSegments(n)
+	if path == nil {
 		return false
 	}
 	root := n.Unwrap()
@@ -678,14 +715,11 @@ func (p *Project) guardedPath(n *Node) bool {
 	if b == nil {
 		return false
 	}
-	p.narrowed(b)
-	paths := p.guardedPaths[b]
-	if paths[key] {
+	if p.narrowed(b) {
 		return true
 	}
-	// A computed index matches any element.
-	for k := range paths {
-		if strings.HasSuffix(k, "[]") && strings.HasPrefix(key, strings.TrimSuffix(k, "[]")) {
+	for _, g := range p.guardedPaths[b] {
+		if samePath(g, path) {
 			return true
 		}
 	}
@@ -698,7 +732,7 @@ func (p *Project) rootedAt(n *Node, b *Binding) bool {
 	for n != nil && (n.Type == "member_expression" || n.Type == "subscript_expression") {
 		n = n.ChildByField("object").Unwrap()
 	}
-	return n != nil && n.Type == "identifier" && n.Text() == b.Name && p.Reference(n) == b
+	return n != nil && n.Type == "identifier" && p.Reference(n) == b
 }
 
 // mayGuard is a callee that may be a type guard for the variable.

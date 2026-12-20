@@ -1,6 +1,6 @@
 # Command-line reference
 
-Every `cloudgear` command and option. `cloudgear --help` prints the commands and most of the options. For what `generate` infers from the code, see [generate.md](generate.md); for remote state, see [state.md](state.md); for adopting existing resources, see [import.md](import.md).
+Every `cloudgear` command and option. `cloudgear --help` prints the same list. For what `generate` infers from the code, see [generate.md](generate.md); for remote state, see [state.md](state.md); for adopting existing resources, see [import.md](import.md).
 
 ## Commands and options
 
@@ -59,6 +59,8 @@ Options (the command an option applies to is in parentheses):
 | `--no-build` | Do not run site build commands (`generate`) |
 | `--build` | Build the Go artifact a Go setup names (`go build` for linux, zipped) before reading it (`generate`) |
 | `--bundler <command>` | Bundle functions with this shell command instead of Bun; it gets `CLOUDGEAR_ENTRY` (the entry file) and `CLOUDGEAR_OUTFILE` (where it MUST write the ESM bundle) (`generate`) |
+| `-h`, `--help` | Print the commands and options |
+| `--version` | Print the version; it MUST be the only argument |
 
 See [`examples/router-app`](../examples/router-app) for a complete app and [`examples/cdn-app`](../examples/cdn-app) for one with
 domains and a CDN.

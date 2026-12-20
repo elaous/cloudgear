@@ -75,6 +75,7 @@ Options:
   --tag <key=value>      Extra tag or label on the resources (repeatable)
   --allow-empty-remote   Start from an empty remote state although a local one has entries (apply, destroy)
   --ignore-unsaved       Go on although a state.json.unsaved file exists (apply, destroy)
+  --permissions          Also list the access each function gets, as a change from the state (plan, apply, destroy)
   --project <name>       Project name used to prefix function names
   --invoker <arn>        IAM role/user ARN or account id allowed to call the functions (repeatable)
   --reserved-concurrency <n>  Cap each function's concurrent executions
@@ -97,6 +98,7 @@ Options:
   --arn <arn>            Import exactly this certificate, distribution, function, rule or bucket (import)
   --write-policies <dir> Also write the IAM policies of imported functions' roles and bucket policies there as JSON (import)
   -h, --help             Show this text
+  --version              Print the version (alone)
 `
 
 type options struct {

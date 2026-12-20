@@ -205,3 +205,37 @@ export default async function handler() { greet({ user: { name: "x" } }); return
 		t.Fatalf("uses %v, want basea and not baseb", got)
 	}
 }
+
+func TestMethodsPassedAsValuesReachImplementations(t *testing.T) {
+	cases := map[string]string{
+		"callback": `import { sa } from "./stores.ts";
+interface Svc { flush(): unknown }
+class S implements Svc { flush() { return sa.get("k"); } }
+function later(f: () => unknown) { return f(); }
+function use(s: Svc) { return later(s.flush); }
+export default async function handler() { return use(new S()); }
+`,
+		"bound override": `import { sa } from "./stores.ts";
+class A { go(): unknown { return null; } start() { return [1].map(this.go.bind(this)); } }
+class B extends A { go() { return sa.get("k"); } }
+export default async function handler() { return new B().start(); }
+`,
+		"member copied by a spread": `import { sa } from "./stores.ts";
+interface Svc { run(): unknown; name(): unknown }
+const base = { run() { return sa.get("k"); } };
+const all: Svc[] = [{ ...base, name: () => 1 }];
+export default async function handler() { return all.map((s) => s.run()); }
+`,
+	}
+	for name, handler := range cases {
+		t.Run(name, func(t *testing.T) {
+			m, err := analyzeFiles(t, map[string]string{"handler.ts": handler})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := usedResources(m); !got["basea"] {
+				t.Fatalf("uses %v, want basea", got)
+			}
+		})
+	}
+}

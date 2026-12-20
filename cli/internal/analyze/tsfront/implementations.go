@@ -74,15 +74,6 @@ func (p *Project) Implementations(m *Node, within map[*File]bool, subclassesOnly
 	return out
 }
 
-// calledMember is `x.m` called as `x.m(...)`, the only access that runs the code an implementation of m holds.
-func calledMember(access *Node) bool {
-	for access.Parent != nil && (access.Parent.Type == "parenthesized_expression" || access.Parent.Type == "non_null_expression") {
-		access = access.Parent
-	}
-	p := access.Parent
-	return p != nil && p.Type == "call_expression" && p.ChildByField("function") == access
-}
-
 // ExactReceiver is a receiver whose class is known exactly and typed as such: `super`, `new C()`, or a const with
 // no annotation that holds `new C()`.
 func (p *Project) ExactReceiver(obj *Node) bool {
@@ -243,7 +234,7 @@ func (p *Project) mayBeCallable(t *Node, depth int) bool {
 		if t.Type == "generic_type" {
 			name = t.ChildByField("name")
 		}
-		if name == nil || name.Type != "type_identifier" {
+		if name == nil || name.Type != "type_identifier" || typeParameter(name) {
 			return true
 		}
 		b := p.Ultimate(name.File.scopeAt(name).lookup(name.Text()))
@@ -459,7 +450,7 @@ func (p *Project) baseClass(class *Node) (next *Node, readable, foreign bool) {
 		ns := obj.File.scopeAt(obj).lookup(obj.Text())
 		switch {
 		case ns == nil:
-			return nil, true, true
+			return nil, false, false
 		case ns.Kind == "import" && ns.Import != nil && ns.Import.Imported == "*":
 			hop := &Binding{Name: prop.Text(), File: ns.File, Kind: "import", Import: &ImportRef{ns.Import.Specifier, prop.Text()}}
 			if p.LeavesApp(hop) {
@@ -541,10 +532,11 @@ func (p *Project) spreadLiteral(spread *Node) *Node {
 	case "member_expression":
 		b = p.Ultimate(p.Member(v))
 	}
-	if b == nil || b.Kind != "const" || b.Init == nil || b.Decl == nil || b.Decl.ChildByField("name") != b.Node {
+	if b == nil || b.Kind != "const" || b.Init == nil || b.Decl == nil || b.Decl.ChildByField("name") != b.Node || annotatedType(b.Decl) != nil {
 		return nil
 	}
-	if lit := b.Init.Unwrap(); lit.Type == "object" {
+	// A cast or annotation lets the value hold names its literal does not show.
+	if lit := b.Init.unwrapKeepingType(); lit.Type == "object" {
 		return lit
 	}
 	return nil
@@ -560,9 +552,18 @@ func (p *Project) objectImplementations(obj *Node, name string, required map[str
 			}
 		}
 	}
+	return p.objectMembers(obj, name, 0)
+}
+
+// objectMembers are an object literal's members named name, including those a spread of a const literal copies.
+func (p *Project) objectMembers(obj *Node, name string, depth int) []*Node {
 	var members []*Node
 	for _, c := range obj.NamedChildren() {
 		switch c.Type {
+		case "spread_element":
+			if inner := p.spreadLiteral(c); inner != nil && depth < 4 {
+				members = append(members, p.objectMembers(inner, name, depth+1)...)
+			}
 		case "pair":
 			if keyName(c.ChildByField("key")) == name {
 				members = append(members, c)

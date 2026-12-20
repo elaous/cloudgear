@@ -454,7 +454,7 @@ func (s *envScan) declarations(n *Node) []*Node {
 			out = append(out, m.node)
 		}
 		obj := parent.ChildByField("object")
-		if !calledMember(parent) || s.p.ExactReceiver(obj) {
+		if s.p.ExactReceiver(obj) {
 			return out
 		}
 		impls := s.p.Implementations(m.node, s.within, obj != nil && obj.Type == "this")

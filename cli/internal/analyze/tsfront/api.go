@@ -221,7 +221,7 @@ func (p *Project) NamespaceTarget(b *Binding) (exports []*Binding, ok bool) {
 		return nil, false
 	}
 	for _, st := range f.Root.Children {
-		if st.Type == "export_statement" && st.HasChildOfType("=") {
+		if st.Type == "export_statement" && (st.HasChildOfType("=") || st.HasChildOfType("import_alias")) {
 			return nil, false
 		}
 	}
@@ -251,7 +251,7 @@ func traceableExport(b *Binding) bool {
 		return true
 	case "function":
 		return b.Decl != nil
-	case "const", "let", "var":
+	case "const":
 		return b.Decl != nil && b.Decl.Type == "variable_declarator" && b.Decl.ChildByField("name") == b.Node
 	case "class":
 		body := b.Decl.ChildByField("body")

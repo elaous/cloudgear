@@ -552,6 +552,10 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			return
 		}
+		if a.namespaceValue(n) {
+			a.deep++
+			defer func() { a.deep-- }()
+		}
 		for _, decl := range decls {
 			if decl.Type == "variable_declarator" && decl.ChildByField("name") == n {
 				continue
@@ -622,11 +626,16 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			switch decl.Type {
 			case "class_declaration", "abstract_class_declaration":
-				if body := decl.ChildByField("body"); body != nil {
+				for _, c := range a.classChain(decl) {
+					body := c.ChildByField("body")
+					if body == nil {
+						continue
+					}
 					for _, m := range body.Children {
-						if m.Type == "method_definition" && memberNameOf(m) == "constructor" {
+						switch {
+						case m.Type == "method_definition" && (memberNameOf(m) == "constructor" || a.deep > 0):
 							trace(m, n, true)
-						} else if m.Type == "public_field_definition" {
+						case m.Type == "public_field_definition":
 							if v := m.ChildByField("value"); v != nil {
 								trace(v, n, true)
 							}
@@ -683,6 +692,51 @@ func (a *Analyzer) isLocal(decl *tsfront.Node) bool {
 		}
 	}
 	return false
+}
+
+// namespaceValue is a module namespace import used as a value rather than as `m.x` or in a type.
+func (a *Analyzer) namespaceValue(n *tsfront.Node) bool {
+	if n.Type != "identifier" && n.Type != "shorthand_property_identifier" {
+		return false
+	}
+	b := a.P.Reference(n)
+	if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Imported != "*" {
+		return false
+	}
+	p := n.Parent
+	return p != nil && (p.Type != "member_expression" || p.ChildByField("object") != n) && p.Type != "nested_type_identifier" && p.Type != "nested_identifier" && p.Type != "type_query"
+}
+
+// classChain is a class and, where code reached it through a namespace value, the project classes it extends.
+func (a *Analyzer) classChain(decl *tsfront.Node) []*tsfront.Node {
+	out := []*tsfront.Node{decl}
+	if a.deep == 0 {
+		return out
+	}
+	seen := map[*tsfront.Node]bool{decl: true}
+	for c := decl; c != nil; {
+		var next *tsfront.Node
+		c.Walk(func(n *tsfront.Node) bool {
+			if next != nil || n.Type == "class_body" {
+				return false
+			}
+			if n.Type == "extends_clause" {
+				if v := n.ChildByField("value"); v != nil && v.Type == "identifier" {
+					if b := a.P.Reference(v); b != nil && b.Kind == "class" && b.Decl != nil && a.isLocal(b.Decl) && !seen[b.Decl] {
+						next = b.Decl
+					}
+				}
+				return false
+			}
+			return true
+		})
+		if next != nil {
+			seen[next] = true
+			out = append(out, next)
+		}
+		c = next
+	}
+	return out
 }
 
 // usageDeclarations are the declarations an identifier-like node names, as the type checker reports them. Where

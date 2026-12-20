@@ -38,6 +38,22 @@ func TestModuleNamespacePassedAsAValue(t *testing.T) {
 		t.Fatalf("uses %+v, want nsbucket reached through the namespace", model.Functions[0].Uses)
 	}
 
+	model, err = analyzeSetup("setup-classes.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"nsinherited", "nsinstance"} {
+		found := false
+		for _, u := range model.Functions[0].Uses {
+			if u.Resource == want && len(u.Accesses) > 0 {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("uses %+v, want %s reached through a class the namespace exports", model.Functions[0].Uses, want)
+		}
+	}
+
 	if _, err := analyzeSetup("setup-reexport.ts"); err == nil || !strings.Contains(err.Error(), "module namespace used as a value") {
 		t.Fatalf("err = %v, want the namespace of a module with export * refused", err)
 	}

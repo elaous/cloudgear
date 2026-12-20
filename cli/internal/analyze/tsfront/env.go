@@ -411,7 +411,14 @@ func (s *envScan) declarations(n *Node) []*Node {
 		if b != nil && b.Kind == "import" && b.Import != nil && b.Import.Imported == "*" {
 			if parent := n.Parent; parent == nil || parent.Type != "member_expression" || parent.ChildByField("object") != n {
 				// A module namespace used as a value may reach any of its exports.
-				exports, _ := s.p.NamespaceTarget(b)
+				exports, ok := s.p.NamespaceTarget(b)
+				if !ok {
+					rel, err := filepath.Rel(s.p.Root, n.File.Path)
+					if err != nil {
+						rel = n.File.Path
+					}
+					s.unresolved[fmt.Sprintf("%s:%d: %s (namespace value)", filepath.ToSlash(rel), lineOf(n), n.Text())] = true
+				}
 				var out []*Node
 				for _, x := range exports {
 					out = append(out, s.bindingRegion(x)...)
@@ -606,7 +613,7 @@ func (s *envScan) scan(region *Node) {
 // noteUnresolved records what the scan could not follow at this node.
 func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 	switch n.Type {
-	case "identifier":
+	case "identifier", "shorthand_property_identifier":
 		if n.File.sites[n] || (n.Parent != nil && notReference[n.Parent.Type] && n.Parent.Type != "extends_clause" && n.Parent.Type != "implements_clause") {
 			return
 		}

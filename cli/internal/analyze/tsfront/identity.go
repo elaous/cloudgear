@@ -139,6 +139,8 @@ type shape struct {
 	promised, elem *shape
 	// static means the class value itself, whose members are the static ones; otherwise an instance.
 	static bool
+	// record marks an elem read through an index signature, not an array.
+	record bool
 }
 
 // staticMember reports a class member declared `static`.
@@ -159,7 +161,23 @@ func (s *shape) file() *File {
 }
 
 func sameShape(a, b *shape) bool {
-	return a != nil && b != nil && a.decl == b.decl && a.lit == b.lit && a.promised == nil && b.promised == nil && a.elem == nil && b.elem == nil
+	return a != nil && b != nil && a.decl == b.decl && a.lit == b.lit && a.static == b.static && a.promised == nil && b.promised == nil && a.elem == nil && b.elem == nil
+}
+
+// destructuredKey is the property a top-level `{ key }` or `{ key: name }` pattern binds to node.
+func destructuredKey(pattern, node *Node) string {
+	if pattern == nil || pattern.Type != "object_pattern" || node == nil || node.Parent == nil {
+		return ""
+	}
+	switch parent := node.Parent; {
+	case node.Type == "shorthand_property_identifier_pattern" && parent == pattern:
+		return node.Text()
+	case parent.Type == "pair_pattern" && parent.Parent == pattern && parent.ChildByField("value") == node:
+		if key := parent.ChildByField("key"); key != nil && key.Type != "computed_property_name" {
+			return keyName(key)
+		}
+	}
+	return ""
 }
 
 // sameType compares shapes through arrays and promises.
@@ -225,10 +243,7 @@ func (p *Project) memberIdentity(m *member) *Identity {
 }
 
 func memberKey(n *Node) string {
-	if k := n.ChildByField("key"); k != nil {
-		return k.Text()
-	}
-	return ""
+	return keyName(n.ChildByField("key"))
 }
 
 func memberName(n *Node) string {
@@ -575,11 +590,15 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			if recv == nil || prop == nil {
 				return nil
 			}
-			if recv.elem != nil && e.ChildByField("type_arguments") == nil {
-				if sameArray[prop.Text()] {
+			if recv.elem != nil && !recv.record && e.ChildByField("type_arguments") == nil && !p.augmentationsNear(e.File.Path).global {
+				name := prop.Text()
+				if narrowingCallbacks[name] && !p.plainCallback(e) {
+					return nil
+				}
+				if sameArray[name] {
 					return recv
 				}
-				if oneElement[prop.Text()] {
+				if oneElement[name] {
 					return recv.elem
 				}
 			}
@@ -604,7 +623,7 @@ func (p *Project) recordValues(args *Node) *shape {
 		return nil
 	}
 	if v := p.typeNode(named[1]); v != nil {
-		return &shape{elem: v}
+		return &shape{elem: v, record: true}
 	}
 	return nil
 }
@@ -633,7 +652,9 @@ func (p *Project) inertDefault(s *shape, lit *Node) bool {
 
 // nullish is a `null` or an unshadowed `undefined`.
 func (p *Project) nullish(e *Node) bool {
-	e = e.Unwrap()
+	for e != nil && e.Type == "parenthesized_expression" {
+		e = e.wrapped()
+	}
 	if e == nil {
 		return false
 	}
@@ -668,6 +689,15 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 			}
 			return nil
 		}
+		if b.Decl != nil && b.Decl.Type == "variable_declarator" {
+			if key := destructuredKey(b.Decl.ChildByField("name"), b.Node); key != "" {
+				recv := p.annotation(b.Decl)
+				if recv == nil {
+					recv = p.typeOf(b.Decl.ChildByField("value"), depth+1)
+				}
+				return p.memberType(p.findMember(recv, key, 0), depth+1)
+			}
+		}
 		if b.Decl == nil || b.Decl.ChildByField("name") != b.Node {
 			return nil
 		}
@@ -689,11 +719,15 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 			return declared
 		}
 		if params := b.Decl.Parent; params != nil && params.Parent != nil && (params.Parent.Type == "arrow_function" || params.Parent.Type == "function_expression") {
-			index := -1
-			for i, c := range params.NamedChildren() {
+			index, i := -1, 0
+			for _, c := range params.NamedChildren() {
+				if c.Type == "comment" || (c.Type == "required_parameter" && c.ChildByField("pattern") != nil && c.ChildByField("pattern").Type == "this") {
+					continue
+				}
 				if c == b.Decl {
 					index = i
 				}
+				i++
 			}
 			return p.callbackElement(params.Parent, index, depth+1)
 		}
@@ -782,6 +816,102 @@ var sameArray = map[string]bool{"filter": true, "slice": true, "sort": true, "re
 
 // oneElement are array methods that return one of the elements.
 var oneElement = map[string]bool{"find": true, "findLast": true, "at": true, "pop": true, "shift": true}
+
+// narrowingCallbacks are array methods whose result a type-predicate callback narrows.
+var narrowingCallbacks = map[string]bool{"filter": true, "find": true, "findLast": true}
+
+// plainCallback is a call whose first argument is an inline callback that cannot be a type predicate.
+func (p *Project) plainCallback(call *Node) bool {
+	args := call.ChildByField("arguments")
+	if args == nil {
+		return false
+	}
+	var cb *Node
+	for _, a := range args.NamedChildren() {
+		if a.Type != "comment" {
+			cb = a
+			break
+		}
+	}
+	if cb == nil || (cb.Type != "arrow_function" && cb.Type != "function_expression") || cb.ChildByField("return_type") != nil {
+		return false
+	}
+	body := cb.ChildByField("body")
+	if body == nil {
+		return false
+	}
+	if body.Type != "statement_block" {
+		return p.plainCondition(body)
+	}
+	plain := true
+	var visit func(n *Node)
+	visit = func(n *Node) {
+		if !plain || (n != body && functionish[n.Type]) {
+			return
+		}
+		if n.Type == "return_statement" {
+			for _, c := range n.NamedChildren() {
+				if c.Type != "comment" && !p.plainCondition(c) {
+					plain = false
+				}
+			}
+			return
+		}
+		for _, c := range n.Children {
+			visit(c)
+		}
+	}
+	visit(body)
+	return plain
+}
+
+// plainCondition is a returned condition that cannot narrow to another type.
+func (p *Project) plainCondition(e *Node) bool {
+	for e != nil && e.Type == "parenthesized_expression" {
+		e = e.wrapped()
+	}
+	if e == nil {
+		return false
+	}
+	switch e.Type {
+	case "binary_expression":
+		op := e.ChildByField("operator")
+		if op == nil {
+			return false
+		}
+		switch op.Text() {
+		case "instanceof", "in":
+			return false
+		case "&&", "||", "??":
+			return p.plainCondition(e.ChildByField("left")) && p.plainCondition(e.ChildByField("right"))
+		}
+		return true
+	case "unary_expression":
+		if op := e.ChildByField("operator"); op != nil && op.Text() == "!" {
+			return p.plainCondition(e.ChildByField("argument"))
+		}
+		return true
+	case "call_expression":
+		fn := e.ChildByField("function")
+		if fn != nil && fn.Type == "member_expression" {
+			return p.LibraryTyped(fn.ChildByField("object"))
+		}
+		if fn == nil || fn.Type != "identifier" {
+			return false
+		}
+		b := p.Reference(fn)
+		if b == nil {
+			return plainGlobals[fn.Text()] && p.untouchedGlobal(fn)
+		}
+		return (b.Kind == "function" || b.Kind == "const") && !p.guardDeclaration(b.Decl)
+	case "member_expression", "subscript_expression", "identifier", "true", "false", "number", "string", "template_string":
+		return true
+	}
+	return false
+}
+
+// plainGlobals are global functions that are never type predicates.
+var plainGlobals = map[string]bool{"Number": true, "String": true, "Boolean": true, "isNaN": true, "isFinite": true, "parseInt": true, "parseFloat": true}
 
 // comparators are array methods whose callback takes two elements.
 var comparators = map[string]bool{"sort": true, "toSorted": true}

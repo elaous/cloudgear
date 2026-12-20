@@ -265,6 +265,25 @@ export function f(limit: number) { const cold = raw as Row[]; const work = limit
 type B = { source: number };
 declare const a: A; declare const b: B;
 export function f(c: boolean) { const x = c ? a : b; return x.source; }`, "x.source", ""},
+		{"map after a filter that narrows with instanceof", `class Base { run() { return 1; } }
+class Job extends Base { run() { return 2; } }
+export function f(xs: Base[]) { return xs.filter((x) => x instanceof Job).map((j) => j.run()); }`, "j.run", ""},
+		{"element found by a guard function", `class Base { run() { return 1; } }
+class Job extends Base { run() { return 2; } }
+function isJob(x: Base): x is Job { return x instanceof Job; }
+export function f(xs: Base[]) { const j = xs.find(isJob); if (!j) return; return j.run(); }`, "j.run", ""},
+		{"filter with a string method", `type Row = { name: string; size: number };
+export function f(rows: Row[]) { return rows.filter((r) => r.name.startsWith("a")).map((r) => r.size); }`, "r.size", "size: number"},
+		{"conditional with an asserted null", `class A { run() { return 1; } }
+class B { run() { return 2; } }
+export function f(c: boolean, b: B) { const v = c ? (null as unknown as A) : b; return v.run(); }`, "v.run", ""},
+		{"conditional between a class and an instance", `class Foo { static make() { return 1; } make() { return 2; } }
+export function f(c: boolean) { const v = c ? Foo : new Foo(); return v.make(); }`, "v.make", ""},
+		{"destructured from an asserted object", `interface Deps { store: { configFromEnv(): number } }
+declare const deps: unknown;
+export function f() { const { store } = deps as Deps; return store.configFromEnv(); }`, "store.configFromEnv", "configFromEnv(): number"},
+		{"renamed while destructuring", `interface Deps { store: { configFromEnv(): number } }
+export function f(deps: Deps) { const { store: s } = deps; return s.configFromEnv(); }`, "s.configFromEnv", "configFromEnv(): number"},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

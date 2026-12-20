@@ -164,6 +164,11 @@ export function f() { const controller = new AbortController(); return controlle
 export async function f(u: string) { let r: Response; r = await fetch(u); return r.status; }`), "r.status", true},
 		{"built-in type name declared by the project", with(`interface Response { status(): number }
 export function f(r: Response) { return r.status(); }`), "r.status", false},
+		{"built-in type name declared by a merged namespace", with(`export namespace API { export interface Response { status(): number } }
+export namespace API { export function f(r: Response) { return r.status(); } }`), "r.status", false},
+		{"built-in type behind an augmented undici", with(`declare module "undici-types" { interface Response { typed(): number } }
+const o = { typed: () => 1 };
+export async function f(u: string) { let r: Response; r = await fetch(u); return r.typed(); }`), "r.typed", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},

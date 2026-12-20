@@ -377,8 +377,25 @@ func (p *Project) untouchedGlobal(id *Node) bool {
 	if p.ReferenceAny(id) != nil || p.ambientNames(id.File.Path)[id.Text()] {
 		return false
 	}
-	return !p.augmentationsNear(id.File.Path).global
+	for n := id.Parent; n != nil; n = n.Parent {
+		if n.Type == "internal_module" || n.Type == "module" {
+			return false
+		}
+	}
+	a := p.augmentationsNear(id.File.Path)
+	if a.global {
+		return false
+	}
+	for m := range a.modules {
+		if runtimeTypeModules[m] || nodeBuiltins[strings.Split(strings.TrimPrefix(m, "node:"), "/")[0]] {
+			return false
+		}
+	}
+	return true
 }
+
+// runtimeTypeModules declare the classes behind runtime globals such as Response.
+var runtimeTypeModules = map[string]bool{"undici-types": true, "undici": true, "bun": true, "bun-types": true}
 
 // inertArguments says whether no argument of a call can carry a project type.
 func (p *Project) inertArguments(call *Node, depth int) bool {
@@ -1146,6 +1163,8 @@ func (a *augmentations) merge(d *Node) {
 		a.global = a.global || name != "NodeJS" || !onlyProcessEnv(d)
 	case "function_signature", "function_declaration":
 		a.global = a.global || runtimeGlobals[name] || runtimeFunctions[name] || runtimeConstructors[name]
+	case "type_alias_declaration":
+		a.global = a.global || runtimeConstructors[name] || runtimeClasses[name] || builtinGenerics[name]
 	case "lexical_declaration", "variable_declaration":
 		for _, v := range d.NamedChildren() {
 			if n := v.ChildByField("name"); v.Type == "variable_declarator" && n != nil && (runtimeGlobals[n.Text()] || runtimeFunctions[n.Text()] || runtimeConstructors[n.Text()]) {

@@ -180,11 +180,27 @@ func destructuredKey(pattern, node *Node) string {
 	return ""
 }
 
+// spreadAfter reports a spread later in the same object literal, which may replace the member.
+func spreadAfter(m *Node) bool {
+	seen := false
+	for _, c := range m.Parent.Children {
+		if c == m {
+			seen = true
+		} else if seen && c.Type == "spread_element" {
+			return true
+		}
+	}
+	return false
+}
+
 // sameType compares shapes through arrays and promises.
 func sameType(a, b *shape) bool {
 	for a != nil && b != nil {
 		switch {
 		case a.elem != nil && b.elem != nil:
+			if a.record != b.record {
+				return false
+			}
 			a, b = a.elem, b.elem
 		case a.promised != nil && b.promised != nil:
 			a, b = a.promised, b.promised
@@ -255,10 +271,14 @@ func keyName(key *Node) string {
 	if key == nil {
 		return ""
 	}
-	if key.Type == "string" {
+	switch key.Type {
+	case "string":
 		if v, ok := key.StringValue(); ok {
 			return v
 		}
+		return ""
+	case "number", "computed_property_name":
+		return ""
 	}
 	return key.Text()
 }
@@ -289,10 +309,16 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 				}
 			case "pair":
 				if key := m.ChildByField("key"); key != nil && keyName(key) == name {
+					if spreadAfter(m) {
+						return nil
+					}
 					return &member{node: m, owner: s}
 				}
 			case "shorthand_property_identifier":
 				if m.Text() == name {
+					if spreadAfter(m) {
+						return nil
+					}
 					return &member{node: m, owner: s}
 				}
 			}
@@ -421,6 +447,9 @@ func (p *Project) typeNode(t *Node) *shape {
 		if len(args.NamedChildren()) != 1 {
 			return nil
 		}
+		if p.typeName(name) != nil {
+			return nil
+		}
 		inner := p.typeNode(args.NamedChildren()[0])
 		switch name.Text() {
 		case "Promise", "PromiseLike":
@@ -519,7 +548,7 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 				}
 			}
 			if right != nil && right.Type == "array" && len(right.NamedChildren()) == 0 {
-				if left := p.typeOf(e.ChildByField("left"), depth+1); left != nil && left.elem != nil {
+				if left := p.typeOf(e.ChildByField("left"), depth+1); left != nil && left.elem != nil && !left.record {
 					return left
 				}
 			}
@@ -592,7 +621,7 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			}
 			if recv.elem != nil && !recv.record && e.ChildByField("type_arguments") == nil && !p.augmentationsNear(e.File.Path).global {
 				name := prop.Text()
-				if narrowingCallbacks[name] && !p.plainCallback(e) {
+				if narrowingCallbacks[name] && !p.plainCallback(e, depth+1) {
 					return nil
 				}
 				if sameArray[name] {
@@ -691,8 +720,10 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 		}
 		if b.Decl != nil && b.Decl.Type == "variable_declarator" {
 			if key := destructuredKey(b.Decl.ChildByField("name"), b.Node); key != "" {
-				recv := p.annotation(b.Decl)
-				if recv == nil {
+				var recv *shape
+				if annotatedType(b.Decl) != nil {
+					recv = p.annotation(b.Decl)
+				} else {
 					recv = p.typeOf(b.Decl.ChildByField("value"), depth+1)
 				}
 				return p.memberType(p.findMember(recv, key, 0), depth+1)
@@ -821,7 +852,23 @@ var oneElement = map[string]bool{"find": true, "findLast": true, "at": true, "po
 var narrowingCallbacks = map[string]bool{"filter": true, "find": true, "findLast": true}
 
 // plainCallback is a call whose first argument is an inline callback that cannot be a type predicate.
-func (p *Project) plainCallback(call *Node) bool {
+func (p *Project) plainCallback(call *Node, depth int) bool {
+	if depth > 16 {
+		return false
+	}
+	if v, ok := p.plain[call]; ok {
+		return v
+	}
+	if p.plain == nil {
+		p.plain = map[*Node]bool{}
+	}
+	p.plain[call] = false
+	v := p.plainCallbackOf(call, depth)
+	p.plain[call] = v
+	return v
+}
+
+func (p *Project) plainCallbackOf(call *Node, depth int) bool {
 	args := call.ChildByField("arguments")
 	if args == nil {
 		return false
@@ -841,7 +888,7 @@ func (p *Project) plainCallback(call *Node) bool {
 		return false
 	}
 	if body.Type != "statement_block" {
-		return p.plainCondition(body)
+		return p.plainExpression(body, depth)
 	}
 	plain := true
 	var visit func(n *Node)
@@ -851,7 +898,7 @@ func (p *Project) plainCallback(call *Node) bool {
 		}
 		if n.Type == "return_statement" {
 			for _, c := range n.NamedChildren() {
-				if c.Type != "comment" && !p.plainCondition(c) {
+				if c.Type != "comment" && !p.plainExpression(c, depth) {
 					plain = false
 				}
 			}
@@ -865,63 +912,70 @@ func (p *Project) plainCallback(call *Node) bool {
 	return plain
 }
 
-// plainCondition is a returned condition that cannot narrow to another type.
-func (p *Project) plainCondition(e *Node) bool {
-	for e != nil && e.Type == "parenthesized_expression" {
-		e = e.wrapped()
-	}
-	if e == nil {
+// plainExpression is a returned value that cannot narrow a parameter to another type: it holds no
+// `instanceof`, `in`, assertion, nested function, or call other than a numeric global or a method of a
+// primitive field with literal arguments.
+func (p *Project) plainExpression(e *Node, depth int) bool {
+	plain := true
+	e.Walk(func(n *Node) bool {
+		if !plain {
+			return false
+		}
+		switch {
+		case functionish[n.Type], n.Type == "as_expression", n.Type == "type_assertion", n.Type == "satisfies_expression":
+			plain = false
+		case n.Type == "binary_expression":
+			if op := n.ChildByField("operator"); op == nil || op.Text() == "instanceof" || op.Text() == "in" {
+				plain = false
+			}
+		case n.Type == "call_expression":
+			plain = p.plainCall(n, depth)
+		}
+		return plain
+	})
+	return plain
+}
+
+// plainCall is a call that cannot be a type predicate.
+func (p *Project) plainCall(call *Node, depth int) bool {
+	fn := call.ChildByField("function")
+	if fn == nil || call.ChildByField("type_arguments") != nil {
 		return false
 	}
-	switch e.Type {
-	case "binary_expression":
-		op := e.ChildByField("operator")
-		if op == nil {
+	switch fn.Type {
+	case "identifier":
+		return p.Reference(fn) == nil && plainGlobals[fn.Text()] && p.untouchedGlobal(fn)
+	case "member_expression":
+		if !p.primitiveMember(fn.ChildByField("object"), depth+1) {
 			return false
 		}
-		switch op.Text() {
-		case "instanceof", "in":
-			return false
-		case "&&", "||", "??":
-			return p.plainCondition(e.ChildByField("left")) && p.plainCondition(e.ChildByField("right"))
+		if args := call.ChildByField("arguments"); args != nil {
+			for _, a := range args.NamedChildren() {
+				switch a.Type {
+				case "comment", "string", "number", "true", "false", "null", "regex":
+				default:
+					return false
+				}
+			}
 		}
-		return true
-	case "unary_expression":
-		if op := e.ChildByField("operator"); op != nil && op.Text() == "!" {
-			return p.plainCondition(e.ChildByField("argument"))
-		}
-		return true
-	case "call_expression":
-		fn := e.ChildByField("function")
-		if fn != nil && fn.Type == "member_expression" {
-			obj := fn.ChildByField("object")
-			return p.LibraryMembers(obj) || p.primitiveMember(obj)
-		}
-		if fn == nil || fn.Type != "identifier" {
-			return false
-		}
-		b := p.Reference(fn)
-		if b == nil {
-			return plainGlobals[fn.Text()] && p.untouchedGlobal(fn)
-		}
-		return (b.Kind == "function" || b.Kind == "const") && !p.guardDeclaration(b.Decl)
-	case "member_expression", "subscript_expression", "identifier", "true", "false", "number", "string", "template_string":
 		return true
 	}
 	return false
 }
 
 // primitiveMember is a property read whose declaration is annotated with a primitive type.
-func (p *Project) primitiveMember(e *Node) bool {
-	e = e.Unwrap()
-	if e == nil || e.Type != "member_expression" {
+func (p *Project) primitiveMember(e *Node, depth int) bool {
+	for e != nil && e.Type == "parenthesized_expression" {
+		e = e.wrapped()
+	}
+	if e == nil || e.Type != "member_expression" || depth > 16 {
 		return false
 	}
 	prop := e.ChildByField("property")
 	if prop == nil {
 		return false
 	}
-	m := p.findMember(p.typeOf(e.ChildByField("object"), 0), prop.Text(), 0)
+	m := p.findMember(p.typeOf(e.ChildByField("object"), depth+1), prop.Text(), 0)
 	if m == nil || (m.node.Type != "property_signature" && m.node.Type != "public_field_definition") {
 		return false
 	}

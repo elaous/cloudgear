@@ -1142,10 +1142,10 @@ func (a *augmentations) merge(d *Node) {
 	case "internal_module", "module":
 		a.global = a.global || name != "NodeJS" || !onlyProcessEnv(d)
 	case "function_signature", "function_declaration":
-		a.global = a.global || runtimeGlobals[name] || runtimeFunctions[name]
+		a.global = a.global || runtimeGlobals[name] || runtimeFunctions[name] || runtimeConstructors[name]
 	case "lexical_declaration", "variable_declaration":
 		for _, v := range d.NamedChildren() {
-			if n := v.ChildByField("name"); v.Type == "variable_declarator" && n != nil && (runtimeGlobals[n.Text()] || runtimeFunctions[n.Text()]) {
+			if n := v.ChildByField("name"); v.Type == "variable_declarator" && n != nil && (runtimeGlobals[n.Text()] || runtimeFunctions[n.Text()] || runtimeConstructors[n.Text()]) {
 				a.global = true
 			}
 		}

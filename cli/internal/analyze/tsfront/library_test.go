@@ -284,6 +284,24 @@ declare const deps: unknown;
 export function f() { const { store } = deps as Deps; return store.configFromEnv(); }`, "store.configFromEnv", "configFromEnv(): number"},
 		{"renamed while destructuring", `interface Deps { store: { configFromEnv(): number } }
 export function f(deps: Deps) { const { store: s } = deps; return s.configFromEnv(); }`, "s.configFromEnv", "configFromEnv(): number"},
+		{"filter comparing a narrowing to true", `class Base { run() { return 1; } }
+class Job extends Base { run() { return 2; } }
+export function f(xs: Base[]) { return xs.filter((x) => (x instanceof Job) === true).map((j) => j.run()); }`, "j.run", ""},
+		{"filter through a project function", `class Base { run() { return 1; } }
+class Job extends Base { run() { return 2; } }
+function isJob(x: Base): x is Job;
+function isJob(x: any) { return x?.kind === "job"; }
+export function f(xs: Base[]) { return xs.filter((x) => isJob(x)).map((j) => j.run()); }`, "j.run", ""},
+		{"filter through a library guard", `type Row = { size: number };
+export function f(xs: Row[]) { return xs.filter((x) => Array.isArray(x)).map((r) => r.size); }`, "r.size", ""},
+		{"destructured with an annotation the analyzer cannot read", `interface Store { configFromEnv(): number }
+class FileStore { configFromEnv() { return 1; } }
+interface Deps { store: Store }
+export function f() { const { store }: Readonly<Deps> = { store: new FileStore() }; return store.configFromEnv(); }`, "store.configFromEnv", ""},
+		{"member followed by a spread", `class A { run() { return 1; } }
+declare const other: { store: A };
+const deps = { store: { run: () => 2 }, ...other };
+export function f() { return deps.store.run(); }`, "deps.store.run", ""},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

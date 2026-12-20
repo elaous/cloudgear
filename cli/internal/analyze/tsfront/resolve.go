@@ -26,6 +26,7 @@ type Project struct {
 	narrowing    map[*Binding]bool
 	libImports   map[string]*libraryReach
 	aliasing     map[*Node]bool
+	plain        map[*Node]bool
 }
 
 func NewProject() *Project {

@@ -62,8 +62,8 @@ deleted, only forgotten.
 Options:
   --config <file>        Config file (default: cloudgear.prototxt)
   --state <url>          Keep state in S3: s3://<bucket>/<prefix>[?region=<region>] (default: $CLOUDGEAR_STATE, then
-                         .cloudgear/state.json) (plan, check-dns)
-  --dns-server <ip>      Resolver for the DNS check (default: the system's) (check-dns)
+                         .cloudgear/state.json) (every command that reads or writes state)
+  --dns-server <ip>      Resolver for the DNS check (default: the system's) (check-dns, apply)
   --force                Overwrite existing remote state (state push), remove the lock (state unlock)
   --from <file>          Push this state file instead of .cloudgear/state.json (state push)
   --auto-approve         Apply or destroy without asking (apply, destroy)

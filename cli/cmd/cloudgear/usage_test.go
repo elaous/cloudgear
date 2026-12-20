@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -47,9 +48,17 @@ func TestUsageListsEveryParsedOption(t *testing.T) {
 	if len(names) < 20 {
 		t.Fatalf("found only %d options in parse; the test no longer reads the switch", len(names))
 	}
+	_, options, found := strings.Cut(usage, "\nOptions:\n")
+	if !found {
+		t.Fatal("usage has no Options section")
+	}
 	for _, name := range append(names, "version") {
-		if !strings.Contains(usage, "--"+name+" ") && !strings.Contains(usage, "--"+name+"\n") {
-			t.Errorf("usage does not list --%s", name)
+		entry := regexp.MustCompile(`(?m)^ +(-\w, )?--` + regexp.QuoteMeta(name) + `( |$)`)
+		if !entry.MatchString(options) {
+			t.Errorf("usage does not list --%s under Options", name)
 		}
+	}
+	if !regexp.MustCompile(`(?m)^ +-h, --help `).MatchString(options) {
+		t.Error("usage does not list -h under Options")
 	}
 }

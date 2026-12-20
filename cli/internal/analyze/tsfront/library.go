@@ -87,12 +87,12 @@ var runtimeFunctions = map[string]bool{"fetch": true}
 
 // libraryCall says whether calling the named function yields a library type.
 func (p *Project) libraryCall(fn *Node, depth int) bool {
+	if imported := fn.File.refs[fn]; imported != nil && imported.Kind == "import" {
+		return p.libraryBinding(imported) && p.inertArguments(fn.Parent, depth)
+	}
 	b := p.Reference(fn)
 	if b == nil {
 		return runtimeFunctions[fn.Text()] && p.ReferenceAny(fn) == nil && !p.ambientNames(fn.File.Path)[fn.Text()] && !p.augmentationsNear(fn.File.Path).global
-	}
-	if b.Kind == "import" {
-		return p.libraryBinding(b) && p.inertArguments(fn.Parent, depth)
 	}
 	decl := b.Decl
 	switch {

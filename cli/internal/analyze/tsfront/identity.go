@@ -473,6 +473,10 @@ func (p *Project) typeNode(t *Node) *shape {
 			if c.Type == "literal_type" && (c.Text() == "null" || c.Text() == "undefined") {
 				continue
 			}
+			// A library member's declarations are library code, which the analyzer skips anyway.
+			if p.libraryType(c) {
+				continue
+			}
 			if only != nil {
 				return nil
 			}

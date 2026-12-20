@@ -339,6 +339,12 @@ export function f(xs: Sized[]) { return xs.filter((x) => typeof x === "string").
 declare const other: R;
 const o = { run() { return 1; }, ...other };
 export function f() { return o.run(); }`, "o.run", ""},
+		{"union of a project type and Buffer", `interface Out { contentType: string; buf: Uint8Array }
+interface Proxy { transform(): Promise<Out | Buffer> }
+export async function f(proxy: Proxy) { const out = await proxy.transform(); return (!Buffer.isBuffer(out) && out.contentType) || "x"; }`, "out.contentType", "contentType: string"},
+		{"union of two project types", `interface A { contentType: string }
+interface B { contentType: number }
+export function f(out: A | B) { return out.contentType; }`, "out.contentType", ""},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

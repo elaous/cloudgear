@@ -498,7 +498,7 @@ func (p *Project) inertArgument(a *Node, depth int) bool {
 var runtimeClasses = map[string]bool{
 	"Error": true, "TypeError": true, "RangeError": true, "SyntaxError": true, "ReferenceError": true, "EvalError": true,
 	"URIError": true, "AggregateError": true, "Date": true, "RegExp": true, "URL": true, "URLSearchParams": true,
-	"ArrayBuffer": true, "Uint8Array": true, "Response": true, "Request": true, "Headers": true,
+	"ArrayBuffer": true, "Uint8Array": true, "Response": true, "Request": true, "Headers": true, "Buffer": true,
 }
 
 // unknownNarrowedToRuntime is an unknown or any variable only narrowed by instanceof runtime classes.

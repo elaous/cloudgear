@@ -46,6 +46,9 @@ func TestLibraryTyped(t *testing.T) {
 		"node_modules/untyped/package.json":         `{ "name": "untyped", "main": "index.js" }`,
 		"node_modules/@cloudgear/fake/package.json": `{ "name": "@cloudgear/fake", "types": "index.d.ts" }`,
 		"node_modules/@cloudgear/fake/index.d.ts":   libraryTypes,
+		"node_modules/lib2/package.json":            `{ "name": "lib2", "types": "index.d.ts" }`,
+		"node_modules/lib2/index.d.ts": `import type { Base } from "dep";
+export type Res = Base & { status(n: number): void };`,
 		"types.ts": `export type { Res } from "lib";`,
 		"own.ts":   `export type Res = { status(code: number): Res };`,
 	}
@@ -123,6 +126,12 @@ function send(r: Res) { return 1; }
 export function f(res: Res) { send(res); return res.status(1); }`), "res.status", true},
 		{"passed to its own method", with(`import type { Res } from "lib";
 export function f(res: Res) { return res.json(res).status(1); }`), "res.json(res).status", true},
+		{"unrelated module augmented by the project", with(`import type { Res } from "lib";
+declare module "other-pkg" { interface Page { ready(): void } }
+export function f(res: Res) { return res.status(1); }`), "res.status", true},
+		{"dependency of the package augmented by the project", with(`import type { Res } from "lib2";
+declare module "dep" { interface Base { db: { get(): void } } }
+export function f(res: Res) { return res.status(1); }`), "res.status", false},
 		{"asset module declarations", with(`import type { Res } from "lib";
 declare module "*.svg" { const src: string; export default src; }
 export function f(res: Res) { return res.status(1); }`), "res.status", true},

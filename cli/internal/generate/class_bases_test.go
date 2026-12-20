@@ -68,6 +68,9 @@ func usedResources(m *analyze.Model) map[string]bool {
 	return out
 }
 
+// wrongDeclaration names the resource a case reaches only by resolving to the wrong declaration.
+var wrongDeclaration = map[string]string{"class injected through a namespace-qualified type": "baseb"}
+
 func TestResultsAndClassBasesAreNeverHalfRead(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -437,6 +440,40 @@ new FunctionRouter("aws").url("GET", "/items/{id}", item);
 			"handler.ts": `interface In { id: string; name: string }
 export function item(input: Omit<In, "id">) { return input; }
 `}, nil},
+		{"class injected through a namespace-qualified type", map[string]string{
+			"dep.ts": `import { sa } from "./stores.ts";
+export class Dep { constructor() { void sa.get("k"); } }
+`,
+			"handler.ts": `import * as d from "./dep.ts";
+import { sb } from "./stores.ts";
+export class Dep { constructor() { void sb.get("k"); } }
+function Inject() { return (_t: unknown, _k: unknown) => {}; }
+export class Ctl { @Inject() dep!: d.Dep; }
+export default async function handler() { return new Ctl(); }
+`}, []string{"basea"}},
+		{"package type in a decorated field", map[string]string{
+			"node_modules/web/package.json": `{"name": "web", "types": "index.d.ts"}`,
+			"node_modules/web/index.d.ts": `export interface Request { url: string }
+`,
+			"handler.ts": `import * as web from "web";
+import { sa } from "./stores.ts";
+function Inject() { return (_t: unknown, _k: unknown) => {}; }
+export class Ctl { @Inject() req!: web.Request; }
+export default async function handler() { new Ctl(); return sa.get("k"); }
+`}, []string{"basea"}},
+		{"class injected through a decorated getter", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+export class Dep { constructor() { void sa.get("k"); } }
+function Inject() { return (_t: unknown, _k: unknown, _d: unknown) => {}; }
+export class Ctl { private d?: Dep; @Inject() get dep(): Dep { return this.d!; } set dep(v: Dep) { this.d = v; } }
+export default async function handler() { return new Ctl(); }
+`}, []string{"basea"}},
+		{"instance Symbol.hasInstance", map[string]string{
+			"handler.ts": `import { sa } from "./stores.ts";
+class Checker { [Symbol.hasInstance](_v: unknown) { void sa.get("k"); return false; } }
+const checker = new Checker();
+export default async function handler(e: unknown) { return e instanceof checker; }
+`}, []string{"basea"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -458,6 +495,9 @@ export function item(input: Omit<In, "id">) { return input; }
 				if !got[w] {
 					t.Errorf("uses %v, want %s", got, w)
 				}
+			}
+			if w := wrongDeclaration[c.name]; got[w] {
+				t.Errorf("uses %v, want no %s from a wrong declaration", got, w)
 			}
 		})
 	}

@@ -187,6 +187,12 @@ func (p *Project) MemberNode(access *Node) *Node {
 
 // ClassOfType is the class declaration a type reference names.
 func (p *Project) ClassOfType(t *Node) *Node {
+	if t != nil && t.Type == "nested_type_identifier" {
+		if s := p.typeNode(t); s != nil && s.decl != nil && s.decl.Kind == "class" {
+			return s.decl.Decl
+		}
+		return nil
+	}
 	if b := p.typeName(t); b != nil && b.Kind == "class" {
 		return b.Decl
 	}

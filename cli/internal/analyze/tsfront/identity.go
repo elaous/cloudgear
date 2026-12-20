@@ -603,6 +603,10 @@ func (p *Project) typeName(t *Node) *Binding {
 	if t == nil || t.Type != "type_identifier" || typeParameter(t) {
 		return nil
 	}
+	// The name in `ns.Type` is an export of ns, not a name in scope.
+	if p := t.Parent; p != nil && p.Type == "nested_type_identifier" && p.ChildByField("name") == t {
+		return nil
+	}
 	b := p.Ultimate(t.File.scopeAt(t).lookup(t.Text()))
 	if b != nil && (b.Kind == "class" || b.Kind == "interface" || b.Kind == "type") {
 		return b

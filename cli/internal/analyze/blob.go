@@ -554,7 +554,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			for _, m := range body.Children {
 				switch {
-				case m.Type == "method_definition" && (memberNameOf(m) == "constructor" || a.deep > 0 || (m.HasChildOfType("static") && strings.HasPrefix(memberNameOf(m), "["))):
+				case m.Type == "method_definition" && (memberNameOf(m) == "constructor" || a.deep > 0 || strings.HasPrefix(memberNameOf(m), "[")):
 					trace(m, n, true)
 				case m.Type == "public_field_definition":
 					if v := m.ChildByField("value"); v != nil {
@@ -569,9 +569,12 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					if t := m.ChildByField("type"); t != nil {
 						trace(t, n, false)
 					}
-				case m.Type == "method_definition" && m.HasChildOfType("set") && memberDecorated(m):
+				case accessorDecorated(m):
 					if params := m.ChildByField("parameters"); params != nil {
 						trace(params, n, false)
+					}
+					if t := m.ChildByField("return_type"); t != nil {
+						trace(t, n, false)
 					}
 				}
 			}
@@ -733,13 +736,18 @@ func builds(n *tsfront.Node) buildKind {
 	if instanceofTarget(n) {
 		return buildsNothing
 	}
-	if n.Type != "type_identifier" && (n.Parent == nil || n.Parent.Type != "type_query") {
+	if n.Type != "type_identifier" && n.Type != "nested_type_identifier" && (n.Parent == nil || n.Parent.Type != "type_query") {
 		return buildsMaybe
 	}
 	for p := n.Parent; p != nil; p = p.Parent {
 		switch p.Type {
 		case "public_field_definition":
 			if memberDecorated(p) {
+				return buildsMaybe
+			}
+			return buildsNothing
+		case "method_definition":
+			if accessorDecorated(p) {
 				return buildsMaybe
 			}
 			return buildsNothing
@@ -754,7 +762,7 @@ func builds(n *tsfront.Node) buildKind {
 			if method == nil || method.Type != "method_definition" {
 				return buildsNothing
 			}
-			if method.HasChildOfType("set") && memberDecorated(method) {
+			if accessorDecorated(method) {
 				return buildsMaybe
 			}
 			if memberNameOf(method) != "constructor" {
@@ -803,6 +811,25 @@ func memberDecorated(m *tsfront.Node) bool {
 			default:
 				return false
 			}
+		}
+	}
+	return false
+}
+
+// accessorDecorated is a get or set accessor whose pair has a decorator, which records the accessor's type.
+func accessorDecorated(m *tsfront.Node) bool {
+	if m.Type != "method_definition" || (!m.HasChildOfType("get") && !m.HasChildOfType("set")) {
+		return false
+	}
+	if memberDecorated(m) {
+		return true
+	}
+	if m.Parent == nil {
+		return false
+	}
+	for _, c := range m.Parent.Children {
+		if c != m && c.Type == "method_definition" && memberNameOf(c) == memberNameOf(m) && (c.HasChildOfType("get") || c.HasChildOfType("set")) && memberDecorated(c) {
+			return true
 		}
 	}
 	return false
@@ -1028,6 +1055,18 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 	case "type_identifier":
 		if c := a.P.ClassOfType(n); c != nil {
 			return []*tsfront.Node{c}, nil
+		}
+	case "nested_type_identifier":
+		if c := a.P.ClassOfType(n); c != nil {
+			return []*tsfront.Node{c}, nil
+		}
+		if m := n.ChildByField("module"); m != nil && m.Type == "identifier" {
+			if raw := a.P.DeclaredAny(m); raw == nil || a.P.LeavesApp(raw) {
+				return nil, nil
+			}
+		}
+		if builds(n) == buildsMaybe {
+			return nil, unsupported("a type a container may build that cannot be read (%s)", a.where(n))
 		}
 	case "property_identifier":
 		parent := n.Parent

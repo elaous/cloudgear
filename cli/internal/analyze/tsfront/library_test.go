@@ -244,6 +244,10 @@ export function f(byTier: Record<string, Totals>, k: string) { const totals = by
 export function f(byTier: Record<string, Totals>, k: string) { const totals = byTier[k] || { count: () => 1 }; return totals.count; }`, "totals.count", ""},
 		{"record keyed by a union is not read", `interface Totals { count: number }
 export function f(byTier: Record<"a" | "b", Totals>) { return byTier["a"].count; }`, "byTier[\"a\"].count", ""},
+		{"callback after filter on an asserted array", `declare const raw: unknown;
+export function f() { const rows = raw as { source: string; n: number }[]; return rows.filter((r) => r.n > 1).map((r) => r.source); }`, "r.source", "source: string"},
+		{"element found in an annotated array", `type Row = { source: string };
+export function f(rows: Row[]) { const r = rows.find((x) => x.source); if (!r) return; return r.source; }`, "r.source", "source: string"},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

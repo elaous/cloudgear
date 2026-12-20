@@ -530,6 +530,14 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			if recv == nil || prop == nil {
 				return nil
 			}
+			if recv.elem != nil && e.ChildByField("type_arguments") == nil {
+				if sameArray[prop.Text()] {
+					return recv
+				}
+				if oneElement[prop.Text()] {
+					return recv.elem
+				}
+			}
 			m := p.findMember(recv, prop.Text(), 0)
 			if m == nil {
 				return nil
@@ -717,6 +725,12 @@ func (p *Project) returnType(m *member, recv *shape) *shape {
 	}
 	return p.annotation(ret)
 }
+
+// sameArray are array methods that return an array of the same elements.
+var sameArray = map[string]bool{"filter": true, "slice": true, "sort": true, "reverse": true, "toSorted": true, "toReversed": true}
+
+// oneElement are array methods that return one of the elements.
+var oneElement = map[string]bool{"find": true, "findLast": true, "at": true, "pop": true, "shift": true}
 
 var elementCallbacks = map[string]bool{"map": true, "forEach": true, "filter": true, "find": true, "some": true, "every": true, "flatMap": true}
 

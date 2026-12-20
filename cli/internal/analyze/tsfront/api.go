@@ -220,18 +220,52 @@ func (p *Project) NamespaceTarget(b *Binding) (exports []*Binding, ok bool) {
 	if f == nil || len(f.stars) > 0 {
 		return nil, false
 	}
+	for _, st := range f.Root.Children {
+		if st.Type == "export_statement" && st.HasChildOfType("=") {
+			return nil, false
+		}
+	}
 	for _, name := range f.exportOrder {
 		if e := f.exports[name]; e != nil && e.from != "" && e.name == "*" {
 			return nil, false
 		}
-		if x := p.ExportOf(f, name); x != nil {
-			if x.Kind == "import" {
-				return nil, false
-			}
+		x := p.ExportOf(f, name)
+		if x == nil {
+			return nil, false
+		}
+		if !traceableExport(x) {
+			return nil, false
+		}
+		if x.Kind == "function" || x.Kind == "class" || x.Kind == "const" || x.Kind == "let" || x.Kind == "var" {
 			exports = append(exports, x)
 		}
 	}
 	return exports, true
+}
+
+// traceableExport is an export whose code a trace from its declaration reaches in full: a function, a class whose
+// members are plain methods and fields, a variable declared by name, or a type with no code.
+func traceableExport(b *Binding) bool {
+	switch b.Kind {
+	case "type", "interface":
+		return true
+	case "function":
+		return b.Decl != nil
+	case "const", "let", "var":
+		return b.Decl != nil && b.Decl.Type == "variable_declarator" && b.Decl.ChildByField("name") == b.Node
+	case "class":
+		body := b.Decl.ChildByField("body")
+		if body == nil {
+			return false
+		}
+		for _, m := range body.Children {
+			if m.Type == "class_static_block" || (m.Type == "method_definition" && (m.HasChildOfType("get") || m.HasChildOfType("set"))) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }
 
 // BindingIdentity is what a resolved binding is: a library declaration or a project one.

@@ -709,6 +709,16 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 				var decls []*tsfront.Node
 				for _, x := range exports {
 					decls = append(decls, a.bindingDecls(x)...)
+					// Methods are reached through the value too, so trace each one.
+					if x.Kind == "class" {
+						if body := x.Decl.ChildByField("body"); body != nil {
+							for _, m := range body.Children {
+								if m.Type == "method_definition" && memberNameOf(m) != "constructor" {
+									decls = append(decls, m)
+								}
+							}
+						}
+					}
 				}
 				return decls, nil
 			}

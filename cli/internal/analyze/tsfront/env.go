@@ -408,6 +408,17 @@ func (s *envScan) declarations(n *Node) []*Node {
 			// Declaration names and base classes are names too.
 			b = s.p.ReferenceAny(n)
 		}
+		if b != nil && b.Kind == "import" && b.Import != nil && b.Import.Imported == "*" {
+			if parent := n.Parent; parent == nil || parent.Type != "member_expression" || parent.ChildByField("object") != n {
+				// A module namespace used as a value may reach any of its exports.
+				exports, _ := s.p.NamespaceTarget(b)
+				var out []*Node
+				for _, x := range exports {
+					out = append(out, s.bindingRegion(x)...)
+				}
+				return out
+			}
+		}
 	case "type_identifier":
 		b = s.p.typeName(n)
 	case "property_identifier":
@@ -425,6 +436,11 @@ func (s *envScan) declarations(n *Node) []*Node {
 		}
 		return nil
 	}
+	return s.bindingRegion(b)
+}
+
+// bindingRegion is the declaration a function, class or variable binding scans.
+func (s *envScan) bindingRegion(b *Binding) []*Node {
 	if b == nil || b.Decl == nil {
 		return nil
 	}

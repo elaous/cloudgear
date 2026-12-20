@@ -13,7 +13,7 @@ func (p *Project) Implementations(m *Node, within map[*File]bool, subclassesOnly
 		return nil
 	}
 	name := memberName(m)
-	if name == "" || !codeMember(m) || staticMember(m) {
+	if name == "" || !p.codeMember(m) || staticMember(m) {
 		return nil
 	}
 	required, closed := ownerNames(m.Parent)
@@ -74,6 +74,15 @@ func (p *Project) Implementations(m *Node, within map[*File]bool, subclassesOnly
 	return out
 }
 
+// calledMember is `x.m` called as `x.m(...)`, the only access that runs the code an implementation of m holds.
+func calledMember(access *Node) bool {
+	for access.Parent != nil && (access.Parent.Type == "parenthesized_expression" || access.Parent.Type == "non_null_expression") {
+		access = access.Parent
+	}
+	p := access.Parent
+	return p != nil && p.Type == "call_expression" && p.ChildByField("function") == access
+}
+
 // ExactReceiver is a receiver whose class is known exactly and typed as such: `super`, `new C()`, or a const with
 // no annotation that holds `new C()`.
 func (p *Project) ExactReceiver(obj *Node) bool {
@@ -123,7 +132,7 @@ func (p *Project) shapeIndex() *shapeIndex {
 			}
 		}
 		for _, o := range shapes.objects {
-			names, open := objectNames(o)
+			names, open := p.objectNamesOf(o)
 			if open {
 				idx.open = append(idx.open, o)
 				continue
@@ -175,7 +184,7 @@ func (p *Project) appPaths() []string {
 }
 
 // codeMember is a member a call can run: a method, or a property whose type may be a function.
-func codeMember(m *Node) bool {
+func (p *Project) codeMember(m *Node) bool {
 	switch m.Type {
 	case "method_signature", "abstract_method_signature":
 		return true
@@ -187,32 +196,72 @@ func codeMember(m *Node) bool {
 		}
 		t := annotatedType(m)
 		if t == nil {
-			return false
+			return m.Type == "public_field_definition" && m.ChildByField("value") != nil && !plainLiteral(m.ChildByField("value"))
 		}
-		return mayBeCallable(t)
+		return p.mayBeCallable(t, 0)
 	}
 	return false
 }
 
-// mayBeCallable is a type that is not plainly data, such as a primitive, an array or an object type with no call
-// signature.
-func mayBeCallable(t *Node) bool {
+func plainLiteral(v *Node) bool {
+	switch v.Unwrap().Type {
+	case "string", "number", "true", "false", "null", "undefined", "template_string", "array", "object", "regex":
+		return true
+	}
+	return false
+}
+
+// neverCalled are global types whose values cannot be called.
+var neverCalled = map[string]bool{"Date": true, "Map": true, "Set": true, "WeakMap": true, "WeakSet": true, "Array": true, "ReadonlyArray": true, "Promise": true, "RegExp": true, "Error": true, "Buffer": true, "URL": true, "Uint8Array": true, "Record": true}
+
+// mayBeCallable is a type that is not plainly data, such as a primitive, an array, a class instance or an object
+// type with no call signature.
+func (p *Project) mayBeCallable(t *Node, depth int) bool {
+	if depth > 8 {
+		return true
+	}
 	switch t.Type {
 	case "parenthesized_type":
 		if named := t.NamedChildren(); len(named) == 1 {
-			return mayBeCallable(named[0])
+			return p.mayBeCallable(named[0], depth+1)
 		}
-	case "predefined_type", "literal_type", "array_type", "tuple_type", "template_literal_type":
+	case "predefined_type":
+		return t.Text() == "any" || t.Text() == "unknown"
+	case "literal_type", "array_type", "tuple_type", "template_literal_type":
 		return false
 	case "object_type":
 		return t.HasChildOfType("call_signature")
 	case "union_type", "intersection_type":
 		for _, c := range t.NamedChildren() {
-			if mayBeCallable(c) {
+			if p.mayBeCallable(c, depth+1) {
 				return true
 			}
 		}
 		return false
+	case "type_identifier", "generic_type":
+		name := t
+		if t.Type == "generic_type" {
+			name = t.ChildByField("name")
+		}
+		if name == nil || name.Type != "type_identifier" {
+			return true
+		}
+		b := p.Ultimate(name.File.scopeAt(name).lookup(name.Text()))
+		switch {
+		case b == nil:
+			return !neverCalled[name.Text()]
+		case b.Kind == "class":
+			return false
+		case b.Kind == "interface":
+			body := b.Decl.ChildByField("body")
+			return body == nil || body.HasChildOfType("call_signature") || b.Decl.FirstChildOfType("extends_type_clause") != nil
+		case b.Kind == "type":
+			if v := b.Decl.ChildByField("value"); v != nil {
+				return p.mayBeCallable(v, depth+1)
+			}
+		case b.Kind == "enum":
+			return false
+		}
 	}
 	return true
 }
@@ -339,13 +388,13 @@ func (p *Project) classShapeOf(class *Node) *classShape {
 }
 
 // ownMembers are a class's own instance members named name that hold code.
-func ownMembers(class *Node, name string) []*Node {
+func (p *Project) ownMembers(class *Node, name string) []*Node {
 	var out []*Node
 	if body := class.ChildByField("body"); body != nil {
 		for _, m := range body.Children {
 			switch m.Type {
 			case "method_definition", "public_field_definition":
-				if !staticMember(m) && memberName(m) == name && codeMember(m) {
+				if !staticMember(m) && memberName(m) == name && p.codeMember(m) {
 					out = append(out, m)
 				}
 			}
@@ -365,7 +414,7 @@ func (p *Project) overridesBelow(class, owner *Node, name string) ([]*Node, bool
 			reached = true
 			break
 		}
-		members = append(members, ownMembers(c, name)...)
+		members = append(members, p.ownMembers(c, name)...)
 	}
 	return members, reached || s.open
 }
@@ -385,7 +434,7 @@ func (p *Project) classImplementations(class *Node, name string, required map[st
 	}
 	var members []*Node
 	for _, c := range s.chain {
-		members = append(members, ownMembers(c, name)...)
+		members = append(members, p.ownMembers(c, name)...)
 	}
 	return members
 }
@@ -402,6 +451,28 @@ func (p *Project) baseClass(class *Node) (next *Node, readable, foreign bool) {
 		return nil, true, false
 	}
 	v := ext.ChildByField("value")
+	if v != nil && v.Type == "member_expression" {
+		obj, prop := v.ChildByField("object"), v.ChildByField("property")
+		if obj == nil || prop == nil || obj.Type != "identifier" {
+			return nil, false, false
+		}
+		ns := obj.File.scopeAt(obj).lookup(obj.Text())
+		switch {
+		case ns == nil:
+			return nil, true, true
+		case ns.Kind == "import" && ns.Import != nil && ns.Import.Imported == "*":
+			hop := &Binding{Name: prop.Text(), File: ns.File, Kind: "import", Import: &ImportRef{ns.Import.Specifier, prop.Text()}}
+			if p.LeavesApp(hop) {
+				return nil, true, true
+			}
+		case ns.Kind == "import" && p.LeavesApp(ns):
+			return nil, true, true
+		}
+		if b := p.Ultimate(p.Member(v)); b != nil && b.Kind == "class" && b.Decl != nil && p.IsAppFile(b.File.Path) {
+			return b.Decl, true, false
+		}
+		return nil, false, false
+	}
 	if v == nil || v.Type != "identifier" {
 		return nil, false, false
 	}
@@ -420,11 +491,23 @@ func (p *Project) baseClass(class *Node) (next *Node, readable, foreign bool) {
 }
 
 // objectNames are an object literal's member names, and whether it may have others through a spread or a
-// computed key.
-func objectNames(obj *Node) (map[string]bool, bool) {
+// computed key. A spread of a const that holds an object literal adds that literal's names.
+func (p *Project) objectNames(obj *Node, depth int) (map[string]bool, bool) {
 	names := map[string]bool{}
 	open := false
 	for _, c := range obj.NamedChildren() {
+		if c.Type == "spread_element" {
+			if inner := p.spreadLiteral(c); inner != nil && depth < 4 {
+				more, o := p.objectNames(inner, depth+1)
+				for n := range more {
+					names[n] = true
+				}
+				open = open || o
+			} else {
+				open = true
+			}
+			continue
+		}
 		switch c.Type {
 		case "pair":
 			if key := c.ChildByField("key"); key != nil && key.Type == "computed_property_name" {
@@ -440,11 +523,31 @@ func objectNames(obj *Node) (map[string]bool, bool) {
 			names[memberName(c)] = true
 		case "shorthand_property_identifier":
 			names[c.Text()] = true
-		case "spread_element":
-			open = true
 		}
 	}
 	return names, open
+}
+
+// spreadLiteral is the object literal a spread copies, when it names a const that holds one.
+func (p *Project) spreadLiteral(spread *Node) *Node {
+	named := spread.NamedChildren()
+	if len(named) != 1 {
+		return nil
+	}
+	var b *Binding
+	switch v := named[0]; v.Type {
+	case "identifier":
+		b = p.Reference(v)
+	case "member_expression":
+		b = p.Ultimate(p.Member(v))
+	}
+	if b == nil || b.Kind != "const" || b.Init == nil || b.Decl == nil || b.Decl.ChildByField("name") != b.Node {
+		return nil
+	}
+	if lit := b.Init.Unwrap(); lit.Type == "object" {
+		return lit
+	}
+	return nil
 }
 
 // objectImplementations are an object literal's members named name, when it has every required name.
@@ -481,7 +584,7 @@ func (p *Project) objectNamesOf(obj *Node) (map[string]bool, bool) {
 	if e, ok := p.objectShapes[obj]; ok {
 		return e.names, e.open
 	}
-	names, open := objectNames(obj)
+	names, open := p.objectNames(obj, 0)
 	if p.objectShapes == nil {
 		p.objectShapes = map[*Node]objectShape{}
 	}

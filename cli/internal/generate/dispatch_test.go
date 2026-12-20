@@ -180,3 +180,28 @@ export default async function handler() { return use(new Impl()); }
 		})
 	}
 }
+
+func TestDataMembersAreNotExpanded(t *testing.T) {
+	m, err := analyzeFiles(t, map[string]string{
+		"handler.ts": `import { BlobStore } from "@cloudgear/blob";
+import { sa, sb } from "./stores.ts";
+interface User { name: string }
+interface Ctx { user: User }
+interface Cfg { bucket: BlobStore }
+function greet(c: Ctx) { return c.user.name; }
+const a: Cfg = { bucket: sa };
+export const other = { bucket: sb };
+export function parse(raw: any) { return { user: raw.parse() }; }
+function f(c: Cfg) { return c.bucket.get("k"); }
+export default async function handler() { greet({ user: { name: "x" } }); return f(a); }
+`,
+		"parser.ts": `export class Parser { parse() { return 1; } }
+`,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := usedResources(m); !got["basea"] || got["baseb"] {
+		t.Fatalf("uses %v, want basea and not baseb", got)
+	}
+}

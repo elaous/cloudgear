@@ -844,6 +844,15 @@ func decorated(class *tsfront.Node) bool {
 	return p != nil && p.Type == "export_statement" && p.HasChildOfType("decorator")
 }
 
+// calledMember is `x.m` called as `x.m(...)`, the only access that runs the code an implementation of m holds.
+func calledMember(access *tsfront.Node) bool {
+	for access.Parent != nil && (access.Parent.Type == "parenthesized_expression" || access.Parent.Type == "non_null_expression") {
+		access = access.Parent
+	}
+	p := access.Parent
+	return p != nil && p.Type == "call_expression" && p.ChildByField("function") == access
+}
+
 // instanceofTarget is the class on the right of `instanceof`, which tests a value without building one.
 func instanceofTarget(n *tsfront.Node) bool {
 	if p := n.Parent; p != nil && p.Type == "member_expression" && p.ChildByField("property") == n {
@@ -1094,7 +1103,7 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 		}
 		decls := []*tsfront.Node{m}
 		obj := parent.ChildByField("object")
-		if a.P.ExactReceiver(obj) {
+		if !calledMember(parent) || a.P.ExactReceiver(obj) {
 			return decls, nil
 		}
 		// A call through an interface, a type literal or a class may run any implementation or override.

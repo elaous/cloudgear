@@ -9,6 +9,7 @@ import (
 const libraryTypes = `export type Res = { status(code: number): Res; json(body: unknown): Res };
 export type Box<T> = { value: T };
 export interface Req { query: Record<string, string> }
+export declare function list(o: { prefix?: string; cursor?: string; limit?: number }): Promise<{ hasMore: boolean; cursor?: string }>;
 `
 
 func receiverOf(t *testing.T, files map[string]string, access string) (*Project, *Node) {
@@ -50,7 +51,8 @@ func TestLibraryTyped(t *testing.T) {
 		"node_modules/lib2/index.d.ts": `import type { Base } from "dep";
 export type Res = Base & { status(n: number): void };`,
 		"types.ts": `export type { Res } from "lib";`,
-		"own.ts":   `export type Res = { status(code: number): Res };`,
+		"own.ts": `export type Res = { status(code: number): Res };
+export async function list(o: { prefix?: string }) { return { cursor: () => o }; }`,
 	}
 	with := func(a string) map[string]string {
 		out := map[string]string{"a.ts": a}
@@ -144,6 +146,16 @@ export function f(err: unknown) { if (err instanceof Error) return err.message()
 export function f() { try { return 1; } catch ({ cause }) { if (cause instanceof Error) return cause.message; } }`), "cause.message", false},
 		{"unannotated parameter narrowed to Error", with(`const o = { message: () => 1 };
 export function f(err) { if (err instanceof Error) return err.message; }`), "err.message", false},
+		{"package function called with plain values", with(`import { list } from "lib";
+const own = { cursor: () => 1 };
+export async function f(cursor: string | undefined) { const page = await list({ prefix: "x/", cursor, limit: 1000 }); return page.hasMore ? page.cursor : undefined; }`), "page.cursor", true},
+		{"package function called with a project value", with(`import { list } from "lib";
+const own = { cursor: () => 1 };
+export async function f() { const page = await list(own as any); return page.cursor; }`), "page.cursor", false},
+		{"package function called with an unannotated value", with(`import { list } from "lib";
+export async function f(c) { const page = await list({ cursor: c }); return page.cursor; }`), "page.cursor", false},
+		{"project function imported", with(`import { list } from "./own";
+export async function f() { const page = await list({ prefix: "x" }); return page.cursor; }`), "page.cursor", false},
 		{"no annotation", with(`export function f(res) { return res.status(1); }`), "res.status", false},
 		{"call result with a typed primitive argument", with(`import type { Res } from "lib";
 export function f(res: Res, code: number) { return res.status(code).json(1); }`), "res.status(code).json", true},

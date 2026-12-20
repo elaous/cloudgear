@@ -74,14 +74,7 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		if obj := fn.ChildByField("object"); anyResults[fn.Text()] && obj != nil && obj.Type == "identifier" && p.Reference(obj) == nil && p.runtimeGlobal(obj) {
 			return true
 		}
-		if args := e.ChildByField("arguments"); args != nil {
-			for _, arg := range args.NamedChildren() {
-				if arg.Type != "comment" && !p.inertArgument(arg, depth+1) {
-					return false
-				}
-			}
-		}
-		return p.libraryTyped(fn, depth+1)
+		return p.inertArguments(e, depth+1) && p.libraryTyped(fn, depth+1)
 	}
 	return false
 }
@@ -97,6 +90,9 @@ func (p *Project) libraryCall(fn *Node, depth int) bool {
 	b := p.Reference(fn)
 	if b == nil {
 		return runtimeFunctions[fn.Text()] && p.ReferenceAny(fn) == nil && !p.ambientNames(fn.File.Path)[fn.Text()] && !p.augmentationsNear(fn.File.Path).global
+	}
+	if b.Kind == "import" {
+		return p.libraryBinding(b) && p.inertArguments(fn.Parent, depth)
 	}
 	decl := b.Decl
 	switch {
@@ -380,6 +376,45 @@ func (p *Project) untouchedGlobal(id *Node) bool {
 	return !p.augmentationsNear(id.File.Path).global
 }
 
+// inertArguments says whether no argument of a call can carry a project type.
+func (p *Project) inertArguments(call *Node, depth int) bool {
+	if call == nil || call.Type != "call_expression" {
+		return false
+	}
+	if args := call.ChildByField("arguments"); args != nil {
+		for _, arg := range args.NamedChildren() {
+			if arg.Type != "comment" && !p.inertArgument(arg, depth) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// primitiveType is a primitive, a literal type, or a union of them.
+func primitiveType(t *Node) bool {
+	switch t.Type {
+	case "predefined_type":
+		switch t.Text() {
+		case "string", "number", "boolean", "bigint", "null", "undefined":
+			return true
+		}
+	case "literal_type":
+		return true
+	case "parenthesized_type":
+		named := t.NamedChildren()
+		return len(named) == 1 && primitiveType(named[0])
+	case "union_type":
+		for _, c := range t.NamedChildren() {
+			if !primitiveType(c) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
 // inertArgument cannot carry a project type into a generic method's result.
 func (p *Project) inertArgument(a *Node, depth int) bool {
 	switch a.Type {
@@ -390,14 +425,35 @@ func (p *Project) inertArgument(a *Node, depth int) bool {
 	case "unary_expression":
 		arg := a.ChildByField("argument")
 		return arg != nil && arg.Type == "number"
-	case "identifier":
-		if b := p.Reference(a); b != nil && b.Decl != nil && (b.Kind == "param" || b.Kind == "const" || b.Kind == "let" || b.Kind == "var") {
-			if t := annotatedType(b.Decl); t != nil && t.Type == "predefined_type" {
-				switch t.Text() {
-				case "string", "number", "boolean", "bigint":
-					return true
+	case "object":
+		if depth > 16 {
+			return false
+		}
+		for _, c := range a.NamedChildren() {
+			switch c.Type {
+			case "comment":
+			case "pair":
+				key, value := c.ChildByField("key"), c.ChildByField("value")
+				if key == nil || key.Type == "computed_property_name" || value == nil || !p.inertArgument(value, depth+1) {
+					return false
 				}
+			case "shorthand_property_identifier":
+				if !p.inertArgument(c, depth+1) {
+					return false
+				}
+			default:
+				return false
 			}
+		}
+		return true
+	case "identifier", "shorthand_property_identifier":
+		if b := p.Reference(a); b != nil && b.Decl != nil && (b.Kind == "param" || b.Kind == "const" || b.Kind == "let" || b.Kind == "var") {
+			if t := annotatedType(b.Decl); t != nil && primitiveType(t) {
+				return true
+			}
+		}
+		if a.Type == "shorthand_property_identifier" {
+			return false
 		}
 	}
 	return p.libraryTyped(a, depth)

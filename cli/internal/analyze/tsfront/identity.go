@@ -141,6 +141,8 @@ type shape struct {
 	static bool
 	// record marks an elem read through an index signature, not an array.
 	record bool
+	// primitives marks a mapped type such as Partial<T>: only its members typed with a primitive are read.
+	primitives bool
 }
 
 // staticMember reports a class member declared `static`.
@@ -161,7 +163,7 @@ func (s *shape) file() *File {
 }
 
 func sameShape(a, b *shape) bool {
-	return a != nil && b != nil && a.decl == b.decl && a.lit == b.lit && a.static == b.static && a.promised == nil && b.promised == nil && a.elem == nil && b.elem == nil
+	return a != nil && b != nil && a.decl == b.decl && a.lit == b.lit && a.static == b.static && a.primitives == b.primitives && a.promised == nil && b.promised == nil && a.elem == nil && b.elem == nil
 }
 
 // destructuredKey is the property a top-level `{ key }` or `{ key: name }` pattern binds to node.
@@ -328,6 +330,68 @@ func returnText(m *Node) string {
 	return ""
 }
 
+// unionMember finds a member of a union of object types when it holds only a primitive in every member that
+// declares it: such declarations hold no code, so any one of them stands for all.
+func (p *Project) unionMember(u *Node, name string, depth int) *member {
+	var found *member
+	for _, c := range unionMembers(u) {
+		if (c.Type == "predefined_type" || c.Type == "literal_type") && (c.Text() == "null" || c.Text() == "undefined") {
+			continue
+		}
+		// Only an object type written out in full shows every member it has.
+		alt := p.typeNode(c)
+		if alt == nil || alt.elem != nil || alt.promised != nil {
+			return nil
+		}
+		lit := alt.lit
+		if alt.decl != nil {
+			if alt.decl.Kind != "type" {
+				return nil
+			}
+			lit = aliasLiteral(alt.decl)
+		}
+		if lit == nil || lit.Type != "object_type" {
+			return nil
+		}
+		for _, m := range lit.NamedChildren() {
+			switch m.Type {
+			case "property_signature", "method_signature", "comment":
+			default:
+				return nil
+			}
+		}
+		m := p.findMember(alt, name, depth+1)
+		if m == nil {
+			continue
+		}
+		if m.node.Type != "property_signature" {
+			return nil
+		}
+		if t := annotatedType(m.node); t == nil || !primitiveType(t) {
+			return nil
+		}
+		if found == nil {
+			found = m
+		}
+	}
+	return found
+}
+
+// unionMembers flattens `A | B | C`, which parses as nested unions.
+func unionMembers(u *Node) []*Node {
+	var out []*Node
+	for _, c := range u.NamedChildren() {
+		switch c.Type {
+		case "comment":
+		case "union_type":
+			out = append(out, unionMembers(c)...)
+		default:
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 // sameType compares shapes through arrays and promises.
 func sameType(a, b *shape) bool {
 	for a != nil && b != nil {
@@ -423,17 +487,32 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 	if s == nil || depth > 16 {
 		return nil
 	}
+	if s.primitives {
+		inner := *s
+		inner.primitives = false
+		m := p.findMember(&inner, name, depth+1)
+		if m == nil || (m.node.Type != "property_signature" && m.node.Type != "public_field_definition") {
+			return nil
+		}
+		if t := annotatedType(m.node); t == nil || !primitiveType(t) {
+			return nil
+		}
+		return m
+	}
 	body := s.lit
 	if s.decl != nil {
 		body = s.decl.Decl.ChildByField("body")
 		if s.decl.Kind == "type" {
+			if v := s.decl.Decl.ChildByField("value"); v != nil && v.Type == "union_type" {
+				return p.unionMember(v, name, depth)
+			}
 			body = aliasLiteral(s.decl)
 		}
 	}
 	if body != nil {
 		for _, m := range body.Children {
 			switch m.Type {
-			case "method_definition", "public_field_definition", "method_signature", "property_signature":
+			case "method_definition", "public_field_definition", "method_signature", "property_signature", "abstract_method_signature":
 				if s.decl != nil && s.decl.Kind == "class" {
 					if staticMember(m) != s.static || (m.Type == "method_definition" && memberName(m) == "constructor") {
 						continue
@@ -521,7 +600,11 @@ func (p *Project) bases(owner *Binding) []*Binding {
 
 // typeName resolves a type reference to the class, interface or alias it names.
 func (p *Project) typeName(t *Node) *Binding {
-	if t == nil || t.Type != "type_identifier" {
+	if t == nil || t.Type != "type_identifier" || typeParameter(t) {
+		return nil
+	}
+	// The name in `ns.Type` is an export of ns, not a name in scope.
+	if p := t.Parent; p != nil && p.Type == "nested_type_identifier" && p.ChildByField("name") == t {
 		return nil
 	}
 	b := p.Ultimate(t.File.scopeAt(t).lookup(t.Text()))
@@ -582,6 +665,10 @@ func (p *Project) typeNode(t *Node) *shape {
 		if name.Text() == "Record" && p.typeName(name) == nil {
 			return p.recordValues(args)
 		}
+		// These keep the declarations of the type they map, so its members resolve as before.
+		if (name.Text() == "Pick" || name.Text() == "Omit") && len(args.NamedChildren()) == 2 && p.typeName(name) == nil {
+			return mappedShape(p.typeNode(args.NamedChildren()[0]))
+		}
 		if len(args.NamedChildren()) != 1 {
 			return nil
 		}
@@ -598,6 +685,8 @@ func (p *Project) typeNode(t *Node) *shape {
 			if inner != nil {
 				return &shape{elem: inner}
 			}
+		case "Partial", "Required", "Readonly":
+			return mappedShape(inner)
 		}
 	case "union_type":
 		var only *Node
@@ -756,6 +845,12 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		}
 		switch fn.Type {
 		case "member_expression":
+			if b := p.Ultimate(p.Member(fn)); b != nil {
+				if b.Kind == "function" && !b.Overloaded {
+					return p.returnOf(b.Decl, depth+1)
+				}
+				return nil
+			}
 			recv := p.typeOf(fn.ChildByField("object"), depth+1)
 			prop := fn.ChildByField("property")
 			if recv == nil || prop == nil {
@@ -779,12 +874,21 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			}
 			return p.returnType(m, recv)
 		case "identifier":
-			if b := p.Reference(fn); b != nil && b.Kind == "function" {
+			if b := p.Reference(fn); b != nil && b.Kind == "function" && !b.Overloaded {
 				return p.returnOf(b.Decl, depth+1)
 			}
 		}
 	}
 	return nil
+}
+
+// mappedShape reads a mapped type's members through the type it maps. Its methods and object members are left
+// unread, since a call on one could run any implementation.
+func mappedShape(s *shape) *shape {
+	if s == nil || s.decl == nil {
+		return nil
+	}
+	return &shape{decl: s.decl, primitives: true}
 }
 
 // recordValues is the element shape of `Record<string, V>` or `Record<number, V>`.
@@ -1144,6 +1248,10 @@ func (p *Project) callbackElement(fn *Node, index int, depth int) *shape {
 // returnOf is the shape a function returns: the annotated one, or the one every `return` agrees on. An async
 // function returns a promise of it.
 func (p *Project) returnOf(fn *Node, depth int) *shape {
+	// A generator returns the library's Generator.
+	if fn.HasChildOfType("*") || strings.HasPrefix(fn.Type, "generator_") {
+		return nil
+	}
 	if declared := p.annotation(fn.ChildByField("return_type")); declared != nil {
 		return declared
 	}

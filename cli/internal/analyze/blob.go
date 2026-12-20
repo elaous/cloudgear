@@ -509,6 +509,8 @@ type tallies struct {
 	warnings []string
 	notices  []string
 	calls    callgraph.Graph
+	// deepSeen are the nodes already traced while deep is set; a node traced before only normally is walked again.
+	deepSeen map[*tsfront.Node]bool
 }
 
 // collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
@@ -524,13 +526,73 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			scope := scopeOf(from, root)
 			t.calls.Edge(scope, target, inLoop(from, scope))
 		}
-		if !visited[target] && firstErr == nil {
+		if firstErr != nil {
+			return
+		}
+		again := false
+		if a.deep > 0 {
+			if t.deepSeen == nil {
+				t.deepSeen = map[*tsfront.Node]bool{}
+			}
+			again = !t.deepSeen[target]
+			t.deepSeen[target] = true
+		}
+		if !visited[target] || again {
 			if err := a.collectUsage(target, t, visited); err != nil {
 				firstErr = err
 			}
 		}
 	}
+	traceClasses := func(chain, code []*tsfront.Node, n *tsfront.Node) {
+		for _, c := range code {
+			trace(c, n, false)
+		}
+		for _, c := range chain {
+			body := c.ChildByField("body")
+			if body == nil {
+				continue
+			}
+			for _, m := range body.Children {
+				switch {
+				case m.Type == "method_definition" && (memberNameOf(m) == "constructor" || a.deep > 0 || strings.HasPrefix(memberNameOf(m), "[")):
+					trace(m, n, true)
+				case m.Type == "public_field_definition":
+					if v := m.ChildByField("value"); v != nil {
+						trace(v, n, true)
+					}
+				case m.Type == "class_static_block":
+					trace(m, n, false)
+				}
+				// A container may build what a decorated field or setter is typed with.
+				switch {
+				case m.Type == "public_field_definition" && memberDecorated(m):
+					if t := m.ChildByField("type"); t != nil {
+						trace(t, n, false)
+					}
+				case accessorDecorated(m):
+					if params := m.ChildByField("parameters"); params != nil {
+						trace(params, n, false)
+					}
+					if t := m.ChildByField("return_type"); t != nil {
+						trace(t, n, false)
+					}
+				}
+			}
+		}
+	}
 	visit := func(n *tsfront.Node) {
+		if n.Type == "class" {
+			// A class expression's walk does not reach its bases, whose constructors run when it is built.
+			chain, code, err := a.classChain(n)
+			if err != nil {
+				if firstErr == nil {
+					firstErr = err
+				}
+				return
+			}
+			traceClasses(chain[1:], code, n)
+			return
+		}
 		if n.Type == "call_expression" {
 			before := len(t.secrets)
 			if err := a.noteSecretCall(n, &t.secrets); err != nil {
@@ -551,6 +613,10 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				firstErr = err
 			}
 			return
+		}
+		if a.namespaceValue(n) {
+			a.deep++
+			defer func() { a.deep-- }()
 		}
 		for _, decl := range decls {
 			if decl.Type == "variable_declarator" && decl.ChildByField("name") == n {
@@ -604,7 +670,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 					record(call, callgraph.Site{Kind: callgraph.KindBlob, Resource: store.Resource.Name, Operation: op, At: a.whereAt(at)})
 				}
 				if found.widened && !isAliasInit(n) {
-					t.notices = append(t.notices, fmt.Sprintf(`%s: BlobStore "%s" %s; calls made through it are not counted`, a.where(n), store.Resource.Name, widenedHow(n)))
+					t.notices = addUnique(t.notices, fmt.Sprintf(`%s: BlobStore "%s" %s; calls made through it are not counted`, a.where(n), store.Resource.Name, widenedHow(n)))
 				}
 				tl.ops = addUnique(tl.ops, found.ops...)
 				tl.grants = addUnique(tl.grants, found.grants...)
@@ -622,17 +688,17 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			switch decl.Type {
 			case "class_declaration", "abstract_class_declaration":
-				if body := decl.ChildByField("body"); body != nil {
-					for _, m := range body.Children {
-						if m.Type == "method_definition" && memberNameOf(m) == "constructor" {
-							trace(m, n, true)
-						} else if m.Type == "public_field_definition" {
-							if v := m.ChildByField("value"); v != nil {
-								trace(v, n, true)
-							}
-						}
-					}
+				chain, code, err := a.classChain(decl)
+				if err != nil && builds(n) == buildsNothing {
+					chain, code, err = []*tsfront.Node{decl}, nil, nil
 				}
+				if err != nil {
+					if firstErr == nil {
+						firstErr = err
+					}
+					return
+				}
+				traceClasses(chain, code, n)
 			case "variable_declarator", "pair", "public_field_definition":
 				if decl.Type == "variable_declarator" && !plainDeclarator(decl) {
 					break
@@ -655,6 +721,139 @@ func memberNameOf(n *tsfront.Node) string {
 		return name.Text()
 	}
 	return ""
+}
+
+type buildKind int
+
+const (
+	buildsMaybe buildKind = iota
+	buildsNothing
+)
+
+// builds says whether a reference to a class can build it. A type builds nothing, except where a container may
+// build it from decorator metadata: a decorated parameter or field, or a constructor parameter of a decorated class.
+func builds(n *tsfront.Node) buildKind {
+	if instanceofTarget(n) {
+		return buildsNothing
+	}
+	if n.Type != "type_identifier" && n.Type != "nested_type_identifier" && (n.Parent == nil || n.Parent.Type != "type_query") {
+		return buildsMaybe
+	}
+	for p := n.Parent; p != nil; p = p.Parent {
+		switch p.Type {
+		case "public_field_definition":
+			if memberDecorated(p) {
+				return buildsMaybe
+			}
+			return buildsNothing
+		case "method_definition":
+			if accessorDecorated(p) {
+				return buildsMaybe
+			}
+			return buildsNothing
+		case "required_parameter", "optional_parameter":
+			if p.HasChildOfType("decorator") {
+				return buildsMaybe
+			}
+			method := p.Parent
+			if method != nil {
+				method = method.Parent
+			}
+			if method == nil || method.Type != "method_definition" {
+				return buildsNothing
+			}
+			if accessorDecorated(method) {
+				return buildsMaybe
+			}
+			if memberNameOf(method) != "constructor" {
+				return buildsNothing
+			}
+			// One decorated parameter makes the compiler record every constructor parameter's type.
+			if params := method.ChildByField("parameters"); params != nil {
+				for _, q := range params.NamedChildren() {
+					if q.HasChildOfType("decorator") {
+						return buildsMaybe
+					}
+				}
+			}
+			for c := method.Parent; c != nil; c = c.Parent {
+				if c.Type == "class_declaration" || c.Type == "abstract_class_declaration" || c.Type == "class" {
+					if decorated(c) {
+						return buildsMaybe
+					}
+					return buildsNothing
+				}
+			}
+			return buildsNothing
+		}
+	}
+	return buildsNothing
+}
+
+// memberDecorated is a class member with a decorator, written on it or just before it in the class body.
+func memberDecorated(m *tsfront.Node) bool {
+	if m.HasChildOfType("decorator") {
+		return true
+	}
+	if m.Parent == nil || m.Parent.Type != "class_body" {
+		return false
+	}
+	siblings := m.Parent.Children
+	for i, c := range siblings {
+		if c != m {
+			continue
+		}
+		for j := i - 1; j >= 0; j-- {
+			switch siblings[j].Type {
+			case "comment":
+			case "decorator":
+				return true
+			default:
+				return false
+			}
+		}
+	}
+	return false
+}
+
+// accessorDecorated is a get or set accessor whose pair has a decorator, which records the accessor's type.
+func accessorDecorated(m *tsfront.Node) bool {
+	if m.Type != "method_definition" || (!m.HasChildOfType("get") && !m.HasChildOfType("set")) {
+		return false
+	}
+	if memberDecorated(m) {
+		return true
+	}
+	if m.Parent == nil {
+		return false
+	}
+	for _, c := range m.Parent.Children {
+		if c != m && c.Type == "method_definition" && memberNameOf(c) == memberNameOf(m) && (c.HasChildOfType("get") || c.HasChildOfType("set")) && memberDecorated(c) {
+			return true
+		}
+	}
+	return false
+}
+
+// decorated is a class with a decorator, written before or after `export`.
+func decorated(class *tsfront.Node) bool {
+	if class.HasChildOfType("decorator") {
+		return true
+	}
+	p := class.Parent
+	return p != nil && p.Type == "export_statement" && p.HasChildOfType("decorator")
+}
+
+// instanceofTarget is the class on the right of `instanceof`, which tests a value without building one.
+func instanceofTarget(n *tsfront.Node) bool {
+	if p := n.Parent; p != nil && p.Type == "member_expression" && p.ChildByField("property") == n {
+		n = p
+	}
+	for n.Parent != nil && n.Parent.Type == "parenthesized_expression" {
+		n = n.Parent
+	}
+	p := n.Parent
+	return p != nil && p.Type == "binary_expression" && p.ChildByField("right") == n && p.ChildByField("operator") != nil && p.ChildByField("operator").Text() == "instanceof"
 }
 
 // declFunction is the function a declaration is or holds.
@@ -685,6 +884,131 @@ func (a *Analyzer) isLocal(decl *tsfront.Node) bool {
 	return false
 }
 
+// namespaceValue is a module namespace import used as a value rather than as `m.x` or in a type.
+func (a *Analyzer) namespaceValue(n *tsfront.Node) bool {
+	if n.Type != "identifier" && n.Type != "shorthand_property_identifier" {
+		return false
+	}
+	b := a.P.Reference(n)
+	if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Imported != "*" {
+		return false
+	}
+	p := n.Parent
+	return p != nil && (p.Type != "member_expression" || p.ChildByField("object") != n) && p.Type != "nested_type_identifier" && p.Type != "nested_identifier" && p.Type != "type_query"
+}
+
+// classChain is a class and the project classes it extends, whose constructors and fields run when it is built,
+// and the base expressions that are calls, which run as code when the class is defined.
+func (a *Analyzer) classChain(decl *tsfront.Node) ([]*tsfront.Node, []*tsfront.Node, error) {
+	out := []*tsfront.Node{decl}
+	var code []*tsfront.Node
+	seen := map[*tsfront.Node]bool{decl: true}
+	for c := decl; c != nil; {
+		ext := extendsOf(c)
+		if ext == nil {
+			break
+		}
+		v := ext.ChildByField("value")
+		if v != nil && v.Unwrap().Type == "call_expression" && !a.outsideProject(v) {
+			code = append(code, v)
+			break
+		}
+		base, ok := a.classBase(v)
+		if !ok {
+			return nil, nil, unsupported("a class base that cannot be read (%s)", a.where(ext))
+		}
+		if base == nil || seen[base] {
+			break
+		}
+		seen[base] = true
+		out = append(out, base)
+		c = base
+	}
+	return out, code, nil
+}
+
+// extendsOf is a class's own `extends` clause, not one inside a decorator.
+func extendsOf(class *tsfront.Node) *tsfront.Node {
+	if h := class.FirstChildOfType("class_heritage"); h != nil {
+		return h.FirstChildOfType("extends_clause")
+	}
+	return nil
+}
+
+// classBase is the project class an `extends` expression names, or nil with ok set when it holds no project code.
+func (a *Analyzer) classBase(v *tsfront.Node) (base *tsfront.Node, ok bool) {
+	return a.classBaseAt(v, 0)
+}
+
+func (a *Analyzer) classBaseAt(v *tsfront.Node, depth int) (base *tsfront.Node, ok bool) {
+	if v == nil || depth > 8 {
+		return nil, false
+	}
+	if a.outsideProject(v) {
+		return nil, true
+	}
+	var b *tsfront.Binding
+	switch v.Type {
+	case "identifier":
+		raw := a.P.DeclaredAny(v)
+		if raw != nil && raw.Kind == "param" {
+			return nil, true
+		}
+		b = a.P.Ultimate(raw)
+	case "member_expression":
+		obj, prop := v.ChildByField("object"), v.ChildByField("property")
+		if obj == nil || prop == nil || obj.Type != "identifier" {
+			return nil, false
+		}
+		if ns := a.P.DeclaredAny(obj); ns != nil && ns.Kind == "import" && ns.Import != nil && ns.Import.Imported == "*" {
+			hop := &tsfront.Binding{Name: prop.Text(), File: ns.File, Kind: "import", Import: &tsfront.ImportRef{Specifier: ns.Import.Specifier, Imported: prop.Text()}}
+			if a.P.LeavesApp(hop) {
+				return nil, true
+			}
+		}
+		b = a.P.Ultimate(a.P.Member(v))
+	}
+	if b == nil || b.Decl == nil {
+		return nil, false
+	}
+	if !a.isLocal(b.Decl) {
+		return nil, true
+	}
+	switch {
+	case b.Kind == "class":
+		return b.Decl, true
+	case b.Kind == "const" && b.Decl.Type == "variable_declarator" && plainDeclarator(b.Decl):
+		if c := b.Decl.ChildByField("value"); c != nil && c.Unwrap().Type == "class" {
+			return c.Unwrap(), true
+		} else if c != nil && (c.Unwrap().Type == "identifier" || c.Unwrap().Type == "member_expression") {
+			return a.classBaseAt(c.Unwrap(), depth+1)
+		}
+	}
+	return nil, false
+}
+
+// outsideProject says whether every name in an expression is a global or comes from outside the app's source.
+func (a *Analyzer) outsideProject(e *tsfront.Node) bool {
+	inside := false
+	e.Walk(func(n *tsfront.Node) bool {
+		if inside {
+			return false
+		}
+		switch n.Type {
+		case "arrow_function", "function_expression", "function", "generator_function", "class":
+			inside = true
+			return false
+		case "identifier", "shorthand_property_identifier":
+			if raw := a.P.DeclaredAny(n); raw != nil && !a.P.LeavesApp(raw) {
+				inside = true
+			}
+			return false
+		}
+		return true
+	})
+	return !inside
+}
+
 // usageDeclarations are the declarations an identifier-like node names, as the type checker reports them. Where
 // the checker would resolve a name but this cannot, it is an error: skipping it would drop a permission.
 func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
@@ -697,9 +1021,30 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 			b = a.P.Reference(n)
 		}
 		if b != nil && b.Kind == "import" && b.Import != nil && b.Import.Imported == "*" {
-			// A module namespace used as a value hides which of its members are used.
 			if p := n.Parent; p == nil || (p.Type != "member_expression" || p.ChildByField("object") != n) && p.Type != "nested_type_identifier" && p.Type != "nested_identifier" {
-				return nil, unsupported("a module namespace used as a value (%s)", a.where(n))
+				if p != nil && p.Type == "type_query" {
+					return nil, nil
+				}
+				// A module namespace used as a value may reach any of its members, so all of them count as used here.
+				exports, ok := a.P.NamespaceTarget(b)
+				if !ok {
+					return nil, unsupported("a module namespace used as a value (%s)", a.where(n))
+				}
+				var decls []*tsfront.Node
+				for _, x := range exports {
+					decls = append(decls, a.bindingDecls(x)...)
+					// Methods are reached through the value too, so trace each one.
+					if x.Kind == "class" {
+						if body := x.Decl.ChildByField("body"); body != nil {
+							for _, m := range body.Children {
+								if m.Type == "method_definition" && memberNameOf(m) != "constructor" {
+									decls = append(decls, m)
+								}
+							}
+						}
+					}
+				}
+				return decls, nil
 			}
 		}
 		if b != nil && b.Overloaded {
@@ -710,6 +1055,19 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 	case "type_identifier":
 		if c := a.P.ClassOfType(n); c != nil {
 			return []*tsfront.Node{c}, nil
+		}
+	case "nested_type_identifier":
+		b, outside := a.P.NestedType(n)
+		switch {
+		case outside:
+			return nil, nil
+		case b != nil && b.Kind == "class":
+			return []*tsfront.Node{b.Decl}, nil
+		case b != nil && (b.Kind == "interface" || b.Kind == "type" || b.Kind == "enum"):
+			// Decorator metadata records a plain Object, Number or String for these, so nothing is built.
+			return nil, nil
+		case builds(n) == buildsMaybe:
+			return nil, unsupported("a type a container may build that cannot be read (%s)", a.where(n))
 		}
 	case "property_identifier":
 		parent := n.Parent
@@ -734,7 +1092,28 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 		case m.Type == "method_signature" && m.Parent != nil && m.Parent.Type == "class_body":
 			return nil, unsupported("an overloaded method (%s)", a.where(n))
 		}
-		return []*tsfront.Node{m}, nil
+		decls := []*tsfront.Node{m}
+		obj := parent.ChildByField("object")
+		if a.P.ExactReceiver(obj) {
+			return decls, nil
+		}
+		// A call through an interface, a type literal or a class may run any implementation or override.
+		thisOnly := obj != nil && obj.Type == "this"
+		impls := a.P.Implementations(m, a.bundle, thisOnly)
+		if tsfront.ReadOnlyAccess(parent) {
+			impls = a.P.ImplementationsRead(m, a.bundle, thisOnly)
+		}
+		if len(impls) == 0 && m.Type == "abstract_method_signature" {
+			return nil, unsupported("an abstract method with no implementation this can find (%s)", a.where(n))
+		}
+		for _, impl := range impls {
+			if impl.Type == "shorthand_property_identifier" {
+				decls = append(decls, a.bindingDecls(a.P.Reference(impl))...)
+				continue
+			}
+			decls = append(decls, impl)
+		}
+		return decls, nil
 	}
 	return nil, nil
 }

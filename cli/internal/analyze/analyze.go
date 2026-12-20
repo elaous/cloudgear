@@ -64,6 +64,8 @@ type Function struct {
 	Source SourceRef
 	// scan is the front end's handle for the environment scan; nil for a foreign function.
 	scan any
+	// bundle are the app files the function's bundle holds; only their classes can implement what it calls.
+	bundle map[*tsfront.File]bool
 	// Foreign is set for a function that is a prebuilt zip.
 	Foreign *Foreign
 }
@@ -113,6 +115,11 @@ type Model struct {
 
 type Analyzer struct {
 	P *tsfront.Project
+	// deep counts traces under way from a module namespace used as a value, where any method of a class reached
+	// may run.
+	deep int
+	// bundle are the files the function being traced imports; only their classes can implement what it calls.
+	bundle map[*tsfront.File]bool
 	// Root is the working directory: paths in messages are relative to it.
 	Root string
 	// Env is the environment setup code can read; unused until a construct needs it.
@@ -1300,6 +1307,26 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 		_ = p
 	}
 	t := &tallies{by: map[string]*tally{}}
+	a.bundle = map[*tsfront.File]bool{}
+	entries := []*tsfront.File{file, fnNode.File}
+	if target.file != "" {
+		entries = append(entries, a.P.Load(filepath.Join(a.Root, target.file)))
+	}
+	for _, entry := range entries {
+		if entry == nil {
+			continue
+		}
+		closure := a.P.ImportClosure(entry)
+		if closure == nil {
+			// A computed import can reach any file, so every loaded one counts.
+			a.bundle = nil
+			break
+		}
+		for f := range closure {
+			a.bundle[f] = true
+		}
+	}
+	fn.bundle = a.bundle
 	if err := a.collectUsage(fnNode, t, map[*tsfront.Node]bool{}); err != nil {
 		return nil, err
 	}

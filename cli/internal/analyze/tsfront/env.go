@@ -242,7 +242,9 @@ func declaresRouter(s *Node) bool {
 }
 
 type envScan struct {
-	p       *Project
+	p *Project
+	// within are the files implementations of what the code calls can come from.
+	within  map[*File]bool
 	files   map[*File]bool
 	regions map[*Node]bool
 	queue   []*Node
@@ -402,14 +404,37 @@ func (s *envScan) addWholeFile(f *File) {
 func (s *envScan) declarations(n *Node) []*Node {
 	var b *Binding
 	switch n.Type {
-	case "identifier":
+	case "identifier", "shorthand_property_identifier":
 		b = s.p.Reference(n)
 		if b == nil {
 			// Declaration names and base classes are names too.
 			b = s.p.ReferenceAny(n)
 		}
+		if b != nil && b.Kind == "import" && b.Import != nil && b.Import.Imported == "*" {
+			if parent := n.Parent; parent != nil && (parent.Type != "member_expression" || parent.ChildByField("object") != n) && parent.Type != "nested_type_identifier" && parent.Type != "nested_identifier" && parent.Type != "type_query" {
+				// A module namespace used as a value may reach any of its exports.
+				exports, ok := s.p.NamespaceTarget(b)
+				if !ok {
+					rel, err := filepath.Rel(s.p.Root, n.File.Path)
+					if err != nil {
+						rel = n.File.Path
+					}
+					s.unresolved[fmt.Sprintf("%s:%d: %s (namespace value)", filepath.ToSlash(rel), lineOf(n), n.Text())] = true
+				}
+				var out []*Node
+				for _, x := range exports {
+					out = append(out, s.bindingRegion(x)...)
+				}
+				return out
+			}
+		}
 	case "type_identifier":
 		b = s.p.typeName(n)
+	case "nested_type_identifier":
+		var outside bool
+		if b, outside = s.p.NestedType(n); b == nil && !outside {
+			s.unresolvedAt(n, "type")
+		}
 	case "property_identifier":
 		parent := n.Parent
 		if parent == nil || parent.Type != "member_expression" || parent.ChildByField("property") != n {
@@ -420,11 +445,49 @@ func (s *envScan) declarations(n *Node) []*Node {
 			break
 		}
 		recv := s.p.typeOf(parent.ChildByField("object"), 0)
-		if m := s.p.findMember(recv, n.Text(), 0); m != nil && m.node.Type == "method_definition" {
-			return []*Node{m.node}
+		m := s.p.findMember(recv, n.Text(), 0)
+		if m == nil {
+			return nil
 		}
-		return nil
+		var out []*Node
+		if m.node.Type == "method_definition" {
+			out = append(out, m.node)
+		}
+		obj := parent.ChildByField("object")
+		if s.p.ExactReceiver(obj) {
+			return out
+		}
+		thisOnly := obj != nil && obj.Type == "this"
+		impls := s.p.Implementations(m.node, s.within, thisOnly)
+		if ReadOnlyAccess(parent) {
+			impls = s.p.ImplementationsRead(m.node, s.within, thisOnly)
+		}
+		if len(impls) == 0 && m.node.Type == "abstract_method_signature" {
+			s.unresolvedAt(n, "abstract method")
+		}
+		for _, impl := range impls {
+			if impl.Type == "shorthand_property_identifier" {
+				out = append(out, s.bindingRegion(s.p.Reference(impl))...)
+				continue
+			}
+			out = append(out, impl)
+		}
+		return out
 	}
+	return s.bindingRegion(b)
+}
+
+// unresolvedAt records a name the scan could not follow.
+func (s *envScan) unresolvedAt(n *Node, what string) {
+	rel, err := filepath.Rel(s.p.Root, n.File.Path)
+	if err != nil {
+		rel = n.File.Path
+	}
+	s.unresolved[fmt.Sprintf("%s:%d: %s (%s)", filepath.ToSlash(rel), lineOf(n), n.Text(), what)] = true
+}
+
+// bindingRegion is the declaration a function, class or variable binding scans.
+func (s *envScan) bindingRegion(b *Binding) []*Node {
 	if b == nil || b.Decl == nil {
 		return nil
 	}
@@ -524,7 +587,7 @@ func (s *envScan) scan(region *Node) {
 		}
 		s.noteUnresolved(n, region, rel)
 		switch n.Type {
-		case "identifier", "type_identifier", "property_identifier":
+		case "identifier", "type_identifier", "nested_type_identifier", "property_identifier", "shorthand_property_identifier":
 			if n != region {
 				for _, d := range s.declarations(n) {
 					if s.p.IsAppFile(d.File.Path) {
@@ -590,7 +653,7 @@ func (s *envScan) scan(region *Node) {
 // noteUnresolved records what the scan could not follow at this node.
 func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 	switch n.Type {
-	case "identifier":
+	case "identifier", "shorthand_property_identifier":
 		if n.File.sites[n] || (n.Parent != nil && notReference[n.Parent.Type] && n.Parent.Type != "extends_clause" && n.Parent.Type != "implements_clause") {
 			return
 		}
@@ -650,7 +713,13 @@ func (s *envScan) followImport(spec *Node) {
 // ScanEnvUse finds the environment variables a function reaches: its own code, the project code it uses, and the
 // top-level code of the files that code imports.
 func (p *Project) ScanEnvUse(fn *Node) EnvUse {
-	s := &envScan{p: p, files: map[*File]bool{}, regions: map[*Node]bool{}, aliases: map[*Node]bool{}, vars: map[string]*EnvVar{}, dynamic: map[string]bool{}, unresolved: map[string]bool{}}
+	return p.ScanEnvUseWithin(fn, p.ImportClosure(fn.File))
+}
+
+// ScanEnvUseWithin scans like ScanEnvUse, counting implementations of what the code calls only from within, or
+// from every loaded app file when within is nil.
+func (p *Project) ScanEnvUseWithin(fn *Node, within map[*File]bool) EnvUse {
+	s := &envScan{p: p, within: within, files: map[*File]bool{}, regions: map[*Node]bool{}, aliases: map[*Node]bool{}, vars: map[string]*EnvVar{}, dynamic: map[string]bool{}, unresolved: map[string]bool{}}
 	s.addFile(fn.File)
 	s.addRegion(fn)
 	// Instance methods also run constructor and field initializers.

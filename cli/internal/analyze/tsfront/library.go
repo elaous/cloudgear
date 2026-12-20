@@ -456,7 +456,16 @@ func (p *Project) inertArgument(a *Node, depth int) bool {
 	case "string", "number", "true", "false", "null", "undefined", "regex":
 		return true
 	case "template_string":
-		return !a.HasChildOfType("template_substitution")
+		// An untagged template is always a string; a tagged one is a call.
+		return true
+	case "call_expression":
+		if p.primitiveCall(a, depth) {
+			return true
+		}
+	case "as_expression", "type_assertion":
+		if t := assertedType(a); t != nil && primitiveType(t) {
+			return true
+		}
 	case "unary_expression":
 		arg := a.ChildByField("argument")
 		return arg != nil && arg.Type == "number"
@@ -487,11 +496,101 @@ func (p *Project) inertArgument(a *Node, depth int) bool {
 				return true
 			}
 		}
+		if b := p.Reference(a); b != nil && b.Kind == "const" && b.Init != nil && b.Decl != nil && b.Decl.ChildByField("name") == b.Node && annotatedType(b.Decl) == nil && depth < 16 {
+			switch b.Init.unwrapKeepingType().Type {
+			case "object", "array":
+			default:
+				if p.inertArgument(b.Init.unwrapKeepingType(), depth+1) {
+					return true
+				}
+			}
+		}
 		if a.Type == "shorthand_property_identifier" {
 			return false
 		}
 	}
 	return p.libraryTyped(a, depth)
+}
+
+// primitiveCall is a call of a project function that returns only primitives.
+func (p *Project) primitiveCall(call *Node, depth int) bool {
+	fn := call.ChildByField("function")
+	if fn == nil || fn.Type != "identifier" || call.ChildByField("type_arguments") != nil || depth > 16 {
+		return false
+	}
+	b := p.Reference(fn)
+	if b == nil || b.Overloaded || b.Decl == nil {
+		return false
+	}
+	var decl *Node
+	switch {
+	case b.Kind == "function" && b.Decl.Type == "function_declaration":
+		decl = b.Decl
+	case b.Kind == "const" && b.Init != nil && b.Decl.ChildByField("name") == b.Node && annotatedType(b.Decl) == nil:
+		if v := b.Init.unwrapKeepingType(); v.Type == "arrow_function" || v.Type == "function_expression" {
+			decl = v
+		}
+	}
+	if decl == nil {
+		return false
+	}
+	if v, ok := p.primitiveFns[decl]; ok {
+		return v
+	}
+	if p.primitiveFns == nil {
+		p.primitiveFns = map[*Node]bool{}
+	}
+	p.primitiveFns[decl] = false
+	v := p.returnsPrimitives(decl, depth)
+	if v || depth == 0 {
+		p.primitiveFns[decl] = v
+	} else {
+		delete(p.primitiveFns, decl)
+	}
+	return v
+}
+
+// returnsPrimitives says whether a function's annotation or every value it returns is a primitive.
+func (p *Project) returnsPrimitives(decl *Node, depth int) bool {
+	if decl.ChildByField("type_parameters") != nil || decl.HasChildOfType("async") || decl.HasChildOfType("*") {
+		return false
+	}
+	if t := annotatedType(decl.ChildByField("return_type")); t != nil {
+		return primitiveType(t)
+	}
+	if decl.ChildByField("return_type") != nil {
+		return false
+	}
+	body := decl.ChildByField("body")
+	if body == nil {
+		return false
+	}
+	if body.Type != "statement_block" {
+		return p.inertArgument(body.unwrapKeepingType(), depth+1)
+	}
+	returns, inert := 0, true
+	var visit func(n *Node)
+	visit = func(n *Node) {
+		if !inert || (n != body && functionish[n.Type]) {
+			return
+		}
+		if n.Type == "return_statement" {
+			returns++
+			var value *Node
+			for _, c := range n.NamedChildren() {
+				value = c
+			}
+			if value == nil || !p.inertArgument(value.unwrapKeepingType(), depth+1) {
+				inert = false
+			}
+			return
+		}
+		for _, c := range n.Children {
+			visit(c)
+		}
+	}
+	visit(body)
+	return inert && returns > 0
 }
 
 // runtimeClasses are global classes `instanceof` can narrow an unknown value to.

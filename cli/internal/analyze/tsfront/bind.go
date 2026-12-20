@@ -217,7 +217,10 @@ func (f *File) collect(n *Node, scope *Scope) {
 	case "import_statement":
 		f.collectImport(n, scope)
 	case "export_statement":
-		f.collectExport(n, scope)
+		// An export inside a namespace is a member of that namespace, not of the file.
+		if !insideNamespace(n) {
+			f.collectExport(n, scope)
+		}
 	case "catch_clause":
 		inner = newScope(scope, false)
 		f.scopeOf[n] = inner
@@ -330,6 +333,15 @@ func (f *File) collectImport(n *Node, scope *Scope) {
 	}
 }
 
+func insideNamespace(n *Node) bool {
+	for p := n.Parent; p != nil; p = p.Parent {
+		if p.Type == "internal_module" {
+			return true
+		}
+	}
+	return false
+}
+
 func (f *File) collectExport(n *Node, scope *Scope) {
 	source, hasSource := n.ChildByField("source").StringValue()
 	if n.ChildByField("source") != nil && !hasSource {
@@ -380,6 +392,10 @@ func (f *File) collectExport(n *Node, scope *Scope) {
 
 func (f *File) exportDeclaration(decl *Node, isDefault bool) {
 	switch decl.Type {
+	case "internal_module":
+		if name := decl.ChildByField("name"); name != nil && name.Type == "identifier" && !isDefault {
+			f.setExport(name.Text(), &export{name: name.Text()})
+		}
 	case "function_declaration", "generator_function_declaration", "class_declaration", "abstract_class_declaration", "enum_declaration", "interface_declaration", "type_alias_declaration", "function_signature":
 		if name := decl.ChildByField("name"); name != nil {
 			key := name.Text()

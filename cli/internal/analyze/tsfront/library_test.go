@@ -322,10 +322,14 @@ function isJob(x: any) { return x?.kind === "job"; }
 export function f(xs: Base[]) { return xs.filter((x) => isJob(x)).map((j) => j.run()); }`, "j.run", ""},
 		{"filter through a library guard", `type Row = { size: number };
 export function f(xs: Row[]) { return xs.filter((x) => Array.isArray(x)).map((r) => r.size); }`, "r.size", ""},
-		{"destructured with an annotation the analyzer cannot read", `interface Store { configFromEnv(): number }
+		{"destructured with a Readonly annotation", `interface Store { configFromEnv(): number }
 class FileStore { configFromEnv() { return 1; } }
 interface Deps { store: Store }
 export function f() { const { store }: Readonly<Deps> = { store: new FileStore() }; return store.configFromEnv(); }`, "store.configFromEnv", ""},
+		{"destructured with an annotation the analyzer cannot read", `interface Store { configFromEnv(): number }
+class FileStore { configFromEnv() { return 1; } }
+interface Deps { store: Store }
+export function f() { const { store }: NonNullable<Deps> = { store: new FileStore() }; return store.configFromEnv(); }`, "store.configFromEnv", ""},
 		{"member followed by a spread", `class A { run() { return 1; } }
 declare const other: { store: A };
 const deps = { store: { run: () => 2 }, ...other };
@@ -358,6 +362,24 @@ export async function f(proxy: Proxy) { const out = await proxy.transform(); ret
 		{"union of two project types", `interface A { contentType: string }
 interface B { contentType: number }
 export function f(out: A | B) { return out.contentType; }`, "out.contentType", ""},
+		{"discriminant of a union alias", `type Plan = { kind: "origin"; url: string } | { kind: "shed"; reason: string } | { kind: "skip" };
+declare function plan(): Promise<Plan>;
+export async function f() { const p = await plan(); return p.kind; }`, "p.kind", `kind: "origin"`},
+		{"member of one union alternative", `type Plan = { kind: "origin"; url: string } | { kind: "shed"; reason: string };
+declare const p: Plan;
+export function f() { if (p.kind === "origin") return p.url; }`, "p.url", "url: string"},
+		{"union member holding code", `type Plan = { kind: "a"; run(): void } | { kind: "b"; run(): number };
+declare const p: Plan;
+export function f() { return p.run(); }`, "p.run", ""},
+		{"union alternative that is an interface", `interface Impl { url(): string }
+interface Svc extends Impl { kind: "b" }
+type Plan = { kind: "a"; url: string } | Svc;
+declare const p: Plan;
+export function f() { return p.url; }`, "p.url", ""},
+		{"union member typed by a project type", `type Inner = { go(): void };
+type Plan = { kind: "a"; inner: Inner } | { kind: "b" };
+declare const p: Plan;
+export function f() { return p.inner; }`, "p.inner", ""},
 		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
 export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"default that is an asserted object", `interface A { a?: string }

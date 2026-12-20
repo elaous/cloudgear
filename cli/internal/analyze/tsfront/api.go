@@ -105,7 +105,7 @@ func (p *Project) TypeProperties(param *Node) (names map[string]bool, any bool, 
 		return nil, false, false
 	}
 	s := p.typeNode(t)
-	if s == nil || s.promised != nil || s.elem != nil {
+	if s == nil || s.promised != nil || s.elem != nil || s.primitives {
 		return nil, false, false
 	}
 	names = map[string]bool{}
@@ -187,10 +187,90 @@ func (p *Project) MemberNode(access *Node) *Node {
 
 // ClassOfType is the class declaration a type reference names.
 func (p *Project) ClassOfType(t *Node) *Node {
+	if t != nil && t.Type == "nested_type_identifier" {
+		if b, _ := p.NestedType(t); b != nil && b.Kind == "class" {
+			return b.Decl
+		}
+		return nil
+	}
 	if b := p.typeName(t); b != nil && b.Kind == "class" {
 		return b.Decl
 	}
 	return nil
+}
+
+// NestedType resolves `ns.Name` in a type: the binding the namespace exports under that name, and whether the
+// name leaves the app's own source. A nil binding that stays in the app is unread.
+func (p *Project) NestedType(t *Node) (b *Binding, outside bool) {
+	if t == nil || t.Type != "nested_type_identifier" {
+		return nil, false
+	}
+	module, name := t.ChildByField("module"), t.ChildByField("name")
+	if module == nil || name == nil {
+		return nil, false
+	}
+	if module.Type == "nested_identifier" {
+		// `A.B.C`: only a root outside the app is read, as holding no app code.
+		root := module
+		for root != nil && root.Type == "nested_identifier" {
+			root = root.NamedChildren()[0]
+		}
+		if root != nil && root.Type == "identifier" {
+			if r := root.File.scopeAt(root).lookup(root.Text()); r == nil || (r.Kind == "import" && p.LeavesApp(r)) {
+				return nil, true
+			}
+		}
+		return nil, false
+	}
+	if module.Type != "identifier" {
+		return nil, false
+	}
+	ns := module.File.scopeAt(module).lookup(module.Text())
+	if ns == nil {
+		// A global namespace such as Express holds no app code.
+		return nil, true
+	}
+	if ns.Kind == "import" && ns.Import != nil && ns.Import.Imported != "*" {
+		if p.LeavesApp(ns) {
+			return nil, true
+		}
+		ns = p.Ultimate(ns)
+		if ns == nil {
+			return nil, false
+		}
+	}
+	switch {
+	case ns.Kind == "namespace":
+		if body := ns.Decl.ChildByField("body"); body != nil {
+			if sc := ns.File.scopeOf[body]; sc != nil {
+				return p.Ultimate(sc.names[name.Text()]), false
+			}
+		}
+		return nil, false
+	case ns.Kind == "enum":
+		// An enum member type is a number or string.
+		return ns, false
+	case ns.Kind != "import" || ns.Import == nil || ns.Import.Imported != "*":
+		return nil, false
+	}
+	if target := p.Load(p.Resolve(ns.File.Path, ns.Import.Specifier)); target != nil && target.exportsAssigned() {
+		return nil, false
+	}
+	hop := &Binding{Name: name.Text(), File: ns.File, Kind: "import", Import: &ImportRef{ns.Import.Specifier, name.Text()}}
+	if p.LeavesApp(hop) {
+		return nil, true
+	}
+	return p.Ultimate(hop), false
+}
+
+// exportsAssigned is a file whose exports are replaced with `export =` or `export import`.
+func (f *File) exportsAssigned() bool {
+	for _, st := range f.Root.Children {
+		if st.Type == "export_statement" && (st.HasChildOfType("=") || st.HasChildOfType("import_alias")) {
+			return true
+		}
+	}
+	return false
 }
 
 // DeclarationOf is the declaration node a binding stands for.
@@ -204,6 +284,67 @@ func (p *Project) ReferenceInType(id *Node) *Binding { return p.ReferenceAny(id)
 
 // ExportNames are the names a file exports.
 func (f *File) ExportNames() []string { return append([]string{}, f.exportOrder...) }
+
+// NamespaceTarget is the project file a namespace import names, with every binding it exports. ok is false when
+// the module is not a project file, or re-exports with `export *` or `export * as`, so its members can't all be
+// listed.
+func (p *Project) NamespaceTarget(b *Binding) (exports []*Binding, ok bool) {
+	if b == nil || b.Kind != "import" || b.Import == nil || b.Import.Imported != "*" {
+		return nil, false
+	}
+	path := p.Resolve(b.File.Path, b.Import.Specifier)
+	if path == "" || !p.IsAppFile(path) {
+		return nil, false
+	}
+	f := p.Load(path)
+	if f == nil || len(f.stars) > 0 {
+		return nil, false
+	}
+	if f.exportsAssigned() {
+		return nil, false
+	}
+	for _, name := range f.exportOrder {
+		if e := f.exports[name]; e != nil && e.from != "" && e.name == "*" {
+			return nil, false
+		}
+		x := p.ExportOf(f, name)
+		if x == nil {
+			return nil, false
+		}
+		if !traceableExport(x) {
+			return nil, false
+		}
+		if x.Kind == "function" || x.Kind == "class" || x.Kind == "const" || x.Kind == "let" || x.Kind == "var" {
+			exports = append(exports, x)
+		}
+	}
+	return exports, true
+}
+
+// traceableExport is an export whose code a trace from its declaration reaches in full: a function, a class whose
+// members are plain methods and fields, a variable declared by name, or a type with no code.
+func traceableExport(b *Binding) bool {
+	switch b.Kind {
+	case "type", "interface":
+		return true
+	case "function":
+		return b.Decl != nil
+	case "const":
+		return b.Decl != nil && b.Decl.Type == "variable_declarator" && b.Decl.ChildByField("name") == b.Node
+	case "class":
+		body := b.Decl.ChildByField("body")
+		if body == nil {
+			return false
+		}
+		for _, m := range body.Children {
+			if m.Type == "class_static_block" || (m.Type == "method_definition" && (m.HasChildOfType("get") || m.HasChildOfType("set"))) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
 
 // BindingIdentity is what a resolved binding is: a library declaration or a project one.
 func (p *Project) BindingIdentity(b *Binding) *Identity { return p.identityOf(b, "") }

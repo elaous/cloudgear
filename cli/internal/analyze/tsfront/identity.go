@@ -894,7 +894,8 @@ func (p *Project) plainCondition(e *Node) bool {
 	case "call_expression":
 		fn := e.ChildByField("function")
 		if fn != nil && fn.Type == "member_expression" {
-			return p.LibraryTyped(fn.ChildByField("object"))
+			obj := fn.ChildByField("object")
+			return p.LibraryMembers(obj) || p.primitiveMember(obj)
 		}
 		if fn == nil || fn.Type != "identifier" {
 			return false
@@ -908,6 +909,24 @@ func (p *Project) plainCondition(e *Node) bool {
 		return true
 	}
 	return false
+}
+
+// primitiveMember is a property read whose declaration is annotated with a primitive type.
+func (p *Project) primitiveMember(e *Node) bool {
+	e = e.Unwrap()
+	if e == nil || e.Type != "member_expression" {
+		return false
+	}
+	prop := e.ChildByField("property")
+	if prop == nil {
+		return false
+	}
+	m := p.findMember(p.typeOf(e.ChildByField("object"), 0), prop.Text(), 0)
+	if m == nil || (m.node.Type != "property_signature" && m.node.Type != "public_field_definition") {
+		return false
+	}
+	t := annotatedType(m.node)
+	return t != nil && primitiveType(t)
 }
 
 // plainGlobals are global functions that are never type predicates.

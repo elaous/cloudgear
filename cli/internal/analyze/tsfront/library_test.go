@@ -177,6 +177,8 @@ export async function f() { for (const r of routes) return (await r.load()).defa
 		{"for await over an array of promises", `type Route = { regex: RegExp };
 const routes: Promise<Route>[] = [];
 export async function f() { for await (const r of routes) return r.regex; }`, "r.regex", "regex: RegExp"},
+		{"optional parameter defaulted to an empty object", `interface Opts { method?: string }
+export function f(options?: Opts) { const opts = options || {}; return opts.method; }`, "opts.method", "method?: string"},
 		{"for-in is not typed by its object", `const keys: { k: () => void }[] = [];
 export function f() { for (const k in keys) return k.k; }`, "k.k", ""},
 	}

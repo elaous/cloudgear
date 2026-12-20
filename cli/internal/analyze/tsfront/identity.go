@@ -459,6 +459,14 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			return recv.elem
 		}
 		return nil
+	case "binary_expression":
+		// `x || {}` and `x ?? {}` only add an empty default.
+		if op := e.ChildByField("operator"); op != nil && (op.Text() == "||" || op.Text() == "??") {
+			if right := e.ChildByField("right").Unwrap(); right != nil && right.Type == "object" && len(right.NamedChildren()) == 0 {
+				return p.typeOf(e.ChildByField("left"), depth+1)
+			}
+		}
+		return nil
 	case "this":
 		return p.thisShape(e)
 	case "super":

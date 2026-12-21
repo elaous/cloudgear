@@ -674,7 +674,7 @@ func (p *Project) typeNode(t *Node) *shape {
 			return mappedShape(p.typeNode(args.NamedChildren()[0]))
 		}
 		if b := p.typeName(name); b != nil {
-			if p.plainGeneric(b) {
+			if p.IsAppFile(b.File.Path) && p.plainGeneric(b) {
 				return &shape{decl: b}
 			}
 			return nil

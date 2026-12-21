@@ -1,6 +1,10 @@
 package tsfront
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestEnvReadThroughInjectedMembers(t *testing.T) {
 	files := map[string]string{
@@ -162,5 +166,41 @@ export function f({ sql }: Deps) { return sql.query(); }`,
 				t.Errorf("neither followed nor marked: variables %v", use.Variables)
 			}
 		})
+	}
+}
+
+func TestLibraryGenericTypesStayUnread(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"node_modules/runner/package.json": `{"name": "runner", "types": "index.d.ts"}`,
+		"node_modules/runner/index.d.ts":   `export interface Runner<H> { run(): Promise<void>; }`,
+		"a.ts": `import type { Runner } from "runner";
+interface Job { run(): Promise<unknown> }
+export interface Mine<H> { run(): H }
+export async function f(r: Runner<Job>, m: Mine<Job>) { await r.run(); return m.run(); }`,
+	}
+	for name, text := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := NewProject()
+	p.Root = dir
+	f := p.Load(filepath.Join(dir, "a.ts"))
+	typed := map[string]bool{}
+	f.Root.Walk(func(n *Node) bool {
+		if n.Type == "member_expression" {
+			if obj := n.ChildByField("object"); obj != nil && obj.Type == "identifier" {
+				typed[obj.Text()] = p.typeOf(obj, 0) != nil
+			}
+		}
+		return true
+	})
+	if typed["r"] || !typed["m"] {
+		t.Errorf("typed %v, want only the project generic m read", typed)
 	}
 }

@@ -669,10 +669,13 @@ func (p *Project) typeNode(t *Node) *shape {
 		if (name.Text() == "Pick" || name.Text() == "Omit") && len(args.NamedChildren()) == 2 && p.typeName(name) == nil {
 			return mappedShape(p.typeNode(args.NamedChildren()[0]))
 		}
-		if len(args.NamedChildren()) != 1 {
+		if b := p.typeName(name); b != nil {
+			if plainGeneric(b) {
+				return &shape{decl: b}
+			}
 			return nil
 		}
-		if p.typeName(name) != nil {
+		if len(args.NamedChildren()) != 1 {
 			return nil
 		}
 		inner := p.typeNode(args.NamedChildren()[0])
@@ -989,6 +992,9 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 		if b.Decl.Type == "arrow_function" && b.Decl.ChildByField("parameter") == b.Node {
 			return p.callbackElement(b.Decl, 0, depth+1)
 		}
+		if key := destructuredKey(b.Decl.ChildByField("pattern"), b.Node); key != "" && annotatedType(b.Decl) != nil {
+			return p.memberType(p.findMember(p.annotation(b.Decl), key, 0), depth+1)
+		}
 		if b.Decl.ChildByField("pattern") != b.Node {
 			return nil
 		}
@@ -1303,4 +1309,28 @@ func (p *Project) returnOf(fn *Node, depth int) *shape {
 		return &shape{promised: found}
 	}
 	return found
+}
+
+// plainGeneric is a generic class, interface or object type alias, whose members do not depend on its type
+// arguments; a member typed with a type parameter stays unread.
+func plainGeneric(b *Binding) bool {
+	if b.Decl == nil {
+		return false
+	}
+	switch b.Decl.Type {
+	case "class_declaration", "abstract_class_declaration", "interface_declaration":
+		return true
+	case "type_alias_declaration":
+		v := b.Decl.ChildByField("value")
+		if v == nil || v.Type != "object_type" {
+			return false
+		}
+		for _, c := range v.NamedChildren() {
+			if c.Type == "index_signature" {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }

@@ -203,7 +203,16 @@ func (p *Project) declaresFunction(t *Node, depth int) bool {
 		if t.Type == "generic_type" {
 			name = t.ChildByField("name")
 		}
-		if name == nil || name.Type != "type_identifier" || typeParameter(name) {
+		if name == nil || name.Type != "type_identifier" {
+			return false
+		}
+		if tp := typeParameterOf(name); tp != nil {
+			// `P extends Fn` is a function whatever P is.
+			if c := tp.ChildByField("constraint"); c != nil {
+				if named := c.NamedChildren(); len(named) == 1 {
+					return p.declaresFunction(named[0], depth+1)
+				}
+			}
 			return false
 		}
 		b := p.Ultimate(name.File.scopeAt(name).lookup(name.Text()))

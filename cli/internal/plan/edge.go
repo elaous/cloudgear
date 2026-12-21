@@ -2,6 +2,7 @@ package plan
 
 import (
 	"fmt"
+	"sort"
 
 	"github.com/elaous/cloudgear/cli/internal/config"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
@@ -274,9 +275,13 @@ func edgeEntries(cfg *config.Config, resources map[string]*config.Resource, phys
 		}
 		var routed []*config.Function
 		var edge []routes.Route
+		var openFunctions []string
 		for i := range cfg.Function {
 			if fn := &cfg.Function[i]; len(fn.Route) > 0 {
 				routed = append(routed, fn)
+				if fn.OpenURL {
+					openFunctions = append(openFunctions, fn.PhysicalName)
+				}
 				for _, r := range fn.Route {
 					edge = append(edge, routes.Route{Method: r.Method, Path: r.Path, Function: fn.PhysicalName})
 				}
@@ -305,6 +310,10 @@ func edgeEntries(cfg *config.Config, resources map[string]*config.Resource, phys
 		members = append(members, dnsMembers(certificate)...)
 		members = append(members, m("bucket", str("")), m("bucket_region", str("")), m("path", str("")))
 		members = append(members, optionsMember(api.Options)...)
+		if len(openFunctions) > 0 {
+			sort.Strings(openFunctions)
+			members = append(members, m("open_functions", strs(openFunctions)))
+		}
 		var ownPatterns []string
 		if api.MethodRouting {
 			type route struct{ method, path, function string }

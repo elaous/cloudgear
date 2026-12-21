@@ -154,6 +154,8 @@ message Function {
   string handler = 24;
   // Lambda only: x86_64 or arm64. Empty is the provider's default.
   string architecture = 25;
+  // Lambda only: the function URL takes calls without AWS signing, and a CDN reaches it without origin access control.
+  bool open_url = 26;
 }
 
 message InlinePolicy {

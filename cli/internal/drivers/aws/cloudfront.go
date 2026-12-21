@@ -90,6 +90,7 @@ type cdnSpec struct {
 	Options                                                                     map[string]string
 	Behaviors                                                                   []cdnBehavior
 	MethodRoutes                                                                []methodRoute
+	OpenFunctions                                                               []string
 	Attached                                                                    []attachedOrigin
 }
 
@@ -115,6 +116,7 @@ func parseCDNSpec(o jsonx.Object) cdnSpec {
 			s.MethodRoutes = append(s.MethodRoutes, methodRoute{Method: specString(r, "method"), Path: specString(r, "path"), Function: specString(r, "function")})
 		}
 	}
+	s.OpenFunctions = specStrings(o, "open_functions")
 	for _, item := range specArray(o, "attached") {
 		a, ok := item.(jsonx.Object)
 		if !ok {
@@ -162,7 +164,10 @@ func cdnServedFunctions(spec jsonx.Object, withPrevious bool) []string {
 	return names
 }
 
-type functionOrigin struct{ physical, host string }
+type functionOrigin struct {
+	physical, host string
+	open           bool
+}
 
 func allowedMethods(methods []string) (list []string, all bool) {
 	set := map[string]bool{}
@@ -270,7 +275,7 @@ func buildDistributionConfig(spec cdnSpec, input distributionInputs) (types.Dist
 				"HTTPPort": 80, "HTTPSPort": 443, "OriginProtocolPolicy": "https-only",
 				"OriginSslProtocols": jsonMap{"Quantity": 1, "Items": []string{"TLSv1.2"}}, "OriginReadTimeout": 30, "OriginKeepaliveTimeout": 5, "IpAddressType": "ipv4",
 			},
-			"OriginAccessControlId": notEmpty(input.oacLambda),
+			"OriginAccessControlId": notEmpty(lambdaOAC(origin, input.oacLambda)),
 		}, zeroOrigin()))
 	}
 	for _, item := range spec.Attached {
@@ -414,8 +419,29 @@ func distributionTag(domain string) string {
 	return hex.EncodeToString(sum[:])[:12]
 }
 
+func lambdaOAC(origin functionOrigin, oac string) string {
+	if origin.open {
+		return ""
+	}
+	return oac
+}
+
+func signedOrigins(origins []functionOrigin) []functionOrigin {
+	var out []functionOrigin
+	for _, o := range origins {
+		if !o.open {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
 func (d cloudFrontDriver) functionOrigins(entry plan.DesiredEntry, spec jsonx.Object, dc apply.DriverContext) ([]functionOrigin, error) {
 	var origins []functionOrigin
+	open := map[string]bool{}
+	for _, name := range parseCDNSpec(spec).OpenFunctions {
+		open[name] = true
+	}
 	for _, name := range cdnServedFunctions(spec, false) {
 		url_ := ""
 		for _, key := range entry.Deps {
@@ -431,7 +457,7 @@ func (d cloudFrontDriver) functionOrigins(entry plan.DesiredEntry, spec jsonx.Ob
 		if err != nil {
 			return nil, err
 		}
-		origins = append(origins, functionOrigin{physical: name, host: parsed.Host})
+		origins = append(origins, functionOrigin{physical: name, host: parsed.Host, open: open[name]})
 	}
 	return origins, nil
 }
@@ -733,7 +759,7 @@ func (d cloudFrontDriver) converge(ctx context.Context, entry plan.DesiredEntry,
 		}
 		*outputs = outputs.Set("oac_s3", jsonx.String(id))
 	}
-	if len(origins) > 0 {
+	if len(signedOrigins(origins)) > 0 {
 		id, err := d.ensureOAC(ctx, fmt.Sprintf("cloudgear-%s-lambda", spec.Domain), types.OriginAccessControlOriginTypesLambda, specString(*outputs, "oac_lambda"))
 		if err != nil {
 			return err
@@ -812,8 +838,8 @@ func (d cloudFrontDriver) converge(ctx context.Context, entry plan.DesiredEntry,
 		}
 	}
 	if len(origins) > 0 {
-		d.c.logf(fmt.Sprintf("allowing the distribution to call %d function(s)", len(origins)))
-		for _, origin := range origins {
+		d.c.logf(fmt.Sprintf("allowing the distribution to call %d function(s)", len(signedOrigins(origins))))
+		for _, origin := range signedOrigins(origins) {
 			if err := d.allowDistribution(ctx, origin.physical, spec.Domain, arn); err != nil {
 				return err
 			}

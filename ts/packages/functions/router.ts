@@ -44,6 +44,8 @@ export type PolicyOption = { readonly kind: "policy"; readonly name: string };
 export interface RouteOptions {
   name?: string;
   public?: boolean;
+  // "none" leaves the function URL unsigned so webhooks reach it through a CDN; aws only, literal.
+  authenticated?: "none";
   // Literals only; read by generate.
   options?: ProviderOptions;
   // Project-root paths, packaged with the function; literals only.

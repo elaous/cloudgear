@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
@@ -102,5 +103,19 @@ function {
 	e := functionEntry(t, text)
 	if env := e.Spec.MustGet("env").(jsonx.Object); len(env) != 0 || e.Refresh {
 		t.Fatalf("env %v refresh %v", env, e.Refresh)
+	}
+}
+
+func TestOpenURLFunctionIsUnsignedAndHasNoInvokers(t *testing.T) {
+	text := strings.Replace(databaseConfig, "reserved_concurrency: 0", "reserved_concurrency: 0\n  open_url: true", 1)
+	text = strings.Replace(text, `authenticated: "iam"`, "authenticated: \"iam\"\ninvoker: \"arn:aws:iam::1:role/x\"", 1)
+	spec := functionEntry(t, text).Spec
+	auth, _ := spec.Get("auth")
+	invokers, _ := spec.Get("invokers")
+	if got := jsonx.MarshalCompact(auth); got != `"none"` {
+		t.Fatalf("auth %s", got)
+	}
+	if got := jsonx.MarshalCompact(invokers); got != `[]` {
+		t.Fatalf("invokers %s", got)
 	}
 }

@@ -57,7 +57,9 @@ type Function struct {
 	// Options are the function's own options: the router's functionOptions overridden by the routes' options.
 	Options []Option
 	// Anonymous marks a function whose routes are all public, when the router verifies tokens.
-	Anonymous    bool
+	Anonymous bool
+	// OpenURL marks a function whose URL takes calls without AWS signing.
+	OpenURL      bool
 	PassRequest  bool
 	ResponseKind string
 	// Source is where the function is declared.
@@ -839,6 +841,9 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []s
 		if err != nil {
 			return err
 		}
+		if settings.openURL && model.Provider != "aws" {
+			return fmt.Errorf(`%s: route authenticated "none" needs provider "aws", but the router uses "%s"`, at, model.Provider)
+		}
 		scriptName := ""
 		if isScript {
 			scriptName = a.scriptNameOf(scriptFile, call.File.Path)
@@ -849,7 +854,7 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []s
 		}
 		var fn *Function
 		if foreign != nil {
-			if len(settings.include) > 0 || settings.request || settings.response != "" {
+			if len(settings.include) > 0 || settings.request || settings.response != "" || settings.openURL {
 				return fmt.Errorf("%s: a foreign handler is uploaded as it is, so it cannot have include, request or response", at)
 			}
 			fn = foreignFunction(model, foreign)
@@ -871,13 +876,13 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []s
 		for i, f := range settings.include {
 			rels[i] = f.Rel
 		}
-		extras := fmt.Sprintf("%q|%v|%q", rels, settings.request, settings.response)
+		extras := fmt.Sprintf("%q|%v|%q|%v", rels, settings.request, settings.response, settings.openURL)
 		if earlier, ok := extrasOf[fn]; ok && earlier.key != extras {
 			return fmt.Errorf("%s: the routes of \"%s\" give it different include, request or response settings (%s); set them identically", at, fn.Name, earlier.at)
 		} else if !ok {
 			extrasOf[fn] = struct{ key, at string }{extras, at}
 		}
-		fn.Include, fn.PassRequest, fn.ResponseKind = settings.include, settings.request, settings.response
+		fn.Include, fn.PassRequest, fn.ResponseKind, fn.OpenURL = settings.include, settings.request, settings.response, settings.openURL
 		if foreign == nil && !settings.request {
 			if err := a.checkPathParams(routePath, fnNode); err != nil {
 				return err
@@ -966,6 +971,7 @@ type IncludeFile struct{ Rel, Abs string }
 type routeSettings struct {
 	name    string
 	public  bool
+	openURL bool
 	request bool
 	// response is "helper", "writer" or "".
 	response string
@@ -1035,6 +1041,15 @@ func (a *Analyzer) readRouteOptions(options *tsfront.Node, at, callerFile string
 				return out, fmt.Errorf("%s: route name must not be empty", at)
 			}
 			out.name = name
+		case "authenticated":
+			if prop.Type != "pair" {
+				return out, fmt.Errorf(`%s: route authenticated must be the literal "none"`, at)
+			}
+			v, err := stringLiteral(prop.ChildByField("value"), at+": route authenticated")
+			if err != nil || v != "none" {
+				return out, fmt.Errorf(`%s: route authenticated must be the literal "none"; a route is signed by default`, at)
+			}
+			out.openURL = true
 		case "public":
 			v, err := a.literalBool(prop, "public", at)
 			if err != nil {

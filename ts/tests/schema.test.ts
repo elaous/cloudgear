@@ -100,8 +100,8 @@ describe("schema", () => {
   });
   // The method, path and handler are positional arguments of url().
   test("route options are all in the schema", () => {
-    const route: Required<RouteOptions> = { name: "", public: true, options: {}, include: [], request: true, response: {} as never, schedule: [], on: [], env: [], policies: [] };
-    const modeled = Object.keys(route).map(renamed);
+    const route: Required<RouteOptions> = { name: "", public: true, authenticated: "none", options: {}, include: [], request: true, response: {} as never, schedule: [], on: [], env: [], policies: [] };
+    const modeled = Object.keys(route).filter((k) => k !== "authenticated").map(renamed);
     expect(modeled.sort()).toEqual(FUNCTION_ROUTER_ROUTE_FIELDS.filter((f) => !["method", "path", "handler", ...SCHEMA_ONLY].includes(f)).sort());
   });
 

@@ -279,3 +279,24 @@ await api.fetch("/api/subscribe", { method: "POST", body: JSON.stringify({ email
 It hashes string, bytes, `Blob` and `URLSearchParams` bodies with Web Crypto, and refuses
 `FormData` and any host in the path. `endpoints.json` stays in `.cloudgear/`, which apps keep out of
 git because it holds deployed domains; a bundled client needs no file because it calls its own origin.
+
+### Webhooks behind a CDN
+
+CloudFront origin access control needs `x-amz-content-sha256` on every POST, PUT and PATCH. A
+third-party sender (a payment or mail provider) cannot add it. A route with
+`{ authenticated: "none" }` gets its own function whose URL takes unsigned calls, and the CDN
+reaches that function without origin access control:
+
+```ts
+router.url("POST", "/api/webhooks/resend", "./api/webhooks/resend.ts", { authenticated: "none" });
+```
+
+- The route's function MUST verify the sender's signature, because anyone with the function URL can
+  call it. `generate` warns that deployed functions can be invoked by anyone.
+- Routes that share a handler file share one function, so every route of that function MUST give
+  the same `authenticated` value. Put webhooks in their own handler file.
+- The option needs provider `aws` and is accepted only as the literal `"none"`; the TypeScript
+  analyzer reads it, the Go and Python handler packages do not declare it yet.
+- The router keeps `authenticated: "iam"`. Only the open functions skip origin access control, and
+  the planner records them in the CDN's `open_functions`, so changing the option updates the
+  distribution.

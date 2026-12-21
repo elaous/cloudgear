@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "cli/internal/drivers/aws/basics_test.go": {
-    "mtime": 1797850269.554809,
-    "seen": 1797862168.6383188,
-    "ast_hash": "4c323c5ab768b847e03782a07f9686f1",
+    "mtime": 1797868050.1335688,
+    "seen": 1797868074.097905,
+    "ast_hash": "e44f1597b0e360fa79cfa55a01d0b289",
     "semantic_hash": ""
   },
   "cli/internal/drivers/aws/bundles.go": {
@@ -1032,9 +1032,9 @@
     "semantic_hash": ""
   },
   "cli/internal/drivers/aws/tags.go": {
-    "mtime": 1797850269.557209,
-    "seen": 1797862168.6384442,
-    "ast_hash": "0a1ccc76d0a653ec6fb26e41b4df4363",
+    "mtime": 1797867919.8163812,
+    "seen": 1797868074.0979862,
+    "ast_hash": "67744754283c22f22c8a5aacb7cdb0a4",
     "semantic_hash": ""
   },
   "cli/internal/drivers/bundles/bundles.go": {
@@ -1170,9 +1170,9 @@
     "semantic_hash": ""
   },
   "cli/internal/drivers/gcp/index.go": {
-    "mtime": 1797850269.5608242,
-    "seen": 1797862168.6384797,
-    "ast_hash": "19de03ba83340afde487dbd680a2908b",
+    "mtime": 1797867919.8184862,
+    "seen": 1797868074.0980172,
+    "ast_hash": "1d816397de22a3facdd9d33419ccbc95",
     "semantic_hash": ""
   },
   "cli/internal/drivers/gcp/index_test.go": {
@@ -2262,9 +2262,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797850269.6092088,
-    "seen": 1797862168.63881,
-    "ast_hash": "2c5885a22d29a3e7b8f457c2b68dc695",
+    "mtime": 1797867919.8106403,
+    "seen": 1797868074.0983047,
+    "ast_hash": "3bdce7d8e0e9e853f650926aa44646b2",
     "semantic_hash": ""
   },
   "python/pyproject.toml": {
@@ -17688,15 +17688,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/blob/as-interface.ts/applied.json": {
-    "mtime": 1797863020.4043288,
-    "seen": 1797863312.8097265,
-    "ast_hash": "234e873403f608d9bb6aac7b141996d6",
+    "mtime": 1797865175.766344,
+    "seen": 1797868074.1016119,
+    "ast_hash": "e3177f319e4dcdde08277b881e5019c0",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/blob/as-interface.ts/desired.json": {
-    "mtime": 1797863027.772329,
-    "seen": 1797863312.8097281,
-    "ast_hash": "5e9c5ca59ad2b50b54c1348e3c006bee",
+    "mtime": 1797865175.766344,
+    "seen": 1797868074.1016135,
+    "ast_hash": "57bf15589b9ec18d511aab0bb6b9ddac",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/blob/as-interface.ts/drifted-state.json": {
@@ -17706,15 +17706,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/blob/as-interface.ts/drifted.json": {
-    "mtime": 1797863020.4043288,
-    "seen": 1797863312.8097315,
-    "ast_hash": "19266fa2bb3e8841a107ebe590d285d1",
+    "mtime": 1797865175.766344,
+    "seen": 1797868074.1016169,
+    "ast_hash": "b57159664af9f3d1d3f529076fdf86f9",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/blob/as-interface.ts/empty.json": {
-    "mtime": 1797863020.4043288,
-    "seen": 1797863312.8097324,
-    "ast_hash": "4fff4afd303b4d16f7a5dce809eb98a5",
+    "mtime": 1797865175.766344,
+    "seen": 1797868074.1016178,
+    "ast_hash": "a54465ea45fbff43a30c9430d66cd97f",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/blob/destructured.ts/applied.json": {
@@ -33948,9 +33948,9 @@
     "semantic_hash": ""
   },
   "ts/packages/blob/package.json": {
-    "mtime": 1797862093.6622908,
-    "seen": 1797862168.6499414,
-    "ast_hash": "848a7599276727495312cbc5d15e3d61",
+    "mtime": 1797867919.8111258,
+    "seen": 1797868074.105029,
+    "ast_hash": "1b3194d2225ded65655bf90a916557e4",
     "semantic_hash": ""
   },
   "ts/packages/blob/schema.gen.ts": {
@@ -33966,9 +33966,9 @@
     "semantic_hash": ""
   },
   "ts/packages/cache/package.json": {
-    "mtime": 1797850269.7303011,
-    "seen": 1797862168.649947,
-    "ast_hash": "543c02c34f7b65f3834b6e6382fb6979",
+    "mtime": 1797867919.8116477,
+    "seen": 1797868074.105032,
+    "ast_hash": "b813cb8813bd7bd0661d0d5aaac56215",
     "semantic_hash": ""
   },
   "ts/packages/cache/schema.gen.ts": {
@@ -34032,9 +34032,9 @@
     "semantic_hash": ""
   },
   "ts/packages/cdn/package.json": {
-    "mtime": 1797862093.662659,
-    "seen": 1797862168.649975,
-    "ast_hash": "66aec737cfaaf14ba4e3c4679ec2ed2d",
+    "mtime": 1797867919.8120465,
+    "seen": 1797868074.1050494,
+    "ast_hash": "618b391874a29357cd86452e4be41c91",
     "semantic_hash": ""
   },
   "ts/packages/cdn/schema.gen.ts": {
@@ -34050,9 +34050,9 @@
     "semantic_hash": ""
   },
   "ts/packages/core/package.json": {
-    "mtime": 1797850269.730704,
-    "seen": 1797862168.6499803,
-    "ast_hash": "0f68d064aad0667a11f09d5ea09c0edc",
+    "mtime": 1797867919.812314,
+    "seen": 1797868074.1050522,
+    "ast_hash": "24d0d0473804473954cf207204e12d14",
     "semantic_hash": ""
   },
   "ts/packages/database/index.ts": {
@@ -34062,9 +34062,9 @@
     "semantic_hash": ""
   },
   "ts/packages/database/package.json": {
-    "mtime": 1797850269.7307673,
-    "seen": 1797862168.6499844,
-    "ast_hash": "00359b9c6392cbc7e0f4dfd4c7659779",
+    "mtime": 1797867919.8126016,
+    "seen": 1797868074.1050541,
+    "ast_hash": "161376812bf2f7c25938d071e0213e40",
     "semantic_hash": ""
   },
   "ts/packages/debug/index.ts": {
@@ -34074,9 +34074,9 @@
     "semantic_hash": ""
   },
   "ts/packages/debug/package.json": {
-    "mtime": 1797850269.7308176,
-    "seen": 1797862168.6499884,
-    "ast_hash": "b4798566ecc8317a2f944bc2f33ac0e5",
+    "mtime": 1797867919.81279,
+    "seen": 1797868074.105056,
+    "ast_hash": "0c6a44ecee89fda6119fa2658959bb55",
     "semantic_hash": ""
   },
   "ts/packages/dns/driver.ts": {
@@ -34110,9 +34110,9 @@
     "semantic_hash": ""
   },
   "ts/packages/dns/package.json": {
-    "mtime": 1797862093.6630425,
-    "seen": 1797862168.6500032,
-    "ast_hash": "c3bb0dcf107447170c310d5c9b9ab286",
+    "mtime": 1797867919.8129404,
+    "seen": 1797868074.1050637,
+    "ast_hash": "e2ea2c20ecb461aa36560c2b244af367",
     "semantic_hash": ""
   },
   "ts/packages/dns/schema.gen.ts": {
@@ -34146,9 +34146,9 @@
     "semantic_hash": ""
   },
   "ts/packages/events/package.json": {
-    "mtime": 1797850269.7310486,
-    "seen": 1797862168.6500146,
-    "ast_hash": "fcd51e49553ab27eacc596d6cfaf5393",
+    "mtime": 1797867919.8130698,
+    "seen": 1797868074.1050694,
+    "ast_hash": "7478dc0ed96ad421902e5143a0f28888",
     "semantic_hash": ""
   },
   "ts/packages/events/schema.gen.ts": {
@@ -34194,9 +34194,9 @@
     "semantic_hash": ""
   },
   "ts/packages/functions/package.json": {
-    "mtime": 1797862093.6632407,
-    "seen": 1797862168.6500309,
-    "ast_hash": "575de805f1bbb00c59f7f88ae091e642",
+    "mtime": 1797867919.8131824,
+    "seen": 1797868074.1050797,
+    "ast_hash": "a2fa421d588f1d945b5bc57d04f287a7",
     "semantic_hash": ""
   },
   "ts/packages/functions/router.ts": {
@@ -34230,9 +34230,9 @@
     "semantic_hash": ""
   },
   "ts/packages/iam/package.json": {
-    "mtime": 1797850269.7354748,
-    "seen": 1797862168.6500483,
-    "ast_hash": "ee090ec98f2ef4a5fd51e085fb9e6158",
+    "mtime": 1797867919.8133612,
+    "seen": 1797868074.1050882,
+    "ast_hash": "393c1c939b681f13c526045ac4ab5ccb",
     "semantic_hash": ""
   },
   "ts/packages/iam/schema.gen.ts": {
@@ -34248,9 +34248,9 @@
     "semantic_hash": ""
   },
   "ts/packages/instance/package.json": {
-    "mtime": 1797850269.7355397,
-    "seen": 1797862168.6500552,
-    "ast_hash": "7af4f7e6bfde7eb29abddb893d2ba277",
+    "mtime": 1797867919.8134925,
+    "seen": 1797868074.1050916,
+    "ast_hash": "a3d66030827f29e6e5f291d14256df27",
     "semantic_hash": ""
   },
   "ts/packages/mail/driver.ts": {
@@ -34278,9 +34278,9 @@
     "semantic_hash": ""
   },
   "ts/packages/mail/package.json": {
-    "mtime": 1797850269.73564,
-    "seen": 1797862168.650065,
-    "ast_hash": "538176184c57d1fb964f22d17bbea137",
+    "mtime": 1797867919.813666,
+    "seen": 1797868074.1050973,
+    "ast_hash": "607e75d24723f2c0acc338987adbfdc5",
     "semantic_hash": ""
   },
   "ts/packages/mail/schema.gen.ts": {
@@ -34296,9 +34296,9 @@
     "semantic_hash": ""
   },
   "ts/packages/network/package.json": {
-    "mtime": 1797850269.735778,
-    "seen": 1797862168.650072,
-    "ast_hash": "fc9b791943734f4eacd57c407f3ee073",
+    "mtime": 1797867919.8137798,
+    "seen": 1797868074.1051,
+    "ast_hash": "4b7d3ed61a400a0d53f9f936595568b7",
     "semantic_hash": ""
   },
   "ts/packages/network/schema.gen.ts": {
@@ -34314,9 +34314,9 @@
     "semantic_hash": ""
   },
   "ts/packages/registry/package.json": {
-    "mtime": 1797850269.735838,
-    "seen": 1797862168.6500773,
-    "ast_hash": "5a1f38149a6b2055a3e6bcd7724ab67e",
+    "mtime": 1797867919.813913,
+    "seen": 1797868074.1051028,
+    "ast_hash": "503b93c7dcfa66643113bccc9e6155e7",
     "semantic_hash": ""
   },
   "ts/packages/secrets/driver.ts": {
@@ -34362,9 +34362,9 @@
     "semantic_hash": ""
   },
   "ts/packages/stream/package.json": {
-    "mtime": 1797850269.7360532,
-    "seen": 1797862168.6500978,
-    "ast_hash": "364d4557f45ce06796c6c7af631365de",
+    "mtime": 1797867919.8142228,
+    "seen": 1797868074.105115,
+    "ast_hash": "c0b945b979906ad7f1e5948a426e233c",
     "semantic_hash": ""
   },
   "ts/packages/table/driver.ts": {
@@ -34392,9 +34392,9 @@
     "semantic_hash": ""
   },
   "ts/packages/table/package.json": {
-    "mtime": 1797850269.7361367,
-    "seen": 1797862168.650107,
-    "ast_hash": "f278332612a55d510abc3a6d38ae16b6",
+    "mtime": 1797867919.814422,
+    "seen": 1797868074.1051197,
+    "ast_hash": "1ae176704d5a75477fc44f71bebeceb1",
     "semantic_hash": ""
   },
   "ts/packages/table/schema.gen.ts": {
@@ -34626,9 +34626,9 @@
     "semantic_hash": ""
   },
   "docs/go-cli.md": {
-    "mtime": 1797850269.5668435,
-    "seen": 1797862168.6502185,
-    "ast_hash": "b96192c695426043588867465c56cfa6",
+    "mtime": 1797867919.8206596,
+    "seen": 1797868074.1051824,
+    "ast_hash": "9d7a9c8b6c01ae65cf3156e5adb8204f",
     "semantic_hash": ""
   },
   "docs/install.md": {
@@ -36264,9 +36264,9 @@
     "semantic_hash": ""
   },
   "docs/domains-and-cdn.md": {
-    "mtime": 1797862452.4316456,
-    "seen": 1797862583.0715482,
-    "ast_hash": "a74c1246281ad023006b9a8f615565d0",
+    "mtime": 1797863332.1933653,
+    "seen": 1797868074.105179,
+    "ast_hash": "244cd7513fa336f69bd85476c78a9987",
     "semantic_hash": ""
   },
   "docs/generate.md": {

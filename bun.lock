@@ -49,7 +49,7 @@
     },
     "ts/packages/blob": {
       "name": "@cloudgear/blob",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@cloudgear/debug": "workspace:*",
       },
@@ -64,11 +64,11 @@
     },
     "ts/packages/cache": {
       "name": "@cloudgear/cache",
-      "version": "0.1.0",
+      "version": "0.2.0",
     },
     "ts/packages/cdn": {
       "name": "@cloudgear/cdn",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@aws-sdk/client-acm": "^3.1189.0",
         "@aws-sdk/client-cloudfront": "^3.1189.0",
@@ -85,7 +85,7 @@
     },
     "ts/packages/core": {
       "name": "@cloudgear/core",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@cloudgear/blob": "workspace:*",
         "@cloudgear/functions": "workspace:*",
@@ -93,15 +93,15 @@
     },
     "ts/packages/database": {
       "name": "@cloudgear/database",
-      "version": "0.1.0",
+      "version": "0.2.0",
     },
     "ts/packages/debug": {
       "name": "@cloudgear/debug",
-      "version": "0.1.0",
+      "version": "0.2.0",
     },
     "ts/packages/dns": {
       "name": "@cloudgear/dns",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@cloudgear/debug": "workspace:*",
       },
@@ -114,7 +114,7 @@
     },
     "ts/packages/events": {
       "name": "@cloudgear/events",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@cloudgear/debug": "workspace:*",
       },
@@ -127,7 +127,7 @@
     },
     "ts/packages/functions": {
       "name": "@cloudgear/functions",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@aws-crypto/sha256-js": "^5.2.0",
         "@aws-sdk/credential-provider-node": "^3.972.88",
@@ -139,15 +139,15 @@
     },
     "ts/packages/iam": {
       "name": "@cloudgear/iam",
-      "version": "0.1.0",
+      "version": "0.2.0",
     },
     "ts/packages/instance": {
       "name": "@cloudgear/instance",
-      "version": "0.1.0",
+      "version": "0.2.0",
     },
     "ts/packages/mail": {
       "name": "@cloudgear/mail",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@cloudgear/debug": "workspace:*",
         "@cloudgear/dns": "workspace:*",
@@ -161,15 +161,15 @@
     },
     "ts/packages/network": {
       "name": "@cloudgear/network",
-      "version": "0.1.0",
+      "version": "0.2.0",
     },
     "ts/packages/registry": {
       "name": "@cloudgear/registry",
-      "version": "0.1.0",
+      "version": "0.2.0",
     },
     "ts/packages/secrets": {
       "name": "@cloudgear/secrets",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@cloudgear/debug": "workspace:*",
       },
@@ -184,11 +184,11 @@
     },
     "ts/packages/stream": {
       "name": "@cloudgear/stream",
-      "version": "0.1.0",
+      "version": "0.2.0",
     },
     "ts/packages/table": {
       "name": "@cloudgear/table",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "dependencies": {
         "@cloudgear/debug": "workspace:*",
       },

@@ -1,6 +1,6 @@
 {
   "name": "cloudgear",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Write your HTTP API in TypeScript and cloudgear plans the cloud infrastructure from it, reviewable before you apply.",
   "license": "MIT",

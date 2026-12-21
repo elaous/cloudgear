@@ -833,6 +833,8 @@ func (a *Analyzer) readRouterCDNDecl(expr, router *tsfront.Node, certOf certReso
 		switch name, _ := propName(prop); name {
 		case "bucket":
 			d.NamesBucket = true
+		case "methodRouting":
+			return nil, fmt.Errorf("%s: a CDN that serves a router already routes by method and path; remove methodRouting", at)
 		case "router":
 			b := a.valueBinding(prop)
 			d.ServesAppRouter = b != nil && (b.Kind == "const" || b.Kind == "let" || b.Kind == "var") && b.Init != nil && chainRoot(b.Init) == router

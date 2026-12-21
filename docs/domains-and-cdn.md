@@ -59,7 +59,9 @@ new CDN("aws", apiCert, { router });
 `apply` creates a distribution for the CDN's domain whose origins are the
 functions' IAM-protected function URLs. It signs requests to them with an origin
 access control of type Lambda, and allows only that distribution to call each
-function. Caching is off, and plain HTTP is refused for routers with write routes. A request that matches no route reaches the function whose name sorts first, which answers 404. A site `CDN` and a router `CDN` MAY coexist,
+function. Caching is off.
+A request that matches no route reaches the function whose name sorts first, which answers 404.
+A site `CDN` and a router `CDN` MAY coexist,
 each with its own `Cert`.
 
 | | API Gateway (`cert`) | CDN (`router`) |
@@ -241,3 +243,20 @@ fakes only. The Gandi driver's URLs, authentication, field names, status codes
 and TTL bounds were checked against Gandi's published LiveDNS reference
 (api.gandi.net/docs/livedns), but never against a live account. The S3 origin
 uses the regional bucket domain of the bucket's own `region` (see [Regions](cli.md#regions)).
+
+### Calling a router CDN
+
+`cdn.fetch(path, init)` on a CDN that serves a router adds `x-amz-content-sha256` to writes and
+reads the CDN's URL from `.cloudgear/endpoints.json`, so it runs in Node only. A browser uses the
+client in `@cloudgear/cdn/client`, which has no Node imports:
+
+```ts
+import { cdnClient } from "@cloudgear/cdn/client";
+
+const api = cdnClient(); // the page's own origin; pass { base } to call another host
+await api.fetch("/api/subscribe", { method: "POST", body: JSON.stringify({ email }) });
+```
+
+It hashes string, bytes, `Blob` and `URLSearchParams` bodies with Web Crypto, and refuses
+`FormData` and any host in the path. `endpoints.json` stays in `.cloudgear/`, which apps keep out of
+git because it holds deployed domains; a bundled client needs no file because it calls its own origin.

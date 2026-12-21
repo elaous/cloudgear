@@ -93,19 +93,10 @@
       "bucket": "",
       "bucket_region": "",
       "path": "",
-      "behaviors": [
+      "method_routes": [
         {
-          "pattern": "/items/",
-          "methods": [
-            "GET"
-          ],
-          "function": "oracle-items"
-        },
-        {
-          "pattern": "/items",
-          "methods": [
-            "GET"
-          ],
+          "method": "GET",
+          "path": "/items",
           "function": "oracle-items"
         }
       ]

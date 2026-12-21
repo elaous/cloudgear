@@ -188,12 +188,6 @@ func mapRoutes(err error) error {
 	return err
 }
 
-// behaviorCount is how many CloudFront behaviors the routes need.
-func behaviorCount(list []routes.Route) (int, error) {
-	behaviors, err := routes.Behaviors(list)
-	return len(behaviors), err
-}
-
 func isClassNew(p *tsfront.Project, n *tsfront.Node, pkg, name string) bool {
 	id := p.NewIdentity(n)
 	return id != nil && id.Package == pkg && id.Name == name && id.Kind == "ClassDeclaration"
@@ -370,7 +364,7 @@ type RouterCDNDecl struct {
 	NamesBucket bool
 	// ServesAppRouter: the router option is the app's FunctionRouter.
 	ServesAppRouter bool
-	MethodRouting   OptionalString
+	Resolver        OptionalString
 	Options         []Option
 }
 
@@ -560,9 +554,6 @@ func (d *RouterCDNDecl) validate(v *edgeValidator, routerAt string) (*API, error
 	if !d.ServesAppRouter {
 		return nil, fmt.Errorf("%s: the CDN's router must be the app's FunctionRouter, passed as a variable", at)
 	}
-	if d.MethodRouting.Set && d.MethodRouting.Value != "function" {
-		return nil, fmt.Errorf(`%s: methodRouting must be "function"`, at)
-	}
 	if model.Authenticated != "iam" {
 		return nil, fmt.Errorf(`%s: a CDN reaches functions through CloudFront origin access control, which needs authenticated: "iam"`, routerAt)
 	}
@@ -572,37 +563,39 @@ func (d *RouterCDNDecl) validate(v *edgeValidator, routerAt string) (*API, error
 	if err := directCalls(model, routerAt, "a CDN", "drop the CDN", "the CDN's domain"); err != nil {
 		return nil, err
 	}
+	if d.Resolver.Set && d.Resolver.Value != "path" && d.Resolver.Value != "pnm" {
+		return nil, fmt.Errorf(`%s: resolver must be "path" or "pnm"`, at)
+	}
+	routedByFunction := !(d.Resolver.Set && d.Resolver.Value == "path")
 	var routeList []routes.Route
 	for _, fn := range model.Functions {
 		for _, r := range fn.Routes {
 			routeList = append(routeList, routes.Route{Method: r.Method, Path: r.Path, Function: fn.Name})
 		}
 	}
-	conflicts, err := routes.Conflicts(routeList)
-	if err != nil {
-		return nil, mapRoutes(err)
-	}
-	routedByFunction := d.MethodRouting.Set && d.MethodRouting.Value == "function"
-	if len(conflicts) > 0 && !routedByFunction {
-		lines := make([]string, len(conflicts))
-		for i, g := range conflicts {
-			names := make([]string, len(g.Functions))
-			for j, f := range g.Functions {
-				names[j] = `"` + f + `"`
-			}
-			lines[i] = fmt.Sprintf("  %s is served by %s (%s)", g.Pattern, strings.Join(names, " and "), strings.Join(g.Methods, ", "))
-		}
-		message := append([]string{fmt.Sprintf("%s: CloudFront routes by path only, but these paths reach different functions:", at)}, lines...)
-		message = append(message,
-			"Choose one:",
-			"  - serve the router through API Gateway: pass { cert } to the router instead of a CDN (about $1 per million requests, no extra charge for method routing);",
-			"  - give each of those paths one function that handles every method;",
-			`  - set methodRouting: "function" on the CDN: a CloudFront Function picks the function by method and path on every request (about $0.10 per million invocations after 2 million free a month, plus a little latency; check current CloudFront pricing).`,
-		)
-		return nil, fmt.Errorf("%s", strings.Join(message, "\n"))
-	}
 	behaviors := 0
 	if !routedByFunction {
+		conflicts, err := routes.Conflicts(routeList)
+		if err != nil {
+			return nil, mapRoutes(err)
+		}
+		if len(conflicts) > 0 {
+			lines := make([]string, len(conflicts))
+			for i, g := range conflicts {
+				names := make([]string, len(g.Functions))
+				for j, f := range g.Functions {
+					names[j] = `"` + f + `"`
+				}
+				lines[i] = fmt.Sprintf("  %s is served by %s (%s)", g.Pattern, strings.Join(names, " and "), strings.Join(g.Methods, ", "))
+			}
+			message := append([]string{fmt.Sprintf(`%s: resolver "path" routes by path only, but these paths reach different functions:`, at)}, lines...)
+			message = append(message,
+				"Choose one:",
+				"  - give each of those paths one function that handles every method;",
+				`  - use resolver: "pnm" (the default): a CloudFront Function picks the function by method and path on every request (about $0.10 per million invocations after 2 million free a month, plus a little latency; check current CloudFront pricing).`,
+			)
+			return nil, fmt.Errorf("%s", strings.Join(message, "\n"))
+		}
 		if behaviors, err = behaviorCount(routeList); err != nil {
 			return nil, mapRoutes(err)
 		}
@@ -660,7 +653,7 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		if hasRouterCert {
 			return fmt.Errorf("%s: the router's cert needs a Cert declared with new Cert(...)", routerAt)
 		}
-		return nil
+		return checkOpenRoutes(model, nil)
 	}
 	var siteCdns, routerCdns []*tsfront.Node
 	for _, e := range cdnExprs {
@@ -759,7 +752,19 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 			return err
 		}
 	}
+	if err := checkOpenRoutes(model, api); err != nil {
+		return err
+	}
 	model.Certificates, model.CDNs, model.API = certOrder, cdns, api
+	return nil
+}
+
+func checkOpenRoutes(model *Model, api *API) error {
+	for _, fn := range model.Functions {
+		if fn.OpenURL && (api == nil || api.Via != "cloudfront") {
+			return fmt.Errorf(`%s: "%s" has routes with authenticated "none", which need a CDN with the router; without one the function URL would only be public`, fn.File, fn.Name)
+		}
+	}
 	return nil
 }
 
@@ -872,18 +877,26 @@ func (a *Analyzer) readRouterCDNDecl(expr, router *tsfront.Node, certOf certReso
 		switch name, _ := propName(prop); name {
 		case "bucket":
 			d.NamesBucket = true
+		case "methodRouting":
+			return nil, fmt.Errorf("%s: a CDN that serves a router already routes by method and path; remove methodRouting", at)
 		case "router":
 			b := a.valueBinding(prop)
 			d.ServesAppRouter = b != nil && (b.Kind == "const" || b.Kind == "let" || b.Kind == "var") && b.Init != nil && chainRoot(b.Init) == router
 		}
 	}
-	if d.MethodRouting.Value, d.MethodRouting.Set, err = a.readStringOption(optionsArg, "methodRouting", at+": CDN options"); err != nil {
+	if d.Resolver.Value, d.Resolver.Set, err = a.readStringOption(optionsArg, "resolver", at+": CDN options"); err != nil {
 		return nil, err
 	}
 	if d.Options, err = a.readCdnOptions(optionsArg, at+": CDN"); err != nil {
 		return nil, err
 	}
 	return d, nil
+}
+
+// behaviorCount is how many CloudFront behaviors the routes need.
+func behaviorCount(list []routes.Route) (int, error) {
+	behaviors, err := routes.Behaviors(list)
+	return len(behaviors), err
 }
 
 // rejectComputedKeys fails on the first computed key of an object literal, as propName does in the TypeScript.

@@ -11,7 +11,10 @@ export const env = (name: TemplateStringsArray, ...substitutions: unknown[]): st
   if (substitutions.length > 0 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
     throw new Error("env`NAME` takes a variable name without substitutions");
   }
-  const value = process.env[key];
+  const environment = globalThis.process?.env;
+  // No process (browser): keep the placeholder text.
+  if (!environment) return `\${${key}}`;
+  const value = environment[key];
   if (!value) throw new Error(`environment variable ${key} is unset or empty`);
   return value;
 };

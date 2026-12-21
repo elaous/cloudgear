@@ -85,6 +85,7 @@ app, run `generate` and `plan` in [`examples/router-app`](examples/router-app) (
 | Page | What it covers |
 | --- | --- |
 | [Install](docs/install.md) | Prebuilt binaries, the TypeScript, Python and Go packages, versions and tags |
+| [The setup file](docs/setup-file.md) | How `setup.ts` is both read by the CLI and run as clients, `env` and `process`, and the browser entries |
 | [Functions and the router](docs/app.md) | Routes, request and response, files, the router at run time, IAM and end-user authentication |
 | [Domains, certificates and CDNs](docs/domains-and-cdn.md) | `DNS`, `Cert` and `CDN`, serving the router through a CDN, identity on the API domain |
 | [Blob storage and static websites](docs/storage.md) | `BlobStore` and `BlobStoreWebSite` |

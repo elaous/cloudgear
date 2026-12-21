@@ -19,4 +19,4 @@ export async function createItem() {
 const router = new FunctionRouter("aws")
   .url("GET", "/items", items)
   .url("POST", "/items", createItem);
-new CDN("aws", apiCert, { router, methodRouting: "function" });
+new CDN("aws", apiCert, { router });

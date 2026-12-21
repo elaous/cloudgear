@@ -1,4 +1,4 @@
-import { timed } from "@cloudgear/debug";
+import { isBrowser, timed } from "@cloudgear/debug";
 import {
   createDnsDriver,
   isWildcardDomain,
@@ -53,7 +53,7 @@ export class DNS {
     this.domain = normalizeCertDomain(domain);
     const base = isWildcardDomain(this.domain) ? this.domain.slice(2) : this.domain;
     this.zone = normalizeHostname(options.zone ?? defaultZone(base));
-    if (!isWithinZone(base, this.zone)) throw new Error(`Domain "${this.domain}" is not inside zone "${this.zone}"`);
+    if (!isBrowser() && !isWithinZone(base, this.zone)) throw new Error(`Domain "${this.domain}" is not inside zone "${this.zone}"`);
     this.manageZone = options.manageZone ?? false;
     if (this.manageZone && provider !== "aws") throw new Error(`manageZone is only supported for the aws DNS provider, not "${provider}"`);
     this.token = options.token;

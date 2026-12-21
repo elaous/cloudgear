@@ -305,12 +305,16 @@ func DesiredEntries(cfg *config.Config, st *state.State) ([]DesiredEntry, error)
 		}
 		members = append(members, m("reserved_concurrency", num(fn.ReservedConcurrency)))
 		members = append(members, optionsMember(fn.Options)...)
-		members = append(members, m("auth", str(cfg.Authenticated)))
+		auth := cfg.Authenticated
+		if fn.OpenURL {
+			auth = "none"
+		}
+		members = append(members, m("auth", str(auth)))
 		if len(fn.Route) == 0 {
 			members = append(members, m("scheduled_only", jsonx.Bool(true)))
 		}
 		invokers := []string{}
-		if cfg.Authenticated == "iam" {
+		if auth == "iam" {
 			invokers = sortedCopy(cfg.Invoker)
 		}
 		members = append(members, m("invokers", strs(invokers)))

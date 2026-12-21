@@ -67,29 +67,21 @@
       "bucket": "",
       "bucket_region": "",
       "path": "",
-      "behaviors": [
+      "method_routes": [
         {
-          "pattern": "/items/",
-          "methods": [
-            "GET",
-            "POST"
-          ],
+          "method": "GET",
+          "path": "/items",
           "function": "oracle-items"
         },
         {
-          "pattern": "/items/*",
-          "methods": [
-            "GET"
-          ],
+          "method": "POST",
+          "path": "/items",
+          "function": "oracle-items"
+        },
+        {
+          "method": "GET",
+          "path": "/items/{}",
           "function": "oracle-item"
-        },
-        {
-          "pattern": "/items",
-          "methods": [
-            "GET",
-            "POST"
-          ],
-          "function": "oracle-items"
         }
       ]
     },

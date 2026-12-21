@@ -1,8 +1,7 @@
 import type { BlobStore, ProviderOptions } from "@cloudgear/blob";
 import { isWildcardDomain, normalizeHostname, wildcardCovers, type DNS } from "@cloudgear/dns";
 import { debug, fetchWithHeaderTimeout, timed } from "@cloudgear/debug";
-import fs from "node:fs";
-import path from "node:path";
+import { readDeployedCdn } from "./endpoints";
 import { createCdnDriver, type CdnDriver, type CdnInfo, type CdnProvider } from "./cdn-driver";
 import { createCertDriver, type CertDriver, type CertInfo, type CertProvider } from "./cert-driver";
 
@@ -76,8 +75,8 @@ export interface CdnOptions {
   router?: CdnRouter;
   // Hostname on a wildcard Cert; literal only.
   domain?: string;
-  // Runs a CloudFront Function per request; literal only.
-  methodRouting?: "function";
+  // How a router CDN picks the function: "pnm" by path and method (default), "path" by path behaviors; literal only.
+  resolver?: "path" | "pnm";
   // `true` keeps the web ACL the distribution has; or a WAFv2 web ACL ARN in us-east-1. Literal only.
   webAcl?: true | string;
   // Literal only; the same as options.price_class.
@@ -110,11 +109,14 @@ export class CDN {
     }
     if (provider === "gcp") {
       if (options.router) throw new Error("A gcp CDN serves a bucket only: a router origin is not supported");
-      const cloudFrontOnly = [options.priceClass && "priceClass", options.webAcl !== undefined && "webAcl", options.methodRouting && "methodRouting"].filter(Boolean);
+      const cloudFrontOnly = [options.priceClass && "priceClass", options.webAcl !== undefined && "webAcl", options.resolver && "resolver"].filter(Boolean);
       if (cloudFrontOnly.length) throw new Error(`${cloudFrontOnly.join(", ")} only apply to a CloudFront CDN`);
     }
-    if (options.methodRouting && !options.router) {
-      throw new Error("methodRouting only applies to a CDN that serves a router");
+    if (options.resolver !== undefined && !options.router) {
+      throw new Error("resolver only applies to a CDN that serves a router");
+    }
+    if (options.resolver !== undefined && options.resolver !== "path" && options.resolver !== "pnm") {
+      throw new Error(`resolver must be "path" or "pnm", got "${options.resolver}"`);
     }
     if (isWildcardDomain(cert.domain)) {
       if (!options.domain) throw new Error(`The Cert is for "${cert.domain}", so the CDN needs the hostname it serves: { domain: "files${cert.domain.slice(1)}" }`);
@@ -138,6 +140,22 @@ export class CDN {
     const info = await this.status();
     if (!info.url) throw new Error(`The CDN for "${this.domain}" is not deployed; run cloudgear apply`);
     return info.url;
+  }
+
+  // Builds the path and query that `fetch` takes for a router CDN.
+  get resolver(): { readonly name: "path" | "pnm"; urlFor(opts: { path: string; query?: URLSearchParams | Record<string, string | number> | string }): string } {
+    const name = this.options.resolver ?? "pnm";
+    return {
+      name,
+      urlFor: ({ path, query }) => {
+        const target = new URL(objectPath(path), OBJECT_ORIGIN);
+        if (query !== undefined) {
+          const extra = query instanceof URLSearchParams || typeof query === "string" ? new URLSearchParams(query) : new URLSearchParams(Object.entries(query).map(([k, v]): [string, string] => [k, String(v)]));
+          for (const [key, value] of extra) target.searchParams.append(key, value);
+        }
+        return `${target.pathname}${target.search}`;
+      },
+    };
   }
 
   // Route name or path; object path for a bucket.
@@ -195,40 +213,6 @@ export function objectPath(given: string): string {
   const parsed = new URL(rooted, OBJECT_ORIGIN);
   if (parsed.origin !== OBJECT_ORIGIN) throw new Error(message);
   return `${parsed.pathname}${parsed.search}`;
-}
-
-// Stops at the nearest package.json, like the router's endpoints lookup.
-function readDeployedCdn(domain: string): string | undefined {
-  const file = process.env.CLOUDGEAR_ENDPOINTS_FILE ?? findUp(process.cwd(), ".cloudgear/endpoints.json");
-  if (!file || !fs.existsSync(file)) return undefined;
-  try {
-    const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as { cdn?: { domain?: string; url?: string }; cdns?: Record<string, { url?: string }>; api?: { domain?: string; url?: string; via?: string } };
-    const own = parsed.cdns?.[domain];
-    if (own?.url) return own.url;
-    if (parsed.cdn?.domain === domain && parsed.cdn.url) return parsed.cdn.url;
-    return servesRouter(parsed.api, domain) ? `https://${domain}` : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-// Same test as the router's: `via`, or a distribution URL for older files.
-function servesRouter(api: { domain?: string; url?: string; via?: string } | undefined, domain: string): boolean {
-  if (!api?.domain || normalizeHostname(api.domain) !== domain) return false;
-  if (api.via === "cloudfront") return true;
-  try {
-    return !!api.url && /\.cloudfront\.net$/i.test(new URL(api.url).hostname);
-  } catch {
-    return false;
-  }
-}
-
-function findUp(dir: string, relativeFile: string): string | undefined {
-  for (let current = path.resolve(dir); ; current = path.dirname(current)) {
-    const candidate = path.join(current, relativeFile);
-    if (fs.existsSync(candidate)) return candidate;
-    if (fs.existsSync(path.join(current, "package.json")) || path.dirname(current) === current) return undefined;
-  }
 }
 
 const SUPPORTED_PROVIDERS = ["aws", "gcp"];

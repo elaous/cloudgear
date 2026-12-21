@@ -51,19 +51,10 @@
         "price_class": "PriceClass_200",
         "web_acl": "true"
       },
-      "behaviors": [
+      "method_routes": [
         {
-          "pattern": "/items/",
-          "methods": [
-            "GET"
-          ],
-          "function": "oracle-items"
-        },
-        {
-          "pattern": "/items",
-          "methods": [
-            "GET"
-          ],
+          "method": "GET",
+          "path": "/items",
           "function": "oracle-items"
         }
       ]

@@ -83,12 +83,12 @@ type Options struct {
 	Router *functions.Router
 	// Hostname on a wildcard Cert.
 	Domain string
-	// "function" runs a CloudFront Function per request; routers only.
-	MethodRouting string
 	// KeepWebACL, or a WAFv2 web ACL ARN in us-east-1.
 	WebACL     string
 	PriceClass string
-	Driver     Driver
+	// Resolver is "pnm" (the default) or "path"; routers only.
+	Resolver string
+	Driver   Driver
 }
 
 // CDN does nothing at runtime; it reports what cloudgear apply deployed.
@@ -132,15 +132,18 @@ func New(provider string, cert *Cert, options Options) (*CDN, error) {
 		if options.WebACL != "" {
 			only = append(only, "WebACL")
 		}
-		if options.MethodRouting != "" {
-			only = append(only, "MethodRouting")
+		if options.Resolver != "" {
+			only = append(only, "Resolver")
 		}
 		if len(only) > 0 {
 			return nil, fmt.Errorf("%s only apply to a CloudFront CDN", strings.Join(only, ", "))
 		}
 	}
-	if options.MethodRouting != "" && options.Router == nil {
-		return nil, errors.New("MethodRouting only applies to a CDN that serves a router")
+	if options.Resolver != "" && options.Router == nil {
+		return nil, errors.New("Resolver only applies to a CDN that serves a router")
+	}
+	if options.Resolver != "" && options.Resolver != "path" && options.Resolver != "pnm" {
+		return nil, fmt.Errorf(`Resolver must be "path" or "pnm", got %q`, options.Resolver)
 	}
 	domain := cert.Domain()
 	if dns.IsWildcardDomain(domain) {
@@ -164,6 +167,35 @@ func New(provider string, cert *Cert, options Options) (*CDN, error) {
 		}
 	}
 	return &CDN{Provider: provider, Cert: cert, Options: options, driver: options.Driver}, nil
+}
+
+// Resolver builds the path and query that Fetch takes for a router CDN.
+type Resolver struct {
+	Name string
+}
+
+// Resolver reports which resolver the CDN uses.
+func (c *CDN) Resolver() Resolver {
+	if c.Options.Resolver == "" {
+		return Resolver{Name: "pnm"}
+	}
+	return Resolver{Name: c.Options.Resolver}
+}
+
+// URLFor returns path with query appended, as Fetch takes it.
+func (Resolver) URLFor(path string, query url.Values) (string, error) {
+	target, err := objectPath(path)
+	if err != nil {
+		return "", err
+	}
+	if len(query) == 0 {
+		return target, nil
+	}
+	separator := "?"
+	if strings.Contains(target, "?") {
+		separator = "&"
+	}
+	return target + separator + query.Encode(), nil
 }
 
 // Domain is the hostname the CDN serves.

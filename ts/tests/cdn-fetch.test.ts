@@ -304,3 +304,24 @@ describe("cdn.fetch", () => {
     });
   });
 });
+
+describe("cdn.resolver", () => {
+  const cert = new Cert("aws", new DNS("gandi", "api.example.com", { zone: "example.com" }));
+  const router = new FunctionRouter("aws", { authenticated: "iam" }).url("*", "/api/items", "./zz.ts", { name: "items" });
+
+  test("defaults to pnm and builds a path with its query", () => {
+    const cdn = new CDN("aws", cert, { router });
+    expect(cdn.resolver.name).toBe("pnm");
+    expect(cdn.resolver.urlFor({ path: "/api/items", query: { a: 1, b: "x y" } })).toBe("/api/items?a=1&b=x+y");
+    expect(cdn.resolver.urlFor({ path: "/api/items?z=1", query: new URLSearchParams({ a: "2" }) })).toBe("/api/items?z=1&a=2");
+  });
+
+  test("refuses a host, a parent segment and a resolver without a router", () => {
+    const cdn = new CDN("aws", cert, { router, resolver: "path" });
+    expect(cdn.resolver.name).toBe("path");
+    expect(() => cdn.resolver.urlFor({ path: "https://evil.example/x" })).toThrow("the CDN owns the host");
+    expect(() => cdn.resolver.urlFor({ path: "/../x" })).toThrow("leaves the CDN's root");
+    expect(() => new CDN("aws", cert, { bucket: new BlobStore("aws", "s3://b-site"), resolver: "pnm" })).toThrow("only applies to a CDN that serves a router");
+    expect(() => new CDN("aws", cert, { router, resolver: "x" as never })).toThrow('must be "path" or "pnm"');
+  });
+});

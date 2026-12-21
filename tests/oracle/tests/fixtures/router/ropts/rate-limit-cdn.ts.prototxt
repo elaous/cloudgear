@@ -41,4 +41,5 @@ api {
   provider: "aws"
   domain: "api.example.com"
   via: "cloudfront"
+  method_routing: true
 }

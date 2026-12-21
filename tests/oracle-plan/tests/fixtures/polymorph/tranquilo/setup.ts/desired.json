@@ -458,27 +458,16 @@
       "options": {
         "web_acl": "true"
       },
-      "behaviors": [
+      "method_routes": [
         {
-          "pattern": "/api/cron/",
-          "methods": [
-            "GET"
-          ],
-          "function": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index"
-        },
-        {
-          "pattern": "/api/cron",
-          "methods": [
-            "GET"
-          ],
-          "function": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index"
-        },
-        {
-          "pattern": "/",
-          "methods": [
-            "*"
-          ],
+          "method": "*",
+          "path": "/",
           "function": "oracle-tests-fixtures-polymorph-tranquilo-api-index"
+        },
+        {
+          "method": "GET",
+          "path": "/api/cron",
+          "function": "oracle-tests-fixtures-polymorph-tranquilo-api-cron-index"
         }
       ]
     },

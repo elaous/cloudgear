@@ -544,7 +544,7 @@ func generateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 			}
 			fields = append(fields, msg("bundle", str("path", fromConfig(file)), str("sha256", sum), prototxt.Field{Name: "archive", Value: prototxt.Bool(true)}))
 		} else {
-			file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, BundleSpec{SourceFile: absolute(root, fn.File), ExportName: fn.ExportName, Member: fn.Member, Routes: fn.Routes, Provider: model.Provider, TrustContext: model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil, Secrets: hydrated, Include: fn.Include, PassRequest: fn.PassRequest, ResponseKind: fn.ResponseKind, JWT: model.JWT, Anonymous: fn.Anonymous})
+			file, sum, err := opts.Bundle(fn.Name, opts.BuildDir, BundleSpec{SourceFile: absolute(root, fn.File), ExportName: fn.ExportName, Member: fn.Member, Routes: fn.Routes, Provider: model.Provider, TrustContext: model.Provider == "aws" && model.Authenticated == "iam" && model.API == nil && !fn.OpenURL, Secrets: hydrated, Include: fn.Include, PassRequest: fn.PassRequest, ResponseKind: fn.ResponseKind, JWT: model.JWT, Anonymous: fn.Anonymous})
 			if err != nil {
 				return nil, err
 			}
@@ -644,6 +644,9 @@ func generateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 		}
 		if fn.PassRequest {
 			fields = append(fields, prototxt.Field{Name: "pass_request", Value: prototxt.Bool(true)})
+		}
+		if fn.OpenURL {
+			fields = append(fields, prototxt.Field{Name: "open_url", Value: prototxt.Bool(true)})
 		}
 		if fn.ResponseKind != "" {
 			fields = append(fields, str("response_arg", fn.ResponseKind))

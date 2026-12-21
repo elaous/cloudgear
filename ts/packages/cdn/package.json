@@ -3,8 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "browser": {
+    "./endpoints.ts": "./endpoints.browser.ts",
+    "./endpoints": "./endpoints.browser",
+    "./cdn-driver.ts": "./cdn-driver.browser.ts",
+    "./cdn-driver": "./cdn-driver.browser",
+    "./cert-driver.ts": "./cert-driver.browser.ts",
+    "./cert-driver": "./cert-driver.browser"
+  },
   "exports": {
     ".": "./index.ts",
+    "./client": "./client.ts",
     "./gcp-names": "./drivers/gcp-names.ts"
   },
   "dependencies": {

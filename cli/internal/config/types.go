@@ -160,6 +160,7 @@ type Function struct {
 	Bundle              Bundle
 	Handler             string
 	Architecture        string
+	OpenURL             bool
 	Permission          []Permission
 	Env                 []Env
 	ReservedConcurrency int

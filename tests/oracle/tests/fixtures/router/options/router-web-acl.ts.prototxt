@@ -64,6 +64,7 @@ api {
   provider: "aws"
   domain: "api.example.com"
   via: "cloudfront"
+  method_routing: true
   options {
     key: "web_acl"
     value: "arn:aws:wafv2:us-east-1:111122223333:global/webacl/mine/b576f740-7bb3-4e5f-849b-af9d3c2b0c27"

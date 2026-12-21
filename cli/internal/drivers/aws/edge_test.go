@@ -1059,3 +1059,27 @@ func TestRecordDriversFallBackToTheBuiltInProviders(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestOpenFunctionOriginsSkipTheAccessControl(t *testing.T) {
+	spec := parseCDNSpec(siteCDN().Spec)
+	spec.OpenFunctions = []string{"hook"}
+	config, err := buildDistributionConfig(spec, distributionInputs{
+		certificateARN: edgeCertArn, region: "eu-west-1", oacS3: "oac", oacLambda: "oac-fn", reference: "r", enabled: true,
+		origins: []functionOrigin{{physical: "items", host: "a.lambda-url.eu-west-1.on.aws"}, {physical: "hook", host: "b.lambda-url.eu-west-1.on.aws", open: true}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	signed := map[string]string{}
+	for _, o := range config.Origins.Items {
+		signed[*o.Id] = func() string {
+			if o.OriginAccessControlId == nil {
+				return ""
+			}
+			return *o.OriginAccessControlId
+		}()
+	}
+	if signed[originIDOf("items")] != "oac-fn" || signed[originIDOf("hook")] != "" {
+		t.Fatalf("%v", signed)
+	}
+}

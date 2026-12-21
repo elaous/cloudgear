@@ -124,7 +124,7 @@ first for owners who refuse a public bucket. The owner decides whether it become
 ## What changes in cloudgear
 
 - **Schema.** `CdnProvider` and `CertProvider` gain `gcp`; `generate` MUST regenerate the constants.
-  `PriceClass`, `web_acl`, `web_acl_arn` and `method_routing` are CloudFront-only and MUST be rejected
+  `PriceClass`, `web_acl` and `web_acl_arn` are CloudFront-only and MUST be rejected
   for `gcp`. A `Cdn` with a `router` origin MUST be rejected for `gcp` (only a bucket origin is
   designed). Attached origins have no Cloud CDN equivalent and are rejected.
 - **Config and plan.** `ProviderProfile.cdn` is `{ type, certificate }` and the plan throws unless a

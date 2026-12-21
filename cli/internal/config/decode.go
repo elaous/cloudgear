@@ -335,6 +335,7 @@ func (d *decoder) function(f message) Function {
 	fn.Schedule = d.strs(f, "schedule")
 	fn.Include = d.strs(f, "include")
 	fn.PassRequest = f.isTrue("pass_request")
+	fn.OpenURL = f.isTrue("open_url")
 	if v := f.opt("response_arg"); v == "helper" || v == "writer" {
 		fn.ResponseArg = v
 	}

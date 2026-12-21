@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -58,10 +59,11 @@ func TestValidation(t *testing.T) {
 		{"neither", cert, Options{}, "exactly one of `Bucket` and `Router`"},
 		{"both", cert, Options{Bucket: bucket, Router: router}, "exactly one of"},
 		{"bucket provider", cert, Options{Bucket: gcsBucket}, `its bucket uses "gcp"`},
-		{"method routing on bucket", cert, Options{Bucket: bucket, MethodRouting: "function"}, "only applies to a CDN that serves a router"},
 		{"wildcard needs domain", wild, Options{Bucket: bucket}, "needs the hostname it serves"},
 		{"wildcard two labels", wild, Options{Bucket: bucket, Domain: "a.b.example.com"}, "exactly one label"},
 		{"domain mismatch", cert, Options{Bucket: bucket, Domain: "other.example.com"}, "use a wildcard Cert"},
+		{"resolver on bucket", cert, Options{Bucket: bucket, Resolver: "pnm"}, "only applies to a CDN that serves a router"},
+		{"unknown resolver", cert, Options{Router: router, Resolver: "x"}, `must be "path" or "pnm"`},
 	}
 	for _, c := range cases {
 		if _, err := New("aws", c.cert, c.options); err == nil || !strings.Contains(err.Error(), c.want) {
@@ -402,5 +404,30 @@ func TestFetchBucketObjectTimeoutCoversHeadersNotBody(t *testing.T) {
 	}
 	if _, err := c.Fetch(ctx, "x", functions.FetchOptions{Timeout: -time.Second}); err == nil {
 		t.Fatal("negative timeout accepted")
+	}
+}
+
+func TestResolverBuildsThePathAndQuery(t *testing.T) {
+	router, err := functions.New("aws")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := New("aws", newCert(t, "aws", "api.example.com"), Options{Router: router})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.Resolver().Name; got != "pnm" {
+		t.Fatalf("got %q", got)
+	}
+	got, err := c.Resolver().URLFor("/api/items?z=1", url.Values{"a": {"2"}})
+	if err != nil || got != "/api/items?z=1&a=2" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+	if _, err := c.Resolver().URLFor("https://evil.example/x", nil); err == nil || !strings.Contains(err.Error(), "the CDN owns the host") {
+		t.Fatal(err)
+	}
+	p, err := New("aws", newCert(t, "aws", "api.example.com"), Options{Router: router, Resolver: "path"})
+	if err != nil || p.Resolver().Name != "path" {
+		t.Fatalf("got %v, %v", p, err)
 	}
 }

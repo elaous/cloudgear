@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "browser": {
+    "./node.ts": "./node.browser.ts",
+    "./node": "./node.browser",
+    "./vercel.ts": "./vercel.browser.ts",
+    "./vercel": "./vercel.browser",
+    "./sign.ts": "./sign.browser.ts",
+    "./sign": "./sign.browser"
+  },
   "exports": {
     ".": "./index.ts",
     "./auth": "./auth.ts",

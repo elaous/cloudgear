@@ -1,3 +1,5 @@
+import { isBrowser } from "@cloudgear/debug";
+import { BUILT_IN, memoryDriver } from "./builtin";
 import type { DNS_PROVIDERS } from "./schema.gen";
 
 export type DnsProvider = (typeof DNS_PROVIDERS)[number];
@@ -28,17 +30,12 @@ export const DEFAULT_TTL = 300;
 
 const factories = new Map<DnsProvider, DnsDriverFactory>();
 
-const BUILT_IN: Record<DnsProvider, () => Promise<DnsDriverFactory>> = {
-  gandi: async () => (await import("./drivers/gandi")).createGandiDriver,
-  aws: async () => (await import("./drivers/route53")).createRoute53Driver,
-};
-
 export function registerDnsDriver(provider: DnsProvider, factory: DnsDriverFactory): void {
   factories.set(provider, factory);
 }
 
 export async function createDnsDriver(provider: DnsProvider, zone: string, options: DnsDriverOptions = {}): Promise<DnsDriver> {
-  if (process.env.CLOUDGEAR_DNS_DRIVER === "memory") return (await import("./drivers/memory")).createMemoryDriver(zone);
+  if (globalThis.process?.env.CLOUDGEAR_DNS_DRIVER === "memory") return memoryDriver(zone);
   let factory = factories.get(provider);
   if (!factory) {
     const load = BUILT_IN[provider];
@@ -53,6 +50,7 @@ const HOSTNAME = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,6
 
 export function normalizeHostname(name: string): string {
   const normalized = name.trim().toLowerCase().replace(/\.$/, "");
+  if (isBrowser()) return normalized;
   if (!HOSTNAME.test(normalized) || normalized.length > 253) throw new Error(`Invalid domain name "${name}"`);
   return normalized;
 }

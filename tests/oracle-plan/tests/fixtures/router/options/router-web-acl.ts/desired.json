@@ -96,19 +96,10 @@
       "options": {
         "web_acl": "arn:aws:wafv2:us-east-1:111122223333:global/webacl/mine/b576f740-7bb3-4e5f-849b-af9d3c2b0c27"
       },
-      "behaviors": [
+      "method_routes": [
         {
-          "pattern": "/items/",
-          "methods": [
-            "GET"
-          ],
-          "function": "oracle-items"
-        },
-        {
-          "pattern": "/items",
-          "methods": [
-            "GET"
-          ],
+          "method": "GET",
+          "path": "/items",
           "function": "oracle-items"
         }
       ]

@@ -1,7 +1,3 @@
-import { createHash } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { assertTimeoutMs, debug, errorSummary, fetchWithHeaderTimeout, timed } from "@cloudgear/debug";
 import {
   INVOKE_CONTENT_TYPE,
@@ -32,6 +28,7 @@ import {
 import type { Authenticator } from "./auth";
 import { VercelResponse } from "./vercel";
 import type { ScheduleSpec } from "./cron";
+import { readEndpoints, scriptPath } from "./node";
 import { signFunctionUrlRequest, type AwsCredentialsProvider } from "./sign";
 
 export type ProviderOptions = Record<string, string | number | boolean>;
@@ -47,6 +44,8 @@ export type PolicyOption = { readonly kind: "policy"; readonly name: string };
 export interface RouteOptions {
   name?: string;
   public?: boolean;
+  // "none" leaves the function URL unsigned so webhooks reach it through a CDN; aws only, literal.
+  authenticated?: "none";
   // Literals only; read by generate.
   options?: ProviderOptions;
   // Project-root paths, packaged with the function; literals only.
@@ -152,7 +151,7 @@ interface CompiledRoute {
   script?: string;
 }
 
-interface Endpoints {
+export interface Endpoints {
   routes: Record<string, string>;
   auth?: EndpointAuth;
   api?: { domain: string; url?: string; via?: "cloudfront" };
@@ -163,19 +162,18 @@ type Target = { kind: "local" | "api" | "cdn" | "function"; base: string };
 const SCHEME_URL = /^[a-z][a-z\d+.-]*:\/\//i;
 const ABSOLUTE_INPUT = /^(?:[a-z][a-z\d+.-]*:\/\/|\/\/|\\\\)/i;
 const CLOUDFRONT_HOST = /\.cloudfront\.net$/i;
+export const DEFAULT_ENDPOINTS_FILE = ".cloudgear/endpoints.json";
 const PLACEHOLDER_ORIGIN = "http://router.invalid";
 
-export const DEFAULT_ENDPOINTS_FILE = ".cloudgear/endpoints.json";
 // Oldest counters dropped past this to bound memory.
 const MAX_TRACKED_CLIENTS = 10_000;
-const PROJECT_MARKERS = ["package.json", "go.mod", "pyproject.toml"];
 export const MAX_BODY_BYTES = 6 * 1024 * 1024;
 
 export class FunctionRouter {
   private readonly routes: CompiledRoute[] = [];
   private readonly windows = new Map<string, { start: number; count: number }>();
   private endpoints: Endpoints | null | undefined;
-  private server: ReturnType<typeof Bun.serve> | undefined;
+  private server: { url: URL; stop(force?: boolean): void } | undefined;
 
   constructor(
     readonly provider: Provider,
@@ -308,12 +306,12 @@ export class FunctionRouter {
       }
     }
     // CloudFront origin access control needs the payload hash on writes.
-    if (cdnBase !== undefined) addCdnDigest(headers, method, body ?? new Uint8Array());
+    if (cdnBase !== undefined) await addCdnDigest(headers, method, body ?? new Uint8Array());
     else if (method === "POST" || method === "PUT" || method === "PATCH") {
-      headers.set("x-amz-content-sha256", createHash("sha256").update(body ?? "").digest("hex"));
+      headers.set("x-amz-content-sha256", await sha256Hex(body ?? ""));
     }
     debug("router", `fetch ${method} ${name}`);
-    return fetchWithHeaderTimeout(url, { signal: opts.signal, method, headers, body, redirect: "manual" }, this.options.timeoutMs);
+    return fetchWithHeaderTimeout(url, { signal: opts.signal, method, headers, body: body as RequestInit["body"], redirect: "manual" }, this.options.timeoutMs);
   }
 
   private async fetchPath(input: string | URL, init: RequestInit = {}, cdnBase?: string): Promise<Response> {
@@ -328,7 +326,7 @@ export class FunctionRouter {
     const headers = new Headers(original.headers);
     const bytes = new Uint8Array(await original.arrayBuffer());
     const hasBody = bytes.length > 0 || method === "POST" || method === "PUT" || method === "PATCH";
-    if (target.kind === "cdn") addCdnDigest(headers, method, bytes);
+    if (target.kind === "cdn") await addCdnDigest(headers, method, bytes);
     return fetchWithHeaderTimeout(`${target.base}${parsed.pathname}${parsed.search}`, { ...init, method, headers, body: hasBody ? bytes : undefined, redirect: "manual" }, this.options.timeoutMs);
   }
 
@@ -464,13 +462,14 @@ export class FunctionRouter {
     return !this.routes.some((other) => other.method === method && other.matcher.regex.source === route.matcher.regex.source);
   }
 
-  listen(port: number = Number(process.env.PORT ?? 3000)): Record<string, string> {
+  listen(port: number = Number(globalThis.process?.env.PORT ?? 3000)): Record<string, string> {
     // Importing the router in Lambda does not serve.
-    if (process.env.AWS_LAMBDA_FUNCTION_NAME) return {};
+    if (globalThis.process?.env.AWS_LAMBDA_FUNCTION_NAME) return {};
     if (this.mode === "remote" && !this.loadEndpoints()) {
       throw new Error("Remote mode needs deployed endpoints; run cloudgear apply or pass endpoints");
     }
-    this.server = Bun.serve({ port, fetch: this.handle });
+    const bun = (globalThis as unknown as { Bun: { serve(options: { port: number; fetch: (req: Request, server?: PeerSource) => Promise<Response> }): { url: URL; stop(force?: boolean): void } } }).Bun;
+    this.server = bun.serve({ port, fetch: this.handle });
     console.log(`cloudgear: ${this.routes.length} route(s) on ${this.server.url} (${this.mode})`);
     return this.urls();
   }
@@ -687,10 +686,16 @@ function trimTrailingSlashes(value: string): string {
   return value.slice(0, end);
 }
 
-function addCdnDigest(headers: Headers, method: string, payload: Uint8Array | string): void {
+async function sha256Hex(payload: Uint8Array | string): Promise<string> {
+  const bytes = typeof payload === "string" ? new TextEncoder().encode(payload) : payload;
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function addCdnDigest(headers: Headers, method: string, payload: Uint8Array | string): Promise<void> {
   const hasBody = payload.length > 0 || method === "POST" || method === "PUT" || method === "PATCH";
   if (hasBody && !headers.has("x-amz-content-sha256")) {
-    headers.set("x-amz-content-sha256", createHash("sha256").update(payload).digest("hex"));
+    headers.set("x-amz-content-sha256", await sha256Hex(payload));
   }
 }
 
@@ -702,53 +707,6 @@ function servedByCdn(api: Endpoints["api"]): boolean {
   } catch {
     return false;
   }
-}
-
-function readEndpoints(provider: string, file?: string): Endpoints | null {
-  if (process.env.CLOUDGEAR_ENDPOINTS) {
-    const routes = JSON.parse(process.env.CLOUDGEAR_ENDPOINTS);
-    return Object.keys(routes).length ? { routes } : null;
-  }
-  const resolved = file ?? process.env.CLOUDGEAR_ENDPOINTS_FILE ?? findUp(process.cwd(), DEFAULT_ENDPOINTS_FILE, PROJECT_MARKERS);
-  if (!resolved || !fs.existsSync(resolved)) return null;
-  const parsed = JSON.parse(fs.readFileSync(resolved, "utf8")) as EndpointsFile;
-  if (parsed.provider !== provider) {
-    throw new Error(`${resolved} was deployed for provider "${parsed.provider}", router uses "${provider}"`);
-  }
-  if (!parsed.routes || Object.keys(parsed.routes).length === 0) return null;
-  const apiDomain = typeof parsed.api?.domain === "string" ? parsed.api.domain : undefined;
-  const apiUrl = typeof parsed.api?.url === "string" ? parsed.api.url : undefined;
-  return { routes: parsed.routes, auth: parsed.auth, ...(apiDomain ? { api: { domain: apiDomain, ...(apiUrl ? { url: apiUrl } : {}), ...(parsed.api?.via === "cloudfront" ? { via: "cloudfront" as const } : {}) } } : {}) };
-}
-
-// Stops at the nearest project marker; parent endpoints are not used.
-function findUp(dir: string, relativeFile: string, markers: string[] = ["package.json"]): string | undefined {
-  for (let current = path.resolve(dir); ; current = path.dirname(current)) {
-    const candidate = path.join(current, relativeFile);
-    if (fs.existsSync(candidate)) return candidate;
-    if (markers.some((marker) => fs.existsSync(path.join(current, marker))) || path.dirname(current) === current) return undefined;
-  }
-}
-
-const THIS_FILE = fileURLToPath(import.meta.url);
-const STACK_FILE = /(?:\(|\bat\s+)((?:file:\/\/)?\/.+?):\d+:\d+\)?\s*$/;
-
-// "./x" is file-relative; "/x" and "x" are project-root-relative.
-function scriptPath(script: string): string {
-  const frames = (new Error().stack ?? "").split("\n").slice(1);
-  for (const frame of frames) {
-    const found = STACK_FILE.exec(frame)?.[1];
-    const file = found?.startsWith("file://") ? fileURLToPath(found) : found;
-    if (!file || file === THIS_FILE) continue;
-    if (script.startsWith("./") || script.startsWith("../")) return path.resolve(path.dirname(file), script);
-    const manifest = findUp(path.dirname(file), "package.json");
-    const root = manifest ? path.dirname(manifest) : path.dirname(file);
-    const resolved = path.join(root, script.replace(/^\/+/, ""));
-    const fromRoot = path.relative(root, resolved);
-    if (fromRoot === ".." || fromRoot.startsWith(`..${path.sep}`)) throw new Error(`Route script "${script}" leaves the project`);
-    return resolved;
-  }
-  throw new Error(`Cannot tell which file called url() for the script "${script}"; pass a function instead`);
 }
 
 // A prebuilt handler zip; only the Go CLI reads it.

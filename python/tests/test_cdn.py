@@ -34,10 +34,11 @@ def test_validation():
         (dict(cert=cert()), "exactly one of `bucket` and `router`"),
         (dict(cert=cert(), bucket=bucket, router=router), "exactly one of"),
         (dict(cert=cert(), bucket=gcs), 'its bucket uses "gcp"'),
-        (dict(cert=cert(), bucket=bucket, method_routing="function"), "only applies to a CDN that serves a router"),
         (dict(cert=wild, bucket=bucket), "needs the hostname it serves"),
         (dict(cert=wild, bucket=bucket, domain="a.b.example.com"), "exactly one label"),
         (dict(cert=cert(), bucket=bucket, domain="other.example.com"), "use a wildcard Cert"),
+        (dict(cert=cert(), bucket=bucket, resolver="pnm"), "only applies to a CDN that serves a router"),
+        (dict(cert=cert(), router=router, resolver="x"), 'must be "path" or "pnm"'),
     ]
     for kwargs, message in cases:
         with pytest.raises(ValueError, match=message):
@@ -295,3 +296,12 @@ def test_fetch_timeout_override_and_validation(monkeypatch):
     for bad in (0, -1):
         with pytest.raises(ValueError, match="timeout must be positive"):
             site.fetch("a", timeout=bad)
+
+
+def test_resolver_builds_the_path_and_query():
+    cdn = CDN("aws", cert(), router=Router("aws"))
+    assert cdn.resolver.name == "pnm"
+    assert cdn.resolver.url_for("/api/items?z=1", {"a": 2}) == "/api/items?z=1&a=2"
+    assert CDN("aws", cert(), router=Router("aws"), resolver="path").resolver.name == "path"
+    with pytest.raises(ValueError, match="the CDN owns the host"):
+        cdn.resolver.url_for("https://evil.example/x")

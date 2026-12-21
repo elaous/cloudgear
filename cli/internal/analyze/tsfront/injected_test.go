@@ -260,3 +260,68 @@ export function f(r: Repo) { return r.query("1"); }`
 		return true
 	})
 }
+
+func TestValuesSetElsewhereAreMarked(t *testing.T) {
+	cases := map[string]map[string]string{
+		"library interface member": {
+			"node_modules/neon/package.json": `{"name": "neon", "types": "index.d.ts"}`,
+			"node_modules/neon/index.d.ts":   `export interface Client { query(q: string): Promise<unknown[]> }`,
+			"fake.ts":                        `export function makeFake() { return { query: async (q: string) => [process.env.WANT, q] }; }`,
+			"a.ts": `import type { Client } from "neon";
+import "./fake";
+interface Deps<T> { client: Client; t: T }
+export function f(d: Deps<number>) { return d.client.query("x"); }`,
+		},
+		"constructor parameter property": {
+			"box.ts": `export class Box<T> { constructor(public run: T) {} }
+export class Other { run() { return 1; } }`,
+			"wire.ts": `import { Box } from "./box";
+function rawRun() { return process.env.WANT; }
+export function wire() { return new Box(rawRun); }`,
+			"a.ts": `import type { Box } from "./box";
+import "./wire";
+export function f(b: Box<() => string>) { return b.run(); }`,
+		},
+	}
+	for name, files := range cases {
+		t.Run(name, func(t *testing.T) {
+			use := scanOf(t, files, "a.ts", "f")
+			if _, ok := use.Variables["WANT"]; !ok && len(use.Unresolved) == 0 {
+				t.Errorf("neither followed nor marked: variables %v", use.Variables)
+			}
+		})
+	}
+}
+
+func TestAliasesOfLibraryTypesStayQuiet(t *testing.T) {
+	files := map[string]string{
+		"a.ts": `type Cache = Map<string, string>;
+class Other { get(k: string) { return k; } }
+export const keep = new Other();
+export function f(c: Cache) { return c.get("k"); }`,
+	}
+	if use := scanOf(t, files, "a.ts", "f"); len(use.Unresolved) != 0 {
+		t.Errorf("unresolved %v, want none for a built-in type's member", use.Unresolved)
+	}
+}
+
+func TestAmbientMergesAreNotRead(t *testing.T) {
+	dir := t.TempDir()
+	src := `interface Repo<T> { run(): T }
+declare interface Repo<T> { run(x: number): T }
+export function f(r: Repo<string>) { return r.run(); }`
+	if err := os.WriteFile(filepath.Join(dir, "a.ts"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p := NewProject()
+	p.Root = dir
+	f := p.Load(filepath.Join(dir, "a.ts"))
+	f.Root.Walk(func(n *Node) bool {
+		if n.Type == "member_expression" && n.ChildByField("property").Text() == "run" {
+			if m := p.MemberNode(n); m != nil {
+				t.Errorf("r.run resolved to %q, want it refused", m.Text())
+			}
+		}
+		return true
+	})
+}

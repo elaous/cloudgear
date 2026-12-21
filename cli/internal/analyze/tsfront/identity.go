@@ -1381,26 +1381,32 @@ func (p *Project) listedMembers(b *Binding, depth int) bool {
 // declarations.
 func (p *Project) merged(b *Binding) bool {
 	parent := b.Decl.Parent
-	if parent != nil && parent.Type == "export_statement" {
+	for parent != nil && (parent.Type == "export_statement" || parent.Type == "ambient_declaration") {
 		parent = parent.Parent
 	}
 	if parent == nil {
 		return true
 	}
 	count := 0
-	for _, st := range parent.Children {
-		d := st
-		if st.Type == "export_statement" {
-			if d = st.ChildByField("declaration"); d == nil {
-				continue
-			}
-		}
+	var visit func(d *Node)
+	visit = func(d *Node) {
 		switch d.Type {
+		case "export_statement":
+			if inner := d.ChildByField("declaration"); inner != nil {
+				visit(inner)
+			}
+		case "ambient_declaration":
+			for _, c := range d.NamedChildren() {
+				visit(c)
+			}
 		case "class_declaration", "abstract_class_declaration", "interface_declaration", "type_alias_declaration":
 			if name := d.ChildByField("name"); name != nil && name.Text() == b.Name {
 				count++
 			}
 		}
+	}
+	for _, st := range parent.Children {
+		visit(st)
 	}
 	return count != 1
 }

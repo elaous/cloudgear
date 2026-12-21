@@ -689,8 +689,14 @@ func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 			// A record's key may hold any of its values, functions included.
 		case recv != nil && recv.decl == nil && recv.lit == nil:
 			return
-		case recv != nil && !recv.primitives && s.p.findMember(recv, n.Text(), 0) != nil:
-			return
+		case recv != nil && !recv.primitives:
+			m := s.p.findMember(recv, n.Text(), 0)
+			if m == nil && s.p.libraryAlias(recv) {
+				return
+			}
+			if m != nil && !s.p.valueElsewhere(m.node) {
+				return
+			}
 		case recv == nil && s.p.callableRecord(s.p.declaredType(obj)):
 		case recv == nil && s.p.LibraryMembers(obj):
 			return
@@ -839,4 +845,39 @@ func (p *Project) callableRecord(t *Node) bool {
 	}
 	named := args.NamedChildren()
 	return len(named) == 2 && p.mayBeCallable(named[1], 0)
+}
+
+// libraryAlias is a type alias that names a library or built-in type, whose members the scan cannot list.
+func (p *Project) libraryAlias(s *shape) bool {
+	if s.decl == nil || s.decl.Kind != "type" || s.decl.Decl == nil {
+		return false
+	}
+	v := s.decl.Decl.ChildByField("value")
+	if v != nil && v.Type == "generic_type" {
+		v = v.ChildByField("name")
+	}
+	if v == nil || v.Type != "type_identifier" {
+		return false
+	}
+	b := p.Ultimate(v.File.scopeAt(v).lookup(v.Text()))
+	return b == nil || b.Kind == "import" || b.File == nil || !p.IsAppFile(b.File.Path)
+}
+
+// valueElsewhere is a member that may hold a function whose code the scan does not find by name: one declared by a
+// library type, which an app value may implement, or a class field or parameter property set from outside.
+func (p *Project) valueElsewhere(m *Node) bool {
+	switch m.Type {
+	case "method_signature", "property_signature":
+		return !p.IsAppFile(m.File.Path) && p.codeMember(m)
+	case "public_field_definition":
+		if v := m.ChildByField("value"); v != nil {
+			return false
+		}
+		t := annotatedType(m)
+		return t != nil && p.mayBeCallable(t, 0)
+	case "required_parameter", "optional_parameter":
+		t := annotatedType(m)
+		return t != nil && p.mayBeCallable(t, 0)
+	}
+	return false
 }

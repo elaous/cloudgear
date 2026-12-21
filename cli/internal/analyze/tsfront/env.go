@@ -679,7 +679,29 @@ func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 		if parent == nil || parent.Type != "member_expression" || parent.ChildByField("property") != n {
 			return
 		}
-		if obj := parent.ChildByField("object"); s.p.Member(parent) != nil || s.p.typeOf(obj, 0) != nil || s.p.LibraryMembers(obj) {
+		obj := parent.ChildByField("object")
+		if s.p.Member(parent) != nil {
+			return
+		}
+		recv := s.p.typeOf(obj, 0)
+		switch {
+		case recv != nil && recv.record:
+			// A record's key may hold any of its values, functions included.
+			if isWrite(parent) {
+				return
+			}
+		case recv != nil && recv.decl == nil && recv.lit == nil:
+			return
+		case recv != nil && !recv.primitives:
+			m := s.p.findMember(recv, n.Text(), 0)
+			if m == nil && s.p.libraryAlias(recv, n.Text()) {
+				return
+			}
+			if m != nil && !s.p.valueElsewhere(m.node) {
+				return
+			}
+		case recv == nil && s.p.callableRecord(s.p.declaredType(obj)):
+		case recv == nil && s.p.LibraryMembers(obj):
 			return
 		}
 		s.memberGuesses = append(s.memberGuesses, memberGuess{fmt.Sprintf("%s:%d", rel, lineOf(n)), n.Text()})
@@ -813,4 +835,123 @@ func FunctionLikes(f *File) map[string]*Node {
 		add(st)
 	}
 	return out
+}
+
+// callableRecord is `Record<K, V>` whose values may be functions, so a key read may run app code.
+func (p *Project) callableRecord(t *Node) bool {
+	if t == nil || t.Type != "generic_type" {
+		return false
+	}
+	name, args := t.ChildByField("name"), t.ChildByField("type_arguments")
+	if name == nil || args == nil || name.Text() != "Record" || p.typeName(name) != nil {
+		return false
+	}
+	named := args.NamedChildren()
+	return len(named) == 2 && p.mayBeCallable(named[1], 0)
+}
+
+// libraryAlias is a type alias that names a built-in type or one imported from outside the app, whose member name
+// holds no app code the scan could miss.
+func (p *Project) libraryAlias(s *shape, name string) bool {
+	if s.decl == nil || s.decl.Kind != "type" || s.decl.Decl == nil {
+		return false
+	}
+	v := s.decl.Decl.ChildByField("value")
+	if v == nil || (v.Type != "generic_type" && v.Type != "type_identifier") || p.callableRecord(v) {
+		return false
+	}
+	ref := v
+	if v.Type == "generic_type" {
+		ref = v.ChildByField("name")
+	}
+	if ref == nil || ref.Type != "type_identifier" {
+		return false
+	}
+	b := ref.File.scopeAt(ref).lookup(ref.Text())
+	if b == nil {
+		return p.builtinType(v) && !p.ambientNames(ref.File.Path)[ref.Text()] && !p.augmentationsNear(ref.File.Path).global
+	}
+	if b.Kind != "import" || !p.LeavesApp(b) {
+		return false
+	}
+	// A library member that may hold code can be an app value.
+	if target := p.Ultimate(b); target != nil && target.Decl != nil && (target.Kind == "interface" || target.Kind == "class" || target.Kind == "type") {
+		if m := p.findMember(&shape{decl: target}, name, 0); m == nil || p.valueElsewhere(m.node) {
+			return false
+		}
+	}
+	return true
+}
+
+// valueElsewhere is a member that may hold a function whose code the scan does not find by name: one declared by a
+// library type, which an app value may implement, or a class field or parameter property set from outside.
+func (p *Project) valueElsewhere(m *Node) bool {
+	switch m.Type {
+	case "method_signature", "property_signature":
+		return !p.IsAppFile(m.File.Path) && p.codeMember(m) && p.appMayImplement(m)
+	case "public_field_definition":
+		v := m.ChildByField("value")
+		if v != nil && (m.HasChildOfType("readonly") || privateMember(m)) {
+			return false
+		}
+		if t := annotatedType(m); t != nil {
+			return p.mayBeCallable(t, 0)
+		}
+		return v != nil && functionish[v.Unwrap().Type]
+	case "required_parameter", "optional_parameter":
+		t := annotatedType(m)
+		return t != nil && p.mayBeCallable(t, 0)
+	}
+	return false
+}
+
+// appMayImplement is a library interface member that some app object or class could stand for: one with every
+// member the interface requires, or one whose members cannot all be listed.
+func (p *Project) appMayImplement(m *Node) bool {
+	body := m.Parent
+	if body == nil {
+		return false
+	}
+	required, _ := ownerNames(body)
+	has := func(names map[string]bool) bool {
+		for n := range required {
+			if !names[n] {
+				return false
+			}
+		}
+		return true
+	}
+	idx := p.shapeIndex()
+	for _, c := range append(append([]*Node{}, idx.byName[memberName(m)]...), idx.open...) {
+		if c.Type == "object" && asserted(c) {
+			// An assertion can make a partial object stand for the interface.
+			return true
+		}
+		if c.Type == "object" {
+			if names, open := p.objectNamesOf(c); open || has(names) {
+				return true
+			}
+			continue
+		}
+		if cs := p.classShapeOf(c); cs.open || cs.foreign || has(cs.names) {
+			return true
+		}
+	}
+	return false
+}
+
+// asserted is an object literal under a type assertion, whose members the checker does not hold to the type.
+func asserted(obj *Node) bool {
+	for n := obj.Parent; n != nil; n = n.Parent {
+		switch n.Type {
+		case "parenthesized_expression":
+			continue
+		case "as_expression", "type_assertion":
+			// `as const` keeps the literal's own members.
+			t := assertedType(n)
+			return t == nil || t.Text() != "const"
+		}
+		return false
+	}
+	return false
 }

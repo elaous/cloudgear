@@ -1045,16 +1045,21 @@ func (p *Project) libraryType(t *Node) bool {
 
 // typeParameter reports whether an enclosing declaration binds the name as a type parameter.
 func typeParameter(t *Node) bool {
+	return typeParameterOf(t) != nil
+}
+
+// typeParameterOf is the type parameter declaration a type name refers to, if any.
+func typeParameterOf(t *Node) *Node {
 	for n := t.Parent; n != nil; n = n.Parent {
 		if params := n.ChildByField("type_parameters"); params != nil {
 			for _, tp := range params.NamedChildren() {
 				if name := tp.ChildByField("name"); tp.Type == "type_parameter" && name != nil && name.Text() == t.Text() {
-					return true
+					return tp
 				}
 			}
 		}
 	}
-	return false
+	return nil
 }
 
 // libraryBinding follows imports and re-exports to the declaration.

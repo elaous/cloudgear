@@ -590,6 +590,10 @@ func (p *Project) bases(owner *Binding) []*Binding {
 					if b := p.typeName(c); b != nil {
 						out = append(out, b)
 					}
+				case "generic_type":
+					if b := p.typeName(c.ChildByField("name")); b != nil && p.listedMembers(b, 0) {
+						out = append(out, b)
+					}
 				}
 			}
 		}
@@ -669,10 +673,13 @@ func (p *Project) typeNode(t *Node) *shape {
 		if (name.Text() == "Pick" || name.Text() == "Omit") && len(args.NamedChildren()) == 2 && p.typeName(name) == nil {
 			return mappedShape(p.typeNode(args.NamedChildren()[0]))
 		}
-		if len(args.NamedChildren()) != 1 {
+		if b := p.typeName(name); b != nil {
+			if p.plainGeneric(b) {
+				return &shape{decl: b}
+			}
 			return nil
 		}
-		if p.typeName(name) != nil {
+		if len(args.NamedChildren()) != 1 {
 			return nil
 		}
 		inner := p.typeNode(args.NamedChildren()[0])
@@ -715,6 +722,14 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 	if e == nil || depth > 16 {
 		return nil
 	}
+	// Parentheses may hold an assertion, which Unwrap would strip.
+	for e.Type == "parenthesized_expression" || e.Type == "non_null_expression" {
+		inner := e.wrapped()
+		if inner == nil {
+			break
+		}
+		e = inner
+	}
 	// An assertion gives the expression the asserted type; one this cannot read leaves it unknown.
 	if e.Type == "as_expression" || e.Type == "type_assertion" {
 		typ := assertedType(e)
@@ -732,7 +747,7 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		if n := e.ChildByField("name"); n != nil {
 			name = n.Text()
 		}
-		return &shape{decl: &Binding{Name: name, File: e.File, Kind: "class", Decl: e}}
+		return &shape{decl: &Binding{Name: name, File: e.File, Kind: "class", Decl: e}, static: true}
 	case "array":
 		var elem *shape
 		for _, c := range e.NamedChildren() {
@@ -988,6 +1003,9 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 		}
 		if b.Decl.Type == "arrow_function" && b.Decl.ChildByField("parameter") == b.Node {
 			return p.callbackElement(b.Decl, 0, depth+1)
+		}
+		if key := destructuredKey(b.Decl.ChildByField("pattern"), b.Node); key != "" && annotatedType(b.Decl) != nil {
+			return p.memberType(p.findMember(p.annotation(b.Decl), key, 0), depth+1)
 		}
 		if b.Decl.ChildByField("pattern") != b.Node {
 			return nil
@@ -1303,4 +1321,125 @@ func (p *Project) returnOf(fn *Node, depth int) *shape {
 		return &shape{promised: found}
 	}
 	return found
+}
+
+// plainGeneric is a generic class, interface or object type alias whose members do not depend on its type
+// arguments and can all be listed; a member typed with a type parameter stays unread.
+func (p *Project) plainGeneric(b *Binding) bool {
+	return p.listedMembers(b, 0)
+}
+
+// listedMembers is a declaration whose members all appear in it or in bases it can read: one declaration, no index
+// signature, and every base a project class, interface or object type alias that is listed in turn.
+func (p *Project) listedMembers(b *Binding, depth int) bool {
+	if b == nil || b.Decl == nil || depth > 8 || !p.IsAppFile(b.File.Path) || p.merged(b) {
+		return false
+	}
+	var body *Node
+	switch b.Decl.Type {
+	case "class_declaration", "abstract_class_declaration":
+		if s := p.classShapeOf(b.Decl); s.open || s.foreign {
+			return false
+		}
+		body = b.Decl.ChildByField("body")
+	case "interface_declaration":
+		body = b.Decl.ChildByField("body")
+		if ext := b.Decl.FirstChildOfType("extends_type_clause"); ext != nil {
+			for _, c := range ext.NamedChildren() {
+				name := c
+				if c.Type == "generic_type" {
+					name = c.ChildByField("name")
+				}
+				if c.Type == "comment" {
+					continue
+				}
+				if name == nil || name.Type != "type_identifier" || !p.listedMembers(p.typeName(name), depth+1) {
+					return false
+				}
+			}
+		}
+	case "type_alias_declaration":
+		body = b.Decl.ChildByField("value")
+		if body == nil || body.Type != "object_type" {
+			return false
+		}
+	default:
+		return false
+	}
+	if body == nil {
+		return false
+	}
+	for _, c := range body.NamedChildren() {
+		if c.Type == "index_signature" {
+			return false
+		}
+	}
+	return true
+}
+
+// merged is a class or interface declared more than once in its scope, whose members are spread over the
+// declarations.
+func (p *Project) merged(b *Binding) bool {
+	if p.mayBeAugmented(b.File) {
+		return true
+	}
+	for n := b.Decl.Parent; n != nil; n = n.Parent {
+		// A namespace may be reopened in another block.
+		if n.Type == "internal_module" || n.Type == "module" {
+			return true
+		}
+	}
+	parent := b.Decl.Parent
+	for parent != nil && (parent.Type == "export_statement" || parent.Type == "ambient_declaration") {
+		parent = parent.Parent
+	}
+	if parent == nil {
+		return true
+	}
+	count := 0
+	var visit func(d *Node)
+	visit = func(d *Node) {
+		switch d.Type {
+		case "export_statement":
+			if inner := d.ChildByField("declaration"); inner != nil {
+				visit(inner)
+			}
+		case "ambient_declaration":
+			for _, c := range d.NamedChildren() {
+				visit(c)
+			}
+		case "class_declaration", "abstract_class_declaration", "interface_declaration", "type_alias_declaration":
+			if name := d.ChildByField("name"); name != nil && name.Text() == b.Name {
+				count++
+			}
+		}
+	}
+	for _, st := range parent.Children {
+		visit(st)
+	}
+	return count != 1
+}
+
+// mayBeAugmented is a file whose declarations other files can add to: a script, whose names are global, or a module
+// in a package where some file augments a project module.
+func (p *Project) mayBeAugmented(f *File) bool {
+	if !f.Root.HasChildOfType("import_statement") && !f.Root.HasChildOfType("export_statement") {
+		return true
+	}
+	near := []*augmentations{p.augmentationsNear(f.Path)}
+	if p.Root != "" {
+		// The app's own package may augment a module in a nested package.
+		near = append(near, p.augmentationsNear(filepath.Join(p.Root, "package.json")))
+	}
+	for _, a := range near {
+		for name := range a.modules {
+			if p.isProjectSpecifier(f.Path, name) || strings.HasPrefix(name, ".") {
+				return true
+			}
+			if target := p.Resolve(f.Path, name); target != "" && p.IsAppFile(target) {
+				return true
+			}
+		}
+	}
+	return false
 }

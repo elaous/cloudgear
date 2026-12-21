@@ -5,8 +5,11 @@
   "type": "module",
   "browser": {
     "./node.ts": "./node.browser.ts",
+    "./node": "./node.browser",
     "./vercel.ts": "./vercel.browser.ts",
-    "./sign.ts": "./sign.browser.ts"
+    "./vercel": "./vercel.browser",
+    "./sign.ts": "./sign.browser.ts",
+    "./sign": "./sign.browser"
   },
   "exports": {
     ".": "./index.ts",

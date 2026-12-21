@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "browser": {
-    "./builtin.ts": "./builtin.browser.ts"
+    "./builtin.ts": "./builtin.browser.ts",
+    "./builtin": "./builtin.browser"
   },
   "exports": {
     ".": "./index.ts",

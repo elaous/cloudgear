@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/analyze.go": {
-    "mtime": 1797861448.9095566,
-    "seen": 1797862168.638089,
-    "ast_hash": "2e9fbccd3bdc274545fe15bbbbb8af98",
+    "mtime": 1797862442.62682,
+    "seen": 1797862583.0639293,
+    "ast_hash": "b9e0a3f11721e00d225c083019f55c96",
     "semantic_hash": ""
   },
   "cli/internal/analyze/blob.go": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/edge.go": {
-    "mtime": 1797860326.4796834,
-    "seen": 1797862168.6381094,
-    "ast_hash": "75f7b8af1051012bbd953a4278693ee2",
+    "mtime": 1797862475.653006,
+    "seen": 1797862583.0639486,
+    "ast_hash": "a91787c040e4c5278f3851a7245c49a7",
     "semantic_hash": ""
   },
   "cli/internal/analyze/events.go": {
@@ -1356,9 +1356,9 @@
     "semantic_hash": ""
   },
   "cli/internal/generate/testdata/bundle-hashes.json": {
-    "mtime": 1797861454.2319474,
-    "seen": 1797862168.6385558,
-    "ast_hash": "78abd224f07ce681e062146959b55e55",
+    "mtime": 1797862549.6638293,
+    "seen": 1797862583.0643191,
+    "ast_hash": "f1a988a5cdd82878f009c7ce94a61c02",
     "semantic_hash": ""
   },
   "cli/internal/generate/testdata/foreign/app.ts": {
@@ -34026,9 +34026,9 @@
     "semantic_hash": ""
   },
   "ts/packages/cdn/index.ts": {
-    "mtime": 1797860343.0496938,
-    "seen": 1797862168.649973,
-    "ast_hash": "2f1811f76d2f382747e4a40b147020f2",
+    "mtime": 1797862452.4318478,
+    "seen": 1797862583.071424,
+    "ast_hash": "f74e0dd2766812d03578122e4e31dc08",
     "semantic_hash": ""
   },
   "ts/packages/cdn/package.json": {
@@ -34044,9 +34044,9 @@
     "semantic_hash": ""
   },
   "ts/packages/core/index.ts": {
-    "mtime": 1797858780.4810824,
-    "seen": 1797862168.6499789,
-    "ast_hash": "7d175e8fba4e2e613135ecea2eac14df",
+    "mtime": 1797862452.4320998,
+    "seen": 1797862583.0714269,
+    "ast_hash": "c1d5d7e9a9b252b15aaea616a3d21c98",
     "semantic_hash": ""
   },
   "ts/packages/core/package.json": {
@@ -34542,9 +34542,9 @@
     "semantic_hash": ""
   },
   "ts/tests/schema.test.ts": {
-    "mtime": 1797861525.3222094,
-    "seen": 1797862168.6501818,
-    "ast_hash": "17296ca67ad4069906d5fd1fd34a2209",
+    "mtime": 1797862452.431991,
+    "seen": 1797862583.071529,
+    "ast_hash": "bd4d45c5552e638fe601f05a4d4022dd",
     "semantic_hash": ""
   },
   "ts/tests/secrets.test.ts": {
@@ -35910,9 +35910,9 @@
     "semantic_hash": ""
   },
   "cli/internal/generate/webhook_test.go": {
-    "mtime": 1797861368.4882698,
-    "seen": 1797862168.6385648,
-    "ast_hash": "4ade5987cda7f08212617c34b1f5e357",
+    "mtime": 1797862475.6575007,
+    "seen": 1797862583.0643263,
+    "ast_hash": "a7f1c79545ebabe90ce7b32087478955",
     "semantic_hash": ""
   },
   "cli/internal/graph/graph.go": {
@@ -36264,9 +36264,9 @@
     "semantic_hash": ""
   },
   "docs/domains-and-cdn.md": {
-    "mtime": 1797861542.520276,
-    "seen": 1797862168.650213,
-    "ast_hash": "271f69ef405fd6ca3598ff086a05d388",
+    "mtime": 1797862452.4316456,
+    "seen": 1797862583.0715482,
+    "ast_hash": "a74c1246281ad023006b9a8f615565d0",
     "semantic_hash": ""
   },
   "docs/generate.md": {
@@ -36315,6 +36315,36 @@
     "mtime": 1797850269.5668435,
     "seen": 1797862168.6502292,
     "ast_hash": "fb38c213f4eae92db1c9b4faa4533db1",
+    "semantic_hash": ""
+  },
+  "cli/internal/plan/open_functions_test.go": {
+    "mtime": 1797862485.5043097,
+    "seen": 1797862583.0643494,
+    "ast_hash": "5ff9e171f599d4e502633e20655ca117",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/router/webhook/disagree.ts": {
+    "mtime": 1797862469.8767173,
+    "seen": 1797862583.0658278,
+    "ast_hash": "777f6172cb634c25dad8ac01ae2eae65",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/router/webhook/iam.ts": {
+    "mtime": 1797862464.5202227,
+    "seen": 1797862583.065831,
+    "ast_hash": "674e4ef41cc316280b1c4be2456bda54",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/router/webhook/jwt.ts": {
+    "mtime": 1797862469.8768377,
+    "seen": 1797862583.0658326,
+    "ast_hash": "4f9ddb4acfbfd27d14c6abec110ac008",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/router/webhook/no-cdn.ts": {
+    "mtime": 1797862464.5176942,
+    "seen": 1797862583.0658343,
+    "ast_hash": "bf042fea8009c1b7cc22ee88236dbe93",
     "semantic_hash": ""
   }
 }

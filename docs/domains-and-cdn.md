@@ -292,11 +292,12 @@ router.url("POST", "/api/webhooks/resend", "./api/webhooks/resend.ts", { authent
 ```
 
 - The route's function MUST verify the sender's signature, because anyone with the function URL can
-  call it. `generate` warns that deployed functions can be invoked by anyone.
+  call it. `generate` warns about each such route.
 - Routes that share a handler file share one function, so every route of that function MUST give
   the same `authenticated` value. Put webhooks in their own handler file.
-- The option needs provider `aws` and is accepted only as the literal `"none"`; the TypeScript
-  analyzer reads it, the Go and Python handler packages do not declare it yet.
+- The option needs provider `aws` and a CDN on the router, and is accepted only as the literal
+  `"none"`. On a router with `jwtAuth` an open function skips token verification. The TypeScript
+  setup file declares the option; the Go and Python handler packages do not yet.
 - The router keeps `authenticated: "iam"`. Only the open functions skip origin access control, and
   the planner records them in the CDN's `open_functions`, so changing the option updates the
   distribution.

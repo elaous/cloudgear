@@ -653,7 +653,7 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 		if hasRouterCert {
 			return fmt.Errorf("%s: the router's cert needs a Cert declared with new Cert(...)", routerAt)
 		}
-		return nil
+		return checkOpenRoutes(model, nil)
 	}
 	var siteCdns, routerCdns []*tsfront.Node
 	for _, e := range cdnExprs {
@@ -752,7 +752,19 @@ func (a *Analyzer) analyzeEdge(model *Model, news []*tsfront.Node, router, route
 			return err
 		}
 	}
+	if err := checkOpenRoutes(model, api); err != nil {
+		return err
+	}
 	model.Certificates, model.CDNs, model.API = certOrder, cdns, api
+	return nil
+}
+
+func checkOpenRoutes(model *Model, api *API) error {
+	for _, fn := range model.Functions {
+		if fn.OpenURL && (api == nil || api.Via != "cloudfront") {
+			return fmt.Errorf(`%s: "%s" has routes with authenticated "none", which need a CDN with the router; without one the function URL would only be public`, fn.File, fn.Name)
+		}
+	}
 	return nil
 }
 

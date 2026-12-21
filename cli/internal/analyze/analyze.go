@@ -495,7 +495,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		for _, fn := range model.Functions {
 			any, all := false, true
 			for _, r := range fn.Routes {
-				public := model.publicOf[r.Method+" "+r.Path]
+				public := model.publicOf[r.Method+" "+r.Path] || fn.OpenURL
 				any = any || public
 				all = all && public
 			}
@@ -843,6 +843,9 @@ func (a *Analyzer) readRoutes(model *Model, calls []*tsfront.Node, scheduled []s
 		}
 		if settings.openURL && model.Provider != "aws" {
 			return fmt.Errorf(`%s: route authenticated "none" needs provider "aws", but the router uses "%s"`, at, model.Provider)
+		}
+		if settings.openURL {
+			model.Warnings = append(model.Warnings, fmt.Sprintf(`%s: route "%s %s" has authenticated "none"; anyone with its function URL can call it, so the handler MUST verify the caller`, at, method, routePath))
 		}
 		scriptName := ""
 		if isScript {

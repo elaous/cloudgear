@@ -215,7 +215,6 @@ export function objectPath(given: string): string {
   return `${parsed.pathname}${parsed.search}`;
 }
 
-// Stops at the nearest package.json, like the router's endpoints lookup.
 const SUPPORTED_PROVIDERS = ["aws", "gcp"];
 
 function assertCertProvider(provider: string): void {

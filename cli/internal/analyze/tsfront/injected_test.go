@@ -439,3 +439,55 @@ export function f(r: N.R<string>) { return r.load(1); }`
 		return true
 	})
 }
+
+func TestEighthReviewCasesKeepTheirNotices(t *testing.T) {
+	cases := map[string]map[string]string{
+		"library alias with an inherited member": {
+			"node_modules/tf/package.json": `{"name": "tf", "types": "index.d.ts"}`,
+			"node_modules/tf/index.d.ts": `export interface Base<T> { query(q: string): T }
+export interface Client extends Base<string> {}`,
+			"wire.ts": `export function wire() { return { query: async () => [process.env.WANT] }; }`,
+			"a.ts": `import type { Client } from "tf"; import "./wire";
+type C = Client;
+export function f({ c }: { c: C }) { return c.query("x"); }`,
+		},
+		"method replaced through Object.assign": {
+			"box.ts": `export class Svc<T> { t!: T; run(): string | undefined { return "x"; } }`,
+			"wire.ts": `import { Svc } from "./box";
+export function wire(s: Svc<number>) { Object.assign(s, { run: () => process.env.WANT }); }`,
+			"a.ts": `import type { Svc } from "./box"; import "./wire";
+export function f(s: Svc<number>) { return s.run(); }`,
+		},
+		"method replaced through a string key": {
+			"box.ts": `export class Svc<T> { t!: T; run(): string | undefined { return "x"; } }`,
+			"wire.ts": `import { Svc } from "./box";
+export function wire(s: Svc<number>) { s["run"] = () => process.env.WANT; }`,
+			"a.ts": `import type { Svc } from "./box"; import "./wire";
+export function f(s: Svc<number>) { return s.run(); }`,
+		},
+	}
+	for name, files := range cases {
+		t.Run(name, func(t *testing.T) {
+			use := scanOf(t, files, "a.ts", "f")
+			if _, ok := use.Variables["WANT"]; !ok && len(use.Unresolved) == 0 {
+				t.Errorf("neither followed nor marked: variables %v", use.Variables)
+			}
+		})
+	}
+}
+
+func TestCallableLibraryInterfacesStayQuiet(t *testing.T) {
+	files := map[string]string{
+		"node_modules/neon/package.json": `{"name": "neon", "types": "index.d.ts"}`,
+		"node_modules/neon/index.d.ts": `export interface Sql { (strings: TemplateStringsArray): Promise<unknown[]>; query(q: string): Promise<unknown[]>; unsafe(q: string): unknown }
+export interface Pool { query(q: string): Promise<unknown[]>; end(): Promise<void> }`,
+		"fake.ts": `export const fake = { query: async (q: string) => [q] };`,
+		"a.ts": `import type { Sql, Pool } from "neon"; import "./fake";
+type S = Sql;
+type P = Pool;
+export function f({ sql, pool }: { sql: S; pool: P }) { return [sql.query("x"), pool.query("y")]; }`,
+	}
+	if use := scanOf(t, files, "a.ts", "f"); len(use.Unresolved) != 0 {
+		t.Errorf("unresolved %v, want none: no app value has every member these interfaces require", use.Unresolved)
+	}
+}

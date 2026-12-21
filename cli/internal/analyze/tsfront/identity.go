@@ -1436,6 +1436,9 @@ func (p *Project) mayBeAugmented(f *File) bool {
 			if p.isProjectSpecifier(f.Path, name) || strings.HasPrefix(name, ".") {
 				return true
 			}
+			if target := p.Resolve(f.Path, name); target != "" && p.IsAppFile(target) {
+				return true
+			}
 		}
 	}
 	return false

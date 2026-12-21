@@ -765,14 +765,32 @@ func (p *Project) ScanEnvUseWithin(fn *Node, within map[*File]bool) EnvUse {
 		s.scan(next)
 	}
 	declared, assigned := map[string]bool{}, map[string]bool{}
+	anyAssigned := false
 	// Only the files the scan reached count; code nothing imports is not part of the function.
 	for f := range s.files {
 		f.Root.Walk(func(n *Node) bool {
 			switch n.Type {
 			case "assignment_expression":
-				if left := n.ChildByField("left"); left != nil && left.Type == "member_expression" {
+				switch left := n.ChildByField("left"); {
+				case left != nil && left.Type == "member_expression":
 					if prop := left.ChildByField("property"); prop != nil {
 						assigned[prop.Text()] = true
+					}
+				case left != nil && left.Type == "subscript_expression":
+					if key, ok := left.ChildByField("index").StringValue(); ok {
+						assigned[key] = true
+					} else {
+						anyAssigned = true
+					}
+				}
+			case "call_expression":
+				// Object.assign and its kin can replace any member.
+				if fn := n.ChildByField("function"); fn != nil && fn.Type == "member_expression" {
+					if obj := fn.ChildByField("object"); obj != nil && (obj.Text() == "Object" || obj.Text() == "Reflect") {
+						switch fn.ChildByField("property").Text() {
+						case "assign", "defineProperty", "defineProperties", "set", "setPrototypeOf":
+							anyAssigned = true
+						}
 					}
 				}
 			case "method_definition":
@@ -791,7 +809,7 @@ func (p *Project) ScanEnvUseWithin(fn *Node, within map[*File]bool) EnvUse {
 		})
 	}
 	for _, g := range s.memberGuesses {
-		if declared[g.name] && (!g.assigned || assigned[g.name]) {
+		if declared[g.name] && (!g.assigned || anyAssigned || assigned[g.name]) {
 			s.unresolved[fmt.Sprintf("%s: %s (member)", g.where, g.name)] = true
 		}
 	}
@@ -889,7 +907,7 @@ func (p *Project) libraryAlias(s *shape, name string) bool {
 	}
 	// A library member that may hold code can be an app value.
 	if target := p.Ultimate(b); target != nil && target.Decl != nil && (target.Kind == "interface" || target.Kind == "class" || target.Kind == "type") {
-		if m := p.findMember(&shape{decl: target}, name, 0); m != nil && p.valueElsewhere(m.node) {
+		if m := p.findMember(&shape{decl: target}, name, 0); m == nil || p.valueElsewhere(m.node) {
 			return false
 		}
 	}
@@ -901,7 +919,7 @@ func (p *Project) libraryAlias(s *shape, name string) bool {
 func (p *Project) valueElsewhere(m *Node) bool {
 	switch m.Type {
 	case "method_signature", "property_signature":
-		return !p.IsAppFile(m.File.Path) && p.codeMember(m)
+		return !p.IsAppFile(m.File.Path) && p.codeMember(m) && p.appMayImplement(m)
 	case "public_field_definition":
 		v := m.ChildByField("value")
 		if v != nil && (m.HasChildOfType("readonly") || privateMember(m)) {
@@ -914,6 +932,37 @@ func (p *Project) valueElsewhere(m *Node) bool {
 	case "required_parameter", "optional_parameter":
 		t := annotatedType(m)
 		return t != nil && p.mayBeCallable(t, 0)
+	}
+	return false
+}
+
+// appMayImplement is a library interface member that some app object or class could stand for: one with every
+// member the interface requires, or one whose members cannot all be listed. A callable interface takes a function.
+func (p *Project) appMayImplement(m *Node) bool {
+	body := m.Parent
+	if body == nil || body.HasChildOfType("call_signature") {
+		return false
+	}
+	required, _ := ownerNames(body)
+	has := func(names map[string]bool) bool {
+		for n := range required {
+			if !names[n] {
+				return false
+			}
+		}
+		return true
+	}
+	idx := p.shapeIndex()
+	for _, c := range append(append([]*Node{}, idx.byName[memberName(m)]...), idx.open...) {
+		if c.Type == "object" {
+			if names, open := p.objectNamesOf(c); open || has(names) {
+				return true
+			}
+			continue
+		}
+		if cs := p.classShapeOf(c); cs.open || cs.foreign || has(cs.names) {
+			return true
+		}
 	}
 	return false
 }

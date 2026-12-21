@@ -779,20 +779,12 @@ func (p *Project) ScanEnvUseWithin(fn *Node, within map[*File]bool) EnvUse {
 				case left != nil && left.Type == "subscript_expression":
 					if key, ok := left.ChildByField("index").StringValue(); ok {
 						assigned[key] = true
-					} else {
+					} else if s.replaceable(left.ChildByField("object")) {
 						anyAssigned = true
 					}
 				}
 			case "call_expression":
-				// Object.assign and its kin can replace any member.
-				if fn := n.ChildByField("function"); fn != nil && fn.Type == "member_expression" {
-					if obj := fn.ChildByField("object"); obj != nil && (obj.Text() == "Object" || obj.Text() == "Reflect") {
-						switch fn.ChildByField("property").Text() {
-						case "assign", "defineProperty", "defineProperties", "set", "setPrototypeOf":
-							anyAssigned = true
-						}
-					}
-				}
+				s.noteReplacements(n, assigned, &anyAssigned)
 			case "method_definition":
 				declared[memberName(n)] = true
 			case "public_field_definition", "pair":
@@ -937,10 +929,10 @@ func (p *Project) valueElsewhere(m *Node) bool {
 }
 
 // appMayImplement is a library interface member that some app object or class could stand for: one with every
-// member the interface requires, or one whose members cannot all be listed. A callable interface takes a function.
+// member the interface requires, or one whose members cannot all be listed.
 func (p *Project) appMayImplement(m *Node) bool {
 	body := m.Parent
-	if body == nil || body.HasChildOfType("call_signature") {
+	if body == nil {
 		return false
 	}
 	required, _ := ownerNames(body)
@@ -965,4 +957,75 @@ func (p *Project) appMayImplement(m *Node) bool {
 		}
 	}
 	return false
+}
+
+// replaceable is an object whose members an assignment may replace: not an array, record or object literal.
+func (s *envScan) replaceable(obj *Node) bool {
+	if obj == nil {
+		return false
+	}
+	switch obj.Unwrap().Type {
+	case "object", "array":
+		return false
+	case "identifier":
+		if b := s.p.Reference(obj.Unwrap()); b != nil && b.Init != nil {
+			switch b.Init.Unwrap().Type {
+			case "object", "array":
+				return false
+			}
+		}
+	}
+	recv := s.p.typeOf(obj, 0)
+	return recv == nil || recv.decl != nil
+}
+
+// noteReplacements records the members Object.assign, Object.defineProperty and Reflect.set may replace.
+func (s *envScan) noteReplacements(call *Node, assigned map[string]bool, any *bool) {
+	fn := call.ChildByField("function")
+	if fn == nil || fn.Type != "member_expression" {
+		return
+	}
+	obj, prop := fn.ChildByField("object"), fn.ChildByField("property")
+	if obj == nil || prop == nil || (obj.Text() != "Object" && obj.Text() != "Reflect") || s.p.Reference(obj) != nil {
+		return
+	}
+	var args []*Node
+	if a := call.ChildByField("arguments"); a != nil {
+		for _, c := range a.NamedChildren() {
+			if c.Type != "comment" {
+				args = append(args, c)
+			}
+		}
+	}
+	if len(args) == 0 || !s.replaceable(args[0]) {
+		return
+	}
+	switch prop.Text() {
+	case "assign":
+		for _, src := range args[1:] {
+			lit := src.Unwrap()
+			if lit.Type != "object" {
+				*any = true
+				return
+			}
+			names, open := s.p.objectNamesOf(lit)
+			if open {
+				*any = true
+				return
+			}
+			for n := range names {
+				assigned[n] = true
+			}
+		}
+	case "defineProperty", "set":
+		if len(args) > 1 {
+			if key, ok := args[1].StringValue(); ok {
+				assigned[key] = true
+				return
+			}
+		}
+		*any = true
+	case "defineProperties", "setPrototypeOf":
+		*any = true
+	}
 }

@@ -491,3 +491,35 @@ export function f({ sql, pool }: { sql: S; pool: P }) { return [sql.query("x"), 
 		t.Errorf("unresolved %v, want none: no app value has every member these interfaces require", use.Unresolved)
 	}
 }
+
+func TestOrdinaryWritesDoNotMarkMethods(t *testing.T) {
+	files := map[string]string{
+		"store.ts": `export class Store { get(k: string) { return k; } put(k: string) { return k; } }`,
+		"util.ts": `export const merge = (a: object, b: object) => Object.assign({}, a, b);
+export function fill(n: number) { const a = []; const m: Record<string, number> = {}; for (let i = 0; i < n; i++) { a[i] = i; m[String(i)] = i; } return [a, m]; }`,
+		"a.ts": `import { Store } from "./store"; import { merge, fill } from "./util";
+export function f(s: Store) { merge({}, {}); fill(1); return [s.get("a"), s.put("b")]; }`,
+	}
+	if use := scanOf(t, files, "a.ts", "f"); len(use.Unresolved) != 0 {
+		t.Errorf("unresolved %v, want none", use.Unresolved)
+	}
+}
+
+func TestCallableLibraryWrappersAreMarked(t *testing.T) {
+	files := map[string]string{
+		"node_modules/lib/package.json": `{"name": "lib", "types": "index.d.ts"}`,
+		"node_modules/lib/index.d.ts":   `export interface Sql { (s: TemplateStringsArray): Promise<unknown[]>; query(q: string): Promise<unknown[]> }`,
+		"wire.ts": `import type { Sql } from "lib";
+export const other = 1;
+export function counted(inner: Sql): Sql {
+  return Object.assign((s: TemplateStringsArray) => inner(s), { query: async (q: string) => { console.log(process.env.WANT); return inner.query(q); } });
+}`,
+		"a.ts": `import type { Sql } from "lib"; import { other } from "./wire";
+type S = Sql; export const make = other;
+export function f({ s }: { s: S }) { return s.query("x"); }`,
+	}
+	use := scanOf(t, files, "a.ts", "f")
+	if _, ok := use.Variables["WANT"]; !ok && len(use.Unresolved) == 0 {
+		t.Errorf("neither followed nor marked: variables %v", use.Variables)
+	}
+}

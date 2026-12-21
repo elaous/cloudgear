@@ -1,3 +1,4 @@
+import { BUILT_IN, memoryDriver } from "./builtin";
 import type { BLOB_PROVIDERS } from "./schema.gen";
 
 export type BlobProvider = (typeof BLOB_PROVIDERS)[number];
@@ -23,11 +24,6 @@ export const URI_SCHEMES: Record<BlobProvider, string> = { aws: "s3", gcp: "gs",
 
 const factories = new Map<BlobProvider, BlobDriverFactory>();
 
-const BUILT_IN: Partial<Record<BlobProvider, () => Promise<BlobDriverFactory>>> = {
-  aws: async () => (await import("./drivers/s3")).createS3Driver,
-  gcp: async () => (await import("./drivers/gcs")).createGcsDriver,
-};
-
 // The driver that ships with cloudgear for a provider, if there is one.
 export async function builtInBlobDriver(provider: BlobProvider): Promise<BlobDriverFactory | undefined> {
   return BUILT_IN[provider]?.();
@@ -38,9 +34,7 @@ export function registerBlobDriver(provider: BlobProvider, factory: BlobDriverFa
 }
 
 export async function createBlobDriver(provider: BlobProvider, location: string, options: BlobDriverOptions = {}): Promise<BlobDriver> {
-  if (process.env.CLOUDGEAR_BLOB_DRIVER === "memory") {
-    return (await import("./drivers/memory")).createMemoryDriver(location);
-  }
+  if (globalThis.process?.env.CLOUDGEAR_BLOB_DRIVER === "memory") return memoryDriver(location);
   let factory = factories.get(provider);
   if (!factory) {
     factory = await builtInBlobDriver(provider);

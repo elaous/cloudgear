@@ -1,3 +1,4 @@
+import { BUILT_IN, memoryDriver } from "./builtin";
 import { SECRET_STORE_DEFAULTS, type SECRET_PROVIDERS, type SECRET_SERVICES } from "./schema.gen";
 
 export type SecretProvider = (typeof SECRET_PROVIDERS)[number];
@@ -24,17 +25,12 @@ export const DEFAULT_SERVICE: SecretService = SECRET_STORE_DEFAULTS.service;
 
 const factories = new Map<string, SecretDriverFactory>();
 
-const BUILT_IN: Record<string, () => Promise<SecretDriverFactory>> = {
-  "aws/ssm": async () => (await import("./drivers/ssm")).createSsmDriver,
-  "aws/secretsmanager": async () => (await import("./drivers/secretsmanager")).createSecretsManagerDriver,
-};
-
 export function registerSecretDriver(provider: SecretProvider, service: string, factory: SecretDriverFactory): void {
   factories.set(`${provider}/${service}`, factory);
 }
 
 export async function createSecretDriver(provider: SecretProvider, options: SecretDriverOptions = {}): Promise<SecretDriver> {
-  if (process.env.CLOUDGEAR_SECRETS_DRIVER === "memory") return (await import("./drivers/memory")).createMemorySecretDriver();
+  if (globalThis.process?.env.CLOUDGEAR_SECRETS_DRIVER === "memory") return memoryDriver();
   const key = `${provider}/${options.service ?? DEFAULT_SERVICE}`;
   let factory = factories.get(key);
   if (!factory) {

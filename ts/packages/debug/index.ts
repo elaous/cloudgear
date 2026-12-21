@@ -1,11 +1,11 @@
 export type DebugSink = (line: string) => void;
 
-const writeToStderr: DebugSink = (line) => void process.stderr.write(`${line}\n`);
+const writeToStderr: DebugSink = (line) => void (globalThis.process?.stderr ? globalThis.process.stderr.write(`${line}\n`) : console.error(line));
 let sink = writeToStderr;
 
 // Read on every call, so setting CG_DEBUG after startup takes effect.
 export function isDebug(): boolean {
-  return /^(1|true|yes|on)$/i.test(process.env.CG_DEBUG ?? "");
+  return /^(1|true|yes|on)$/i.test(globalThis.process?.env.CG_DEBUG ?? "");
 }
 
 export function setDebugSink(next?: DebugSink): void {

@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "browser": {
+    "./endpoints.ts": "./endpoints.browser.ts",
+    "./cdn-driver.ts": "./cdn-driver.browser.ts",
+    "./cert-driver.ts": "./cert-driver.browser.ts"
+  },
   "exports": {
     ".": "./index.ts",
     "./client": "./client.ts",

@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "browser": {
+    "./builtin.ts": "./builtin.browser.ts"
+  },
   "exports": {
     ".": "./index.ts",
     "./drivers/memory": "./drivers/memory.ts",
@@ -14,8 +17,12 @@
     "@google-cloud/storage": "^9.0.0"
   },
   "peerDependenciesMeta": {
-    "@aws-sdk/client-s3": { "optional": true },
-    "@google-cloud/storage": { "optional": true }
+    "@aws-sdk/client-s3": {
+      "optional": true
+    },
+    "@google-cloud/storage": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@cloudgear/debug": "workspace:*"

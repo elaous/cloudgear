@@ -26,9 +26,23 @@
       "reserved_concurrency": 0,
       "auth": "iam",
       "invokers": [],
-      "env": {},
-      "permissions": []
+      "env": {
+        "CLOUDGEAR_BLOB_ZZBUCKET": "zzbucket"
+      },
+      "permissions": [
+        {
+          "type": "@aws.S3",
+          "physical_name": "zzbucket",
+          "path": "",
+          "actions": [
+            "s3:GetObject",
+            "s3:ListBucket"
+          ]
+        }
+      ]
     },
-    "deps": []
+    "deps": [
+      "@aws.S3.zzbucket"
+    ]
   }
 ]

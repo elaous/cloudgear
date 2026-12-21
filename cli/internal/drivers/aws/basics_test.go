@@ -21,7 +21,7 @@ func TestBaseTagsOrderAndValues(t *testing.T) {
 	for _, tag := range tags {
 		got = append(got, tag.Key+"="+tag.Value)
 	}
-	want := "cost center=a/b team=core cloudgear:managed-by=cloudgear cloudgear:version=0.1.0 cloudgear:project=shop cloudgear:env=prod cloudgear:author=ada"
+	want := "cost center=a/b team=core cloudgear:managed-by=cloudgear cloudgear:version=" + Version + " cloudgear:project=shop cloudgear:env=prod cloudgear:author=ada"
 	if strings.Join(got, " ") != want {
 		t.Fatalf("got %v", got)
 	}

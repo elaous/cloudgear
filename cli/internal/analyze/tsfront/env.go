@@ -947,7 +947,9 @@ func asserted(obj *Node) bool {
 		case "parenthesized_expression":
 			continue
 		case "as_expression", "type_assertion":
-			return true
+			// `as const` keeps the literal's own members.
+			t := assertedType(n)
+			return t == nil || t.Text() != "const"
 		}
 		return false
 	}

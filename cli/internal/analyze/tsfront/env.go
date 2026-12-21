@@ -258,6 +258,8 @@ type envScan struct {
 
 type memberGuess struct {
 	where, name string
+	// assigned keeps the guess only when some reached file assigns a member of that name.
+	assigned bool
 }
 
 // globals are the names the runtime provides, so an identifier with one of them is not unresolved.
@@ -694,7 +696,12 @@ func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 			return
 		case recv != nil && !recv.primitives:
 			m := s.p.findMember(recv, n.Text(), 0)
-			if m == nil && s.p.libraryAlias(recv) {
+			if m == nil && s.p.libraryAlias(recv, n.Text()) {
+				return
+			}
+			if m != nil && m.node.Type == "method_definition" && !staticMember(m.node) {
+				// A method a reached file may replace by assignment.
+				s.memberGuesses = append(s.memberGuesses, memberGuess{fmt.Sprintf("%s:%d", rel, lineOf(n)), n.Text(), true})
 				return
 			}
 			if m != nil && !s.p.valueElsewhere(m.node) {
@@ -704,7 +711,7 @@ func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 		case recv == nil && s.p.LibraryMembers(obj):
 			return
 		}
-		s.memberGuesses = append(s.memberGuesses, memberGuess{fmt.Sprintf("%s:%d", rel, lineOf(n)), n.Text()})
+		s.memberGuesses = append(s.memberGuesses, memberGuess{fmt.Sprintf("%s:%d", rel, lineOf(n)), n.Text(), false})
 	}
 }
 
@@ -757,11 +764,17 @@ func (p *Project) ScanEnvUseWithin(fn *Node, within map[*File]bool) EnvUse {
 		s.queue = s.queue[:len(s.queue)-1]
 		s.scan(next)
 	}
-	declared := map[string]bool{}
+	declared, assigned := map[string]bool{}, map[string]bool{}
 	// Only the files the scan reached count; code nothing imports is not part of the function.
 	for f := range s.files {
 		f.Root.Walk(func(n *Node) bool {
 			switch n.Type {
+			case "assignment_expression":
+				if left := n.ChildByField("left"); left != nil && left.Type == "member_expression" {
+					if prop := left.ChildByField("property"); prop != nil {
+						assigned[prop.Text()] = true
+					}
+				}
 			case "method_definition":
 				declared[memberName(n)] = true
 			case "public_field_definition", "pair":
@@ -778,7 +791,7 @@ func (p *Project) ScanEnvUseWithin(fn *Node, within map[*File]bool) EnvUse {
 		})
 	}
 	for _, g := range s.memberGuesses {
-		if declared[g.name] {
+		if declared[g.name] && (!g.assigned || assigned[g.name]) {
 			s.unresolved[fmt.Sprintf("%s: %s (member)", g.where, g.name)] = true
 		}
 	}
@@ -850,28 +863,37 @@ func (p *Project) callableRecord(t *Node) bool {
 	return len(named) == 2 && p.mayBeCallable(named[1], 0)
 }
 
-// libraryAlias is a type alias that names a built-in type or one imported from outside the app, whose members the
-// scan cannot list.
-func (p *Project) libraryAlias(s *shape) bool {
+// libraryAlias is a type alias that names a built-in type or one imported from outside the app, whose member name
+// holds no app code the scan could miss.
+func (p *Project) libraryAlias(s *shape, name string) bool {
 	if s.decl == nil || s.decl.Kind != "type" || s.decl.Decl == nil {
 		return false
 	}
 	v := s.decl.Decl.ChildByField("value")
-	if v == nil || (v.Type != "generic_type" && v.Type != "type_identifier") {
+	if v == nil || (v.Type != "generic_type" && v.Type != "type_identifier") || p.callableRecord(v) {
 		return false
 	}
-	name := v
+	ref := v
 	if v.Type == "generic_type" {
-		name = v.ChildByField("name")
+		ref = v.ChildByField("name")
 	}
-	if name == nil || name.Type != "type_identifier" {
+	if ref == nil || ref.Type != "type_identifier" {
 		return false
 	}
-	b := name.File.scopeAt(name).lookup(name.Text())
+	b := ref.File.scopeAt(ref).lookup(ref.Text())
 	if b == nil {
-		return p.builtinType(v) && !p.ambientNames(name.File.Path)[name.Text()] && !p.augmentationsNear(name.File.Path).global
+		return p.builtinType(v) && !p.ambientNames(ref.File.Path)[ref.Text()] && !p.augmentationsNear(ref.File.Path).global
 	}
-	return b.Kind == "import" && p.LeavesApp(b)
+	if b.Kind != "import" || !p.LeavesApp(b) {
+		return false
+	}
+	// A library member that may hold code can be an app value.
+	if target := p.Ultimate(b); target != nil && target.Decl != nil && (target.Kind == "interface" || target.Kind == "class" || target.Kind == "type") {
+		if m := p.findMember(&shape{decl: target}, name, 0); m != nil && p.valueElsewhere(m.node) {
+			return false
+		}
+	}
+	return true
 }
 
 // valueElsewhere is a member that may hold a function whose code the scan does not find by name: one declared by a

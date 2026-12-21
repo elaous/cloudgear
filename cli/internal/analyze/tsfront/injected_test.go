@@ -383,3 +383,59 @@ export function f(r: Repo<string>) { return r.load(1); }`,
 		return true
 	})
 }
+
+func TestSeventhReviewCasesKeepTheirNotices(t *testing.T) {
+	wire := `export function wire() { return { run: () => process.env.WANT, query: async () => [process.env.WANT] }; }`
+	cases := map[string]map[string]string{
+		"alias of a callable record": {
+			"wire.ts": wire,
+			"a.ts": `import "./wire";
+type Handlers = Record<string, () => string | undefined>;
+export function f({ h }: { h: Handlers }) { return h.run(); }`,
+		},
+		"alias of a library interface": {
+			"node_modules/neon/package.json": `{"name": "neon", "types": "index.d.ts"}`,
+			"node_modules/neon/index.d.ts":   `export interface Client { query(q: string): Promise<unknown[]> }`,
+			"wire.ts":                        wire,
+			"a.ts": `import type { Client } from "neon"; import "./wire";
+type C = Client;
+export function f({ client }: { client: C }) { return client.query("x"); }`,
+		},
+		"method replaced by assignment": {
+			"box.ts": `export class Svc<T> { t!: T; run() { return "x"; } }`,
+			"wire.ts": `import { Svc } from "./box";
+export function wire(s: Svc<number>) { s.run = () => process.env.WANT ?? ""; }`,
+			"a.ts": `import type { Svc } from "./box"; import "./wire";
+export function f(s: Svc<number>) { return s.run(); }`,
+		},
+	}
+	for name, files := range cases {
+		t.Run(name, func(t *testing.T) {
+			use := scanOf(t, files, "a.ts", "f")
+			if _, ok := use.Variables["WANT"]; !ok && len(use.Unresolved) == 0 {
+				t.Errorf("neither followed nor marked: variables %v", use.Variables)
+			}
+		})
+	}
+}
+
+func TestGenericsInNamespacesAreNotRead(t *testing.T) {
+	dir := t.TempDir()
+	src := `export namespace N { export interface R<T> { load(): T } }
+export namespace N { export interface R<T> { load(x: number): string } }
+export function f(r: N.R<string>) { return r.load(1); }`
+	if err := os.WriteFile(filepath.Join(dir, "a.ts"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p := NewProject()
+	p.Root = dir
+	f := p.Load(filepath.Join(dir, "a.ts"))
+	f.Root.Walk(func(n *Node) bool {
+		if n.Type == "member_expression" && n.ChildByField("property").Text() == "load" {
+			if m := p.MemberNode(n); m != nil {
+				t.Errorf("r.load resolved to %q, want it refused", m.Text())
+			}
+		}
+		return true
+	})
+}

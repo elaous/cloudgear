@@ -1383,6 +1383,12 @@ func (p *Project) merged(b *Binding) bool {
 	if p.mayBeAugmented(b.File) {
 		return true
 	}
+	for n := b.Decl.Parent; n != nil; n = n.Parent {
+		// A namespace may be reopened in another block.
+		if n.Type == "internal_module" || n.Type == "module" {
+			return true
+		}
+	}
 	parent := b.Decl.Parent
 	for parent != nil && (parent.Type == "export_statement" || parent.Type == "ambient_declaration") {
 		parent = parent.Parent
@@ -1420,9 +1426,16 @@ func (p *Project) mayBeAugmented(f *File) bool {
 	if !f.Root.HasChildOfType("import_statement") && !f.Root.HasChildOfType("export_statement") {
 		return true
 	}
-	for name := range p.augmentationsNear(f.Path).modules {
-		if p.isProjectSpecifier(f.Path, name) {
-			return true
+	near := []*augmentations{p.augmentationsNear(f.Path)}
+	if p.Root != "" {
+		// The app's own package may augment a module in a nested package.
+		near = append(near, p.augmentationsNear(filepath.Join(p.Root, "package.json")))
+	}
+	for _, a := range near {
+		for name := range a.modules {
+			if p.isProjectSpecifier(f.Path, name) || strings.HasPrefix(name, ".") {
+				return true
+			}
 		}
 	}
 	return false

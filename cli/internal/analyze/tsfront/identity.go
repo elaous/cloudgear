@@ -590,6 +590,10 @@ func (p *Project) bases(owner *Binding) []*Binding {
 					if b := p.typeName(c); b != nil {
 						out = append(out, b)
 					}
+				case "generic_type":
+					if b := p.typeName(c.ChildByField("name")); b != nil {
+						out = append(out, b)
+					}
 				}
 			}
 		}
@@ -670,7 +674,7 @@ func (p *Project) typeNode(t *Node) *shape {
 			return mappedShape(p.typeNode(args.NamedChildren()[0]))
 		}
 		if b := p.typeName(name); b != nil {
-			if plainGeneric(b) {
+			if p.plainGeneric(b) {
 				return &shape{decl: b}
 			}
 			return nil
@@ -717,6 +721,14 @@ func (p *Project) typeNode(t *Node) *shape {
 func (p *Project) typeOf(e *Node, depth int) *shape {
 	if e == nil || depth > 16 {
 		return nil
+	}
+	// Parentheses may hold an assertion, which Unwrap would strip.
+	for e.Type == "parenthesized_expression" || e.Type == "non_null_expression" {
+		inner := e.wrapped()
+		if inner == nil {
+			break
+		}
+		e = inner
 	}
 	// An assertion gives the expression the asserted type; one this cannot read leaves it unknown.
 	if e.Type == "as_expression" || e.Type == "type_assertion" {
@@ -1311,26 +1323,84 @@ func (p *Project) returnOf(fn *Node, depth int) *shape {
 	return found
 }
 
-// plainGeneric is a generic class, interface or object type alias, whose members do not depend on its type
-// arguments; a member typed with a type parameter stays unread.
-func plainGeneric(b *Binding) bool {
-	if b.Decl == nil {
+// plainGeneric is a generic class, interface or object type alias whose members do not depend on its type
+// arguments and can all be listed; a member typed with a type parameter stays unread.
+func (p *Project) plainGeneric(b *Binding) bool {
+	return p.listedMembers(b, 0)
+}
+
+// listedMembers is a declaration whose members all appear in it or in bases it can read: one declaration, no index
+// signature, and every base a project class, interface or object type alias that is listed in turn.
+func (p *Project) listedMembers(b *Binding, depth int) bool {
+	if b == nil || b.Decl == nil || depth > 8 || p.merged(b) {
 		return false
 	}
+	var body *Node
 	switch b.Decl.Type {
-	case "class_declaration", "abstract_class_declaration", "interface_declaration":
-		return true
-	case "type_alias_declaration":
-		v := b.Decl.ChildByField("value")
-		if v == nil || v.Type != "object_type" {
+	case "class_declaration", "abstract_class_declaration":
+		if s := p.classShapeOf(b.Decl); s.open || s.foreign {
 			return false
 		}
-		for _, c := range v.NamedChildren() {
-			if c.Type == "index_signature" {
-				return false
+		body = b.Decl.ChildByField("body")
+	case "interface_declaration":
+		body = b.Decl.ChildByField("body")
+		if ext := b.Decl.FirstChildOfType("extends_type_clause"); ext != nil {
+			for _, c := range ext.NamedChildren() {
+				name := c
+				if c.Type == "generic_type" {
+					name = c.ChildByField("name")
+				}
+				if c.Type == "comment" {
+					continue
+				}
+				if name == nil || name.Type != "type_identifier" || !p.listedMembers(p.typeName(name), depth+1) {
+					return false
+				}
 			}
 		}
+	case "type_alias_declaration":
+		body = b.Decl.ChildByField("value")
+		if body == nil || body.Type != "object_type" {
+			return false
+		}
+	default:
+		return false
+	}
+	if body == nil {
+		return false
+	}
+	for _, c := range body.NamedChildren() {
+		if c.Type == "index_signature" {
+			return false
+		}
+	}
+	return true
+}
+
+// merged is a class or interface declared more than once in its scope, whose members are spread over the
+// declarations.
+func (p *Project) merged(b *Binding) bool {
+	parent := b.Decl.Parent
+	if parent != nil && parent.Type == "export_statement" {
+		parent = parent.Parent
+	}
+	if parent == nil {
 		return true
 	}
-	return false
+	count := 0
+	for _, st := range parent.Children {
+		d := st
+		if st.Type == "export_statement" {
+			if d = st.ChildByField("declaration"); d == nil {
+				continue
+			}
+		}
+		switch d.Type {
+		case "class_declaration", "abstract_class_declaration", "interface_declaration", "type_alias_declaration":
+			if name := d.ChildByField("name"); name != nil && name.Text() == b.Name {
+				count++
+			}
+		}
+	}
+	return count != 1
 }

@@ -73,3 +73,39 @@ export const keep = impl;`,
 		})
 	}
 }
+
+func TestGenericTypesKeepWhatTheyCannotList(t *testing.T) {
+	cases := map[string]string{
+		"generic base": `interface Base<T> { query(q: string): T }
+interface Repo<T> extends Base<T> { name: string }
+class Impl { name = "x"; query(q: string) { return process.env.WANT + q; } }
+export function f(r: Repo<string>) { return r.query("1"); }`,
+		"library base": `interface Repo<T> extends Map<string, T> { name: string }
+class Impl { name = "x"; get(k: string) { return process.env.WANT + k; } }
+export function f(r: Repo<string>) { return r.get("1"); }`,
+		"interface index signature": `interface Bag<T> { [k: string]: T; size: number }
+class Impl { size = 1; run() { return process.env.WANT; } }
+export function f(b: Bag<() => string>) { return b.run(); }`,
+		"class index signature": `class Bag<T> { [k: string]: T; size = 1 }
+class Impl { size = 1; run() { return process.env.WANT; } }
+export function f(b: Bag<() => string>) { return b.run(); }`,
+		"merged interface": `interface Deps<T> { a: T }
+interface Deps<T> { run(): void }
+class Impl { a = 1; run() { return process.env.WANT; } }
+export function f(d: Deps<number>) { return d.run(); }`,
+		"assertion in parentheses": `interface Repo<T> { name: T }
+class Impl { name = "x"; query() { return process.env.WANT; } }
+export function f(r: Repo<string>) { return (r as any).query(); }`,
+		"assertion under a non-null assertion": `interface Repo<T> { name: T }
+class Impl { name = "x"; query() { return process.env.WANT; } }
+export function f(r: Repo<string>) { return (r as any)!.query(); }`,
+	}
+	for name, src := range cases {
+		t.Run(name, func(t *testing.T) {
+			use := scanOf(t, map[string]string{"a.ts": src}, "a.ts", "f")
+			if _, ok := use.Variables["WANT"]; !ok && len(use.Unresolved) == 0 {
+				t.Errorf("neither followed nor marked: variables %v", use.Variables)
+			}
+		})
+	}
+}

@@ -1,17 +1,17 @@
 # Graph Report - cloudgear  (2026-12-21)
 
 ## Corpus Check
-- 6048 files · ~1,076,925 words
+- 6048 files · ~1,081,491 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 1339 file(s) not represented in the graph (top: .error 649, .prototxt 505, .warnings 80)
 
 ## Summary
-- 14636 nodes · 45355 edges · 847 communities (494 shown, 353 thin omitted)
-- Extraction: 83% EXTRACTED · 17% INFERRED · 0% AMBIGUOUS · INFERRED: 7797 edges (avg confidence: 0.85)
+- 14636 nodes · 45347 edges · 847 communities (494 shown, 353 thin omitted)
+- Extraction: 83% EXTRACTED · 17% INFERRED · 0% AMBIGUOUS · INFERRED: 7795 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7b7326d5`
+- Built from commit: `fcb03bb6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -152,7 +152,7 @@
 - dns/names.go
 - Project
 - SDK
-- go_pkg_reflect
+- Expand
 - go_pkg_context
 - package.json
 - MarshalCompact
@@ -366,7 +366,7 @@
 - publish-value.ts
 - Set
 - config.pb.go
-- analyzeFiles
+- baseTags
 - mail_test.go
 - two-instances.ts
 - dec-static.ts
@@ -821,21 +821,21 @@
 10. `DesiredEntry` - 129 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Webhooks behind a CDN` --references--> `jwtAuth()`  [INFERRED]
-  docs/domains-and-cdn.md → ts/packages/functions/auth.ts
+- `What happens to polymorph` --references--> `Access`  [INFERRED]
+  docs/go-cli.md → cli/internal/configpb/cloudgear/v1/function_router.pb.go
 - `Debugging` --references--> `Input`  [INFERRED]
   docs/cli.md → cli/internal/analyze/frontend.go
 - `Policies: `@cloudgear/iam`` --references--> `Action`  [INFERRED]
   docs/resources.md → cli/internal/plan/plan.go
-- `What happens to polymorph` --references--> `Access`  [INFERRED]
-  docs/go-cli.md → cli/internal/configpb/cloudgear/v1/function_router.pb.go
 - `Function access` --references--> `permission`  [INFERRED]
   docs/aws-extra-drivers.md → cli/internal/permissions/permissions.go
+- `Adoption` --references--> `Adopter`  [INFERRED]
+  docs/aws-extra-drivers.md → cli/internal/apply/adopt.go
 
 ## Import Cycles
-- 2-file cycle: `python/src/cloudgear/fetch.py -> python/src/cloudgear/functions.py -> python/src/cloudgear/fetch.py`
 - 2-file cycle: `cli/internal/permissions/permissions.go -> cli/internal/plan/permissions_oracle_test.go -> cli/internal/permissions/permissions.go`
 - 2-file cycle: `cli/internal/permissions/permissions_test.go -> cli/internal/plan/permissions_oracle_test.go -> cli/internal/permissions/permissions_test.go`
+- 2-file cycle: `python/src/cloudgear/fetch.py -> python/src/cloudgear/functions.py -> python/src/cloudgear/fetch.py`
 - 2-file cycle: `ts/packages/functions/node.ts -> ts/packages/functions/router.ts -> ts/packages/functions/node.ts`
 
 ## Communities (847 total, 353 thin omitted)
@@ -869,8 +869,8 @@ Cohesion: 0.20
 Nodes (6): apiCert, apiDns, router, site, siteCert, siteDns
 
 ### Community 7 - "policyDocument"
-Cohesion: 0.11
-Nodes (23): actionResources, secretContext, statement, resolveDatabases(), databaseContext(), databaseSpec(), TestFunctionDatabaseAccessOpensTheDatabasePort(), TestFunctionDatabaseAccessResolvesOutputs() (+15 more)
+Cohesion: 0.15
+Nodes (17): actionResources, secretContext, statement, TestMailAccessUsesTheMailerRegion(), assertS3BucketName(), marshalPolicy(), policyDocument(), binding() (+9 more)
 
 ### Community 8 - "aws.ts"
 Cohesion: 0.06
@@ -902,7 +902,7 @@ Nodes (44): Client, closingDriver, conformanceCase, Driver, DriverFactory, Drive
 
 ### Community 16 - "go_pkg_strings"
 Cohesion: 0.03
-Nodes (38): CertInfo, CertState, cyclic(), nodes(), sortPositions(), splitPosition(), Enabled(), Stderr() (+30 more)
+Nodes (60): CertInfo, CertState, objectPathCase, cyclic(), nodes(), sortPositions(), splitPosition(), Enabled() (+52 more)
 
 ### Community 17 - "pytest"
 Cohesion: 0.03
@@ -950,11 +950,11 @@ Nodes (56): accessFound, Analyzer, Bus, certResolver, eventMethod, EventTrigger,
 
 ### Community 28 - "New"
 Cohesion: 0.04
-Nodes (123): AdoptResult, ARN, Drivers, Options, Result, TestBuildDriversForUnknownProviderSaysSo(), bucketOfARN(), importBucket() (+115 more)
+Nodes (124): AdoptFile, AdoptResult, ARN, Drivers, Options, Result, TestBuildDriversForUnknownProviderSaysSo(), bucketOfARN() (+116 more)
 
 ### Community 29 - "main.go"
 Cohesion: 0.12
-Nodes (43): BusDecl, Database, EnvUse, EnvVar, foreignEvent, foreignRoute, foreignSchedule, Registry (+35 more)
+Nodes (42): BusDecl, Database, EnvUse, EnvVar, foreignEvent, foreignRoute, foreignSchedule, Registry (+34 more)
 
 ### Community 30 - "walker"
 Cohesion: 0.17
@@ -982,7 +982,7 @@ Nodes (35): Serialize(), newFake(), defaultHolder(), newID(), backups(), classif
 
 ### Community 36 - "testing.T"
 Cohesion: 0.03
-Nodes (230): TestUsageListsEveryParsedOption(), TestBlobOperationsMatchThePackage(), TestAliasesOfLibraryTypesStayQuiet(), TestAssertedPartialObjectsCanStandForLibraryInterfaces(), TestCallableLibraryInterfacesStayQuiet(), TestCallableLibraryWrappersAreMarked(), TestEighthReviewCasesKeepTheirNotices(), TestEnvReadThroughGenericTypes() (+222 more)
+Nodes (231): TestUsageListsEveryParsedOption(), TestBlobOperationsMatchThePackage(), TestAliasesOfLibraryTypesStayQuiet(), TestAssertedPartialObjectsCanStandForLibraryInterfaces(), TestCallableLibraryInterfacesStayQuiet(), TestCallableLibraryWrappersAreMarked(), TestEighthReviewCasesKeepTheirNotices(), TestEnvReadThroughGenericTypes() (+223 more)
 
 ### Community 37 - "test_secrets.py"
 Cohesion: 0.17
@@ -1078,7 +1078,7 @@ Nodes (7): network, Instance, INSTANCE_SIZES, InstanceOptions, InstanceProvider,
 
 ### Community 62 - "clients"
 Cohesion: 0.03
-Nodes (75): AdoptFile, clients, DNSFactory, DynamoDBAPI, dynamoDBDriver, EC2API, harness, instanceDriver (+67 more)
+Nodes (80): clients, DNSFactory, DynamoDBAPI, dynamoDBDriver, EC2API, harness, instanceDriver, lambdaDriver (+72 more)
 
 ### Community 63 - "DesiredEntries"
 Cohesion: 0.04
@@ -1332,9 +1332,9 @@ Nodes (7): recoverTo(), unsupported(), Event, newCall, Project, Route, Schedule
 Cohesion: 0.13
 Nodes (15): load(), classify(), NewSDK(), s3Error(), sdkAgainst(), TestSDKErrorsMapToSentinels(), TestSDKFollowsA400WithARegionHeader(), TestSDKFollowsARegionRedirect() (+7 more)
 
-### Community 136 - "go_pkg_reflect"
-Cohesion: 0.08
-Nodes (31): closingQuote(), jsTrim(), Parse(), ParseOrdered(), TestParse(), TestParseErrorsNameTheLineAndNeverTheValue(), TestParseOrderedListsKeysInFirstSeenOrder(), unescape() (+23 more)
+### Community 136 - "Expand"
+Cohesion: 0.22
+Nodes (15): Expand(), lookupFrom(), TestExpandEscapesQuotesAndRejectsLineBreaks(), TestExpandKeepsDollarRunsBeforeAReference(), TestExpandKeepsEscapedReference(), TestExpandNamesEveryUnsetVariable(), TestExpandReadsBackEveryEncodedLiteral(), TestExpandReplacesReferences() (+7 more)
 
 ### Community 137 - "go_pkg_context"
 Cohesion: 0.15
@@ -1897,8 +1897,8 @@ Cohesion: 0.36
 Nodes (4): CdnInfo, createMemoryCdnDriver(), MemoryCdnDriver, sites
 
 ### Community 285 - "go_pkg_strings"
-Cohesion: 0.10
-Nodes (29): behavior, origin, block(), insert(), TestInsertAddsBlocksToTheMatchingBlock(), checkHost(), checkPath(), checkRegion() (+21 more)
+Cohesion: 0.09
+Nodes (31): behavior, origin, block(), insert(), TestInsertAddsBlocksToTheMatchingBlock(), checkHost(), checkPath(), checkRegion() (+23 more)
 
 ### Community 286 - "loadCorpus"
 Cohesion: 0.14
@@ -1913,8 +1913,8 @@ Cohesion: 0.04
 Nodes (24): schedule, Handlers, Jobs, Jobs, Jobs, Jobs, Jobs, J (+16 more)
 
 ### Community 289 - "gcp/index.go"
-Cohesion: 0.08
-Nodes (34): Env, Factory, TestApplyThenDestroyWithFakeDriver(), Register(), build(), configRegion(), init(), projectOf() (+26 more)
+Cohesion: 0.06
+Nodes (42): Env, Factory, TestApplyThenDestroyWithFakeDriver(), Register(), build(), configRegion(), init(), projectOf() (+34 more)
 
 ### Community 290 - "NewProject"
 Cohesion: 0.08
@@ -2028,9 +2028,9 @@ Nodes (6): Set(), keysOf(), set(), SetOptions, SetResult, Written
 Cohesion: 0.03
 Nodes (11): file_cloudgear_config_v1_config_proto_init(), file_cloudgear_config_v1_config_proto_rawDescGZIP(), SecretRef, init(), AttachedOrigin, Env, Env_Value, Env_ValueFrom (+3 more)
 
-### Community 350 - "analyzeFiles"
-Cohesion: 0.11
-Nodes (28): Tagger, TagInput, Tags, TestBaseTagsOrderAndValues(), TestBaseTagsRejects(), TestTaggerAddsResource(), TestTagValueSanitizes(), iamTags() (+20 more)
+### Community 350 - "baseTags"
+Cohesion: 0.14
+Nodes (12): Tagger, TagInput, Tags, TestBaseTagsOrderAndValues(), TestBaseTagsRejects(), TestTaggerAddsResource(), TestTagValueSanitizes(), iamTags() (+4 more)
 
 ### Community 351 - "mail_test.go"
 Cohesion: 0.25
@@ -2825,16 +2825,16 @@ Nodes (13): bugs, url, @aws-sdk/client-s3@^3.1189.0, @cloudgear/events@workspace
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Port plan` connect `Function` to `cron`, `go_pkg_strings`, `.Create`, `New`, `DesiredEntries`, `Encode`, `cron.ts`, `generateWith`, `Hold`, `A Go cloudgear CLI, with a library per language`, `fitName`, `jwtAuth`?**
-  _High betweenness centrality (0.171) - this node is a cross-community bridge._
+  _High betweenness centrality (0.159) - this node is a cross-community bridge._
 - **What connects `A`, `a$$b`, `AWS_REGION` to the rest of the system?**
   _56 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `policy` be split into smaller, more focused modules?**
   _Cohesion score 0.03354037267080745 - nodes in this community are weakly interconnected._
 - **Why does `Code map` connect `dns/driver.ts` to `cron`, `DesiredEntries`, `BlobStore`, `on`, `Hold`, `timed`, `Contributing`, `gcp/index.go`?**
-  _High betweenness centrality (0.123) - this node is a cross-community bridge._
+  _High betweenness centrality (0.115) - this node is a cross-community bridge._
 - **Should `test_conformance_declarations.py` be split into smaller, more focused modules?**
   _Cohesion score 0.04941660947151681 - nodes in this community are weakly interconnected._
-- **Why does `DesiredEntries()` connect `DesiredEntries` to `jsonx.go`, `DesiredEntry`, `New`, `dns/driver.ts`, `testing.T`, `Object`, `Function`, `cron/cron.go`, `.validate`?**
-  _High betweenness centrality (0.078) - this node is a cross-community bridge._
+- **Why does `Conformance fixtures` connect `cron.ts` to `test_conformance_declarations.py`, `DesiredEntry`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
 - **Should `functions/index.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.013789933348655482 - nodes in this community are weakly interconnected._

@@ -498,86 +498,86 @@
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/config/v1/config.pb.go": {
-    "mtime": 1797861291.996267,
-    "seen": 1797862168.6382546,
-    "ast_hash": "052e430b33a485151eb44a8ce6dd2cbc",
+    "mtime": 1797862736.7804713,
+    "seen": 1797863312.8054516,
+    "ast_hash": "215cddb2234fdc78df060120b1e6ec98",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/blob.pb.go": {
-    "mtime": 1797861293.8002672,
-    "seen": 1797862168.638256,
+    "mtime": 1797862736.7802901,
+    "seen": 1797863312.8054552,
     "ast_hash": "5efb667ad19672fd8cf9a54534d08c53",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/cache.pb.go": {
-    "mtime": 1797861293.8002672,
-    "seen": 1797862168.6382575,
+    "mtime": 1797862736.7803845,
+    "seen": 1797863312.8054569,
     "ast_hash": "f7e7f9139d5106ad1a78e7b6f1391f17",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/cdn.pb.go": {
-    "mtime": 1797861293.8002672,
-    "seen": 1797862168.6382587,
+    "mtime": 1797862736.7802901,
+    "seen": 1797863312.8054585,
     "ast_hash": "428ae6c3e097baa5ebcc4de5369dd635",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/cert.pb.go": {
-    "mtime": 1797861293.8002672,
-    "seen": 1797862168.63826,
+    "mtime": 1797862736.78042,
+    "seen": 1797863312.8054605,
     "ast_hash": "cb7058b2f5f8632db9cf1db39fb528bd",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/dns.pb.go": {
-    "mtime": 1797861293.8002672,
-    "seen": 1797862168.6382616,
+    "mtime": 1797862736.78042,
+    "seen": 1797863312.8054621,
     "ast_hash": "1235fb1da3feef8727210a18e0558eb6",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/event_bus.pb.go": {
-    "mtime": 1797861293.8002672,
-    "seen": 1797862168.6382632,
+    "mtime": 1797862736.7804713,
+    "seen": 1797863312.805464,
     "ast_hash": "8a50b66d2d4687f4bcddbd003b7dad50",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/function_router.pb.go": {
-    "mtime": 1797861293.8002672,
-    "seen": 1797862168.6382651,
+    "mtime": 1797862736.7805285,
+    "seen": 1797863312.8054662,
     "ast_hash": "ddb6ad11a48bd0f73818f6091ab74663",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/mailer.pb.go": {
-    "mtime": 1797861293.8044858,
-    "seen": 1797862168.6382668,
+    "mtime": 1797862736.7805035,
+    "seen": 1797863312.805468,
     "ast_hash": "372f56793a3da8d9d34b89ec9e42acde",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/network.pb.go": {
-    "mtime": 1797861293.8044858,
-    "seen": 1797862168.6382687,
+    "mtime": 1797862736.7805514,
+    "seen": 1797863312.80547,
     "ast_hash": "fa385af1b976bd236aa059fa5be2832f",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/options.pb.go": {
-    "mtime": 1797861293.8044858,
-    "seen": 1797862168.6382701,
+    "mtime": 1797862736.7805514,
+    "seen": 1797863312.8054714,
     "ast_hash": "fcdf744a614909254cd0fb8153d8b31e",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/policy.pb.go": {
-    "mtime": 1797861293.8044858,
-    "seen": 1797862168.6382718,
+    "mtime": 1797862736.7806957,
+    "seen": 1797863312.805473,
     "ast_hash": "73aa5bd00dc3998106c60b37f41de59c",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/secret.pb.go": {
-    "mtime": 1797861293.8044858,
-    "seen": 1797862168.6382732,
+    "mtime": 1797862736.7806957,
+    "seen": 1797863312.805475,
     "ast_hash": "81813f7406df894a153d93263eb95b18",
     "semantic_hash": ""
   },
   "cli/internal/configpb/cloudgear/v1/table.pb.go": {
-    "mtime": 1797861293.8044858,
-    "seen": 1797862168.6382751,
+    "mtime": 1797862736.7806957,
+    "seen": 1797863312.8054767,
     "ast_hash": "05da107d4ae5234bd006fcd874e8028c",
     "semantic_hash": ""
   },
@@ -17208,8 +17208,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/applied.json": {
-    "mtime": 1797850269.6649342,
-    "seen": 1797862168.642514,
+    "mtime": 1797863020.396329,
+    "seen": 1797863312.809614,
     "ast_hash": "d8f38cbfd3a896f7e2fbc5cedea8cca7",
     "semantic_hash": ""
   },
@@ -17220,9 +17220,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/changed-auth.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.642518,
-    "ast_hash": "3c123e3e48da83dd6367b99603c74b7f",
+    "mtime": 1797863020.3883288,
+    "seen": 1797863312.8096178,
+    "ast_hash": "bf161627f77ebc2f5935e054971972df",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/changed-code-state.json": {
@@ -17232,9 +17232,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/changed-code.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.6425211,
-    "ast_hash": "c794df094c26b7e10df96649353d0717",
+    "mtime": 1797863020.380329,
+    "seen": 1797863312.8096206,
+    "ast_hash": "00177375f18da0143a20e316506bc1c3",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/changed-invokers-state.json": {
@@ -17244,9 +17244,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/changed-invokers.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.6425233,
-    "ast_hash": "c24e91d82aa3c0ab28181e61cf49a91e",
+    "mtime": 1797863020.380329,
+    "seen": 1797863312.8096235,
+    "ast_hash": "1690ad32ca7b43b095b4e2478dd759e7",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/changed-permissions-state.json": {
@@ -17256,9 +17256,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/changed-permissions.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.6425264,
-    "ast_hash": "67ba2eed7eeb1405a63f89eca7a11830",
+    "mtime": 1797863020.3883288,
+    "seen": 1797863312.8096263,
+    "ast_hash": "86e5fbf2efc3adceb1e14dd7aaf04006",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/changed-spec-state.json": {
@@ -17268,15 +17268,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/changed-spec.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.6425292,
+    "mtime": 1797863020.4003289,
+    "seen": 1797863312.809629,
     "ast_hash": "2886422f304ad6539b10e4e7f9aedc2a",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/desired.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.6425314,
-    "ast_hash": "8722a42f05aa7a5b37f451c0a2fa7b80",
+    "mtime": 1797863020.356329,
+    "seen": 1797863312.8096304,
+    "ast_hash": "423363286fc75c3520c5c5166ddcece5",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/drifted-state.json": {
@@ -17286,8 +17286,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/drifted.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.6425345,
+    "mtime": 1797863020.372329,
+    "seen": 1797863312.8096333,
     "ast_hash": "ce5683fe979b39f0c88811c167c1987d",
     "semantic_hash": ""
   },
@@ -17298,8 +17298,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/emptied-imported.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.642537,
+    "mtime": 1797863020.4003289,
+    "seen": 1797863312.8096366,
     "ast_hash": "e3461919ef0ff0ee9cb8a0bdd0c72441",
     "semantic_hash": ""
   },
@@ -17316,20 +17316,20 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/emptied-without-deps.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.6425416,
+    "mtime": 1797863020.392329,
+    "seen": 1797863312.8096411,
     "ast_hash": "2ac47f2f53bc6aba590a928be607efee",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/emptied.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.642543,
+    "mtime": 1797863020.380329,
+    "seen": 1797863312.8096433,
     "ast_hash": "1dac1a8f124fa45f691cc42316c48b8b",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/empty.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.642545,
+    "mtime": 1797863020.376329,
+    "seen": 1797863312.809645,
     "ast_hash": "1fea8c5f86a5def2a3c9b1b003b53b52",
     "semantic_hash": ""
   },
@@ -17340,8 +17340,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/imported.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.6425474,
+    "mtime": 1797863020.3843288,
+    "seen": 1797863312.8096476,
     "ast_hash": "831dd91b98e570b2e9d60cbabd43b30f",
     "semantic_hash": ""
   },
@@ -17352,9 +17352,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/incomplete.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.6425505,
-    "ast_hash": "bd3edb5c16b7c161ff121b190bcf4478",
+    "mtime": 1797863020.376329,
+    "seen": 1797863312.8096504,
+    "ast_hash": "e474f5bb25208508dc6740b30c24b2ea",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/missing-functions-state.json": {
@@ -17364,9 +17364,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/missing-functions.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.642553,
-    "ast_hash": "2132999c4572601ed45d3a04e2308d8c",
+    "mtime": 1797863020.3843288,
+    "seen": 1797863312.8096528,
+    "ast_hash": "aab8166bb9f6658fe8bf01912637a3b8",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/missing-resources-state.json": {
@@ -17376,8 +17376,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/missing-resources.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.642557,
+    "mtime": 1797863020.396329,
+    "seen": 1797863312.8096557,
     "ast_hash": "3823ad6d809bb64195f42ba256c8afea",
     "semantic_hash": ""
   },
@@ -17388,9 +17388,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/replaced-functions.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.6425595,
-    "ast_hash": "44a40e1c8f382388da7aef7955d5ff69",
+    "mtime": 1797863020.4043288,
+    "seen": 1797863312.809658,
+    "ast_hash": "ea6b47070fe55d20762431fd067a8c1f",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/replaced-resources-state.json": {
@@ -17400,8 +17400,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/polymorph/tranquilo/setup.ts/replaced-resources.json": {
-    "mtime": 1797850269.6649723,
-    "seen": 1797862168.6425617,
+    "mtime": 1797863020.3883288,
+    "seen": 1797863312.809661,
     "ast_hash": "31db4633055c1c7fdbe663f8256d11f2",
     "semantic_hash": ""
   },
@@ -17688,14 +17688,14 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/blob/as-interface.ts/applied.json": {
-    "mtime": 1797850269.6665144,
-    "seen": 1797862168.6426535,
+    "mtime": 1797863020.4043288,
+    "seen": 1797863312.8097265,
     "ast_hash": "234e873403f608d9bb6aac7b141996d6",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/blob/as-interface.ts/desired.json": {
-    "mtime": 1797850269.66668,
-    "seen": 1797862168.6426544,
+    "mtime": 1797863027.772329,
+    "seen": 1797863312.8097281,
     "ast_hash": "5e9c5ca59ad2b50b54c1348e3c006bee",
     "semantic_hash": ""
   },
@@ -17706,14 +17706,14 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/blob/as-interface.ts/drifted.json": {
-    "mtime": 1797850269.66668,
-    "seen": 1797862168.6426573,
+    "mtime": 1797863020.4043288,
+    "seen": 1797863312.8097315,
     "ast_hash": "19266fa2bb3e8841a107ebe590d285d1",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/blob/as-interface.ts/empty.json": {
-    "mtime": 1797850269.66668,
-    "seen": 1797862168.6426582,
+    "mtime": 1797863020.4043288,
+    "seen": 1797863312.8097324,
     "ast_hash": "4fff4afd303b4d16f7a5dce809eb98a5",
     "semantic_hash": ""
   },
@@ -18684,8 +18684,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/applied.json": {
-    "mtime": 1797850269.6695201,
-    "seen": 1797862168.6428797,
+    "mtime": 1797863020.4203289,
+    "seen": 1797863312.8099618,
     "ast_hash": "cf506ca78045a6adab25ec6154f5e574",
     "semantic_hash": ""
   },
@@ -18696,9 +18696,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/changed-auth.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.642883,
-    "ast_hash": "6dcf0d82bfc82377451f797694d550ed",
+    "mtime": 1797863020.416329,
+    "seen": 1797863312.8099637,
+    "ast_hash": "f6b5bb12e0deb92d52b6b6478823bae9",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/changed-code-state.json": {
@@ -18708,9 +18708,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/changed-code.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6428857,
-    "ast_hash": "3370d5d4fb17dfdff8acb82b970953e4",
+    "mtime": 1797863020.412329,
+    "seen": 1797863312.809966,
+    "ast_hash": "aacdc72953b98a8b154a13f4e7d8cbb6",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/changed-invokers-state.json": {
@@ -18720,9 +18720,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/changed-invokers.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6428876,
-    "ast_hash": "87ee0d3488d248bf2ae2b4de97aefa17",
+    "mtime": 1797863020.412329,
+    "seen": 1797863312.8099682,
+    "ast_hash": "b4f5aa3e2a09c1bb28cf663e2220c534",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/changed-permissions-state.json": {
@@ -18732,9 +18732,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/changed-permissions.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6428902,
-    "ast_hash": "fd1ab5e4a83cdce21c1291ae7355d561",
+    "mtime": 1797863020.412329,
+    "seen": 1797863312.8099704,
+    "ast_hash": "a1ba478b5c22f5dc6ff84d652671bd5e",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/changed-spec-state.json": {
@@ -18744,15 +18744,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/changed-spec.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6428943,
+    "mtime": 1797863020.412329,
+    "seen": 1797863312.809972,
     "ast_hash": "7cf281e57360f489df3fb16f34a2a9cd",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/desired.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.642896,
-    "ast_hash": "4bf41703914b2e4438294c364957ba1d",
+    "mtime": 1797863020.408329,
+    "seen": 1797863312.8099728,
+    "ast_hash": "18f287fb8b599431553bee405adab9c1",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/drifted-state.json": {
@@ -18762,8 +18762,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/drifted.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.642899,
+    "mtime": 1797863020.4203289,
+    "seen": 1797863312.8099751,
     "ast_hash": "c55dc9281166c3bcfb05dbc70f8067d0",
     "semantic_hash": ""
   },
@@ -18774,8 +18774,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/emptied-imported.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.642902,
+    "mtime": 1797863020.4203289,
+    "seen": 1797863312.8099773,
     "ast_hash": "341524f6ea7d80a0eb7508e13d88548b",
     "semantic_hash": ""
   },
@@ -18792,20 +18792,20 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/emptied-without-deps.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6429052,
+    "mtime": 1797863020.412329,
+    "seen": 1797863312.8099802,
     "ast_hash": "1a5591c41f7493e645fb44448049905d",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/emptied.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6429064,
+    "mtime": 1797863020.412329,
+    "seen": 1797863312.8099809,
     "ast_hash": "60bfbc304df440cca2929c5b901f33a7",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/empty.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6429076,
+    "mtime": 1797863020.416329,
+    "seen": 1797863312.809982,
     "ast_hash": "b61e830bae7318313890d272f18fba72",
     "semantic_hash": ""
   },
@@ -18816,8 +18816,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/imported.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6429102,
+    "mtime": 1797863020.412329,
+    "seen": 1797863312.8099837,
     "ast_hash": "ecad40f4f5fda58ca451a5f30973d199",
     "semantic_hash": ""
   },
@@ -18828,9 +18828,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/incomplete.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6429126,
-    "ast_hash": "26d328efcbd0d321ecce0d187d18a085",
+    "mtime": 1797863020.4203289,
+    "seen": 1797863312.809986,
+    "ast_hash": "d8a98ad59ff52d59ce9978bca7765154",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/missing-functions-state.json": {
@@ -18840,9 +18840,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/missing-functions.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6429145,
-    "ast_hash": "1401421086f5501854c8b77cd5ce127c",
+    "mtime": 1797863020.416329,
+    "seen": 1797863312.809988,
+    "ast_hash": "367c42f5e2953f4e4b4a980ef3c69600",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/missing-resources-state.json": {
@@ -18852,8 +18852,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/missing-resources.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.642917,
+    "mtime": 1797863020.416329,
+    "seen": 1797863312.8099904,
     "ast_hash": "0912e3c4d0e44734cac11168bdcfdab2",
     "semantic_hash": ""
   },
@@ -18864,9 +18864,9 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/replaced-functions.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6429188,
-    "ast_hash": "25e4ecc9d319d572222770a75f3dacb7",
+    "mtime": 1797863020.4203289,
+    "seen": 1797863312.809993,
+    "ast_hash": "1adbae42d09f2e1e6756658b223799f9",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/replaced-resources-state.json": {
@@ -18876,8 +18876,8 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-any-method.ts/replaced-resources.json": {
-    "mtime": 1797850269.6695435,
-    "seen": 1797862168.6429217,
+    "mtime": 1797863020.416329,
+    "seen": 1797863312.809995,
     "ast_hash": "8b4ee2218e9ff69738e35fe9475f2541",
     "semantic_hash": ""
   },
@@ -19110,15 +19110,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-router-chain-ok.ts/applied.json": {
-    "mtime": 1797850269.6710997,
-    "seen": 1797862168.6429772,
+    "mtime": 1797863020.4243288,
+    "seen": 1797863312.8100376,
     "ast_hash": "cf506ca78045a6adab25ec6154f5e574",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-router-chain-ok.ts/desired.json": {
-    "mtime": 1797850269.6711662,
-    "seen": 1797862168.6429787,
-    "ast_hash": "b21bd4f21f5e8619f409bd303cdd387b",
+    "mtime": 1797863020.4203289,
+    "seen": 1797863312.8100383,
+    "ast_hash": "060596527790225dcdbb727c48dc7019",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-router-chain-ok.ts/drifted-state.json": {
@@ -19128,14 +19128,14 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-router-chain-ok.ts/drifted.json": {
-    "mtime": 1797850269.6711662,
-    "seen": 1797862168.6429808,
+    "mtime": 1797863020.4243288,
+    "seen": 1797863312.81004,
     "ast_hash": "c55dc9281166c3bcfb05dbc70f8067d0",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/dns/cdn-router-chain-ok.ts/empty.json": {
-    "mtime": 1797850269.6711662,
-    "seen": 1797862168.6429815,
+    "mtime": 1797863020.4203289,
+    "seen": 1797863312.810041,
     "ast_hash": "b61e830bae7318313890d272f18fba72",
     "semantic_hash": ""
   },
@@ -19608,15 +19608,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router-and-site.ts/applied.json": {
-    "mtime": 1797850269.6724622,
-    "seen": 1797862168.6430902,
+    "mtime": 1797863020.428329,
+    "seen": 1797863312.8101208,
     "ast_hash": "a85288b7eb00d4c679bdadbf872670a4",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router-and-site.ts/desired.json": {
-    "mtime": 1797850269.6725743,
-    "seen": 1797862168.6430912,
-    "ast_hash": "eb2e920a51513090fbed8ece4432f18e",
+    "mtime": 1797863020.4243288,
+    "seen": 1797863312.8101218,
+    "ast_hash": "03ef3a6a8f5829d3f37422db8acc88f2",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router-and-site.ts/drifted-state.json": {
@@ -19626,27 +19626,27 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router-and-site.ts/drifted.json": {
-    "mtime": 1797850269.6725743,
-    "seen": 1797862168.643094,
+    "mtime": 1797863020.428329,
+    "seen": 1797863312.8101244,
     "ast_hash": "7af0216ab4af2d5b087c13ec30a8e8e6",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router-and-site.ts/empty.json": {
-    "mtime": 1797850269.6725743,
-    "seen": 1797862168.6430955,
+    "mtime": 1797863020.4243288,
+    "seen": 1797863312.810125,
     "ast_hash": "ca79e1584fb4d99e0dfe7ed13a484154",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router-jwt.ts/applied.json": {
-    "mtime": 1797850269.6725743,
-    "seen": 1797862168.6430972,
+    "mtime": 1797863020.428329,
+    "seen": 1797863312.810126,
     "ast_hash": "cf506ca78045a6adab25ec6154f5e574",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router-jwt.ts/desired.json": {
-    "mtime": 1797850269.674601,
-    "seen": 1797862168.643098,
-    "ast_hash": "a86ed2b8b6ef6184ea3b36004f4767db",
+    "mtime": 1797863020.428329,
+    "seen": 1797863312.8101268,
+    "ast_hash": "21e6131820ab66ed7ad99d8bf4c8bb8b",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router-jwt.ts/drifted-state.json": {
@@ -19656,14 +19656,14 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router-jwt.ts/drifted.json": {
-    "mtime": 1797850269.674601,
-    "seen": 1797862168.6431007,
+    "mtime": 1797863020.428329,
+    "seen": 1797863312.8101287,
     "ast_hash": "c55dc9281166c3bcfb05dbc70f8067d0",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router-jwt.ts/empty.json": {
-    "mtime": 1797850269.674601,
-    "seen": 1797862168.6431017,
+    "mtime": 1797863020.428329,
+    "seen": 1797863312.8101294,
     "ast_hash": "b61e830bae7318313890d272f18fba72",
     "semantic_hash": ""
   },
@@ -19728,15 +19728,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router.ts/applied.json": {
-    "mtime": 1797850269.6748435,
-    "seen": 1797862168.6431134,
+    "mtime": 1797863020.432329,
+    "seen": 1797863312.8101413,
     "ast_hash": "c9c6a25640ea2e8ae0d731f409186677",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router.ts/desired.json": {
-    "mtime": 1797850269.6748993,
-    "seen": 1797862168.6431146,
-    "ast_hash": "e37dabd5fcffb3cad3afedf8a703851a",
+    "mtime": 1797863020.432329,
+    "seen": 1797863312.8101425,
+    "ast_hash": "3c40d6909db503e6e1c2e6e54283814f",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router.ts/drifted-state.json": {
@@ -19746,14 +19746,14 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router.ts/drifted.json": {
-    "mtime": 1797850269.6748993,
-    "seen": 1797862168.6431165,
+    "mtime": 1797863020.432329,
+    "seen": 1797863312.8101442,
     "ast_hash": "77e550e4934f91ea1b54e93659b38b71",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/cdn-router.ts/empty.json": {
-    "mtime": 1797850269.6748993,
-    "seen": 1797862168.6431177,
+    "mtime": 1797863020.432329,
+    "seen": 1797863312.8101454,
     "ast_hash": "085e1df6bfc9ff51299ccc67b051889b",
     "semantic_hash": ""
   },
@@ -20274,15 +20274,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/many-cdns.ts/applied.json": {
-    "mtime": 1797850269.6760855,
-    "seen": 1797862168.6432335,
+    "mtime": 1797863020.436329,
+    "seen": 1797863312.810231,
     "ast_hash": "dfc58bb7103266fa5ba68308a3323967",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/many-cdns.ts/desired.json": {
-    "mtime": 1797850269.6761494,
-    "seen": 1797862168.643235,
-    "ast_hash": "07f5a4a7644e0001be33d8220600909c",
+    "mtime": 1797863020.436329,
+    "seen": 1797863312.8102322,
+    "ast_hash": "31841a547a9fae1d6961d3151046a021",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/many-cdns.ts/drifted-state.json": {
@@ -20292,14 +20292,14 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/many-cdns.ts/drifted.json": {
-    "mtime": 1797850269.6761494,
-    "seen": 1797862168.6432376,
+    "mtime": 1797863020.436329,
+    "seen": 1797863312.8102338,
     "ast_hash": "deff5e07a513df8d1febb0840624dae8",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/many-cdns.ts/empty.json": {
-    "mtime": 1797850269.6761494,
-    "seen": 1797862168.643239,
+    "mtime": 1797863020.436329,
+    "seen": 1797863312.8102348,
     "ast_hash": "6d4ab10088ebde634e70210aaff57941",
     "semantic_hash": ""
   },
@@ -20334,15 +20334,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/wildcard.ts/applied.json": {
-    "mtime": 1797850269.6762178,
-    "seen": 1797862168.6432452,
+    "mtime": 1797863020.4403288,
+    "seen": 1797863312.8102405,
     "ast_hash": "30d6b6adfa484fd4e029244bc52e3dc8",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/wildcard.ts/desired.json": {
-    "mtime": 1797850269.6762767,
-    "seen": 1797862168.6432467,
-    "ast_hash": "31d9d4207f17bb92c706b1c7c259263a",
+    "mtime": 1797863020.4403288,
+    "seen": 1797863312.8102412,
+    "ast_hash": "53cf91ab2c3dec5d9e867657c34c4ef1",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/wildcard.ts/drifted-state.json": {
@@ -20352,14 +20352,14 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/wildcard.ts/drifted.json": {
-    "mtime": 1797850269.6762767,
-    "seen": 1797862168.6432498,
+    "mtime": 1797863020.4443288,
+    "seen": 1797863312.8102434,
     "ast_hash": "b43742011eb05333534e0a067e6f0722",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/edge/wildcard.ts/empty.json": {
-    "mtime": 1797850269.6762767,
-    "seen": 1797862168.643251,
+    "mtime": 1797863020.4403288,
+    "seen": 1797863312.8102443,
     "ast_hash": "8c85601b43a6e01a56e2c45920eb7243",
     "semantic_hash": ""
   },
@@ -25650,15 +25650,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/options/router-web-acl.ts/applied.json": {
-    "mtime": 1797850269.6959226,
-    "seen": 1797862168.6455622,
+    "mtime": 1797863020.4763288,
+    "seen": 1797863312.8113153,
     "ast_hash": "a85288b7eb00d4c679bdadbf872670a4",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/options/router-web-acl.ts/desired.json": {
-    "mtime": 1797850269.6959789,
-    "seen": 1797862168.6455636,
-    "ast_hash": "e62f36ed57caab217596c9c85c707181",
+    "mtime": 1797863020.472329,
+    "seen": 1797863312.811317,
+    "ast_hash": "392ef78d68faff2cb193eaaee42ff55e",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/options/router-web-acl.ts/drifted-state.json": {
@@ -25668,27 +25668,27 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/options/router-web-acl.ts/drifted.json": {
-    "mtime": 1797850269.6959789,
-    "seen": 1797862168.6455667,
+    "mtime": 1797863020.4763288,
+    "seen": 1797863312.81132,
     "ast_hash": "7af0216ab4af2d5b087c13ec30a8e8e6",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/options/router-web-acl.ts/empty.json": {
-    "mtime": 1797850269.6959789,
-    "seen": 1797862168.6455684,
+    "mtime": 1797863020.472329,
+    "seen": 1797863312.8113213,
     "ast_hash": "ca79e1584fb4d99e0dfe7ed13a484154",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/optschema/api-cloudfront-options.ts/applied.json": {
-    "mtime": 1797850269.6960282,
-    "seen": 1797862168.6455698,
+    "mtime": 1797863020.4763288,
+    "seen": 1797863312.8113236,
     "ast_hash": "cf506ca78045a6adab25ec6154f5e574",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/optschema/api-cloudfront-options.ts/desired.json": {
-    "mtime": 1797850269.696053,
-    "seen": 1797862168.6455715,
-    "ast_hash": "c1e52fd15137e0cf75b721ef959966a5",
+    "mtime": 1797863020.4763288,
+    "seen": 1797863312.8113246,
+    "ast_hash": "4c0d167cff7e12836b5fe72ac191a60f",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/optschema/api-cloudfront-options.ts/drifted-state.json": {
@@ -25698,14 +25698,14 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/optschema/api-cloudfront-options.ts/drifted.json": {
-    "mtime": 1797850269.696053,
-    "seen": 1797862168.6455746,
+    "mtime": 1797863020.4763288,
+    "seen": 1797863312.8113284,
     "ast_hash": "c55dc9281166c3bcfb05dbc70f8067d0",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/optschema/api-cloudfront-options.ts/empty.json": {
-    "mtime": 1797850269.696053,
-    "seen": 1797862168.6455765,
+    "mtime": 1797863020.4763288,
+    "seen": 1797863312.8113306,
     "ast_hash": "b61e830bae7318313890d272f18fba72",
     "semantic_hash": ""
   },
@@ -28956,15 +28956,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/ropts/rate-limit-cdn.ts/applied.json": {
-    "mtime": 1797850269.702883,
-    "seen": 1797862168.6467912,
+    "mtime": 1797863020.488329,
+    "seen": 1797863312.8120325,
     "ast_hash": "cf506ca78045a6adab25ec6154f5e574",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/ropts/rate-limit-cdn.ts/desired.json": {
-    "mtime": 1797850269.7029352,
-    "seen": 1797862168.6467931,
-    "ast_hash": "b21bd4f21f5e8619f409bd303cdd387b",
+    "mtime": 1797863020.488329,
+    "seen": 1797863312.812034,
+    "ast_hash": "060596527790225dcdbb727c48dc7019",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/ropts/rate-limit-cdn.ts/drifted-state.json": {
@@ -28974,14 +28974,14 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/ropts/rate-limit-cdn.ts/drifted.json": {
-    "mtime": 1797850269.7029352,
-    "seen": 1797862168.646796,
+    "mtime": 1797863020.488329,
+    "seen": 1797863312.812036,
     "ast_hash": "c55dc9281166c3bcfb05dbc70f8067d0",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/ropts/rate-limit-cdn.ts/empty.json": {
-    "mtime": 1797850269.7029352,
-    "seen": 1797862168.6467981,
+    "mtime": 1797863020.488329,
+    "seen": 1797863312.8120375,
     "ast_hash": "b61e830bae7318313890d272f18fba72",
     "semantic_hash": ""
   },
@@ -29166,15 +29166,15 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/routes/jwt-cdn-header.ts/applied.json": {
-    "mtime": 1797850269.7033062,
-    "seen": 1797862168.6468472,
+    "mtime": 1797863020.492329,
+    "seen": 1797863312.81207,
     "ast_hash": "cf506ca78045a6adab25ec6154f5e574",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/routes/jwt-cdn-header.ts/desired.json": {
-    "mtime": 1797850269.7033744,
-    "seen": 1797862168.6468494,
-    "ast_hash": "b21bd4f21f5e8619f409bd303cdd387b",
+    "mtime": 1797863020.492329,
+    "seen": 1797863312.8120706,
+    "ast_hash": "060596527790225dcdbb727c48dc7019",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/routes/jwt-cdn-header.ts/drifted-state.json": {
@@ -29184,14 +29184,14 @@
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/routes/jwt-cdn-header.ts/drifted.json": {
-    "mtime": 1797850269.7033744,
-    "seen": 1797862168.6468537,
+    "mtime": 1797863020.492329,
+    "seen": 1797863312.8120732,
     "ast_hash": "c55dc9281166c3bcfb05dbc70f8067d0",
     "semantic_hash": ""
   },
   "tests/oracle-plan/tests/fixtures/router/routes/jwt-cdn-header.ts/empty.json": {
-    "mtime": 1797850269.7033744,
-    "seen": 1797862168.6468554,
+    "mtime": 1797863020.492329,
+    "seen": 1797863312.8120742,
     "ast_hash": "b61e830bae7318313890d272f18fba72",
     "semantic_hash": ""
   },
@@ -36144,9 +36144,9 @@
     "semantic_hash": ""
   },
   "ts/packages/cdn/client.ts": {
-    "mtime": 1797858801.381336,
-    "seen": 1797862168.6499572,
-    "ast_hash": "134a3800f27faded74861d97524bacf7",
+    "mtime": 1797863289.1816697,
+    "seen": 1797863312.8129196,
+    "ast_hash": "c3b50dbcb28f2704a942335ecc3bfa5e",
     "semantic_hash": ""
   },
   "ts/packages/cdn/endpoints.browser.ts": {

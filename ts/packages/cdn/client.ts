@@ -35,7 +35,8 @@ export function cdnClient(options: CdnClientOptions = {}): CdnClient {
       if (!path.startsWith("/") || path.startsWith("//") || path.startsWith("/\\")) {
         throw new Error(`fetch takes a path starting with "/", got "${path}"; the client owns the host`);
       }
-      const base = (options.base ?? pageOrigin() ?? "").replace(/\/+$/, "");
+      let base = options.base ?? pageOrigin() ?? "";
+      while (base.endsWith("/")) base = base.slice(0, -1);
       if (!base) throw new Error("No base: pass { base } outside a browser");
       const method = (init.method ?? "GET").toUpperCase();
       const headers = new Headers(init.headers);

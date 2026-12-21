@@ -8,7 +8,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Protocol
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlencode, quote, urlsplit
 
 from .dns import DNS, is_wildcard_domain, normalize_hostname, wildcard_covers
 from .fetch import FetchResponse, _send
@@ -280,11 +280,25 @@ class Cert:
         return driver.describe(self.domain)
 
 
+class Resolver:
+    """Builds the path and query that `CDN.fetch` takes for a router CDN."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def url_for(self, path: str, query: dict[str, Any] | str | None = None) -> str:
+        target = _object_path(path)
+        if query is None or query == {} or query == "":
+            return target
+        encoded = query if isinstance(query, str) else urlencode({k: str(v) for k, v in query.items()})
+        return f"{target}{'&' if '?' in target else '?'}{encoded}"
+
+
 class CDN:
     """Does nothing at runtime; reports what `cloudgear apply` deployed."""
 
     def __init__(self, provider: str, cert: Cert, *, bucket: Any = None, router: Any = None, domain: str | None = None,
-                 web_acl: Any = None, price_class: str | None = None,
+                 web_acl: Any = None, price_class: str | None = None, resolver: str | None = None,
                  driver: CdnDriver | None = None) -> None:
         _assert_supported("CDN", provider)
         if cert.provider != provider:
@@ -298,9 +312,13 @@ class CDN:
         if provider == "gcp":
             if router is not None:
                 raise ValueError("A gcp CDN serves a bucket only: a router origin is not supported")
-            only = [name for name, value in (("price_class", price_class), ("web_acl", web_acl)) if value is not None]
+            only = [name for name, value in (("price_class", price_class), ("web_acl", web_acl), ("resolver", resolver)) if value is not None]
             if only:
                 raise ValueError(f"{', '.join(only)} only apply to a CloudFront CDN")
+        if resolver is not None and router is None:
+            raise ValueError("resolver only applies to a CDN that serves a router")
+        if resolver is not None and resolver not in ("path", "pnm"):
+            raise ValueError(f'resolver must be "path" or "pnm", got "{resolver}"')
         if is_wildcard_domain(cert.domain):
             if not domain:
                 raise ValueError(f'The Cert is for "{cert.domain}", so the CDN needs the hostname it serves: domain="files{cert.domain[1:]}"')
@@ -314,6 +332,7 @@ class CDN:
         self.bucket = bucket
         self.router = router
         self.options_domain = domain
+        self.resolver = Resolver(resolver or "pnm")
         self._driver = driver
         self._lock = threading.Lock()
 

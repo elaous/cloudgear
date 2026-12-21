@@ -1,3 +1,4 @@
+import { isBrowser } from "@cloudgear/debug";
 import { BUILT_IN, memoryDriver } from "./builtin";
 import { SECRET_STORE_DEFAULTS, type SECRET_PROVIDERS, type SECRET_SERVICES } from "./schema.gen";
 
@@ -46,6 +47,7 @@ const PATH_SEGMENT = /^(?!\.+$)[A-Za-z0-9_.-]+$/;
 const MAX_DEPTH = 15;
 
 export function parseSecretPath(path: string): { prefix: string; all: boolean } {
+  if (isBrowser()) return { prefix: path, all: path.endsWith("/*") };
   const all = path.endsWith("/*");
   const prefix = (all ? path.slice(0, -2) : path).replace(/\/+$/, "");
   const segments = prefix.split("/").slice(1);

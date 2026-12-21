@@ -1,3 +1,4 @@
+import { isBrowser } from "@cloudgear/debug";
 import { BUILT_IN, memoryDriver } from "./builtin";
 import type { DNS_PROVIDERS } from "./schema.gen";
 
@@ -49,6 +50,7 @@ const HOSTNAME = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,6
 
 export function normalizeHostname(name: string): string {
   const normalized = name.trim().toLowerCase().replace(/\.$/, "");
+  if (isBrowser()) return normalized;
   if (!HOSTNAME.test(normalized) || normalized.length > 253) throw new Error(`Invalid domain name "${name}"`);
   return normalized;
 }

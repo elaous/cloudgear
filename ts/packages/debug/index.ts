@@ -86,3 +86,6 @@ export async function fetchWithHeaderTimeout(input: string | URL, init: RequestI
     clearTimeout(timer);
   }
 }
+
+// Deploy-time values are placeholders where there is no `process`, so validation is skipped.
+export const isBrowser = (): boolean => globalThis.process === undefined;

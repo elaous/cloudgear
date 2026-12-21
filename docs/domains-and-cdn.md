@@ -58,19 +58,16 @@ new CDN("aws", apiCert, { router });
 
 `apply` creates a distribution for the CDN's domain whose origins are the
 functions' IAM-protected function URLs. It signs requests to them with an origin
-access control of type Lambda, adds one behavior per path (`/items/{id}` becomes
-`/items/*`, and a literal path also gets its trailing-slash variant), and allows
-only that distribution to call each function. Caching is off for these
-behaviors, plain HTTP is refused (they are HTTPS only), and a path that matches
-no behavior reaches the first function, which answers 404. A site `CDN` and a router `CDN` MAY coexist,
+access control of type Lambda, and allows only that distribution to call each
+function. Caching is off, and plain HTTP is refused for routers with write routes. A request that matches no route reaches the function whose name sorts first, which answers 404. A site `CDN` and a router `CDN` MAY coexist,
 each with its own `Cert`.
 
 | | API Gateway (`cert`) | CDN (`router`) |
 | --- | --- | --- |
 | Price | about $1 per million requests | within CloudFront's request pricing and free tier |
-| Same path, different methods, different functions (`"*"` counts as a method of its own) | supported | refused unless `methodRouting: "function"` |
+| Same path, different methods, different functions (`"*"` counts as a method of its own) | supported | supported (a CloudFront Function picks the function) |
 | `"*"` route | `ANY /path` | behavior allows `GET`, `HEAD`, `OPTIONS`, `PUT`, `POST`, `PATCH` and `DELETE` |
-| Routes | up to 300 | about 25 distinct paths by default (a quota) |
+| Routes | up to 300 | one origin per function, 25 by default (a quota) |
 | `POST` and `PUT` from clients | plain requests | MUST send `x-amz-content-sha256`, the SHA-256 hex digest of the body; `router.fetch` and `cdn.fetch` add it, so callers using them need not |
 | `Authorization` header | passed through | replaced by CloudFront's signature; `jwtAuth` MUST read another header |
 | Site and API on one domain | no | no; the CDN serves one or the other |
@@ -86,29 +83,20 @@ called directly like with a `cert`: the router's `authenticate` hook and
 `rateLimit` do not run (see the rules below), and `authenticated` MUST be
 `"iam"`.
 
-CloudFront routes by path only. When different functions serve the same path
-for different methods, or a literal path such as `POST /items/new` hides methods
-of the param path that covers it (`GET /items/{id}`), `cloudgear generate` stops
-and lists the paths with the options. Give those paths one function that handles every method, serve the
-router through API Gateway, or set `methodRouting: "function"` on the CDN:
+CloudFront routes by path only, so a CDN that serves a router publishes one CloudFront
+Function that picks the function by method and path on every request (a `HEAD` request goes to
+the `GET` route unless the path has a `HEAD` or a `"*"` route, and a `"*"` route yields to a
+specific method on the same path) and answers 404 for anything else. Functions that share a path
+for different methods, or a literal path such as `POST /items/new` that hides methods of the
+param path covering it (`GET /items/{id}`), work without further options.
 
-```ts
-new CDN("aws", apiCert, { router, methodRouting: "function" });
-```
-
-`methodRouting: "function"` routes every path with that one CloudFront Function, whether or not
-paths are shared, so the distribution has no path behaviors besides the default one. That is also how
-to keep a distribution to the 5 cache behaviors CloudFront's Free plan allows: without it each route
-path is a behavior (one or two per route). The plan itself is chosen in the CloudFront console.
-
-`apply` then publishes a CloudFront Function that picks the function by method
-and path on every request (a `HEAD` request goes to the `GET` route unless the
-path has a `HEAD` or a `"*"` route, and a `"*"` route yields to a specific method on the same path) and answers 404 for anything else. CloudFront charges
-for its invocations (about $0.10 per million after 2 million free a month; check
-current pricing) and every request pays a little latency. The function is created whenever
-`methodRouting: "function"` is set, so every request to the distribution is one invocation. When
-every route only reads (`GET`, `HEAD`, `OPTIONS`), the default behavior allows only those
-methods and redirects `http` to `https`; with any write route it allows all methods and refuses `http`.
+The distribution has no path behaviors besides the default one, which also keeps it to the 5
+cache behaviors CloudFront's Free plan allows. CloudFront charges for the function's invocations
+(about $0.10 per million after 2 million free a month; check current pricing), every request
+pays a little latency, and the distribution has one origin per function (25 by default, a
+quota). When every route only reads (`GET`, `HEAD`, `OPTIONS`), the default behavior allows only
+those methods and redirects `http` to `https`; with any write route it allows all methods and
+refuses `http`.
 
 DNS providers (`new DNS(provider, domain, { zone })`): `"gandi"` (LiveDNS; set
 `GANDI_TOKEN` to a personal access token, or the legacy `GANDI_API_KEY`) and

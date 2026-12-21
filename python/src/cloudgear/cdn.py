@@ -284,7 +284,7 @@ class CDN:
     """Does nothing at runtime; reports what `cloudgear apply` deployed."""
 
     def __init__(self, provider: str, cert: Cert, *, bucket: Any = None, router: Any = None, domain: str | None = None,
-                 method_routing: str | None = None, web_acl: Any = None, price_class: str | None = None,
+                 web_acl: Any = None, price_class: str | None = None,
                  driver: CdnDriver | None = None) -> None:
         _assert_supported("CDN", provider)
         if cert.provider != provider:
@@ -298,11 +298,9 @@ class CDN:
         if provider == "gcp":
             if router is not None:
                 raise ValueError("A gcp CDN serves a bucket only: a router origin is not supported")
-            only = [name for name, value in (("price_class", price_class), ("web_acl", web_acl), ("method_routing", method_routing)) if value is not None]
+            only = [name for name, value in (("price_class", price_class), ("web_acl", web_acl)) if value is not None]
             if only:
                 raise ValueError(f"{', '.join(only)} only apply to a CloudFront CDN")
-        if method_routing and router is None:
-            raise ValueError("method_routing only applies to a CDN that serves a router")
         if is_wildcard_domain(cert.domain):
             if not domain:
                 raise ValueError(f'The Cert is for "{cert.domain}", so the CDN needs the hostname it serves: domain="files{cert.domain[1:]}"')

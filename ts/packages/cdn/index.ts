@@ -76,8 +76,6 @@ export interface CdnOptions {
   router?: CdnRouter;
   // Hostname on a wildcard Cert; literal only.
   domain?: string;
-  // Runs a CloudFront Function per request; literal only.
-  methodRouting?: "function";
   // `true` keeps the web ACL the distribution has; or a WAFv2 web ACL ARN in us-east-1. Literal only.
   webAcl?: true | string;
   // Literal only; the same as options.price_class.
@@ -110,11 +108,8 @@ export class CDN {
     }
     if (provider === "gcp") {
       if (options.router) throw new Error("A gcp CDN serves a bucket only: a router origin is not supported");
-      const cloudFrontOnly = [options.priceClass && "priceClass", options.webAcl !== undefined && "webAcl", options.methodRouting && "methodRouting"].filter(Boolean);
+      const cloudFrontOnly = [options.priceClass && "priceClass", options.webAcl !== undefined && "webAcl"].filter(Boolean);
       if (cloudFrontOnly.length) throw new Error(`${cloudFrontOnly.join(", ")} only apply to a CloudFront CDN`);
-    }
-    if (options.methodRouting && !options.router) {
-      throw new Error("methodRouting only applies to a CDN that serves a router");
     }
     if (isWildcardDomain(cert.domain)) {
       if (!options.domain) throw new Error(`The Cert is for "${cert.domain}", so the CDN needs the hostname it serves: { domain: "files${cert.domain.slice(1)}" }`);

@@ -188,12 +188,6 @@ func mapRoutes(err error) error {
 	return err
 }
 
-// behaviorCount is how many CloudFront behaviors the routes need.
-func behaviorCount(list []routes.Route) (int, error) {
-	behaviors, err := routes.Behaviors(list)
-	return len(behaviors), err
-}
-
 func isClassNew(p *tsfront.Project, n *tsfront.Node, pkg, name string) bool {
 	id := p.NewIdentity(n)
 	return id != nil && id.Package == pkg && id.Name == name && id.Kind == "ClassDeclaration"
@@ -370,7 +364,6 @@ type RouterCDNDecl struct {
 	NamesBucket bool
 	// ServesAppRouter: the router option is the app's FunctionRouter.
 	ServesAppRouter bool
-	MethodRouting   OptionalString
 	Options         []Option
 }
 
@@ -560,9 +553,6 @@ func (d *RouterCDNDecl) validate(v *edgeValidator, routerAt string) (*API, error
 	if !d.ServesAppRouter {
 		return nil, fmt.Errorf("%s: the CDN's router must be the app's FunctionRouter, passed as a variable", at)
 	}
-	if d.MethodRouting.Set && d.MethodRouting.Value != "function" {
-		return nil, fmt.Errorf(`%s: methodRouting must be "function"`, at)
-	}
 	if model.Authenticated != "iam" {
 		return nil, fmt.Errorf(`%s: a CDN reaches functions through CloudFront origin access control, which needs authenticated: "iam"`, routerAt)
 	}
@@ -578,41 +568,12 @@ func (d *RouterCDNDecl) validate(v *edgeValidator, routerAt string) (*API, error
 			routeList = append(routeList, routes.Route{Method: r.Method, Path: r.Path, Function: fn.Name})
 		}
 	}
-	conflicts, err := routes.Conflicts(routeList)
-	if err != nil {
-		return nil, mapRoutes(err)
-	}
-	routedByFunction := d.MethodRouting.Set && d.MethodRouting.Value == "function"
-	if len(conflicts) > 0 && !routedByFunction {
-		lines := make([]string, len(conflicts))
-		for i, g := range conflicts {
-			names := make([]string, len(g.Functions))
-			for j, f := range g.Functions {
-				names[j] = `"` + f + `"`
-			}
-			lines[i] = fmt.Sprintf("  %s is served by %s (%s)", g.Pattern, strings.Join(names, " and "), strings.Join(g.Methods, ", "))
-		}
-		message := append([]string{fmt.Sprintf("%s: CloudFront routes by path only, but these paths reach different functions:", at)}, lines...)
-		message = append(message,
-			"Choose one:",
-			"  - serve the router through API Gateway: pass { cert } to the router instead of a CDN (about $1 per million requests, no extra charge for method routing);",
-			"  - give each of those paths one function that handles every method;",
-			`  - set methodRouting: "function" on the CDN: a CloudFront Function picks the function by method and path on every request (about $0.10 per million invocations after 2 million free a month, plus a little latency; check current CloudFront pricing).`,
-		)
-		return nil, fmt.Errorf("%s", strings.Join(message, "\n"))
-	}
-	behaviors := 0
-	if !routedByFunction {
-		if behaviors, err = behaviorCount(routeList); err != nil {
-			return nil, mapRoutes(err)
-		}
-	}
 	functions := map[string]bool{}
 	for _, r := range routeList {
 		functions[r.Function] = true
 	}
-	if behaviors > 25 || len(functions) > 25 {
-		model.Warnings = append(model.Warnings, fmt.Sprintf("%s: %d behaviors and %d origins; a CloudFront distribution allows 25 of each by default, so request a quota increase", at, behaviors, len(functions)))
+	if len(functions) > 25 {
+		model.Warnings = append(model.Warnings, fmt.Sprintf("%s: %d origins; a CloudFront distribution allows 25 by default, so request a quota increase", at, len(functions)))
 	}
 	bodied := map[string]bool{}
 	for _, r := range routeList {
@@ -631,7 +592,7 @@ func (d *RouterCDNDecl) validate(v *edgeValidator, routerAt string) (*API, error
 		model.Warnings = append(model.Warnings, fmt.Sprintf("%s: %s requests through the CDN MUST carry an x-amz-content-sha256 header holding the SHA-256 hex digest of the body (origin access control for Lambda requires it)", at, strings.Join(names, " and ")))
 	}
 	cert.Usage = "cdn"
-	api := &API{Provider: "aws", Domain: host, Via: "cloudfront", MethodRouting: routedByFunction, Options: d.Options}
+	api := &API{Provider: "aws", Domain: host, Via: "cloudfront", MethodRouting: true, Options: d.Options}
 	if host != cert.Domain {
 		api.Certificate = cert.Domain
 	}
@@ -876,9 +837,6 @@ func (a *Analyzer) readRouterCDNDecl(expr, router *tsfront.Node, certOf certReso
 			b := a.valueBinding(prop)
 			d.ServesAppRouter = b != nil && (b.Kind == "const" || b.Kind == "let" || b.Kind == "var") && b.Init != nil && chainRoot(b.Init) == router
 		}
-	}
-	if d.MethodRouting.Value, d.MethodRouting.Set, err = a.readStringOption(optionsArg, "methodRouting", at+": CDN options"); err != nil {
-		return nil, err
 	}
 	if d.Options, err = a.readCdnOptions(optionsArg, at+": CDN"); err != nil {
 		return nil, err

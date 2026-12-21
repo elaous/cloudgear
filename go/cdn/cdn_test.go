@@ -58,7 +58,6 @@ func TestValidation(t *testing.T) {
 		{"neither", cert, Options{}, "exactly one of `Bucket` and `Router`"},
 		{"both", cert, Options{Bucket: bucket, Router: router}, "exactly one of"},
 		{"bucket provider", cert, Options{Bucket: gcsBucket}, `its bucket uses "gcp"`},
-		{"method routing on bucket", cert, Options{Bucket: bucket, MethodRouting: "function"}, "only applies to a CDN that serves a router"},
 		{"wildcard needs domain", wild, Options{Bucket: bucket}, "needs the hostname it serves"},
 		{"wildcard two labels", wild, Options{Bucket: bucket, Domain: "a.b.example.com"}, "exactly one label"},
 		{"domain mismatch", cert, Options{Bucket: bucket, Domain: "other.example.com"}, "use a wildcard Cert"},

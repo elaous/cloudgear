@@ -34,7 +34,6 @@ def test_validation():
         (dict(cert=cert()), "exactly one of `bucket` and `router`"),
         (dict(cert=cert(), bucket=bucket, router=router), "exactly one of"),
         (dict(cert=cert(), bucket=gcs), 'its bucket uses "gcp"'),
-        (dict(cert=cert(), bucket=bucket, method_routing="function"), "only applies to a CDN that serves a router"),
         (dict(cert=wild, bucket=bucket), "needs the hostname it serves"),
         (dict(cert=wild, bucket=bucket, domain="a.b.example.com"), "exactly one label"),
         (dict(cert=cert(), bucket=bucket, domain="other.example.com"), "use a wildcard Cert"),

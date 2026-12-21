@@ -83,8 +83,6 @@ type Options struct {
 	Router *functions.Router
 	// Hostname on a wildcard Cert.
 	Domain string
-	// "function" runs a CloudFront Function per request; routers only.
-	MethodRouting string
 	// KeepWebACL, or a WAFv2 web ACL ARN in us-east-1.
 	WebACL     string
 	PriceClass string
@@ -132,15 +130,9 @@ func New(provider string, cert *Cert, options Options) (*CDN, error) {
 		if options.WebACL != "" {
 			only = append(only, "WebACL")
 		}
-		if options.MethodRouting != "" {
-			only = append(only, "MethodRouting")
-		}
 		if len(only) > 0 {
 			return nil, fmt.Errorf("%s only apply to a CloudFront CDN", strings.Join(only, ", "))
 		}
-	}
-	if options.MethodRouting != "" && options.Router == nil {
-		return nil, errors.New("MethodRouting only applies to a CDN that serves a router")
 	}
 	domain := cert.Domain()
 	if dns.IsWildcardDomain(domain) {

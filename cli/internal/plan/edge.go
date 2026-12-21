@@ -291,7 +291,7 @@ func edgeEntries(cfg *config.Config, resources map[string]*config.Resource, phys
 				return nil, &Unsupported{err.Error()}
 			}
 			if len(conflicts) > 0 {
-				return nil, fmt.Errorf("cloudgear config: paths reach different functions, which CloudFront cannot tell apart; set methodRouting on the CDN or use API Gateway")
+				return nil, fmt.Errorf("cloudgear config: paths reach different functions, which CloudFront cannot tell apart; run cloudgear generate again")
 			}
 		}
 		cap, err := capability(api.Provider, "cdn")

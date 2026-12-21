@@ -70,4 +70,5 @@ api {
   domain: "api.example.com"
   certificate: "*.example.com"
   via: "cloudfront"
+  method_routing: true
 }

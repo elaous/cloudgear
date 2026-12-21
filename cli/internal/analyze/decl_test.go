@@ -212,10 +212,6 @@ func TestRouterCDNDeclValidate(t *testing.T) {
 	d.ServesAppRouter = false
 	_, err = d.validate(newEdgeValidator(iam()), "a.ts:9")
 	wantError(t, err, "the CDN's router must be the app's FunctionRouter")
-	d = decl()
-	d.MethodRouting = OptionalString{Value: "path", Set: true}
-	_, err = d.validate(newEdgeValidator(iam()), "a.ts:9")
-	wantError(t, err, `methodRouting must be "function"`)
 	_, err = decl().validate(newEdgeValidator(&Model{Authenticated: "none"}), "a.ts:9")
 	wantError(t, err, `needs authenticated: "iam"`)
 }

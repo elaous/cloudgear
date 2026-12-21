@@ -359,6 +359,7 @@ api {
   provider: "aws"
   domain: "api.tranquilo.art"
   via: "cloudfront"
+  method_routing: true
   options {
     key: "web_acl"
     value: "true"

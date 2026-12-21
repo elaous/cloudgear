@@ -747,7 +747,7 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		if n := e.ChildByField("name"); n != nil {
 			name = n.Text()
 		}
-		return &shape{decl: &Binding{Name: name, File: e.File, Kind: "class", Decl: e}}
+		return &shape{decl: &Binding{Name: name, File: e.File, Kind: "class", Decl: e}, static: true}
 	case "array":
 		var elem *shape
 		for _, c := range e.NamedChildren() {

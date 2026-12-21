@@ -109,3 +109,58 @@ export function f(r: Repo<string>) { return (r as any)!.query(); }`,
 		})
 	}
 }
+
+func TestMembersAKnownTypeCannotListAreMarked(t *testing.T) {
+	cases := map[string]map[string]string{
+		"augmented generic interface": {
+			"repo.ts": `export interface Repo<T> { load(): T }`,
+			"aug.ts":  `declare module "./repo" { interface Repo<T> { extra(): string } }`,
+			"impl.ts": `export class Impl { load() { return "x"; } extra() { return process.env.WANT; } }`,
+			"a.ts": `import type { Repo } from "./repo";
+import { Impl } from "./impl";
+export const keep = Impl;
+export function f(r: Repo<string>) { return r.extra(); }`,
+		},
+		"ambient merge": {
+			"a.ts": `interface Repo<T> { run(): T }
+declare interface Repo<T> { extra(): string }
+class Impl { run() { return 1; } extra() { return process.env.WANT; } }
+export function f(r: Repo<string>) { return r.extra(); }`,
+		},
+		"base class with an index signature": {
+			"a.ts": `class Base { [k: string]: any }
+class Repo<T> extends Base { v!: T }
+class Impl { v = 1; run() { return process.env.WANT; } }
+export function f(r: Repo<number>) { return r.run(); }`,
+		},
+		"base class merged with an interface": {
+			"a.ts": `interface Base { extra(): string }
+class Base { a = 1 }
+class Repo<T> extends Base { v!: T }
+class Impl { a = 1; v = 1; extra() { return process.env.WANT; } }
+export function f(r: Repo<number>) { return r.extra(); }`,
+		},
+		"computed key": {
+			"a.ts": `const K = "run";
+type D<T> = { a: T; [K]: () => string };
+class Impl { a = 1; run() { return process.env.WANT; } }
+export function f(d: D<number>) { return d.run(); }`,
+		},
+		"union alias member": {
+			"a.ts": `interface Q { query(): string }
+interface P { query(): string; p: number }
+type QP = Q | P;
+interface Deps { sql: QP }
+class Impl { query() { return process.env.WANT; } }
+export function f({ sql }: Deps) { return sql.query(); }`,
+		},
+	}
+	for name, files := range cases {
+		t.Run(name, func(t *testing.T) {
+			use := scanOf(t, files, "a.ts", "f")
+			if _, ok := use.Variables["WANT"]; !ok && len(use.Unresolved) == 0 {
+				t.Errorf("neither followed nor marked: variables %v", use.Variables)
+			}
+		})
+	}
+}

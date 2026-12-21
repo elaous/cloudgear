@@ -679,7 +679,12 @@ func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 		if parent == nil || parent.Type != "member_expression" || parent.ChildByField("property") != n {
 			return
 		}
-		if obj := parent.ChildByField("object"); s.p.Member(parent) != nil || s.p.typeOf(obj, 0) != nil || s.p.LibraryMembers(obj) {
+		obj := parent.ChildByField("object")
+		if s.p.Member(parent) != nil || s.p.LibraryMembers(obj) {
+			return
+		}
+		// A known type whose member cannot be found, as through a merge or an index signature, is a guess too.
+		if recv := s.p.typeOf(obj, 0); recv != nil && (recv.decl == nil && recv.lit == nil || recv.primitives || s.p.findMember(recv, n.Text(), 0) != nil) {
 			return
 		}
 		s.memberGuesses = append(s.memberGuesses, memberGuess{fmt.Sprintf("%s:%d", rel, lineOf(n)), n.Text()})

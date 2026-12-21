@@ -47,19 +47,10 @@
       "bucket": "",
       "bucket_region": "",
       "path": "",
-      "behaviors": [
+      "method_routes": [
         {
-          "pattern": "/items/",
-          "methods": [
-            "*"
-          ],
-          "function": "oracle-items"
-        },
-        {
-          "pattern": "/items",
-          "methods": [
-            "*"
-          ],
+          "method": "*",
+          "path": "/items",
           "function": "oracle-items"
         }
       ]

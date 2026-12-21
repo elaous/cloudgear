@@ -325,3 +325,61 @@ export function f(r: Repo<string>) { return r.run(); }`
 		return true
 	})
 }
+
+func TestLastReviewCasesKeepTheirNotices(t *testing.T) {
+	impl := `export class Impl { run() { return process.env.WANT; } }`
+	cases := map[string]map[string]string{
+		"alias of an ambient interface": {
+			"tsconfig.json": `{}`,
+			"globals.d.ts":  `interface AppDeps { run(): string | undefined }`,
+			"impl.ts":       impl,
+			"a.ts": `import "./impl";
+type Deps = AppDeps;
+export function f({ d }: { d: Deps }) { return d.run(); }`,
+		},
+		"initialized field set from outside": {
+			"box.ts": `export class Svc<T> { t!: T; handler: () => string | undefined = () => "x"; }`,
+			"wire.ts": `import { Svc } from "./box";
+export function wire(s: Svc<number>) { s.handler = () => process.env.WANT; }`,
+			"other.ts": `export const o = { handler: () => 1 };`,
+			"a.ts": `import type { Svc } from "./box"; import "./wire"; import "./other";
+export function f(s: Svc<number>) { return s.handler(); }`,
+		},
+	}
+	for name, files := range cases {
+		t.Run(name, func(t *testing.T) {
+			use := scanOf(t, files, "a.ts", "f")
+			if _, ok := use.Variables["WANT"]; !ok && len(use.Unresolved) == 0 {
+				t.Errorf("neither followed nor marked: variables %v", use.Variables)
+			}
+		})
+	}
+}
+
+func TestAugmentedGenericInterfacesAreNotRead(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		"package.json": `{"name": "app"}`,
+		"repo.ts":      `export interface Repo<T> { load(): T }`,
+		"aug.ts": `import "./repo";
+declare module "./repo" { interface Repo<T> { load(x: number): string } }`,
+		"a.ts": `import type { Repo } from "./repo";
+export function f(r: Repo<string>) { return r.load(1); }`,
+	}
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := NewProject()
+	p.Root = dir
+	f := p.Load(filepath.Join(dir, "a.ts"))
+	f.Root.Walk(func(n *Node) bool {
+		if n.Type == "member_expression" && n.ChildByField("property").Text() == "load" {
+			if m := p.MemberNode(n); m != nil {
+				t.Errorf("r.load resolved to %q, want it refused", m.Text())
+			}
+		}
+		return true
+	})
+}

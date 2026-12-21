@@ -1380,6 +1380,9 @@ func (p *Project) listedMembers(b *Binding, depth int) bool {
 // merged is a class or interface declared more than once in its scope, whose members are spread over the
 // declarations.
 func (p *Project) merged(b *Binding) bool {
+	if p.mayBeAugmented(b.File) {
+		return true
+	}
 	parent := b.Decl.Parent
 	for parent != nil && (parent.Type == "export_statement" || parent.Type == "ambient_declaration") {
 		parent = parent.Parent
@@ -1409,4 +1412,18 @@ func (p *Project) merged(b *Binding) bool {
 		visit(st)
 	}
 	return count != 1
+}
+
+// mayBeAugmented is a file whose declarations other files can add to: a script, whose names are global, or a module
+// in a package where some file augments a project module.
+func (p *Project) mayBeAugmented(f *File) bool {
+	if !f.Root.HasChildOfType("import_statement") && !f.Root.HasChildOfType("export_statement") {
+		return true
+	}
+	for name := range p.augmentationsNear(f.Path).modules {
+		if p.isProjectSpecifier(f.Path, name) {
+			return true
+		}
+	}
+	return false
 }

@@ -687,6 +687,9 @@ func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 		switch {
 		case recv != nil && recv.record:
 			// A record's key may hold any of its values, functions included.
+			if isWrite(parent) {
+				return
+			}
 		case recv != nil && recv.decl == nil && recv.lit == nil:
 			return
 		case recv != nil && !recv.primitives:
@@ -847,20 +850,28 @@ func (p *Project) callableRecord(t *Node) bool {
 	return len(named) == 2 && p.mayBeCallable(named[1], 0)
 }
 
-// libraryAlias is a type alias that names a library or built-in type, whose members the scan cannot list.
+// libraryAlias is a type alias that names a built-in type or one imported from outside the app, whose members the
+// scan cannot list.
 func (p *Project) libraryAlias(s *shape) bool {
 	if s.decl == nil || s.decl.Kind != "type" || s.decl.Decl == nil {
 		return false
 	}
 	v := s.decl.Decl.ChildByField("value")
-	if v != nil && v.Type == "generic_type" {
-		v = v.ChildByField("name")
-	}
-	if v == nil || v.Type != "type_identifier" {
+	if v == nil || (v.Type != "generic_type" && v.Type != "type_identifier") {
 		return false
 	}
-	b := p.Ultimate(v.File.scopeAt(v).lookup(v.Text()))
-	return b == nil || b.Kind == "import" || b.File == nil || !p.IsAppFile(b.File.Path)
+	name := v
+	if v.Type == "generic_type" {
+		name = v.ChildByField("name")
+	}
+	if name == nil || name.Type != "type_identifier" {
+		return false
+	}
+	b := name.File.scopeAt(name).lookup(name.Text())
+	if b == nil {
+		return p.builtinType(v) && !p.ambientNames(name.File.Path)[name.Text()] && !p.augmentationsNear(name.File.Path).global
+	}
+	return b.Kind == "import" && p.LeavesApp(b)
 }
 
 // valueElsewhere is a member that may hold a function whose code the scan does not find by name: one declared by a
@@ -870,11 +881,14 @@ func (p *Project) valueElsewhere(m *Node) bool {
 	case "method_signature", "property_signature":
 		return !p.IsAppFile(m.File.Path) && p.codeMember(m)
 	case "public_field_definition":
-		if v := m.ChildByField("value"); v != nil {
+		v := m.ChildByField("value")
+		if v != nil && (m.HasChildOfType("readonly") || privateMember(m)) {
 			return false
 		}
-		t := annotatedType(m)
-		return t != nil && p.mayBeCallable(t, 0)
+		if t := annotatedType(m); t != nil {
+			return p.mayBeCallable(t, 0)
+		}
+		return v != nil && functionish[v.Unwrap().Type]
 	case "required_parameter", "optional_parameter":
 		t := annotatedType(m)
 		return t != nil && p.mayBeCallable(t, 0)

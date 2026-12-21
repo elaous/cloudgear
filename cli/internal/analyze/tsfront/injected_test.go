@@ -401,13 +401,6 @@ export function f({ h }: { h: Handlers }) { return h.run(); }`,
 type C = Client;
 export function f({ client }: { client: C }) { return client.query("x"); }`,
 		},
-		"method replaced by assignment": {
-			"box.ts": `export class Svc<T> { t!: T; run() { return "x"; } }`,
-			"wire.ts": `import { Svc } from "./box";
-export function wire(s: Svc<number>) { s.run = () => process.env.WANT ?? ""; }`,
-			"a.ts": `import type { Svc } from "./box"; import "./wire";
-export function f(s: Svc<number>) { return s.run(); }`,
-		},
 	}
 	for name, files := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -450,20 +443,6 @@ export interface Client extends Base<string> {}`,
 			"a.ts": `import type { Client } from "tf"; import "./wire";
 type C = Client;
 export function f({ c }: { c: C }) { return c.query("x"); }`,
-		},
-		"method replaced through Object.assign": {
-			"box.ts": `export class Svc<T> { t!: T; run(): string | undefined { return "x"; } }`,
-			"wire.ts": `import { Svc } from "./box";
-export function wire(s: Svc<number>) { Object.assign(s, { run: () => process.env.WANT }); }`,
-			"a.ts": `import type { Svc } from "./box"; import "./wire";
-export function f(s: Svc<number>) { return s.run(); }`,
-		},
-		"method replaced through a string key": {
-			"box.ts": `export class Svc<T> { t!: T; run(): string | undefined { return "x"; } }`,
-			"wire.ts": `import { Svc } from "./box";
-export function wire(s: Svc<number>) { s["run"] = () => process.env.WANT; }`,
-			"a.ts": `import type { Svc } from "./box"; import "./wire";
-export function f(s: Svc<number>) { return s.run(); }`,
 		},
 	}
 	for name, files := range cases {
@@ -521,5 +500,20 @@ export function f({ s }: { s: S }) { return s.query("x"); }`,
 	use := scanOf(t, files, "a.ts", "f")
 	if _, ok := use.Variables["WANT"]; !ok && len(use.Unresolved) == 0 {
 		t.Errorf("neither followed nor marked: variables %v", use.Variables)
+	}
+}
+
+func TestAssertedPartialObjectsCanStandForLibraryInterfaces(t *testing.T) {
+	files := map[string]string{
+		"node_modules/pg/package.json": `{"name": "pg", "types": "index.d.ts"}`,
+		"node_modules/pg/index.d.ts":   `export interface Pool { query(q: string): Promise<unknown[]>; end(): Promise<void> }`,
+		"fake.ts": `import type { Pool } from "pg";
+export const pool = { query: async (q: string) => [q] } as unknown as Pool;`,
+		"a.ts": `import type { Pool } from "pg"; import "./fake";
+type P = Pool;
+export function f({ p }: { p: P }) { return p.query("x"); }`,
+	}
+	if use := scanOf(t, files, "a.ts", "f"); len(use.Unresolved) == 0 {
+		t.Error("no unresolved member, want p.query marked: an asserted partial object may stand for Pool")
 	}
 }

@@ -258,8 +258,6 @@ type envScan struct {
 
 type memberGuess struct {
 	where, name string
-	// assigned keeps the guess only when some reached file assigns a member of that name.
-	assigned bool
 }
 
 // globals are the names the runtime provides, so an identifier with one of them is not unresolved.
@@ -699,11 +697,6 @@ func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 			if m == nil && s.p.libraryAlias(recv, n.Text()) {
 				return
 			}
-			if m != nil && m.node.Type == "method_definition" && !staticMember(m.node) {
-				// A method a reached file may replace by assignment.
-				s.memberGuesses = append(s.memberGuesses, memberGuess{fmt.Sprintf("%s:%d", rel, lineOf(n)), n.Text(), true})
-				return
-			}
 			if m != nil && !s.p.valueElsewhere(m.node) {
 				return
 			}
@@ -711,7 +704,7 @@ func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 		case recv == nil && s.p.LibraryMembers(obj):
 			return
 		}
-		s.memberGuesses = append(s.memberGuesses, memberGuess{fmt.Sprintf("%s:%d", rel, lineOf(n)), n.Text(), false})
+		s.memberGuesses = append(s.memberGuesses, memberGuess{fmt.Sprintf("%s:%d", rel, lineOf(n)), n.Text()})
 	}
 }
 
@@ -764,27 +757,11 @@ func (p *Project) ScanEnvUseWithin(fn *Node, within map[*File]bool) EnvUse {
 		s.queue = s.queue[:len(s.queue)-1]
 		s.scan(next)
 	}
-	declared, assigned := map[string]bool{}, map[string]bool{}
-	anyAssigned := false
+	declared := map[string]bool{}
 	// Only the files the scan reached count; code nothing imports is not part of the function.
 	for f := range s.files {
 		f.Root.Walk(func(n *Node) bool {
 			switch n.Type {
-			case "assignment_expression":
-				switch left := n.ChildByField("left"); {
-				case left != nil && left.Type == "member_expression":
-					if prop := left.ChildByField("property"); prop != nil {
-						assigned[prop.Text()] = true
-					}
-				case left != nil && left.Type == "subscript_expression":
-					if key, ok := left.ChildByField("index").StringValue(); ok {
-						assigned[key] = true
-					} else if s.replaceable(left.ChildByField("object")) {
-						anyAssigned = true
-					}
-				}
-			case "call_expression":
-				s.noteReplacements(n, assigned, &anyAssigned)
 			case "method_definition":
 				declared[memberName(n)] = true
 			case "public_field_definition", "pair":
@@ -801,7 +778,7 @@ func (p *Project) ScanEnvUseWithin(fn *Node, within map[*File]bool) EnvUse {
 		})
 	}
 	for _, g := range s.memberGuesses {
-		if declared[g.name] && (!g.assigned || anyAssigned || assigned[g.name]) {
+		if declared[g.name] {
 			s.unresolved[fmt.Sprintf("%s: %s (member)", g.where, g.name)] = true
 		}
 	}
@@ -946,6 +923,10 @@ func (p *Project) appMayImplement(m *Node) bool {
 	}
 	idx := p.shapeIndex()
 	for _, c := range append(append([]*Node{}, idx.byName[memberName(m)]...), idx.open...) {
+		if c.Type == "object" && asserted(c) {
+			// An assertion can make a partial object stand for the interface.
+			return true
+		}
 		if c.Type == "object" {
 			if names, open := p.objectNamesOf(c); open || has(names) {
 				return true
@@ -959,73 +940,16 @@ func (p *Project) appMayImplement(m *Node) bool {
 	return false
 }
 
-// replaceable is an object whose members an assignment may replace: not an array, record or object literal.
-func (s *envScan) replaceable(obj *Node) bool {
-	if obj == nil {
+// asserted is an object literal under a type assertion, whose members the checker does not hold to the type.
+func asserted(obj *Node) bool {
+	for n := obj.Parent; n != nil; n = n.Parent {
+		switch n.Type {
+		case "parenthesized_expression":
+			continue
+		case "as_expression", "type_assertion":
+			return true
+		}
 		return false
 	}
-	switch obj.Unwrap().Type {
-	case "object", "array":
-		return false
-	case "identifier":
-		if b := s.p.Reference(obj.Unwrap()); b != nil && b.Init != nil {
-			switch b.Init.Unwrap().Type {
-			case "object", "array":
-				return false
-			}
-		}
-	}
-	recv := s.p.typeOf(obj, 0)
-	return recv == nil || recv.decl != nil
-}
-
-// noteReplacements records the members Object.assign, Object.defineProperty and Reflect.set may replace.
-func (s *envScan) noteReplacements(call *Node, assigned map[string]bool, any *bool) {
-	fn := call.ChildByField("function")
-	if fn == nil || fn.Type != "member_expression" {
-		return
-	}
-	obj, prop := fn.ChildByField("object"), fn.ChildByField("property")
-	if obj == nil || prop == nil || (obj.Text() != "Object" && obj.Text() != "Reflect") || s.p.Reference(obj) != nil {
-		return
-	}
-	var args []*Node
-	if a := call.ChildByField("arguments"); a != nil {
-		for _, c := range a.NamedChildren() {
-			if c.Type != "comment" {
-				args = append(args, c)
-			}
-		}
-	}
-	if len(args) == 0 || !s.replaceable(args[0]) {
-		return
-	}
-	switch prop.Text() {
-	case "assign":
-		for _, src := range args[1:] {
-			lit := src.Unwrap()
-			if lit.Type != "object" {
-				*any = true
-				return
-			}
-			names, open := s.p.objectNamesOf(lit)
-			if open {
-				*any = true
-				return
-			}
-			for n := range names {
-				assigned[n] = true
-			}
-		}
-	case "defineProperty", "set":
-		if len(args) > 1 {
-			if key, ok := args[1].StringValue(); ok {
-				assigned[key] = true
-				return
-			}
-		}
-		*any = true
-	case "defineProperties", "setPrototypeOf":
-		*any = true
-	}
+	return false
 }

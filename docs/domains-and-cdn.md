@@ -244,6 +244,25 @@ and TTL bounds were checked against Gandi's published LiveDNS reference
 (api.gandi.net/docs/livedns), but never against a live account. The S3 origin
 uses the regional bucket domain of the bucket's own `region` (see [Regions](cli.md#regions)).
 
+### Choosing how the CDN routes
+
+`resolver` on a router CDN chooses how CloudFront picks the function:
+
+| `resolver` | Edge matching | Use when |
+| --- | --- | --- |
+| `"pnm"` (default) | a CloudFront Function matches path and method | functions share a path, or there are more paths than the behavior quota allows |
+| `"path"` | one CloudFront behavior per path pattern | no two functions share a path, there are few paths, and the per-request function charge is not wanted |
+
+`"path"` fails at `generate` when two functions share a path or a literal path hides a param path's
+methods, and warns when behaviors or origins pass CloudFront's default quota of 25.
+
+`cdn.resolver.urlFor({ path, query })` builds the path and query string that `cdn.fetch` takes, and
+`cdn.resolver.name` tells which resolver the CDN uses:
+
+```ts
+const response = await $api.fetch($api.resolver.urlFor({ path: "/api/boards", query: { limit: 10 } }), { method: "GET" });
+```
+
 ### Calling a router CDN
 
 `cdn.fetch(path, init)` on a CDN that serves a router adds `x-amz-content-sha256` to writes and

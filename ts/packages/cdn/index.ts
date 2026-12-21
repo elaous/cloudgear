@@ -75,6 +75,8 @@ export interface CdnOptions {
   router?: CdnRouter;
   // Hostname on a wildcard Cert; literal only.
   domain?: string;
+  // How a router CDN picks the function: "pnm" by path and method (default), "path" by path behaviors; literal only.
+  resolver?: "path" | "pnm";
   // `true` keeps the web ACL the distribution has; or a WAFv2 web ACL ARN in us-east-1. Literal only.
   webAcl?: true | string;
   // Literal only; the same as options.price_class.
@@ -107,8 +109,14 @@ export class CDN {
     }
     if (provider === "gcp") {
       if (options.router) throw new Error("A gcp CDN serves a bucket only: a router origin is not supported");
-      const cloudFrontOnly = [options.priceClass && "priceClass", options.webAcl !== undefined && "webAcl"].filter(Boolean);
+      const cloudFrontOnly = [options.priceClass && "priceClass", options.webAcl !== undefined && "webAcl", options.resolver && "resolver"].filter(Boolean);
       if (cloudFrontOnly.length) throw new Error(`${cloudFrontOnly.join(", ")} only apply to a CloudFront CDN`);
+    }
+    if (options.resolver !== undefined && !options.router) {
+      throw new Error("resolver only applies to a CDN that serves a router");
+    }
+    if (options.resolver !== undefined && options.resolver !== "path" && options.resolver !== "pnm") {
+      throw new Error(`resolver must be "path" or "pnm", got "${options.resolver}"`);
     }
     if (isWildcardDomain(cert.domain)) {
       if (!options.domain) throw new Error(`The Cert is for "${cert.domain}", so the CDN needs the hostname it serves: { domain: "files${cert.domain.slice(1)}" }`);
@@ -132,6 +140,22 @@ export class CDN {
     const info = await this.status();
     if (!info.url) throw new Error(`The CDN for "${this.domain}" is not deployed; run cloudgear apply`);
     return info.url;
+  }
+
+  // Builds the path and query that `fetch` takes for a router CDN.
+  get resolver(): { readonly name: "path" | "pnm"; urlFor(opts: { path: string; query?: URLSearchParams | Record<string, string | number> | string }): string } {
+    const name = this.options.resolver ?? "pnm";
+    return {
+      name,
+      urlFor: ({ path, query }) => {
+        const target = new URL(objectPath(path), OBJECT_ORIGIN);
+        if (query !== undefined) {
+          const extra = query instanceof URLSearchParams || typeof query === "string" ? new URLSearchParams(query) : new URLSearchParams(Object.entries(query).map(([k, v]): [string, string] => [k, String(v)]));
+          for (const [key, value] of extra) target.searchParams.append(key, value);
+        }
+        return `${target.pathname}${target.search}`;
+      },
+    };
   }
 
   // Route name or path; object path for a bucket.

@@ -51,9 +51,10 @@ describe("schema", () => {
 
   // The TypeScript webAcl is one option; the schema splits it into web_acl and web_acl_arn.
   test("CDN options name the same fields as the schema", () => {
-    const cdn: Required<Omit<CdnOptions, "driver">> = { bucket: {} as never, router: {} as never, domain: "", webAcl: true, priceClass: "PriceClass_All", options: {} };
+    const cdn: Required<Omit<CdnOptions, "driver">> = { bucket: {} as never, router: {} as never, domain: "", resolver: "pnm", webAcl: true, priceClass: "PriceClass_All", options: {} };
     const schemaFields = CDN_FIELDS.filter((f) => !["provider", "name", "cert", "web_acl_arn", "method_routing"].includes(f)).map(camel);
-    expect(Object.keys(cdn).sort()).toEqual(schemaFields.sort());
+    // `resolver` is stored as the config field method_routing.
+    expect(Object.keys(cdn).filter((k) => k !== "resolver").sort()).toEqual(schemaFields.sort());
     expect(CDN_FIELDS).toContain("web_acl_arn");
     expect([...PRICE_CLASSES]).toEqual(["PriceClass_100", "PriceClass_200", "PriceClass_All"]);
     expect([...METHOD_ROUTINGS]).toEqual(["function"]);

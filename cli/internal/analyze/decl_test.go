@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -214,6 +215,49 @@ func TestRouterCDNDeclValidate(t *testing.T) {
 	wantError(t, err, "the CDN's router must be the app's FunctionRouter")
 	_, err = decl().validate(newEdgeValidator(&Model{Authenticated: "none"}), "a.ts:9")
 	wantError(t, err, `needs authenticated: "iam"`)
+}
+
+func TestRouterCDNResolver(t *testing.T) {
+	cert := awsCert("api.example.com", "example.com")
+	shared := func() *Model {
+		return &Model{Authenticated: "iam", Functions: []*Function{
+			{Name: "reads", Routes: []Route{{"GET", "/items", "reads"}}},
+			{Name: "writes", Routes: []Route{{"POST", "/items", "writes"}}},
+		}}
+	}
+	decl := func(resolver string) *RouterCDNDecl {
+		d := &RouterCDNDecl{At: "a.ts:1", Provider: "aws", Cert: cert, ServesAppRouter: true}
+		if resolver != "" {
+			d.Resolver = OptionalString{Value: resolver, Set: true}
+		}
+		return d
+	}
+	for _, resolver := range []string{"", "pnm"} {
+		api, err := decl(resolver).validate(newEdgeValidator(shared()), "a.ts:9")
+		if err != nil || !api.MethodRouting {
+			t.Fatalf("resolver %q: got %+v, %v", resolver, api, err)
+		}
+	}
+	_, err := decl("path").validate(newEdgeValidator(shared()), "a.ts:9")
+	wantError(t, err, `resolver "path" routes by path only`)
+	one := &Model{Authenticated: "iam", Functions: []*Function{{Name: "all", Routes: []Route{{"*", "/items", "all"}}}}}
+	api, err := decl("path").validate(newEdgeValidator(one), "a.ts:9")
+	if err != nil || api.MethodRouting {
+		t.Fatalf("got %+v, %v", api, err)
+	}
+	_, err = decl("other").validate(newEdgeValidator(shared()), "a.ts:9")
+	wantError(t, err, `resolver must be "path" or "pnm"`)
+	many := &Model{Authenticated: "iam"}
+	for i := 0; i < 26; i++ {
+		name := fmt.Sprintf("f%d", i)
+		many.Functions = append(many.Functions, &Function{Name: name, Routes: []Route{{"GET", "/" + name, name}}})
+	}
+	if _, err = decl("").validate(newEdgeValidator(many), "a.ts:9"); err != nil {
+		t.Fatal(err)
+	}
+	if len(many.Warnings) != 1 || !strings.Contains(many.Warnings[0], "26 origins") {
+		t.Fatalf("got warnings %v", many.Warnings)
+	}
 }
 
 func TestValidateRouterCert(t *testing.T) {

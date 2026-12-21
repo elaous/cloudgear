@@ -680,11 +680,19 @@ func (s *envScan) noteUnresolved(n, region *Node, rel string) {
 			return
 		}
 		obj := parent.ChildByField("object")
-		if s.p.Member(parent) != nil || s.p.LibraryMembers(obj) {
+		if s.p.Member(parent) != nil {
 			return
 		}
-		// A known type whose member cannot be found, as through a merge or an index signature, is a guess too.
-		if recv := s.p.typeOf(obj, 0); recv != nil && (recv.decl == nil && recv.lit == nil || recv.primitives || s.p.foreignClass(recv) || s.p.findMember(recv, n.Text(), 0) != nil) {
+		recv := s.p.typeOf(obj, 0)
+		switch {
+		case recv != nil && recv.record:
+			// A record's key may hold any of its values, functions included.
+		case recv != nil && recv.decl == nil && recv.lit == nil:
+			return
+		case recv != nil && !recv.primitives && s.p.findMember(recv, n.Text(), 0) != nil:
+			return
+		case recv == nil && s.p.callableRecord(s.p.declaredType(obj)):
+		case recv == nil && s.p.LibraryMembers(obj):
 			return
 		}
 		s.memberGuesses = append(s.memberGuesses, memberGuess{fmt.Sprintf("%s:%d", rel, lineOf(n)), n.Text()})
@@ -820,14 +828,15 @@ func FunctionLikes(f *File) map[string]*Node {
 	return out
 }
 
-// foreignClass is a class with a base outside the app, whose members the scan cannot list but which hold no app code.
-func (p *Project) foreignClass(s *shape) bool {
-	if s.decl == nil || s.decl.Decl == nil {
+// callableRecord is `Record<K, V>` whose values may be functions, so a key read may run app code.
+func (p *Project) callableRecord(t *Node) bool {
+	if t == nil || t.Type != "generic_type" {
 		return false
 	}
-	switch s.decl.Decl.Type {
-	case "class_declaration", "abstract_class_declaration", "class":
-		return p.classShapeOf(s.decl.Decl).foreign
+	name, args := t.ChildByField("name"), t.ChildByField("type_arguments")
+	if name == nil || args == nil || name.Text() != "Record" || p.typeName(name) != nil {
+		return false
 	}
-	return false
+	named := args.NamedChildren()
+	return len(named) == 2 && p.mayBeCallable(named[1], 0)
 }

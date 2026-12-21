@@ -204,3 +204,59 @@ export async function f(r: Runner<Job>, m: Mine<Job>) { await r.run(); return m.
 		t.Errorf("typed %v, want only the project generic m read", typed)
 	}
 }
+
+func TestNewlyTypedReceiversKeepTheirNotices(t *testing.T) {
+	impl := `export class Impl { run() { return process.env.WANT; } }`
+	cases := map[string]map[string]string{
+		"foreign class through a generic": {
+			"bus.ts":   `export class Bus extends EventTarget {}`,
+			"mybus.ts": `import { Bus } from "./bus"; export class MyBus extends Bus { dispatchEvent(e: Event) { return Boolean(process.env.WANT); } }`,
+			"a.ts": `import type { Bus } from "./bus"; import "./mybus";
+interface Deps<T> { bus: Bus; t: T }
+export function f(d: Deps<number>) { return d.bus.dispatchEvent(new Event("x")); }`,
+		},
+		"mapped member of a destructured parameter": {
+			"impl.ts": impl,
+			"a.ts": `import "./impl";
+interface Foo { run(): unknown; n: number }
+interface Deps { x: Partial<Foo> }
+export function f({ x }: Deps) { return x.run?.(); }`,
+		},
+		"record through a generic": {
+			"impl.ts": impl,
+			"a.ts": `import "./impl";
+interface Deps<T> { h: Record<string, () => unknown>; t: T }
+export function f(d: Deps<number>) { return d.h.run(); }`,
+		},
+	}
+	for name, files := range cases {
+		t.Run(name, func(t *testing.T) {
+			use := scanOf(t, files, "a.ts", "f")
+			if _, ok := use.Variables["WANT"]; !ok && len(use.Unresolved) == 0 {
+				t.Errorf("neither followed nor marked: variables %v", use.Variables)
+			}
+		})
+	}
+}
+
+func TestMergedGenericBasesAreNotRead(t *testing.T) {
+	dir := t.TempDir()
+	src := `interface Base<T> { query(q: string): T }
+interface Base<T> { query(q: number): T }
+interface Repo extends Base<string> { name: string }
+export function f(r: Repo) { return r.query("1"); }`
+	if err := os.WriteFile(filepath.Join(dir, "a.ts"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p := NewProject()
+	p.Root = dir
+	f := p.Load(filepath.Join(dir, "a.ts"))
+	f.Root.Walk(func(n *Node) bool {
+		if n.Type == "member_expression" && n.ChildByField("property").Text() == "query" {
+			if m := p.MemberNode(n); m != nil {
+				t.Errorf("r.query resolved to %q, want it refused", m.Text())
+			}
+		}
+		return true
+	})
+}

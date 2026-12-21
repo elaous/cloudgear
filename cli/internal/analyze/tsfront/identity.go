@@ -591,7 +591,7 @@ func (p *Project) bases(owner *Binding) []*Binding {
 						out = append(out, b)
 					}
 				case "generic_type":
-					if b := p.typeName(c.ChildByField("name")); b != nil {
+					if b := p.typeName(c.ChildByField("name")); b != nil && p.listedMembers(b, 0) {
 						out = append(out, b)
 					}
 				}
@@ -674,7 +674,7 @@ func (p *Project) typeNode(t *Node) *shape {
 			return mappedShape(p.typeNode(args.NamedChildren()[0]))
 		}
 		if b := p.typeName(name); b != nil {
-			if p.IsAppFile(b.File.Path) && p.plainGeneric(b) {
+			if p.plainGeneric(b) {
 				return &shape{decl: b}
 			}
 			return nil
@@ -1332,7 +1332,7 @@ func (p *Project) plainGeneric(b *Binding) bool {
 // listedMembers is a declaration whose members all appear in it or in bases it can read: one declaration, no index
 // signature, and every base a project class, interface or object type alias that is listed in turn.
 func (p *Project) listedMembers(b *Binding, depth int) bool {
-	if b == nil || b.Decl == nil || depth > 8 || p.merged(b) {
+	if b == nil || b.Decl == nil || depth > 8 || !p.IsAppFile(b.File.Path) || p.merged(b) {
 		return false
 	}
 	var body *Node

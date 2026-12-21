@@ -173,7 +173,7 @@ export class FunctionRouter {
   private readonly routes: CompiledRoute[] = [];
   private readonly windows = new Map<string, { start: number; count: number }>();
   private endpoints: Endpoints | null | undefined;
-  private server: ReturnType<typeof Bun.serve> | undefined;
+  private server: { url: URL; stop(force?: boolean): void } | undefined;
 
   constructor(
     readonly provider: Provider,
@@ -311,7 +311,7 @@ export class FunctionRouter {
       headers.set("x-amz-content-sha256", await sha256Hex(body ?? ""));
     }
     debug("router", `fetch ${method} ${name}`);
-    return fetchWithHeaderTimeout(url, { signal: opts.signal, method, headers, body, redirect: "manual" }, this.options.timeoutMs);
+    return fetchWithHeaderTimeout(url, { signal: opts.signal, method, headers, body: body as RequestInit["body"], redirect: "manual" }, this.options.timeoutMs);
   }
 
   private async fetchPath(input: string | URL, init: RequestInit = {}, cdnBase?: string): Promise<Response> {
@@ -468,7 +468,8 @@ export class FunctionRouter {
     if (this.mode === "remote" && !this.loadEndpoints()) {
       throw new Error("Remote mode needs deployed endpoints; run cloudgear apply or pass endpoints");
     }
-    this.server = Bun.serve({ port, fetch: this.handle });
+    const bun = (globalThis as unknown as { Bun: { serve(options: { port: number; fetch: (req: Request, server?: PeerSource) => Promise<Response> }): { url: URL; stop(force?: boolean): void } } }).Bun;
+    this.server = bun.serve({ port, fetch: this.handle });
     console.log(`cloudgear: ${this.routes.length} route(s) on ${this.server.url} (${this.mode})`);
     return this.urls();
   }

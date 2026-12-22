@@ -71,3 +71,40 @@ jobs:
       - name: Audit dependencies
         # No patched picomatch yet; remove when above 4.0.7 ships
         run: bun audit --audit-level=high --ignore=GHSA-fc5q-39xc-vjpf
+
+  audit-go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: ${{ github.event_name == 'pull_request' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [cli, go]
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ matrix.module }}/go.mod
+          cache: false
+      - name: Audit dependencies and standard library
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  audit-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e "./python[aws,jwt,gcp]" pip-audit==2.10.1
+      - name: Audit dependencies
+        run: pip-audit --skip-editable

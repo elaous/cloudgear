@@ -7,7 +7,7 @@ approach can be agreed before you write it.
 ## Setup
 
 You need [Bun](https://bun.sh) 1.x for the TypeScript packages and the schema tools. Work on the
-CLI (`cli/`) or the Go libraries (`go/`) also needs Go 1.26, and work on the Python library (`python/`) needs
+CLI (`cli/`) or the Go libraries (`go/`) also needs Go 1.26.12, and work on the Python library (`python/`) needs
 Python 3.10 or newer with `pip install -e "python[test]"`. The Go code generator needs
 `protoc-gen-go` on your `PATH` (`go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.5`).
 

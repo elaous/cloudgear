@@ -352,7 +352,8 @@ func (s *S3Store) Pull(ctx context.Context, directory string) (endpoints bool, e
 		_ = os.Remove(file)
 		return false, nil
 	}
-	return true, state.WriteFileAtomic(file, *text)
+	// Processes running as another user may read this file.
+	return true, state.WriteSharedFileAtomic(file, *text)
 }
 
 func (s *S3Store) putState(ctx context.Context, text string) (string, error) {

@@ -3,6 +3,7 @@ package state
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -87,4 +88,35 @@ func TestLoadSaveAtomic(t *testing.T) {
 	if _, err := os.Stat(file + ".tmp"); !os.IsNotExist(err) {
 		t.Fatal("temp file left behind")
 	}
+}
+
+func TestFileModes(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no POSIX modes")
+	}
+	assertMode := func(file string, want os.FileMode) {
+		t.Helper()
+		info, err := os.Stat(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if mode := info.Mode().Perm(); mode != want {
+			t.Fatalf("mode %o, want %o", mode, want)
+		}
+	}
+	file := filepath.Join(t.TempDir(), "state.json")
+	for _, leftover := range []string{file, file + ".tmp"} {
+		if err := os.WriteFile(leftover, []byte("{}"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := Save(file, New("p", "aws")); err != nil {
+		t.Fatal(err)
+	}
+	assertMode(file, 0o600)
+	shared := filepath.Join(filepath.Dir(file), "endpoints.json")
+	if err := WriteSharedFileAtomic(shared, "{}"); err != nil {
+		t.Fatal(err)
+	}
+	assertMode(shared, 0o644)
 }

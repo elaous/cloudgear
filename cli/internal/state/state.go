@@ -270,12 +270,22 @@ func Load(file, project, provider string) (*State, error) {
 }
 
 // WriteFileAtomic writes next to the target and renames over it.
-func WriteFileAtomic(file, text string) error {
+// The result is readable by the owner only.
+func WriteFileAtomic(file, text string) error { return writeFileAtomic(file, text, 0o600) }
+
+// WriteSharedFileAtomic is WriteFileAtomic for files other users may read.
+func WriteSharedFileAtomic(file, text string) error { return writeFileAtomic(file, text, 0o644) }
+
+func writeFileAtomic(file, text string, mode os.FileMode) error {
 	if err := os.MkdirAll(filepath.Dir(file), 0o777); err != nil {
 		return err
 	}
 	tmp := file + ".tmp"
-	if err := os.WriteFile(tmp, []byte(text), 0o666); err != nil {
+	// WriteFile keeps the mode of an existing file.
+	if err := os.Remove(tmp); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.WriteFile(tmp, []byte(text), mode); err != nil {
 		return err
 	}
 	return os.Rename(tmp, file)

@@ -45,7 +45,7 @@ this is adopted.
 - `generate` is one static analyzer in Go, covering TypeScript, Python and Go (confirmed by the owner on
   28 November 2026). It resolves names itself and writes the prototxt. The Go binary never runs the user's
   code. Proposed, not yet accepted by the owner: parsing with the tree-sitter modules that are translated to pure
-  Go (`github.com/cgofree/tree-sitter` and its grammars, open question 5), and building with Go 1.26 or later.
+  Go (`github.com/cgofree/tree-sitter` and its grammars, open question 5), and building with Go 1.26.12 or later.
   The Go front end is an intentional exception: the owner decided it MUST parse with the standard library
   (`go/parser`, `go/ast`, `go/token`; parse only, no type checking, no new dependency), so the tree-sitter text
   below does not apply to it. The Python front end parses with `github.com/cgofree/tree-sitter-python`, the grammar
@@ -120,7 +120,7 @@ architecture rules, secret references, attached-origin JSON consistency). So:
 ### The libraries
 
 Each library has, per resource kind, a constructor that records the declaration and a client that acts at run
-time. The TypeScript packages are all `private: true` workspace packages at version 0.2.0 whose `exports` point
+time. The TypeScript packages are all `private: true` workspace packages at version 0.2.1 whose `exports` point
 at raw `.ts`; no package imports `src/` and there are no cycles, so they can be published without untangling
 the CLI. What they contain, and what the Go (`polymorph/runtime`) and Python (`python/`) libraries have:
 

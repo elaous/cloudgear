@@ -36352,5 +36352,17 @@
     "seen": 1797946640.4559274,
     "ast_hash": "8550309bbb8dcdaf587993e018d1f145",
     "semantic_hash": ""
+  },
+  ".claude/skills/repo-audit/audit.py": {
+    "mtime": 1797948874.629209,
+    "seen": 1797948898.3364232,
+    "ast_hash": "a3465c6643c338b39d7fcfac4589e80f",
+    "semantic_hash": ""
+  },
+  ".claude/skills/repo-audit/SKILL.md": {
+    "mtime": 1797948758.2303827,
+    "seen": 1797948824.0367815,
+    "ast_hash": "f9cc00f75289bcdaadca4654b7dc6a4a",
+    "semantic_hash": ""
   }
 }

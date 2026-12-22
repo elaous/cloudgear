@@ -35706,9 +35706,9 @@
     "semantic_hash": ""
   },
   "site/index.html": {
-    "mtime": 1797945248.9872146,
-    "seen": 1797945278.2400243,
-    "ast_hash": "a98e8d573fe1da6d66c7fa125817bf63",
+    "mtime": 1797945318.2674725,
+    "seen": 1797945326.5719886,
+    "ast_hash": "48946c8e146fc4976286af7186c80ec6",
     "semantic_hash": ""
   },
   "go/internal/httpx/httpx.go": {

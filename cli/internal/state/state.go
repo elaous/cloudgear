@@ -271,7 +271,12 @@ func Load(file, project, provider string) (*State, error) {
 
 // WriteFileAtomic writes next to the target and renames over it.
 // The result is readable by the owner only.
-func WriteFileAtomic(file, text string) error {
+func WriteFileAtomic(file, text string) error { return writeFileAtomic(file, text, 0o600) }
+
+// WriteSharedFileAtomic is WriteFileAtomic for files other users may read.
+func WriteSharedFileAtomic(file, text string) error { return writeFileAtomic(file, text, 0o644) }
+
+func writeFileAtomic(file, text string, mode os.FileMode) error {
 	if err := os.MkdirAll(filepath.Dir(file), 0o777); err != nil {
 		return err
 	}
@@ -280,7 +285,7 @@ func WriteFileAtomic(file, text string) error {
 	if err := os.Remove(tmp); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	if err := os.WriteFile(tmp, []byte(text), 0o600); err != nil {
+	if err := os.WriteFile(tmp, []byte(text), mode); err != nil {
 		return err
 	}
 	return os.Rename(tmp, file)

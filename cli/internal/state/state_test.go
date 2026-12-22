@@ -90,9 +90,19 @@ func TestLoadSaveAtomic(t *testing.T) {
 	}
 }
 
-func TestSaveIsOwnerOnly(t *testing.T) {
+func TestFileModes(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows has no POSIX modes")
+	}
+	assertMode := func(file string, want os.FileMode) {
+		t.Helper()
+		info, err := os.Stat(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if mode := info.Mode().Perm(); mode != want {
+			t.Fatalf("mode %o, want %o", mode, want)
+		}
 	}
 	file := filepath.Join(t.TempDir(), "state.json")
 	for _, leftover := range []string{file, file + ".tmp"} {
@@ -103,11 +113,10 @@ func TestSaveIsOwnerOnly(t *testing.T) {
 	if err := Save(file, New("p", "aws")); err != nil {
 		t.Fatal(err)
 	}
-	info, err := os.Stat(file)
-	if err != nil {
+	assertMode(file, 0o600)
+	shared := filepath.Join(filepath.Dir(file), "endpoints.json")
+	if err := WriteSharedFileAtomic(shared, "{}"); err != nil {
 		t.Fatal(err)
 	}
-	if mode := info.Mode().Perm(); mode != 0o600 {
-		t.Fatalf("mode %o, want 600", mode)
-	}
+	assertMode(shared, 0o644)
 }

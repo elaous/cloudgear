@@ -7,7 +7,7 @@ between them, in a plan you review before you apply. Think Terraform, but the co
 
 ## Requirements
 
-- [Go](https://go.dev) 1.26 or later builds the CLI, which is a Go program (`cli/`).
+- [Go](https://go.dev) 1.26.12 or later builds the CLI, which is a Go program (`cli/`).
 - [Bun](https://bun.sh) 1.x bundles TypeScript handlers and runs the router and
   the tests (the repository is developed against Bun 1.4).
 - An AWS account and credentials from the standard AWS provider chain, only for

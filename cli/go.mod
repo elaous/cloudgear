@@ -1,8 +1,6 @@
 module github.com/elaous/cloudgear/cli
 
-go 1.26.0
-
-toolchain go1.26.12
+go 1.26.12
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.51.0

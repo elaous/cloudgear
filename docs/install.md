@@ -22,7 +22,7 @@ MUST be on `main`. Versions MUST be plain `X.Y.Z` (no pre-release suffix).
 
 ## Go CLI
 
-Install with the Go toolchain (Go 1.26 or later):
+Install with the Go toolchain (Go 1.26.12 or later):
 
 ```sh
 go install github.com/elaous/cloudgear/cli/cmd/cloudgear@vX.Y.Z

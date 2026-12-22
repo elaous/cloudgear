@@ -18,6 +18,13 @@ bucket's region is the `?region=` parameter, else `$AWS_REGION`, else
 the standard AWS chain. Without `--state` and `CLOUDGEAR_STATE`, nothing about
 state changes.
 
+### Local files
+
+`state.json`, its backups and recovery files, and the remote marker are written
+readable by their owner only (mode `0600`; Windows uses the directory's access
+rules). Files written by older versions get this mode the next time they are
+rewritten. To share state between users, keep it in S3.
+
 ### The bucket
 
 cloudgear does not create the state bucket; you MUST create it first. It

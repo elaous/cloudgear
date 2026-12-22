@@ -1,17 +1,17 @@
 # Graph Report - cloudgear  (2026-12-22)
 
 ## Corpus Check
-- 6049 files · ~1,082,037 words
+- 6051 files · ~1,082,633 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 1339 file(s) not represented in the graph (top: .error 649, .prototxt 505, .warnings 80)
+- Unclassified: 1340 file(s) not represented in the graph (top: .error 649, .prototxt 505, .warnings 80)
 
 ## Summary
-- 14653 nodes · 45169 edges · 893 communities (500 shown, 393 thin omitted)
+- 14663 nodes · 45192 edges · 900 communities (504 shown, 396 thin omitted)
 - Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 7199 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1dc2bfd2`
+- Built from commit: `80f4478d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -36,7 +36,7 @@
 - dns.py
 - database/index.ts
 - Out
-- dns/index.ts
+- Cert
 - test_functions_remote.py
 - function_router.pb.go
 - testing.T
@@ -48,14 +48,14 @@
 - main.go
 - walker
 - context.Context
-- permissions.go
+- Object
 - dns/driver.ts
 - FunctionRouter_Route
 - s3store_test.go
 - edge_test.go
 - secrets.py
-- github.com/aws/aws-sdk-go-v2/service/secretsmanager.Options
-- Value
+- Model
+- permissions.go
 - DesiredEntry
 - TableKey
 - cdn.py
@@ -65,7 +65,7 @@
 - Object
 - net/http.Client
 - routes.go
-- cdn/aws.go
+- foundCertificate
 - Open
 - cloudfront_adopt.go
 - BlobStoreWebSite
@@ -73,15 +73,15 @@
 - go/ast.Expr
 - BlobStore
 - test_functions.py
-- DNS
+- dns/index.ts
 - network/index.ts
 - .NamedChildren
 - http.ts
 - instance/index.ts
-- Cert
+- DNS
 - DesiredEntries
-- Generate
-- TestConformance
+- .do
+- events/events.go
 - Function
 - EventBus
 - wantError
@@ -89,7 +89,7 @@
 - CDN
 - go/secrets/secrets.go
 - aws/lambda_test.go
-- json
+- dataclasses
 - schema.test.ts
 - Operation
 - Policy
@@ -98,7 +98,7 @@
 - .get
 - New
 - Cdn
-- graph/graph_test.go
+- clients
 - gen-schema.ts
 - MemoryAPI
 - on
@@ -113,14 +113,14 @@
 - github.com/aws/aws-sdk-go-v2/service/elasticache.Options
 - github.com/aws/aws-sdk-go-v2/service/rds.Options
 - registry/index.ts
-- debug_test.go
-- conformance-events.test.ts
+- go_pkg_reflect
+- events/index.ts
 - cron.ts
 - github.com/aws/aws-sdk-go-v2/service/cloudfront.Options
-- WithSiteChanges
+- events.py
 - Router
 - golang_test.go
-- Save
+- State
 - github.com/aws/aws-sdk-go-v2/service/sesv2.Options
 - github.com/aws/aws-sdk-go-v2/service/dynamodb.Options
 - iam/index.ts
@@ -128,7 +128,7 @@
 - ReadSecretRef
 - Config
 - SecretStore
-- .publish
+- bus-named.ts
 - .Text
 - Context
 - Mailer
@@ -157,7 +157,7 @@
 - desired
 - cdn/package.json
 - biome.json
-- Dns
+- eventsHarness
 - core.go
 - fakeDynamo
 - .pos
@@ -167,7 +167,7 @@
 - blob/package.json
 - Dns
 - nightly.yml
-- SecretStore
+- env-router.ts
 - package.json
 - table/package.json
 - mail_test.go
@@ -175,14 +175,14 @@
 - Project
 - Hold
 - fakeCloudFront
-- events.py
-- .do
+- .url
+- fakeCloud
 - Cert
 - publish-two.ts
 - mail/package.json
 - A Go cloudgear CLI, with a library per language
 - steps
-- Policy
+- google.golang.org/protobuf/reflect/protoreflect.EnumDescriptor
 - cache-id-clash.ts
 - dns/package.json
 - member-same-method.ts
@@ -211,7 +211,7 @@
 - blob/index.ts
 - mail/index.ts
 - S3Store
-- AWS drivers for DynamoDB, SES, RDS and Route 53 zones
+- github.com/aws/aws-sdk-go-v2/service/kinesis.Options
 - cron/cron.go
 - CertDriver
 - deploy
@@ -232,6 +232,7 @@
 - .foldNode
 - jobs
 - dry_run
+- Expand
 - Cache
 - core/package.json
 - env-hostile-bypass/setup.py
@@ -248,7 +249,7 @@
 - Runtime: `FunctionRouter`
 - audit-go
 - buf.yaml
-- grant
+- github.com/aws/aws-sdk-go-v2/service/eventbridge.Options
 - steps
 - on
 - pyfront/node.go
@@ -263,10 +264,10 @@
 - tomlReader
 - Graph
 - envvars/forms.ts
-- cache-engine-bad.ts
+- Parse
 - wantError
 - BlobStoreWebSite
-- router-net-full.ts
+- Port plan
 - Global rules
 - router-net-let.ts
 - namespace-use.ts
@@ -280,37 +281,36 @@
 - router-net-shorthand.ts
 - jwtAuth
 - .ensure
-- Route53API
+- applySite
 - awslabs.lambda-tool-mcp-server
 - contact_links
 - scripts
 - spaces.ts
 - blob.test.ts
-- .Get
+- table.go
 - router-net-bad-group.ts
-- Identity
+- policyDocument
 - TestConformance
-- secrets/index.ts
+- dns-token-literal.ts
 - LoadEndpoints
 - secrets.test.ts
 - cdn-driver.ts
 - analyzeFiles
-- .call
+- project
 - router-web-acl.ts
 - schedule
 - gcp/index.go
-- Frontend
 - escaping-store.ts
 - VercelResponse
 - policyfiles.go
 - .Get
-- router-net-provider.ts
+- Env
 - TestDeclarationConformance
 - router-net-with-options.ts
-- clients
+- isCode
 - graph/graph.go
 - registry/registry.go
-- conformance-cdn-secrets.test.ts
+- objectPath
 - blob-only
 - env-hostile
 - env-hostile-bypass
@@ -351,45 +351,45 @@
 - eventflow/dec-multiple.ts
 - events/basic.ts
 - secretsmanager.ts
-- tranquilo/setup.ts
+- SecretStore
 - cdn-conflicts-ordered.ts
-- .isValue
+- Run
 - helper.ts
 - publish-helper.ts
-- route53Driver
-- route53Driver
+- conformance-events.test.ts
+- factory
 - BlobDriver
-- build
+- baseTags
 - S3BlobDriver
-- .call
+- credentials
 - platform/setup.ts
 - as-interface.ts
 - SsmSecretDriver
-- Bus
-- network/network.go
+- mail_test.go
+- env-forms.ts
 - stream.go
 - edge/app.ts
 - cdn-router-and-site.ts
 - indirect-usage.ts
 - require-import/router.ts
-- events/memory.go
+- dec-extra-two.ts
 - env-router-and-route.ts
-- Cache
+- events.test.ts
 - server/api.ts
 - Res
 - cdn-router-and-bucket.ts
 - README.md
-- cache-network-same.ts
+- BucketPolicyAPI
 - edge/wildcard.ts
 - destructured-ref.ts
 - corpus
-- .Publish
-- events/events.go
+- Network
+- cdn-router-and-cert.ts
 - iam.go
 - vercel-library/api/index.ts
-- cdn/client.ts
-- .Get
-- noopDriver
+- createDynamoDbDriver
+- .resolve
+- Key
 - conformance-declarations.test.ts
 - arrow-factory.ts
 - compilerOptions
@@ -402,7 +402,7 @@
 - cdn-router-jwt.ts
 - cdn-router-jwt-authorization.ts
 - router-cert-host-clash.ts
-- vercel.ts
+- cdn-bucket-path.ts
 - shared-bucket.ts
 - constructed.ts
 - opt-router.ts
@@ -410,7 +410,7 @@
 - dns-token-shorthand.ts
 - dns-token-variable.ts
 - path-invalid.ts
-- NewEventBridgeDriver
+- cdn-router-conflict.ts
 - tsconfig.fixtures.json
 - imported-const.ts
 - PULL_REQUEST_TEMPLATE.md
@@ -421,7 +421,7 @@
 - overloaded-method.ts
 - cdn-any-method.ts
 - Keeping state in S3
-- cdn-bucket-shorthand.ts
+- cdn-router-method-routing.ts
 - wildcard-dup-host.ts
 - cdn-domain-empty.ts
 - cdn-domain-number.ts
@@ -452,8 +452,8 @@
 - cloudgear
 - github.com/elaous/cloudgear/cli
 - github.com/elaous/cloudgear/go
-- env-domain.ts
-- eventflow/dec-accessor.ts
+- cdn-router-method-routing-distinct.ts
+- routefunction.go
 - cdn-aws-bucket-on-gcp.ts
 - cdn-bucket-aws.ts
 - cdn-cert-aws.ts
@@ -470,9 +470,9 @@
 - price-class-both.ts
 - web-acl-both.ts
 - web-acl-variable.ts
-- policy/instance.ts
+- EnvReport
 - dec-extra-instance.ts
-- policyflow/dec-instance.ts
+- cdn-same-path-two-functions.ts
 - dec-instance-unexported.ts
 - aws.ts
 - dec-local-permissions.ts
@@ -480,19 +480,19 @@
 - `cloudgear plan` / `apply` / `destroy`
 - pol-document-variable.ts
 - pol-two-same-name.ts
-- authenticate-hook-cdn.ts
+- dotted-bucket.ts
 - cdn-auth-none.ts
 - rate-limit-cdn.ts
-- jwt-cdn-authorization.ts
+- gcp-private.ts
 - jwt-cdn-header.ts
 - jwt-hook-call.ts
-- jwt-not-object.ts
+- shared-cert-cdns.ts
 - jwt-shorthand.ts
 - jwt-spread.ts
 - cache-two-functions.ts
 - cache-unused-name.ts
 - destructured-object.ts
-- secretflow/dns-token.ts
+- gcp-site-aws-store.ts
 - dns-token-names.ts
 - path-deep.ts
 - path-dots.ts
@@ -501,8 +501,8 @@
 - secrets/dns-token.ts
 - cdn-open.ts
 - jwt.ts
-- callgraph.go
-- .PutEvents
+- Code map
+- Identity on the API domain
 - dynamic-import.ts
 - publish-value.ts
 - namespace-value.ts
@@ -510,58 +510,58 @@
 - bad-domain.ts
 - cdn-bucket-not-store.ts
 - types.ts
-- cdn-router-chain-ok.ts
+- Security policy
 - cdn-router-literal.ts
-- cert-pair.ts
+- awaited-generic.ts
 - co-uk.ts
 - computed-cdn-key.ts
 - messy-domain.ts
 - authenticate-bypass.ts
-- cache/network.ts
+- shorthand-member.ts
 - jwt-ok.ts
 - spread-cert.ts
-- wildcard-apex.ts
-- wildcard-missing-domain.ts
+- bad-zone.ts
+- dns-provider-bad.ts
 - other-module.ts
 - wildcard-nested.ts
-- wildcard-region.ts
-- dec-only-events.ts
+- zone-mismatch.ts
+- missing-bucket.ts
 - dec-publishes.ts
 - publish-env-clash.ts
 - publish-physical-clash.ts
 - api-cloudfront-options.ts
-- cdn-cert-algorithm-ok.ts
+- dec-static.ts
 - cdn-price-bad.ts
 - cdn-price-ok.ts
 - cdn-root-dots.ts
-- cdn-unknown.ts
+- gcp-function-aws-store.ts
 - cdn-web-acl-bad.ts
 - cdn-web-acl-true.ts
 - two-instances.ts
 - two-instances-ok.ts
 - cache-duplicate.ts
 - cache-env-clash.ts
-- policy/two-paths.ts
+- cache-ok.ts
 - dec-grant.ts
 - dec-hole.ts
-- dec-merge.ts
+- api-cloudfront-bad.ts
 - dec-no-options.ts
 - dec-not-store.ts
 - dec-property.ts
-- dec-spread.ts
-- dec-strings.ts
-- dec-two-stores.ts
+- cdn-cert-algorithm-bad.ts
+- cdn-root-bad.ts
+- cdn-root-ok.ts
 - dec-unknown-string.ts
-- dec-unused.ts
-- dec-widened.ts
+- cdn-web-acl-arn.ts
+- other-decorator.ts
 - opt-hole.ts
 - opt-shorthand.ts
 - pol-broad-action.ts
-- pol-condition-array.ts
+- dec-empty.ts
 - pol-condition-null.ts
 - pol-duplicate-keys.ts
 - pol-effect-bad.ts
-- pol-empty-action.ts
+- dec-not-array.ts
 - pol-empty-key.ts
 - pol-escapes.ts
 - pol-hole.ts
@@ -574,17 +574,17 @@
 - pol-name-reserved-lower.ts
 - pol-no-action.ts
 - pol-no-document.ts
-- pol-no-options.ts
+- dec-order.ts
 - order/router.ts
-- syntax-error/entry.ts
+- dec-string-escape.ts
 - pol-no-statement-key.ts
 - pol-no-statements.ts
 - pol-not-literal.ts
 - pol-notaction.ts
 - pol-numbers-hex.ts
-- pol-numbers-huge.ts
+- dec-unknown-permission.ts
 - pol-numbers-plain.ts
-- pol-ok.ts
+- pol-sid-dup.ts
 - pol-principal.ts
 - pol-provider.ts
 - pol-spread.ts
@@ -593,17 +593,17 @@
 - pol-statement-object.ts
 - pol-template-subst.ts
 - pol-too-big.ts
-- pol-unicode.ts
+- pol-sid-number.ts
 - default-router/router.ts
 - ns-router/router.ts
 - authenticate-hook-cert.ts
 - cert-region-api.ts
 - vercel.browser.ts
-- cert-region-other.ts
+- pol-version-wrong.ts
 - cert-region-wide.ts
 - rate-limit-cert.ts
 - jwt-cert-all-public.ts
-- jwt-clock-bad.ts
+- jwt-audience-list.ts
 - jwt-clock-float.ts
 - jwt-no-cert.ts
 - jwt-none-cert.ts
@@ -614,39 +614,37 @@
 - opt-public-hook-all-public.ts
 - github.com/aws/aws-sdk-go-v2/service/s3.Options
 - opt-public-hook-cert.ts
-- dns-token-kms.ts
+- jwt-cert.ts
 - env-clash.ts
 - env-method-entry.ts
 - env-router-list.ts
 - harness.ts
-- env-router-shorthand.ts
+- jwt-namespace.ts
 - instance-network.ts
-- env-spread-map.ts
+- jwt-no-issuer.ts
 - tagged-template.ts
-- two-functions.ts
+- jwt-none.ts
 - use-nonliteral-name.ts
-- use-ref-variable.ts
+- router/two-paths.ts
 - use-template.ts
 - trigger-variable.ts
 - disagree.ts
-- mailer/app.ts
-- zone/app.ts
 - missing-package/entry.ts
 - directive-previous-line.ts
 - typeof-store.ts
 - router-net.ts
-- computed-dns-key.ts
+- ContentType
 - api-region.ts
-- secret-bound.ts
+- directive-newline.ts
 - publish-alias.ts
-- trigger-publish-same.ts
-- trigger-shorthand.ts
-- events/collide.ts
+- getter-region.ts
+- cdn-cert-call.ts
+- authenticate-all-public.ts
 - cache-plain.ts
 - router-net-default.ts
-- router-net-dup.ts
+- jwt-mixed.ts
 - router-net-not-network.ts
-- router-net-vpc-bad.ts
+- env-collision.ts
 - bs-cors.ts
 - bs-error-ok.ts
 - bs-error-slash.ts
@@ -657,8 +655,8 @@
 - bs-versioning-bad.ts
 - policy/alias.ts
 - instance-unexported.ts
-- pol-proto-principal.ts
-- pol-proto-top.ts
+- publish-location.ts
+- as-value.ts
 - class-input.ts
 - class-input-ok.ts
 - optional-input.ts
@@ -671,46 +669,45 @@
 - member-static.ts
 - member-static-ok.ts
 - member-static-via-instance.ts
-- env-and-option.ts
-- env-computed-map.ts
+- bucket.ts
+- cache-provider.ts
+- cache-size-bad.ts
 - env-hole.ts
-- env-not-array-or-map.ts
-- env-path-only.ts
-- env-router-map.ts
+- router-net-bad-subnet.ts
+- router-net-conflict.ts
+- router-net-empty.ts
 - env-same-target.ts
 - env-single.ts
-- numeric-key-plain.ts
-- .stringValue
-- numeric-keys.ts
+- router-net-unknown.ts
+- store-conflict.ts
+- bs-index-ok.ts
 - store-bad-provider.ts
-- repository
-- store-bad-region.ts
-- store-bad-service.ts
+- bs-site-count-bad.ts
+- bs-site-dir.ts
+- bs-site-hash-bad.ts
 - store-service.ts
 - store-unassigned.ts
-- surrogate-path.ts
-- template-name.ts
-- template-path.ts
+- bs-site-include.ts
+- bs-template-escape-error-doc.ts
+- bs-versioning-ok.ts
 - grantsFailed
-- template-path-escape.ts
+- region-conflict.ts
 - sign.browser.ts
-- use-in-code.ts
-- wildcard-warning.ts
+- router-escapes.ts
+- jwt-empty-key.ts
 - convert
-- secrets/basic.ts
-- renamed.ts
+- dec-instance-two.ts
+- store-path-variable.ts
 - Providers, hybrid clouds and Google Cloud
 - used.ts
 - The setup file
 - steps
 - split/router.ts
-- cancelOnClose
-- bus-name-default.ts
+- foreign/app.ts
+- anymethod/main.ts
 - dec-with-schedule.ts
-- trigger-object.ts
-- trigger-route.ts
-- trigger-source-invalid.ts
-- trigger-source-reserved.ts
+- default-input.ts
+- export-order.ts
 - gcs-bad-class.ts
 - gcs-bad-location.ts
 - gcs-bad-project.ts
@@ -735,18 +732,17 @@
 - handler-bang.ts
 - handler-parens.ts
 - long-trace.ts
-- overload.ts
-- db-options-variable.ts
+- router/region-variable.ts
 - not-assigned-ok.ts
 - member-class-overload.ts
 - member-instance-none.ts
 - member-name-clash.ts
-- member-object-shorthand.ts
 - member-static-constructor.ts
 - member-static-unexported.ts
 - member-two-objects.ts
 - same-method-name.ts
-- instance-two.ts
+- only-scheduled.ts
+- scheduleflow/dec-class-expression.ts
 - bad-build.ts
 - bad-clash.ts
 - bad-cors.ts
@@ -763,10 +759,10 @@
 - site/gcp.ts
 - minimal.ts
 - site/ok.ts
-- build-blank.ts
+- dec-constructor.ts
 - shownError
 - build-newline.ts
-- build-number.ts
+- bad-cors-key.ts
 - build-ok.ts
 - cors-age-big.ts
 - cors-age-float.ts
@@ -779,7 +775,7 @@
 - cors-no-origins.ts
 - cors-not-array.ts
 - cors-not-object.ts
-- cors-ok.ts
+- bad-key.ts
 - cors-two.ts
 - dir-env-default.ts
 - dir-nonliteral.ts
@@ -789,7 +785,7 @@
 - files-cache-newline.ts
 - files-dir-empty.ts
 - files-empty.ts
-- files-exclude.ts
+- build-with-prune.ts
 - files-glob-bang.ts
 - files-glob-dot.ts
 - files-glob-empty-alt.ts
@@ -799,7 +795,7 @@
 - check.sh
 - SKILL.md
 - files-missing.ts
-- files-no-dir.ts
+- cors-bad-origin.ts
 - files-not-object.ts
 - files-outside.ts
 - files-prune.ts
@@ -813,12 +809,16 @@
 - siteflow/ok.ts
 - options-clash.ts
 - options-ok.ts
-- path-region.ts
+- cors-two-stars.ts
 - provider.ts
 - root-relative.ts
 - spread.ts
 - siteflow/unknown-key.ts
 - Error
+- files-cache-no-match.ts
+- store-path-invalid.ts
+- CdnOptions
+- repo-audit/SKILL.md
 
 ## God Nodes (most connected - your core abstractions)
 1. `FunctionRouter` - 1061 edges
@@ -835,14 +835,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Debugging` --references--> `Input`  [INFERRED]
   docs/cli.md → cli/internal/analyze/frontend.go
-- `The resource graph and cost layer` --references--> `StoreCall`  [INFERRED]
-  docs/go-cli.md → cli/internal/analyze/calls.go
 - `Adoption` --references--> `Adopter`  [INFERRED]
   docs/aws-extra-drivers.md → cli/internal/apply/adopt.go
 - `What happens to polymorph` --references--> `Access`  [INFERRED]
   docs/go-cli.md → cli/internal/configpb/cloudgear/v1/function_router.pb.go
-- `Function access` --references--> `permission`  [INFERRED]
-  docs/aws-extra-drivers.md → cli/internal/permissions/permissions.go
+- `Policies: `@cloudgear/iam`` --references--> `Action`  [INFERRED]
+  docs/resources.md → cli/internal/plan/plan.go
+- `Hybrid clouds` --references--> `Register()`  [INFERRED]
+  docs/clouds.md → cli/internal/apply/registry.go
 
 ## Import Cycles
 - 2-file cycle: `cli/internal/permissions/permissions.go -> cli/internal/plan/permissions_oracle_test.go -> cli/internal/permissions/permissions.go`
@@ -850,143 +850,143 @@
 - 2-file cycle: `python/src/cloudgear/fetch.py -> python/src/cloudgear/functions.py -> python/src/cloudgear/fetch.py`
 - 2-file cycle: `ts/packages/functions/node.ts -> ts/packages/functions/router.ts -> ts/packages/functions/node.ts`
 
-## Communities (893 total, 393 thin omitted)
+## Communities (900 total, 396 thin omitted)
 
 ### Community 0 - "extra_data_test.go"
-Cohesion: 0.07
-Nodes (85): resolveDatabases(), noTagCalls(), TestDynamoDBAdoptIsNilWhenMissingOrDeleting(), TestDynamoDBAdoptNotesAnUnusableTable(), TestDynamoDBAdoptNotesKeysThatCannotChange(), TestDynamoDBAdoptNotesWhatApplyWillChange(), TestDynamoDBAdoptRecordsAMatchingTable(), TestDynamoDBAdoptStripsAllowDestroyOnACleanMatch() (+77 more)
+Cohesion: 0.06
+Nodes (89): Redact(), TestRedactLeavesAConfigWithoutCustomHeadersAlone(), resolveDatabases(), eventPattern(), noTagCalls(), TestDynamoDBAdoptIsNilWhenMissingOrDeleting(), TestDynamoDBAdoptNotesAnUnusableTable(), TestDynamoDBAdoptNotesKeysThatCannotChange() (+81 more)
 
 ### Community 1 - "policy"
-Cohesion: 0.03
-Nodes (41): p, Api, data, other, Api, data, other, Api (+33 more)
+Cohesion: 0.04
+Nodes (36): p, p, p, Api, data, other, Api, Api (+28 more)
 
 ### Community 2 - "test_conformance_declarations.py"
-Cohesion: 0.06
-Nodes (56): instance, network, registry, stream, database, iam, assert_database_name(), assert_region_id(), Database, assert_policy_document(), assert_policy_name(), broad_statements(), _filled() (+48 more)
+Cohesion: 0.05
+Nodes (64): debug, instance, network, registry, stream, database, iam, assert_database_name(), assert_region_id(), Database, debug(), error_summary(), _fields() (+56 more)
 
 ### Community 3 - "functions/index.ts"
 Cohesion: 0.01
-Nodes (20): router, The settings a function bakes in, main(), bus, A, a$$b, router, router (+12 more)
+Nodes (16): main(), A, a$$b, router, handlers, handlers, handlers, api (+8 more)
 
 ### Community 4 - "go_pkg_context"
-Cohesion: 0.13
-Nodes (29): Adopter, lifecycleRule, orderedTargets, Format(), jsLess(), sortUTF16(), TestCheckMatchesTheTypeScript(), TestSafeNameReplacesEachUTF16Unit() (+21 more)
+Cohesion: 0.14
+Nodes (32): Adopter, ARN, lifecycleRule, orderedTargets, nameInARN(), ParseARN(), TestTypeOfARN(), TypeOfARN() (+24 more)
 
 ### Community 5 - "python_test.go"
 Cohesion: 0.08
 Nodes (62): TestPythonLoopDetection(), gcpPyProject(), TestPythonOnGCPDefaultsAndWarnsWhenHandlerIsNotBound(), TestPythonOnGCPIsAForeignSourceFunction(), TestPythonOnGCPRefusals(), TestPythonOnGCPWarnsOnlyWhenTheSetupFileIsMainPy(), NewPython(), analyzePython() (+54 more)
 
 ### Community 6 - ".Create"
-Cohesion: 0.08
-Nodes (34): s3Driver, s3Target, Tags, iamTags(), specOptionsHas(), httpStatus(), checkBucketAbsent(), createBucketError() (+26 more)
+Cohesion: 0.06
+Nodes (55): s3Driver, s3Target, specOptionsHas(), httpStatus(), checkBucketAbsent(), specOptions(), settingsOf(), manifestOutput() (+47 more)
 
 ### Community 7 - "go_pkg_strings"
 Cohesion: 0.09
-Nodes (39): actionResources, secretContext, statement, checkHost(), checkPath(), checkRegion(), checkReplaced(), checkSecretPath() (+31 more)
+Nodes (40): objectPathCase, checkHost(), checkPath(), checkRegion(), checkReplaced(), checkSecretPath(), hostPairs(), regions() (+32 more)
 
 ### Community 8 - "cron"
 Cohesion: 0.02
-Nodes (17): archive, Jobs, jobs, jobs, Jobs, options, j, j (+9 more)
+Nodes (13): archive, Jobs, jobs, jobs, first, second, options, j (+5 more)
 
 ### Community 9 - "functions.test.ts"
-Cohesion: 0.07
-Nodes (21): FunctionUrlEvent, bodyText(), createHandler(), GcpRequest, GcpResponse, isUtf8(), toFunctionUrlEvent(), writable() (+13 more)
+Cohesion: 0.05
+Nodes (52): BusEvent, createHandler(), prepare(), runAsync(), FunctionUrlEvent, FunctionUrlResult, isBusEvent(), isOriginalRequest() (+44 more)
 
 ### Community 10 - "functions.py"
 Cohesion: 0.03
-Nodes (80): The Python front end, Serving, _check_artifact(), Context, _cron_value(), _dumps(), _error(), EventInfo (+72 more)
+Nodes (69): Serving, build_input(), _check_artifact(), _cron_value(), _dumps(), _error(), EventInfo, _gcp_event() (+61 more)
 
 ### Community 11 - "auth_test.go"
-Cohesion: 0.10
-Nodes (25): Calling a router CDN, Choosing how the CDN routes, Identity on the API domain, Webhooks behind a CDN, issuer, JWTOptions, refreshGate, window (+17 more)
+Cohesion: 0.11
+Nodes (21): issuer, JWTOptions, refreshGate, window, inspectToken(), JWTAuth(), sharedJWKSCache(), call() (+13 more)
 
 ### Community 12 - "pytest"
 Cohesion: 0.03
-Nodes (52): reset_memory_blobs(), memory_mail(), respond_bytes(), Denied, FakeBlob, FakeBucket, FakeGcs, FakeS3 (+44 more)
+Nodes (45): run(), test_check_s3_bucket_name(), test_normalize_blob_path(), test_parse_blob_uri(), Account, lines(), Plain, test_debug_builds_lazy_data_only_when_on() (+37 more)
 
 ### Community 13 - "secrets/driver.ts"
 Cohesion: 0.09
-Nodes (18): BUILT_IN, BUILT_IN, memoryDriver(), createSecretDriver(), DEFAULT_SERVICE, factories, SecretDriver, SecretDriverFactory (+10 more)
+Nodes (28): isBrowser(), BUILT_IN, memoryDriver(), assertEnvName(), assertSecretName(), createSecretDriver(), DEFAULT_SERVICE, factories (+20 more)
 
 ### Community 14 - "walker"
 Cohesion: 0.11
 Nodes (15): ownerOf(), addUnique(), enclosingClass(), envEscape(), firstParam(), implicitPrefix(), isPureStd(), localFunc() (+7 more)
 
 ### Community 15 - "Store"
-Cohesion: 0.05
-Nodes (41): closingDriver, conformanceCase, Driver, DriverFactory, DriverOptions, Option, Store, CheckS3BucketName() (+33 more)
+Cohesion: 0.03
+Nodes (50): Client, closingDriver, conformanceCase, Driver, DriverFactory, DriverOptions, memoryDriver, Option (+42 more)
 
 ### Community 16 - "go_pkg_fmt"
-Cohesion: 0.04
-Nodes (31): Tag, Enabled(), Stderr(), TestWriterGatedByEnv(), TestWriterLineFormat(), Writer(), apiErrorFrom(), closingQuote() (+23 more)
+Cohesion: 0.06
+Nodes (24): acmAPI, acmDriver, cloudFrontAPI, cloudFrontDriver, Enabled(), Stderr(), TestWriterGatedByEnv(), TestWriterLineFormat() (+16 more)
 
 ### Community 17 - "dns.py"
-Cohesion: 0.04
-Nodes (37): _clean(), create_dns_driver(), create_memory_driver(), _default_zone(), DNS, DnsDriver, _gandi_format(), GandiDnsDriver (+29 more)
+Cohesion: 0.08
+Nodes (19): _clean(), create_dns_driver(), create_memory_driver(), _default_zone(), DNS, DnsDriver, _gandi_format(), GandiDnsDriver (+11 more)
 
 ### Community 18 - "database/index.ts"
 Cohesion: 0.06
-Nodes (10): assertDatabaseName(), assertRegionId(), Database, DATABASE_PROVIDERS, DATABASE_SIZES, DatabaseOptions, DatabaseProvider, DatabaseSize (+2 more)
+Nodes (9): o, Database, DATABASE_PROVIDERS, DATABASE_SIZES, DatabaseOptions, DatabaseProvider, DatabaseSize, POSTGRES_VERSIONS (+1 more)
 
 ### Community 19 - "Out"
-Cohesion: 0.07
-Nodes (77): Out(), TestS3AdoptIsNilWhenTheBucketIsMissing(), TestScheduleAdoptIsNilWhenMissingAndRefusesAForeignARN(), apiContext(), apiEntry(), apiHarness(), TestAPIGatewayCreate(), TestAPIGatewayDelete() (+69 more)
+Cohesion: 0.14
+Nodes (41): TestS3AdoptIsNilWhenTheBucketIsMissing(), TestServedFunctionsIncludesThePreviousSpec(), busEntry(), TestEventBusLifecycle(), newHarness(), obj(), bucketEntry(), bucketState() (+33 more)
 
-### Community 20 - "dns/index.ts"
-Cohesion: 0.03
-Nodes (24): cert, dns, router, cert, cert, dns, dns, exact (+16 more)
+### Community 20 - "Cert"
+Cohesion: 0.04
+Nodes (19): cert, dns, exact, files, dns, dns, cert, dns (+11 more)
 
 ### Community 21 - "test_functions_remote.py"
 Cohesion: 0.08
 Nodes (24): jwt_auth(), JwtAuthenticator, function_handler(), jwks_handler(), make_key(), remote_router(), request(), Server (+16 more)
 
 ### Community 22 - "function_router.pb.go"
-Cohesion: 0.09
-Nodes (31): file_cloudgear_v1_blob_proto_init(), init(), file_cloudgear_v1_cache_proto_init(), init(), file_cloudgear_v1_cdn_proto_init(), init(), file_cloudgear_v1_cert_proto_init(), init() (+23 more)
+Cohesion: 0.10
+Nodes (29): file_cloudgear_v1_blob_proto_init(), init(), file_cloudgear_v1_cache_proto_init(), init(), file_cloudgear_v1_cdn_proto_init(), init(), file_cloudgear_v1_cert_proto_init(), init() (+21 more)
 
 ### Community 23 - "testing.T"
 Cohesion: 0.02
-Nodes (184): TestFrontendForPicksTheLanguageByExtension(), newImportRig(), TestImportAllAdoptsEverythingFound(), TestImportNamedResourceUsesTheDriverAndSaves(), TestImportOfABucketByARNRoutesToTheMatchingResource(), TestImportOfAConfigBucketRecordsItWithoutAskingTheCloud(), TestImportRejectsBadFlagCombinations(), TestImportReportsPolicyFilesThatEscapeAfterSaving() (+176 more)
+Nodes (185): TestFrontendForPicksTheLanguageByExtension(), newImportRig(), TestImportAllAdoptsEverythingFound(), TestImportNamedResourceUsesTheDriverAndSaves(), TestImportOfABucketByARNRoutesToTheMatchingResource(), TestImportOfAConfigBucketRecordsItWithoutAskingTheCloud(), TestImportRejectsBadFlagCombinations(), TestImportReportsPolicyFilesThatEscapeAfterSaving() (+177 more)
 
 ### Community 24 - "google.golang.org/protobuf/reflect/protoreflect.Message"
 Cohesion: 0.02
-Nodes (20): file_cloudgear_config_v1_config_proto_init(), file_cloudgear_config_v1_config_proto_rawDescGZIP(), EventTrigger, SecretRef, init(), EventTrigger, AttachedBehavior, AttachedOrigin (+12 more)
+Nodes (18): file_cloudgear_config_v1_config_proto_init(), file_cloudgear_config_v1_config_proto_rawDescGZIP(), Dns, EventTrigger, SecretRef, init(), EventTrigger, SecretRef (+10 more)
 
 ### Community 25 - "wire.go"
 Cohesion: 0.14
-Nodes (21): SystemLookup(), buildQuery(), encodeName(), exchange(), parseResponse(), readFull(), readName(), serverAddress() (+13 more)
+Nodes (23): SystemLookup(), buildQuery(), encodeName(), exchange(), nodeCode(), parseResponse(), readFull(), readName() (+15 more)
 
 ### Community 26 - "fetch.py"
-Cohesion: 0.07
-Nodes (36): _add_cdn_digest(), _check_method(), close(), _encode_body(), encode_uri_component(), fetch_path(), fetch_route(), fetch_via() (+28 more)
+Cohesion: 0.08
+Nodes (31): _add_cdn_digest(), _check_method(), close(), _encode_body(), encode_uri_component(), fetch_path(), fetch_route(), fetch_via() (+23 more)
 
 ### Community 27 - "Node"
 Cohesion: 0.04
-Nodes (76): accessFound, Analyzer, buildKind, Bus, certResolver, eventMethod, EventTrigger, exportTarget (+68 more)
+Nodes (71): accessFound, Analyzer, buildKind, certResolver, exportTarget, Schedule, scheduledMethod, storePolicy (+63 more)
 
 ### Community 28 - "New"
-Cohesion: 0.06
-Nodes (77): AdoptResult, ARN, Drivers, Options, view, Result, bucketOfARN(), importBucket() (+69 more)
+Cohesion: 0.12
+Nodes (39): AdoptResult, Options, AdoptByARN(), AdoptEntries(), label(), createAction(), everything(), TestAdoptByARNExplainsWhenThereIsNothingToTry() (+31 more)
 
 ### Community 29 - "main.go"
-Cohesion: 0.18
-Nodes (28): BusDecl, Database, foreignEvent, foreignRoute, foreignSchedule, Registry, Stream, Table (+20 more)
+Cohesion: 0.13
+Nodes (35): blobCase, BusDecl, Database, EnvUse, EnvVar, foreignEvent, foreignRoute, foreignSchedule (+27 more)
 
 ### Community 30 - "walker"
 Cohesion: 0.10
 Nodes (13): addUnique(), identsOf(), isDeclaration(), isPureStd(), sortedKeys(), bindKey, BlobUse, EnvUse (+5 more)
 
 ### Community 31 - "context.Context"
-Cohesion: 0.02
-Nodes (55): memoryDriver, randomLabel(), Run(), specString(), answer(), nodeCode(), resolve(), newRoute53Driver() (+47 more)
+Cohesion: 0.03
+Nodes (47): newRoute53Driver(), withoutRequest(), retryable(), TestRESTStorageRetriesTransportErrorsUntilCancelled(), TestSecretsManagerReadsListsAndCreatesWhatItCannotUpdate(), open(), TestOpenRefusesAnUnknownService(), secretsManagerAPI (+39 more)
 
-### Community 32 - "permissions.go"
-Cohesion: 0.13
-Nodes (36): actionChange(), allLines(), desiredGrants(), detailChange(), diff(), Format(), functionLines(), grantID() (+28 more)
+### Community 32 - "Object"
+Cohesion: 0.07
+Nodes (52): apiSpec, attachedBehavior, attachedOrigin, cdnBehavior, cdnSpec, cloudFrontDriver, functionSpec, overwrite (+44 more)
 
 ### Community 33 - "dns/driver.ts"
 Cohesion: 0.05
-Nodes (42): Code map, Domains, certificates and CDNs, Serving the router through a CDN, assertProvider(), isBrowser(), BUILT_IN, BUILT_IN, memoryDriver() (+34 more)
+Nodes (38): findUp(), readDeployedCdn(), servesRouter(), assertProvider(), BUILT_IN, BUILT_IN, memoryDriver(), createDnsDriver() (+30 more)
 
 ### Community 34 - "FunctionRouter_Route"
 Cohesion: 0.02
@@ -1004,117 +1004,109 @@ Nodes (98): methodRoute, listing(), liveConfig(), siteSpec(), TestAttachedOfKeep
 Cohesion: 0.04
 Nodes (39): _direct_child(), MemorySecretDriver, reset_memory_secrets(), _code(), SecretsManagerDriver, SsmSecretDriver, check_env_name(), check_secret_name() (+31 more)
 
-### Community 38 - "github.com/aws/aws-sdk-go-v2/service/secretsmanager.Options"
-Cohesion: 0.14
-Nodes (9): TestSecretsManagerReadsListsAndCreatesWhatItCannotUpdate(), secretsManagerAPI, TestSecretsManagerDriver(), SecretsManagerAPI, NewSecretsManagerDriver(), newSecretsManagerDriver(), fakeManager, fakeSM (+1 more)
-
-### Community 39 - "Value"
+### Community 38 - "Model"
 Cohesion: 0.05
-Nodes (64): PolicyDecl, assertPolicyDocument(), assertPolicyName(), filled(), finiteJSON(), jsTruthy(), jsUnits(), exportTargets() (+56 more)
+Nodes (27): Bus, eventMethod, EventTrigger, Function, IncludeFile, JwtSettings, Model, pathCall (+19 more)
+
+### Community 39 - "permissions.go"
+Cohesion: 0.04
+Nodes (78): PolicyDecl, PartialError, behavior, assertPolicyDocument(), assertPolicyName(), filled(), finiteJSON(), jsTruthy() (+70 more)
 
 ### Community 40 - "DesiredEntry"
 Cohesion: 0.03
-Nodes (85): Adopted, AdoptHint, byDomain, Driver, DriverContext, fake, fakeAdopter, Outputs (+77 more)
+Nodes (79): Adopted, AdoptHint, byDomain, Driver, DriverContext, fake, fakeAdopter, Outputs (+71 more)
 
 ### Community 41 - "TableKey"
 Cohesion: 0.05
-Nodes (35): DynamoDbTableDriver, _from_dynamo(), _to_dynamo(), MemoryTableDriver, _order(), reset_memory_tables(), _check_attribute(), item_bytes() (+27 more)
+Nodes (37): DynamoDbTableDriver, _from_dynamo(), _to_dynamo(), MemoryTableDriver, _order(), reset_memory_tables(), _check_attribute(), item_bytes() (+29 more)
 
 ### Community 42 - "cdn.py"
 Cohesion: 0.05
-Nodes (47): cdn, AcmCertDriver, _assert_supported(), _boto(), CDN, CdnDriver, CdnInfo, Cert (+39 more)
+Nodes (49): cdn, AcmCertDriver, _assert_supported(), _boto(), CDN, CdnDriver, CdnInfo, Cert (+41 more)
 
 ### Community 43 - "File"
-Cohesion: 0.08
-Nodes (19): declaredNameOf(), moduleSpecifiers(), wrappedDefaultExport(), declFunction(), plainLiteral(), memberFunction(), traceableExport(), bind() (+11 more)
+Cohesion: 0.09
+Nodes (17): StoreCall, declaredNameOf(), functionNode(), wrappedDefaultExport(), summarize(), traceableExport(), bind(), insideNamespace() (+9 more)
 
 ### Community 44 - "Project"
 Cohesion: 0.05
-Nodes (31): localeLess(), projectBefore(), moduleSpecifiers(), asserted(), memberName(), staticMember(), holdsData(), ownerNames() (+23 more)
+Nodes (33): TopLevel(), TopLevelAt(), moduleSpecifiers(), memberName(), staticMember(), holdsData(), ownerNames(), parameterProperties() (+25 more)
 
 ### Community 45 - "go_pkg_encoding_json"
 Cohesion: 0.05
-Nodes (61): objectPathCase, TestWebSiteDeclWithCorsAndFiles(), cacheMatches(), stringsValue(), jsonUnmarshal(), assertMultipart(), corsOf(), sameJSON() (+53 more)
+Nodes (62): TestWebSiteDeclWithCorsAndFiles(), cacheMatches(), stringsValue(), corsOf(), sameJSON(), siteMetadata(), websiteOf(), Rules() (+54 more)
 
 ### Community 46 - "Object"
-Cohesion: 0.03
-Nodes (88): broadStatements(), bucketWildcard(), IncompleteSpec(), TestIncompleteSpecKeepsFirstPrevious(), originsOf(), TestOriginsOfReadsTheAttachedList(), str(), TestZipIsDeterministicAndReadable() (+80 more)
+Cohesion: 0.05
+Nodes (47): outputRef(), SameTarget(), computeURL(), InvalidateCache(), namesFor(), publicRefused(), relative(), authorizedDomain() (+39 more)
 
 ### Community 47 - "net/http.Client"
-Cohesion: 0.22
-Nodes (10): differences(), optionString(), outputsOf(), outputString(), wantedOf(), client, database, Deps (+2 more)
+Cohesion: 0.15
+Nodes (12): googleRequester, differences(), optionString(), outputsOf(), outputString(), wantedOf(), truncate(), client (+4 more)
 
 ### Community 48 - "routes.go"
-Cohesion: 0.08
-Nodes (35): EnvUse, EnvVar, routeEntry, behaviorCount(), LocaleCompare(), Compare(), Supported(), TestCompareOrdersLikeICU() (+27 more)
-
-### Community 49 - "cdn/aws.go"
-Cohesion: 0.20
-Nodes (6): foundCertificate, acmAPI, acmDriver, cloudFrontAPI, cloudFrontDriver, foundFromDetail()
+Cohesion: 0.14
+Nodes (25): behaviorCount(), Compare(), Supported(), TestCompareOrdersLikeICU(), weights(), localeCompare(), localeCompare(), sortLocale() (+17 more)
 
 ### Community 50 - "Open"
-Cohesion: 0.09
-Nodes (25): Foreign, Python, architectureIn(), DeclaredArchitecture(), Load(), recoverTo(), ProjectName(), readGo() (+17 more)
+Cohesion: 0.08
+Nodes (35): Foreign, foreignFunction(), foreignNameOf(), gcpRuntimeList(), gcpSourceSettings(), architectureIn(), DeclaredArchitecture(), Load() (+27 more)
 
 ### Community 51 - "cloudfront_adopt.go"
-Cohesion: 0.10
-Nodes (37): attachedBehavior, attachedOrigin, cdnBehavior, cdnSpec, distributionInputs, functionOrigin, jsonMap, overwrite (+29 more)
+Cohesion: 0.14
+Nodes (30): distributionInputs, functionOrigin, jsonMap, TestManagedViewIgnoresTheSiteOriginIdAndHttpVersion(), attachedOf(), distributionMap(), isSiteOrigin(), managedView() (+22 more)
 
 ### Community 52 - "BlobStoreWebSite"
 Cohesion: 0.03
 Nodes (8): file_cloudgear_v1_blob_proto_rawDescGZIP(), BlobProvider, BlobStore, BlobStoreWebSite, CacheControlRule, CorsMethod, CorsRule, SiteFiles
 
 ### Community 53 - "must"
-Cohesion: 0.04
-Nodes (139): The Go front end, failingBody, ForeignHandler, LambdaOption, RouteOption, RouterOption, runRaw(), TestAsyncEventsTolerateOddFieldTypesAndMatchClassification() (+131 more)
+Cohesion: 0.03
+Nodes (147): The Go front end, failingBody, ForeignHandler, LambdaOption, Response, ResponseOption, Result, RouteOption (+139 more)
 
 ### Community 54 - "go/ast.Expr"
-Cohesion: 0.19
-Nodes (11): importOf(), libCall(), libSel(), typeIdent(), unparen(), Decl, declKind, fieldDecl (+3 more)
+Cohesion: 0.16
+Nodes (13): defaultName(), importOf(), libCall(), libSel(), typeIdent(), unparen(), Decl, declKind (+5 more)
 
 ### Community 55 - "BlobStore"
-Cohesion: 0.04
-Nodes (21): driver registries, BlobDriver, BlobStore, check_s3_bucket_name(), _encode_component(), normalize_blob_path(), parse_blob_uri(), register_blob_driver() (+13 more)
+Cohesion: 0.03
+Nodes (40): driver registries, BlobDriver, BlobStore, check_s3_bucket_name(), _encode_component(), normalize_blob_path(), parse_blob_uri(), register_blob_driver() (+32 more)
 
 ### Community 56 - "test_functions.py"
 Cohesion: 0.06
 Nodes (59): Error, _MalformedPath, Principal, Response, call(), echo(), FakeHeaders, FakeRequest (+51 more)
 
-### Community 57 - "DNS"
+### Community 57 - "dns/index.ts"
 Cohesion: 0.04
-Nodes (17): cert, dns, cert, dns, cert, dns, dns, one (+9 more)
+Nodes (15): dns, mailer, cert, dns, cert, dns, dns, files (+7 more)
 
 ### Community 58 - "network/index.ts"
-Cohesion: 0.04
-Nodes (20): cache, router, network, cache, net, network, network, network (+12 more)
+Cohesion: 0.05
+Nodes (18): cache, net, net, network, network, network, vpc, network (+10 more)
 
 ### Community 59 - ".NamedChildren"
 Cohesion: 0.08
-Nodes (24): aliasLiteral(), destructuredKey(), keyName(), mappedShape(), memberKey(), overloaded(), returnText(), sameShape() (+16 more)
+Nodes (25): firstParameter(), aliasLiteral(), destructuredKey(), keyName(), mappedShape(), memberKey(), overloaded(), returnText() (+17 more)
 
 ### Community 60 - "http.ts"
 Cohesion: 0.04
-Nodes (66): h(), register(), router, ALGORITHMS, Authenticator, INVALID_TOKEN, JwtAuthenticator, JwtAuthOptions (+58 more)
+Nodes (63): ALGORITHMS, Authenticator, INVALID_TOKEN, JwtAuthenticator, JwtAuthOptions, HandlerOptions, ANY_METHOD, assertMethod() (+55 more)
 
 ### Community 61 - "instance/index.ts"
 Cohesion: 0.04
-Nodes (14): cache, cache, net, cache, cache, net, net, net (+6 more)
+Nodes (14): network, cache, cache, net, cache, net, net, net (+6 more)
 
-### Community 62 - "Cert"
+### Community 62 - "DNS"
 Cohesion: 0.04
-Nodes (17): files, make(), cdn, cert, dns, site, cdn, cert (+9 more)
+Nodes (18): dns, mailer, bucket, cert, dns, make(), cert, dns (+10 more)
 
 ### Community 63 - "DesiredEntries"
+Cohesion: 0.10
+Nodes (36): attachedSpec(), capability(), DesiredEntries(), idOf(), kvObject(), m(), mapCronError(), num() (+28 more)
+
+### Community 65 - "events/events.go"
 Cohesion: 0.06
-Nodes (56): TestZoneDeclaredTwiceIsOneBlockAndUnflaggedDeclarationsJoinIt(), attachedSpec(), capability(), DesiredEntries(), idOf(), kvObject(), m(), mapCronError() (+48 more)
-
-### Community 64 - "Generate"
-Cohesion: 0.27
-Nodes (9): bundleHashes(), TestGoBundlerMatchesTheRecordedBundleHashes(), dedupe(), Generate(), GenerateWith(), secretWithAll(), Options, Result (+1 more)
-
-### Community 65 - "TestConformance"
-Cohesion: 0.16
-Nodes (16): Option, PublishOption, TestConformance(), CheckBusName(), EnvVarFor(), New(), memoryBus(), TestChecks() (+8 more)
+Nodes (39): Bus, Driver, DriverFactory, DriverOptions, Event, EventBridgeAPI, eventBridgeDriver, fakeBridge (+31 more)
 
 ### Community 67 - "EventBus"
 Cohesion: 0.14
@@ -1129,24 +1121,24 @@ Cohesion: 0.10
 Nodes (42): CheckEnvFileIgnored(), CheckEnvironment(), Groups(), Region(), Set(), Status(), basic(), binding() (+34 more)
 
 ### Community 70 - "CDN"
-Cohesion: 0.04
-Nodes (19): reads(), store, reads(), store, cert, dns, files, cert (+11 more)
+Cohesion: 0.03
+Nodes (25): dns, files, wildcard, dns, files, wildcard, dns, wildcard (+17 more)
 
 ### Community 71 - "go/secrets/secrets.go"
 Cohesion: 0.06
 Nodes (45): blob, cache, cloudgear Go libraries, secrets, expectError(), TestConformance(), hydrate(), hydratedMatches() (+37 more)
 
 ### Community 72 - "aws/lambda_test.go"
-Cohesion: 0.16
-Nodes (43): TestLambdaAdoptIsNilWhenTheFunctionIsMissing(), TestLambdaAdoptRefusesAnARNOfAnotherFunction(), num(), strArray(), accountOf(), baseOutputs(), currentOf(), fnEntry() (+35 more)
+Cohesion: 0.14
+Nodes (44): checkMarkerEntry(), TestLambdaAdoptIsNilWhenTheFunctionIsMissing(), TestLambdaAdoptRefusesAnARNOfAnotherFunction(), num(), strArray(), accountOf(), baseOutputs(), currentOf() (+36 more)
 
-### Community 73 - "json"
-Cohesion: 0.04
-Nodes (33): artifact, Cache, cloudgear (Python), debug, Deploying with `cloudgear generate`, dns, functions, Table (+25 more)
+### Community 73 - "dataclasses"
+Cohesion: 0.08
+Nodes (17): The Python front end, artifact, Cache, cloudgear (Python), Deploying with `cloudgear generate`, dns, functions, register_dns_driver() (+9 more)
 
 ### Community 74 - "schema.test.ts"
-Cohesion: 0.10
-Nodes (22): ProviderOptions, CacheOptions, CACHE_FIELDS, CdnOptions, CertOptions, EventMatch, ScheduleSpec, ANY_METHOD (+14 more)
+Cohesion: 0.14
+Nodes (16): CacheOptions, CACHE_FIELDS, EventMatch, METHODS, ACCESS_FIELDS, AUTHENTICATIONS, FUNCTION_ROUTER_FIELDS, FUNCTION_ROUTER_ROUTE_FIELDS (+8 more)
 
 ### Community 75 - "Operation"
 Cohesion: 0.15
@@ -1157,52 +1149,48 @@ Cohesion: 0.05
 Nodes (19): queue, reader, shared, p, one, two, p, p (+11 more)
 
 ### Community 77 - "Dump"
-Cohesion: 0.32
-Nodes (12): Dump(), FileName(), Redact(), newFake(), page(), summary(), TestDumpAllListsEveryAliasedDistributionAcrossPages(), TestDumpLookupIsCaseInsensitiveSkipsUnaliasedItemsAndWritesEachDistributionOnce() (+4 more)
+Cohesion: 0.33
+Nodes (11): Dump(), FileName(), newFake(), page(), summary(), TestDumpAllListsEveryAliasedDistributionAcrossPages(), TestDumpLookupIsCaseInsensitiveSkipsUnaliasedItemsAndWritesEachDistributionOnce(), TestDumpOddDomainNamesCannotLeaveTheDirectory() (+3 more)
 
 ### Community 78 - "go/dns/dns.go"
 Cohesion: 0.09
-Nodes (39): TestGoZipLimits(), conformanceCase, DNS, DriverFactory, DriverOptions, Option, TokenSource, check() (+31 more)
+Nodes (36): TestGoZipLimits(), conformanceCase, DriverFactory, Option, TokenSource, check(), loadConformance(), TestConformance() (+28 more)
 
 ### Community 79 - ".get"
-Cohesion: 0.05
-Nodes (23): h(), router, store, h(), router, store, h(), router (+15 more)
+Cohesion: 0.25
+Nodes (4): h(), router, reads(), store
 
 ### Community 80 - "New"
 Cohesion: 0.04
-Nodes (62): CDN, Cert, CertDriver, CertDriverFactory, CertDriverOptions, CertInfo, CertOption, CertState (+54 more)
+Nodes (52): CDN, Cert, CertDriver, CertDriverFactory, CertDriverOptions, CertInfo, CertOption, CertState (+44 more)
 
 ### Community 81 - "Cdn"
-Cohesion: 0.04
-Nodes (11): file_cloudgear_v1_cache_proto_rawDescGZIP(), file_cloudgear_v1_cdn_proto_rawDescGZIP(), Cdn, Cache, CacheEngine, CacheProvider, CacheSize, CdnProvider (+3 more)
+Cohesion: 0.06
+Nodes (6): file_cloudgear_v1_cdn_proto_rawDescGZIP(), Cdn, CdnProvider, isCdn_Origin, MethodRouting, PriceClass
 
-### Community 82 - "graph/graph_test.go"
-Cohesion: 0.27
-Nodes (9): positions(), sample(), TestSVGDrawsEveryNodeAndEdgeLabel(), TestSVGDrawsTriggersApartFromCalls(), TestSVGDropsEmptyColumnsAndEdgesToUnknownNodes(), TestSVGEscapesAndShortensLabels(), TestSVGIsDeterministic(), TestSVGIsWellFormedXML() (+1 more)
+### Community 82 - "clients"
+Cohesion: 0.08
+Nodes (23): apiGatewayDriver, certificateDriver, certificateSpec, clients, DNSFactory, sesDriver, sesSpec, apiGatewayIgnoreMissing() (+15 more)
 
 ### Community 83 - "gen-schema.ts"
-Cohesion: 0.18
-Nodes (13): @bufbuild/protobuf@^2.17.0, @bufbuild/protobuf, generate(), enumLines(), labelOf(), messageLines(), valueNameOf(), literal() (+5 more)
-
-### Community 84 - "MemoryAPI"
-Cohesion: 0.18
-Nodes (3): MemoryAPI, putHook, slowAPI
+Cohesion: 0.08
+Nodes (22): @bufbuild/protobuf@^2.17.0, @bufbuild/protobuf, Respond, generate(), enumLines(), labelOf(), messageLines(), valueNameOf() (+14 more)
 
 ### Community 85 - "on"
-Cohesion: 0.05
-Nodes (16): bus, bus, bus, bus, Handlers, bus, Handlers, bus (+8 more)
+Cohesion: 0.04
+Nodes (21): bus, bus, bus, bus, Handlers, handlers, Handlers, bus (+13 more)
 
 ### Community 86 - "github.com/aws/aws-sdk-go-v2/service/ec2.Options"
-Cohesion: 0.11
-Nodes (4): EC2API, fakeEC2, init(), startsWithCode()
+Cohesion: 0.10
+Nodes (5): EC2API, fakeEC2, contains(), init(), startsWithCode()
 
 ### Community 87 - "github.com/aws/aws-sdk-go-v2/service/ssm.Options"
 Cohesion: 0.11
 Nodes (11): fakeSSM, SSMAPI, fakeSSM, TestSSMReadsWithDecryptionListsByPathAndWritesSecureStrings(), ssmAPI, fakeSSM, TestSSMDriver(), SSMAPI (+3 more)
 
 ### Community 88 - "cdn/index.ts"
-Cohesion: 0.05
-Nodes (14): cert, dns, bucket, cert, dns, CertProvider, assertCertProvider(), PriceClass (+6 more)
+Cohesion: 0.04
+Nodes (27): api, cert, dns, apiCert, dns, bucket, cert, dns (+19 more)
 
 ### Community 90 - "security.yml"
 Cohesion: 0.20
@@ -1210,71 +1198,63 @@ Nodes (9): continue-on-error, runs-on, timeout-minutes, concurrency, cancel-in-p
 
 ### Community 91 - "stream/index.ts"
 Cohesion: 0.06
-Nodes (7): assertStreamName(), DEFAULT_RETENTION_HOURS, DEFAULT_SHARDS, Stream, StreamMode, StreamOptions, StreamProvider
+Nodes (6): DEFAULT_RETENTION_HOURS, DEFAULT_SHARDS, Stream, StreamMode, StreamOptions, StreamProvider
 
 ### Community 92 - "typing"
-Cohesion: 0.09
-Nodes (18): MemoryMailDriver, reset_memory_mail(), _content(), SesMailDriver, address_domain(), _list(), MailDriver, Mailer (+10 more)
-
-### Community 93 - "github.com/aws/aws-sdk-go-v2/service/ecr.Options"
-Cohesion: 0.06
-Nodes (4): ECRAPI, fakeECR, fakeKinesis, KinesisAPI
+Cohesion: 0.10
+Nodes (17): memory_mail(), MemoryMailDriver, reset_memory_mail(), _content(), SesMailDriver, MailDriver, Message, FakeSes (+9 more)
 
 ### Community 96 - "registry/index.ts"
+Cohesion: 0.07
+Nodes (4): DEFAULT_KEEP_UNTAGGED_DAYS, Registry, RegistryOptions, RegistryProvider
+
+### Community 97 - "go_pkg_reflect"
+Cohesion: 0.08
+Nodes (31): closingQuote(), jsTrim(), Parse(), ParseOrdered(), TestParse(), TestParseErrorsNameTheLineAndNeverTheValue(), TestParseOrderedListsKeysInFirstSeenOrder(), unescape() (+23 more)
+
+### Community 98 - "events/index.ts"
 Cohesion: 0.06
-Nodes (5): assertRepositoryName(), DEFAULT_KEEP_UNTAGGED_DAYS, Registry, RegistryOptions, RegistryProvider
-
-### Community 97 - "debug_test.go"
-Cohesion: 0.14
-Nodes (19): account, parseFailure, Debug(), DebugLazy(), encode(), ErrorSummary(), finite(), IsDebug() (+11 more)
-
-### Community 98 - "conformance-events.test.ts"
-Cohesion: 0.10
-Nodes (23): Events: `@cloudgear/events`, assertBusName(), createEventDriver(), EventDriver, EventDriverFactory, EventDriverOptions, EventProvider, factories (+15 more)
+Nodes (34): bus, emit(), a, b, emit(), bus, p(), both() (+26 more)
 
 ### Community 99 - "cron.ts"
 Cohesion: 0.18
 Nodes (12): Conformance fixtures, DAYS, expandDaysOfWeek(), FIELDS, FieldSpec, fieldValue(), MONTHS, normalizeCron() (+4 more)
 
-### Community 101 - "WithSiteChanges"
-Cohesion: 0.31
-Nodes (10): DescribeDiff(), DiffSite(), Fingerprint(), ReadManifest(), TestFingerprintMatchesTheTypeScript(), TestManifestAndDiff(), TestWithSiteChanges(), WithSiteChanges() (+2 more)
+### Community 101 - "events.py"
+Cohesion: 0.09
+Nodes (17): Table, EventBridgeDriver, memory_events(), MemoryEventDriver, reset_memory_events(), check_bus_name(), check_event_source(), check_event_type() (+9 more)
 
 ### Community 102 - "Router"
 Cohesion: 0.03
-Nodes (78): googleRequester, Endpoints(), site(), server, asyncEvent, Authenticator, captured, compiledPath (+70 more)
+Nodes (76): declares(), server, asyncEvent, Authenticator, captured, compiledPath, conformanceFixtures, FetchOptions (+68 more)
 
 ### Community 103 - "golang_test.go"
 Cohesion: 0.12
 Nodes (47): TestGoLoopDetection(), gcpGoProject(), gcpGoSource(), TestGoOnGCPDefaultsTheRuntimeAndEntryPoint(), TestGoOnGCPIsAForeignSourceFunction(), TestGoOnGCPRefusals(), TestGoRuntimeAndEntryPointNeedProviderGCP(), NewGo() (+39 more)
 
-### Community 104 - "Save"
-Cohesion: 0.47
-Nodes (3): Save(), TestFileModes(), LocalStore
+### Community 104 - "State"
+Cohesion: 0.09
+Nodes (28): assertNoUnsavedState(), findUnsavedStates(), printDeployed(), saver(), shown(), uniqueUnsavedFile(), writeEndpoints(), bucketOfARN() (+20 more)
 
 ### Community 107 - "iam/index.ts"
 Cohesion: 0.05
-Nodes (20): p, p, p, p, p, p, p, data (+12 more)
+Nodes (22): p, p, p, p, p, data, other, p (+14 more)
 
 ### Community 108 - "bundle/bundle.go"
-Cohesion: 0.12
-Nodes (26): Include, Options, Request, Result, Route, Secrets, entrySource(), HashBundle() (+18 more)
+Cohesion: 0.15
+Nodes (27): Include, Options, Request, Result, Route, Secrets, entrySource(), HashBundle() (+19 more)
 
 ### Community 109 - "ReadSecretRef"
 Cohesion: 0.28
 Nodes (7): ReadSecretRef(), SetMemorySecret(), TestReadSecretRefHonoursTheMemoryDriver(), TestReadSecretRefMissingSecretIsExplained(), TestReadSecretRefPrefersTheEnvironmentThenTheStore(), useStore(), SecretStore
 
 ### Community 111 - "SecretStore"
-Cohesion: 0.07
-Nodes (5): file_cloudgear_v1_secret_proto_rawDescGZIP(), SecretRef, SecretProvider, SecretService, SecretStore
-
-### Community 112 - ".publish"
-Cohesion: 0.08
-Nodes (17): bus, emit(), bus, emit(), bus, p(), charge(), emit() (+9 more)
+Cohesion: 0.09
+Nodes (4): file_cloudgear_v1_secret_proto_rawDescGZIP(), SecretProvider, SecretService, SecretStore
 
 ### Community 114 - "Context"
-Cohesion: 0.14
-Nodes (17): core, all_of(), any_of(), authenticated(), claim(), check(), guard(), decorate() (+9 more)
+Cohesion: 0.15
+Nodes (18): core, all_of(), any_of(), authenticated(), claim(), check(), guard(), decorate() (+10 more)
 
 ### Community 115 - "Mailer"
 Cohesion: 0.08
@@ -1286,11 +1266,11 @@ Nodes (4): file_cloudgear_v1_table_proto_rawDescGZIP(), Table, TableKeyType, Tab
 
 ### Community 117 - "runApply"
 Cohesion: 0.08
-Nodes (45): Factory, ask(), driverEnv(), gitUserName(), parseExtraTags(), printDeployed(), runApply(), TestApplyThenDestroyWithFakeDriver() (+37 more)
+Nodes (42): ask(), driverEnv(), gitUserName(), parseExtraTags(), runApply(), runDumpDistributions(), runInvalidate(), runImport() (+34 more)
 
 ### Community 118 - "Root"
-Cohesion: 0.13
-Nodes (15): checkGCPSourceZip(), checkMarkerEntry(), checkTree(), exists(), ReadModule(), readModuleAt(), checkGCPGoZip(), checkGoZip() (+7 more)
+Cohesion: 0.15
+Nodes (13): checkGCPSourceZip(), checkTree(), exists(), ReadModule(), readModuleAt(), checkGCPGoZip(), checkGoZip(), checkZip() (+5 more)
 
 ### Community 120 - "cloudgear"
 Cohesion: 0.25
@@ -1309,8 +1289,8 @@ Cohesion: 0.07
 Nodes (27): runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group, BASE_REF, BASE_SHA (+19 more)
 
 ### Community 124 - "Function"
-Cohesion: 0.13
-Nodes (18): BundleReader, fakeBundles, File, Reader, hashContents(), includedPath(), TestHashContentsOrdersIncludedFilesByUTF16LikeHashBundle(), utf16Less() (+10 more)
+Cohesion: 0.12
+Nodes (20): BundleReader, fakeBundles, File, Reader, hashContents(), includedPath(), TestHashContentsOrdersIncludedFilesByUTF16LikeHashBundle(), utf16Less() (+12 more)
 
 ### Community 125 - "message"
 Cohesion: 0.21
@@ -1322,11 +1302,11 @@ Nodes (7): cronField, TestCronUsesJavaScriptWhitespace(), TestCronValidation(), 
 
 ### Community 128 - "generateWith"
 Cohesion: 0.09
-Nodes (36): Option, absolute(), TestLoopNoticesNameEachCallInALoop(), blobEnvVar(), cacheEnvVar(), cacheID(), ceilMB(), databaseID() (+28 more)
+Nodes (30): Frontend, absolute(), TestLoopNoticesNameEachCallInALoop(), blobEnvVar(), cacheEnvVar(), cacheID(), ceilMB(), databaseID() (+22 more)
 
 ### Community 129 - "ref_bun_test"
-Cohesion: 0.06
-Nodes (23): Respond, findUp(), readDeployedCdn(), servesRouter(), main(), Mode, planTests(), resolveImport() (+15 more)
+Cohesion: 0.07
+Nodes (18): bodyBytes(), CdnClient, cdnClient(), CdnClientOptions, pageOrigin(), sha256Hex(), WRITES, main() (+10 more)
 
 ### Community 130 - "main_test.go"
 Cohesion: 0.17
@@ -1341,32 +1321,32 @@ Cohesion: 0.08
 Nodes (25): concurrency, cancel-in-progress, group, run, jobs, test, name, on (+17 more)
 
 ### Community 133 - "cache.go"
-Cohesion: 0.36
-Nodes (10): Option, New(), TestCacheValidationOrderAndValues(), TestDeclarationIsChecked(), TestEngineAndSizeOptions(), TestLocationHostAndPort(), WithEngine(), WithSize() (+2 more)
+Cohesion: 0.18
+Nodes (13): Cache, Option, EnvVarFor(), New(), TestCacheValidationOrderAndValues(), TestDeclarationIsChecked(), TestEngineAndSizeOptions(), TestLocationHostAndPort() (+5 more)
 
 ### Community 134 - "Project"
-Cohesion: 0.15
-Nodes (13): newBudget(), defaultName(), unsupported(), Artifact, Blob, Event, newCall, Project (+5 more)
+Cohesion: 0.16
+Nodes (12): newBudget(), unsupported(), Artifact, Blob, Event, newCall, Project, Route (+4 more)
 
 ### Community 135 - "s3api_test.go"
-Cohesion: 0.15
-Nodes (14): classify(), NewSDK(), s3Error(), sdkAgainst(), TestSDKErrorsMapToSentinels(), TestSDKFollowsA400WithARegionHeader(), TestSDKFollowsARegionRedirect(), TestSDKGetAndDelete() (+6 more)
+Cohesion: 0.14
+Nodes (15): load(), classify(), NewSDK(), s3Error(), sdkAgainst(), TestSDKErrorsMapToSentinels(), TestSDKFollowsA400WithARegionHeader(), TestSDKFollowsARegionRedirect() (+7 more)
 
 ### Community 136 - "cert-driver.ts"
-Cohesion: 0.13
-Nodes (13): BUILT_IN, CertDriverFactory, CertDriverOptions, CertState, factories, registerCertDriver(), ACM_REGION, AcmCertDriver (+5 more)
+Cohesion: 0.20
+Nodes (7): CertState, ACM_REGION, AcmCertDriver, ALL_STATUSES, createAcmDriver(), RANK, STATES
 
 ### Community 137 - "cdn_test.go"
-Cohesion: 0.15
-Nodes (14): deployedFile, ArtifactOption, EventInfo, forwardedContext, forwardedRequest, Schedule, TestWithArtifactIsChecked(), WithArchitecture() (+6 more)
+Cohesion: 0.16
+Nodes (17): deployedFile, ArtifactOption, EventInfo, forwardedContext, forwardedRequest, Schedule, TestWithArtifactIsChecked(), WithArchitecture() (+9 more)
 
 ### Community 138 - "devDependencies"
 Cohesion: 0.09
 Nodes (23): devDependencies, @aws-crypto/sha256-js@^5.2.0, @aws-sdk/client-dynamodb@3.1189.0, @aws-sdk/client-sesv2@3.1189.0, @aws-sdk/lib-dynamodb@3.1189.0, @biomejs/biome@^2.6.10, @bufbuild/buf@^1.76.0, jose@^6.3.1 (+15 more)
 
 ### Community 139 - "desired"
-Cohesion: 0.09
-Nodes (37): origin, block(), insert(), TestInsertAddsBlocksToTheMatchingBlock(), TestRedactLeavesAConfigWithoutCustomHeadersAlone(), eventPattern(), adopter(), TestAdoptIsNilWhenMissingAndNotesADifferentRegion() (+29 more)
+Cohesion: 0.14
+Nodes (26): adopter(), TestAdoptIsNilWhenMissingAndNotesADifferentRegion(), TestAdoptRecordsAMatchingProjectWithoutAllowDestroy(), NewDrivers(), desired(), newFake(), outputsMap(), serveNeon() (+18 more)
 
 ### Community 140 - "cdn/package.json"
 Cohesion: 0.07
@@ -1376,12 +1356,16 @@ Nodes (31): browser, ./cdn-driver, ./cdn-driver.ts, ./cert-driver, ./cert-driver
 Cohesion: 0.09
 Nodes (22): assist, enabled, noStaticOnlyClass, files, includes, formatter, enabled, linter (+14 more)
 
+### Community 142 - "eventsHarness"
+Cohesion: 0.14
+Nodes (32): TestScheduleAdoptIsNilWhenMissingAndRefusesAForeignARN(), apiContext(), apiEntry(), apiHarness(), TestAPIGatewayCreate(), TestAPIGatewayDelete(), TestAPIGatewayDeleteKeepsForeignDNSAndDomain(), TestAPIGatewayFailureAfterTheAPIExistsIsPartial() (+24 more)
+
 ### Community 143 - "core.go"
-Cohesion: 0.06
-Nodes (57): Check, Principal, Request, Response, ResponseOption, AllOf(), AnyOf(), Authenticated() (+49 more)
+Cohesion: 0.08
+Nodes (47): Check, Principal, Request, AllOf(), AnyOf(), Authenticated(), Claim(), ClaimEquals() (+39 more)
 
 ### Community 144 - "fakeDynamo"
-Cohesion: 0.16
+Cohesion: 0.15
 Nodes (5): NewDynamoDBDriver(), newDynamoDBDriver(), TestDynamoDBDriver(), DynamoDBAPI, fakeDynamo
 
 ### Community 145 - ".pos"
@@ -1412,53 +1396,45 @@ Nodes (3): file_cloudgear_v1_dns_proto_rawDescGZIP(), Dns, DnsProvider
 Cohesion: 0.10
 Nodes (20): concurrency, cancel-in-progress, group, jobs, test, name, on, schedule (+12 more)
 
-### Community 153 - "SecretStore"
-Cohesion: 0.10
-Nodes (9): everything, store, app, store, app, store, everything, store (+1 more)
-
 ### Community 154 - "package.json"
-Cohesion: 0.05
-Nodes (60): bugs, url, dependencies, @aws-sdk/client-acm@^3.1189.0, @aws-sdk/client-cloudfront@^3.1189.0, @aws-sdk/client-eventbridge@^3.1189.0, @aws-sdk/client-route-53@^3.1189.0, @aws-sdk/client-s3@^3.1189.0 (+52 more)
+Cohesion: 0.04
+Nodes (63): bugs, url, dependencies, @aws-sdk/client-acm@^3.1189.0, @aws-sdk/client-cloudfront@^3.1189.0, @aws-sdk/client-eventbridge@^3.1189.0, @aws-sdk/client-route-53@^3.1189.0, @aws-sdk/client-s3@^3.1189.0 (+55 more)
 
 ### Community 155 - "table/package.json"
 Cohesion: 0.11
 Nodes (20): optional, optional, dependencies, @cloudgear/debug@workspace:*, exports, ./drivers/dynamodb, ./drivers/memory, @aws-sdk/client-dynamodb (+12 more)
 
 ### Community 156 - "mail_test.go"
-Cohesion: 0.18
-Nodes (16): optionsOf(), newMailer(), TestDeclarationsAreChecked(), TestMessagesAreChecked(), TestSenderPrecedence(), TestSendUsesTheDefaultSender(), TestSESRequest(), TestSubjectLengthCountsUTF16Units() (+8 more)
+Cohesion: 0.24
+Nodes (17): optionsOf(), contains(), factoryOf(), New(), Register(), TestDeclarationsAreChecked(), TestSESRequest(), WithConfigurationSet() (+9 more)
 
 ### Community 157 - "CloudFrontAPI"
 Cohesion: 0.15
 Nodes (3): CloudFrontAPI, fakeCloudFront, invalidateDistribution()
 
 ### Community 158 - "Project"
-Cohesion: 0.18
-Nodes (15): checkForbiddenImport(), dottedText(), forbiddenDotted(), Load(), parentName(), recoverTo(), refFor(), TestLoadStopsAtTheDeadline() (+7 more)
+Cohesion: 0.23
+Nodes (10): checkForbiddenImport(), dottedText(), forbiddenDotted(), parentName(), refFor(), position(), importBinding, ImportRef (+2 more)
 
 ### Community 159 - "Hold"
-Cohesion: 0.20
-Nodes (12): Hold(), holdStore(), TestAnInterruptWhileTakingTheLockDoesNotLeaveItBehind(), TestHoldInterruptsOnceThenExits(), TestHoldReleaseGivesUpAfterTheTimeout(), TestHoldTakesAndReleasesTheLock(), TestHoldWithLocalStateHoldsNothing(), TestReadLock() (+4 more)
+Cohesion: 0.17
+Nodes (13): Hold(), holdStore(), TestAnInterruptWhileTakingTheLockDoesNotLeaveItBehind(), TestHoldInterruptsOnceThenExits(), TestHoldReleaseGivesUpAfterTheTimeout(), TestHoldTakesAndReleasesTheLock(), TestHoldWithLocalStateHoldsNothing(), TestReadLock() (+5 more)
 
 ### Community 160 - "fakeCloudFront"
-Cohesion: 0.29
+Cohesion: 0.33
 Nodes (5): Invalidate(), NewClient(), fakeCDN, API, fakeCloudFront
 
-### Community 161 - "events.py"
+### Community 161 - ".url"
 Cohesion: 0.05
-Nodes (33): Cache, EventBridgeDriver, memory_events(), MemoryEventDriver, reset_memory_events(), check_bus_name(), check_event_source(), check_event_type() (+25 more)
-
-### Community 162 - ".do"
-Cohesion: 0.03
-Nodes (4): APIGatewayAPI, EventsAPI, fakeCloud, LambdaAPI
+Nodes (42): Cache, RateLimit, address_domain(), _list(), Mailer, expand(), load(), run() (+34 more)
 
 ### Community 163 - "Cert"
 Cohesion: 0.12
 Nodes (3): file_cloudgear_v1_cert_proto_rawDescGZIP(), Cert, CertProvider
 
 ### Community 164 - "publish-two.ts"
-Cohesion: 0.16
-Nodes (7): a, b, emit(), a, b, d, emit()
+Cohesion: 0.33
+Nodes (4): a, b, d, emit()
 
 ### Community 165 - "mail/package.json"
 Cohesion: 0.12
@@ -1472,9 +1448,9 @@ Nodes (8): A Go cloudgear CLI, with a library per language, Compatibility, Open 
 Cohesion: 0.46
 Nodes (8): steps, steps, steps, steps, if, name, run, uses
 
-### Community 168 - "Policy"
-Cohesion: 0.14
-Nodes (3): file_cloudgear_v1_policy_proto_rawDescGZIP(), Policy, PolicyProvider
+### Community 168 - "google.golang.org/protobuf/reflect/protoreflect.EnumDescriptor"
+Cohesion: 0.05
+Nodes (8): file_cloudgear_v1_cache_proto_rawDescGZIP(), file_cloudgear_v1_policy_proto_rawDescGZIP(), Cache, CacheEngine, CacheProvider, CacheSize, Policy, PolicyProvider
 
 ### Community 170 - "dns/package.json"
 Cohesion: 0.10
@@ -1485,24 +1461,24 @@ Cohesion: 0.13
 Nodes (16): optional, dependencies, @cloudgear/debug@workspace:*, exports, ./drivers/eventbridge, ./drivers/memory, @aws-sdk/client-eventbridge, @cloudgear/debug (+8 more)
 
 ### Community 173 - "Node"
-Cohesion: 0.13
-Nodes (16): AllFunctionLikes(), declaresRouter(), FunctionLikes(), isDeclarationOnly(), isEnvAccess(), isGuardBranch(), isOptionalRead(), isWrite() (+8 more)
+Cohesion: 0.12
+Nodes (19): AllFunctionLikes(), asserted(), declaresRouter(), FunctionLikes(), isDeclarationOnly(), isEnvAccess(), isGuardBranch(), isOptionalRead() (+11 more)
 
 ### Community 174 - "table/memory.go"
-Cohesion: 0.25
-Nodes (7): compareKeys(), copyItem(), deepCopy(), keyText(), newMemoryDriver(), toFloat(), memoryDriver
+Cohesion: 0.23
+Nodes (8): compareKeys(), copyItem(), deepCopy(), keyText(), newMemoryDriver(), ResetMemory(), toFloat(), memoryDriver
 
 ### Community 175 - "matrix"
 Cohesion: 0.29
 Nodes (8): strategy, strategy, build-mode, language, include, module, fail-fast, matrix
 
 ### Community 176 - "timed"
-Cohesion: 0.05
-Nodes (42): orders, place(), unused, Tables: `@cloudgear/table`, createTableDriver(), factories, Item, KeyValue (+34 more)
+Cohesion: 0.06
+Nodes (37): orders, place(), unused, createTableDriver(), factories, Item, KeyValue, QueryInput (+29 more)
 
 ### Community 178 - "permissions"
 Cohesion: 0.05
-Nodes (20): p, p, p, Api, data, data, other, data (+12 more)
+Nodes (22): p, p, data, data, other, data, other, p (+14 more)
 
 ### Community 179 - "compilerOptions"
 Cohesion: 0.13
@@ -1525,84 +1501,80 @@ Cohesion: 0.13
 Nodes (14): compilerOptions, isolatedModules, lib, module, moduleResolution, noEmit, noUncheckedIndexedAccess, resolveJsonModule (+6 more)
 
 ### Community 184 - "Model"
-Cohesion: 0.03
-Nodes (62): ArtifactBuild, CronDecl, foreignBlob, foreignBlobUse, foreignSecretStore, foreignSecretUse, foreignSetup, Function (+54 more)
+Cohesion: 0.04
+Nodes (39): ArtifactBuild, BlobDecl, CronDecl, foreignBlob, foreignBlobUse, foreignSecretStore, foreignSecretUse, foreignSetup (+31 more)
 
 ### Community 185 - "Parse"
 Cohesion: 0.26
 Nodes (7): isJSSpace(), ParseRepeated(), tokenize(), unquote(), parser, token, tokenKind
 
 ### Community 186 - "Contributing"
-Cohesion: 0.12
-Nodes (13): Checks, Code style, Continuous integration, Contributing, Pull requests, Setup, Developing cloudgear, Linting (+5 more)
+Cohesion: 0.33
+Nodes (6): Checks, Code style, Continuous integration, Contributing, Pull requests, Setup
 
 ### Community 187 - ".put"
-Cohesion: 0.06
-Nodes (24): Local, store, tokens, copyOne(), syncAll(), uploads, keep, logs (+16 more)
+Cohesion: 0.21
+Nodes (8): Local, store, tokens, copyOne(), syncAll(), uploads, writer(), BlobData
 
 ### Community 188 - "inherit.ts"
 Cohesion: 0.26
 Nodes (7): inherited(), inheritedOnly(), ownMethod(), statics(), Base, Plain, Sub
 
 ### Community 189 - "core/index.ts"
-Cohesion: 0.09
-Nodes (22): `@cloudgear/core`, apiCert, apiDns, bucket, cdn, router, siteCert, siteDns (+14 more)
+Cohesion: 0.05
+Nodes (34): `@cloudgear/core`, apiCert, apiDns, bucket, cdn, router, siteCert, siteDns (+26 more)
 
 ### Community 190 - "many-cdns.ts"
-Cohesion: 0.05
-Nodes (28): admin, adminCert, adminDns, apiCert, apiDns, files, filesCert, filesDns (+20 more)
+Cohesion: 0.14
+Nodes (12): admin, adminCert, adminDns, apiCert, apiDns, files, filesCert, filesDns (+4 more)
 
 ### Community 192 - "cache/index.ts"
 Cohesion: 0.08
-Nodes (12): cache, cache, cache, a, b, CACHE_ENGINES, CACHE_PROVIDERS, CACHE_SIZES (+4 more)
+Nodes (13): cache, cache, cache, cache, network, cache, CACHE_ENGINES, CACHE_PROVIDERS (+5 more)
 
 ### Community 193 - ".isValue"
-Cohesion: 0.25
-Nodes (3): Bool, Number, String
+Cohesion: 0.13
+Nodes (10): bundleHashes(), TestGoBundlerMatchesTheRecordedBundleHashes(), secretWithAll(), encodeFields(), Quote(), TestQuoteMatchesJSONStringify(), Bool, Message (+2 more)
 
 ### Community 194 - "gobuild_test.go"
-Cohesion: 0.12
-Nodes (40): parse(), runGenerate(), GraphPath(), TestGraphPathSitsBesideTheConfig(), Build(), Exec(), physicalDirInside(), fake() (+32 more)
+Cohesion: 0.14
+Nodes (37): runGenerate(), GraphPath(), TestGraphPathSitsBesideTheConfig(), Build(), Exec(), physicalDirInside(), fake(), needGo() (+29 more)
 
 ### Community 195 - "blob/index.ts"
-Cohesion: 0.12
-Nodes (25): The libraries, assertBuildCommand(), assertCorsRules(), assertGlobs(), assertSiteFiles(), assertStrings(), assertWebSiteDocuments(), BlobClients (+17 more)
+Cohesion: 0.10
+Nodes (27): The libraries, sealdock, data, assertBuildCommand(), assertCorsRules(), assertGlobs(), assertSiteFiles(), assertStrings() (+19 more)
 
 ### Community 196 - "mail/index.ts"
-Cohesion: 0.06
-Nodes (33): Mail: `@cloudgear/mail`, CacheEngine, CacheProvider, CacheSize, createMailDriver(), factories, MailDriver, MailDriverFactory (+25 more)
+Cohesion: 0.08
+Nodes (27): Mail: `@cloudgear/mail`, createMailDriver(), factories, MailDriver, MailDriverFactory, MailDriverOptions, MailMessage, MailProvider (+19 more)
 
 ### Community 197 - "S3Store"
-Cohesion: 0.07
-Nodes (29): assertNoUnsavedState(), findUnsavedStates(), saver(), shown(), uniqueUnsavedFile(), writeEndpoints(), WriteFileAtomic(), writeFileAtomic() (+21 more)
-
-### Community 198 - "AWS drivers for DynamoDB, SES, RDS and Route 53 zones"
-Cohesion: 0.21
-Nodes (9): PartialError, Adoption, AWS drivers for DynamoDB, SES, RDS and Route 53 zones, @aws.DynamoDB, @aws.RDS, @aws.Route53Zone, @aws.SES, Function access (+1 more)
+Cohesion: 0.09
+Nodes (20): relative(), Run(), sameDir(), defaultHolder(), DescribeLock(), exists(), newID(), NewS3Store() (+12 more)
 
 ### Community 199 - "cron/cron.go"
 Cohesion: 0.21
 Nodes (15): checkEventBridgeCron(), mapCron(), normalizeCron(), cronFieldValue(), expandDaysOfWeek(), isASCII(), jsInt(), Normalize() (+7 more)
 
 ### Community 200 - "CertDriver"
-Cohesion: 0.18
-Nodes (6): CertDriver, CertInfo, createCertDriver(), certs, createMemoryCertDriver(), MemoryCertDriver
+Cohesion: 0.13
+Nodes (12): BUILT_IN, CertDriver, CertDriverFactory, CertDriverOptions, CertInfo, CertProvider, createCertDriver(), factories (+4 more)
 
 ### Community 201 - "deploy"
 Cohesion: 0.06
 Nodes (35): runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group, environment, if (+27 more)
 
 ### Community 202 - "mail.go"
-Cohesion: 0.21
-Nodes (12): AddressDomain(), contains(), EnvVarFor(), factoryOf(), New(), Register(), NewMemoryDriver(), Driver (+4 more)
+Cohesion: 0.27
+Nodes (6): AddressDomain(), EnvVarFor(), NewMemoryDriver(), Driver, Mailer, Message
 
 ### Community 204 - "bundle.ts"
 Cohesion: 0.23
 Nodes (11): ADAPTERS, bundleFunction(), BundleRequest, BundleResult, describeBuildFailure(), DRIVER_FACTORIES, hashContents(), INCLUDED_DIR (+3 more)
 
 ### Community 205 - "Contributor Covenant Code of Conduct"
-Cohesion: 0.17
-Nodes (12): 1. Correction, 2. Warning, 3. Temporary Ban, 4. Permanent Ban, Attribution, Contributor Covenant Code of Conduct, Enforcement, Enforcement Guidelines (+4 more)
+Cohesion: 0.11
+Nodes (15): 1. Correction, 2. Warning, 3. Temporary Ban, 4. Permanent Ban, Attribution, Contributor Covenant Code of Conduct, Enforcement, Enforcement Guidelines (+7 more)
 
 ### Community 206 - "compilerOptions"
 Cohesion: 0.17
@@ -1621,8 +1593,8 @@ Cohesion: 0.17
 Nodes (12): with, bun-version, cache-dependency-path, fetch-depth, github_token, go-version-file, if-no-files-found, name (+4 more)
 
 ### Community 211 - ".list"
-Cohesion: 0.06
-Nodes (22): data, f(), both(), first, second, a(), data, f() (+14 more)
+Cohesion: 0.11
+Nodes (11): data, f(), a(), data, f(), store, eu, f() (+3 more)
 
 ### Community 212 - "gcp-cdn.ts"
 Cohesion: 0.16
@@ -1633,16 +1605,16 @@ Cohesion: 0.32
 Nodes (7): awaited(), element(), factoryResult(), make(), makeAsync(), many(), S
 
 ### Community 214 - "EventBus"
-Cohesion: 0.07
-Nodes (10): bus, bus, bus, bus, bus, orders, bus, bus (+2 more)
+Cohesion: 0.05
+Nodes (15): bus, bus, bus, bus, Handlers, bus, bus, bus (+7 more)
 
 ### Community 215 - "lazy-target.ts"
 Cohesion: 0.24
 Nodes (6): helper(), loaders, api(), loadsOther(), usedHelper(), handler()
 
 ### Community 216 - "GcsBlobDriver"
-Cohesion: 0.19
-Nodes (5): createGcsDriver(), GcsBlobDriver, GcsClient, isNotFound(), NotFound
+Cohesion: 0.23
+Nodes (4): createGcsDriver(), GcsBlobDriver, GcsClient, isNotFound()
 
 ### Community 217 - "plugins"
 Cohesion: 0.18
@@ -1660,29 +1632,33 @@ Nodes (14): runs-on, timeout-minutes, defaults, runs-on, timeout-minutes, defaul
 Cohesion: 0.18
 Nodes (11): default, description, required, type, dry_run, version, workflow_dispatch, description (+3 more)
 
+### Community 221 - "Expand"
+Cohesion: 0.10
+Nodes (30): origin, Result, block(), insert(), originsOf(), Sync(), cdnState(), TestInsertAddsBlocksToTheMatchingBlock() (+22 more)
+
 ### Community 222 - "Cache"
 Cohesion: 0.09
-Nodes (3): cache, assertCacheName(), Cache
+Nodes (6): cache, router, a, b, assertCacheName(), Cache
 
 ### Community 224 - "core/package.json"
 Cohesion: 0.22
 Nodes (10): dependencies, @cloudgear/blob@workspace:*, @cloudgear/functions@workspace:*, exports, @cloudgear/blob, @cloudgear/functions, name, private (+2 more)
 
 ### Community 225 - "env-hostile-bypass/setup.py"
-Cohesion: 0.09
-Nodes (15): test_google_requester_paths(), json(), alias(), annotated(), argument(), getter(), handler(), harmless() (+7 more)
+Cohesion: 0.07
+Nodes (19): audit(), get(), ruleset_lines(), workflow_line(), test_google_requester_paths(), json(), alias(), annotated() (+11 more)
 
 ### Community 226 - "BlobStore"
-Cohesion: 0.09
-Nodes (12): sealdock, holder, router, store, assets, link(), assets, plain (+4 more)
+Cohesion: 0.04
+Nodes (33): assets, link(), Repo, cache, get(), cache, f(), p (+25 more)
 
 ### Community 228 - "classes.ts"
 Cohesion: 0.09
 Nodes (16): Base, inherited, instance, Reader, Writer, writer, handler(), handler() (+8 more)
 
 ### Community 229 - "github.com/aws/aws-sdk-go-v2/service/route53.Options"
-Cohesion: 0.18
-Nodes (5): route53API, fakeRoute53, pagingRoute53, fakeRoute53, route53API
+Cohesion: 0.10
+Nodes (7): fakeRoute53, Route53API, route53API, fakeRoute53, pagingRoute53, fakeRoute53, route53API
 
 ### Community 230 - "A CDN for GCS website buckets"
 Cohesion: 0.22
@@ -1716,10 +1692,6 @@ Nodes (7): continue-on-error, defaults, runs-on, timeout-minutes, run, audit-go,
 Cohesion: 0.22
 Nodes (8): breaking, use, lint, except, use, modules, path, version
 
-### Community 239 - "grant"
-Cohesion: 0.10
-Nodes (15): narrowed(), raw(), store, f(), store, Repo, repo, store (+7 more)
-
 ### Community 240 - "steps"
 Cohesion: 0.36
 Nodes (10): steps, steps, steps, steps, steps, if, name, run (+2 more)
@@ -1745,36 +1717,48 @@ Cohesion: 0.73
 Nodes (4): calleeName(), firstOfType(), inLoop(), isIterationCallback()
 
 ### Community 246 - "functionDriver"
-Cohesion: 0.08
-Nodes (54): Create(), TestCreateUsesMemoryDriverWhenAsked(), NewMemoryDriver(), ResetMemory(), TestCreateForAnUnknownProviderFails(), functionAdopter(), TestFunctionAdoptIsNilWhenMissingAndRefusesAFailedFunction(), TestFunctionAdoptRecordsAnActiveFunction() (+46 more)
+Cohesion: 0.07
+Nodes (58): Create(), TestCreateUsesMemoryDriverWhenAsked(), NewMemoryDriver(), ResetMemory(), TestCreateForAnUnknownProviderFails(), functionAdopter(), TestFunctionAdoptIsNilWhenMissingAndRefusesAFailedFunction(), TestFunctionAdoptRecordsAnActiveFunction() (+50 more)
 
 ### Community 247 - "TestConformance"
-Cohesion: 0.23
-Nodes (8): ProvidersNeeded(), Case, listOf(), messageOf(), providerOf(), recipients(), shape(), TestConformance()
+Cohesion: 0.26
+Nodes (7): Case, listOf(), messageOf(), providerOf(), recipients(), shape(), TestConformance()
 
 ### Community 248 - "build"
 Cohesion: 0.50
 Nodes (4): needs, runs-on, timeout-minutes, build
+
+### Community 249 - "response"
+Cohesion: 0.12
+Nodes (3): ScheduleSpec, response(), RouteOptions
 
 ### Community 250 - "other-file/main.ts"
 Cohesion: 0.22
 Nodes (7): A finished zip, a handler and an architecture, Deploy-time references: env`NAME`, Environment variables in `setup.ts`, Environment variables the code reads, What `cloudgear generate` infers, Api, api
 
 ### Community 252 - "Graph"
-Cohesion: 0.30
-Nodes (8): Graph, pair, Site, siteRecord, TestGraphCountsASiteOnceAndKeepsItsLoop(), TestGraphFlagsCallCycles(), TestGraphOrdersLoopSitesNumerically(), TestGraphPropagatesLoopsThroughCalls()
+Cohesion: 0.24
+Nodes (10): Graph, pair, Site, siteRecord, cyclic(), nodes(), TestGraphCountsASiteOnceAndKeepsItsLoop(), TestGraphFlagsCallCycles() (+2 more)
 
 ### Community 253 - "envvars/forms.ts"
 Cohesion: 0.32
 Nodes (5): caller(), helper(), other(), Service, service
 
+### Community 254 - "Parse"
+Cohesion: 0.09
+Nodes (28): decodePolicyDocument(), jsonFile(), Marshal(), Parse(), TestJavaScriptKeyOrder(), TestMarshalCompact(), TestParseErrors(), TestRoundTripKeepsLayout() (+20 more)
+
 ### Community 255 - "wantError"
-Cohesion: 0.05
-Nodes (51): API, blobCase, BlobDecl, Cache, CacheDecl, CacheRuleDecl, CDN, CDNDecl (+43 more)
+Cohesion: 0.06
+Nodes (44): API, Cache, CacheDecl, CacheRuleDecl, CDN, CDNDecl, CertDecl, Certificate (+36 more)
 
 ### Community 256 - "BlobStoreWebSite"
 Cohesion: 0.09
 Nodes (9): site, site, site, site, site, site, site, BlobStoreWebSite (+1 more)
+
+### Community 257 - "Port plan"
+Cohesion: 0.15
+Nodes (22): Option, checkSecrets(), dnsFields(), edgeFields(), msg(), num(), previousAttached(), rawToAnalyzerText() (+14 more)
 
 ### Community 258 - "Global rules"
 Cohesion: 0.29
@@ -1789,8 +1773,12 @@ Cohesion: 0.29
 Nodes (3): router, second, third
 
 ### Community 264 - "Checked"
-Cohesion: 0.23
-Nodes (7): MemorySent(), ResetMemory(), content(), Checked, memoryDriver, recordingDriver, Sent
+Cohesion: 0.39
+Nodes (3): content(), Checked, recordingDriver
+
+### Community 265 - "Scheduled functions and events"
+Cohesion: 0.50
+Nodes (3): Events: `@cloudgear/events`, Scheduled functions, Scheduled functions and events
 
 ### Community 266 - "audit-python"
 Cohesion: 0.50
@@ -1801,12 +1789,16 @@ Cohesion: 0.27
 Nodes (5): NewSESDriver(), newSESDriver(), fakeSES, SESAPI, sesDriver
 
 ### Community 269 - "jwtAuth"
-Cohesion: 0.02
-Nodes (38): cert, dns, apiCert, apiDns, apiCert, apiDns, router, apiCert (+30 more)
+Cohesion: 0.09
+Nodes (10): cert, dns, apiCert, apiDns, apiCert, apiDns, cert, cert (+2 more)
 
 ### Community 270 - ".ensure"
-Cohesion: 0.20
-Nodes (10): rdsDriver, rdsWanted, notOwned(), liveNetwork(), majorOf(), rdsDifferences(), rdsOutputs(), rdsTags() (+2 more)
+Cohesion: 0.18
+Nodes (10): rdsDriver, rdsWanted, ResolvedNetwork, notOwned(), liveNetwork(), majorOf(), rdsDifferences(), rdsOutputs() (+2 more)
+
+### Community 271 - "applySite"
+Cohesion: 0.13
+Nodes (5): corsRule, siteSettings, applySite(), normalizeRules(), sameString()
 
 ### Community 272 - "awslabs.lambda-tool-mcp-server"
 Cohesion: 0.33
@@ -1828,29 +1820,25 @@ Nodes (3): viaInnerNamespace(), Inner, usesNamespace()
 Cohesion: 0.14
 Nodes (9): assertS3BucketName(), BlobProvider, parseBlobUri(), registerBlobDriver(), createMemoryDriver(), MemoryBlobDriver, stores, BLOB_OPERATIONS (+1 more)
 
-### Community 277 - ".Get"
-Cohesion: 0.14
-Nodes (10): itemBytes(), sumStrings(), valueBytes(), Driver, dynamoDBDriver, Item, Key, QueryInput (+2 more)
+### Community 277 - "table.go"
+Cohesion: 0.12
+Nodes (23): table, schemaOf(), TestConformance(), checkAttribute(), EnvVarFor(), itemBytes(), New(), Register() (+15 more)
 
-### Community 279 - "Identity"
-Cohesion: 0.18
-Nodes (6): TopLevel(), TopLevelAt(), TestReferencesMatchTheTypeChecker(), AccessIdentity, CallIdentity, Identity
+### Community 279 - "policyDocument"
+Cohesion: 0.13
+Nodes (18): actionResources, secretContext, statement, TestMailAccessUsesTheMailerRegion(), TestPolicyDocumentGrantsTablesAndMailIdentities(), assertS3BucketName(), marshalPolicy(), policyDocument() (+10 more)
 
 ### Community 280 - "TestConformance"
-Cohesion: 0.11
-Nodes (28): table, keyOf(), schemaOf(), TestConformance(), ResetMemory(), checkAttribute(), EnvVarFor(), New() (+20 more)
-
-### Community 281 - "secrets/index.ts"
-Cohesion: 0.11
-Nodes (11): env, store, cert, dns, app, store, app, ss (+3 more)
+Cohesion: 0.20
+Nodes (13): ids(), orders(), TestAFullLastPageStillHasACursor(), TestConcurrentFirstUse(), TestIfNotExistsKeepsTheFirstItem(), TestInputsAreCheckedBeforeTheDriver(), TestNewRefusesWhatCannotWork(), TestPutGetDelete() (+5 more)
 
 ### Community 282 - "LoadEndpoints"
-Cohesion: 0.25
-Nodes (9): Endpoints, EndpointsAPI, findUp(), LoadEndpoints(), TestLoadEndpointsFile(), TestLoadEndpointsFindsNearestFileAndStopsAtProjectRoot(), TestLoadEndpointsFromEnvironment(), writeFile() (+1 more)
+Cohesion: 0.29
+Nodes (8): Endpoints, EndpointsAPI, findUp(), LoadEndpoints(), TestLoadEndpointsFile(), TestLoadEndpointsFindsNearestFileAndStopsAtProjectRoot(), TestLoadEndpointsFromEnvironment(), writeFile()
 
 ### Community 283 - "secrets.test.ts"
-Cohesion: 0.14
-Nodes (8): registerSecretDriver(), createMemorySecretDriver(), isDirectChild(), MemorySecretDriver, stores, hydrate(), secretsLoader(), memory()
+Cohesion: 0.18
+Nodes (5): createMemorySecretDriver(), isDirectChild(), MemorySecretDriver, stores, memory()
 
 ### Community 284 - "cdn-driver.ts"
 Cohesion: 0.11
@@ -1860,25 +1848,21 @@ Nodes (14): BUILT_IN, CdnDriver, CdnDriverFactory, CdnInfo, CdnProvider, CdnStat
 Cohesion: 0.29
 Nodes (16): analyzeFiles(), TestResultsAndClassBasesAreNeverHalfRead(), usedResources(), TestCallsOnValuesOfAKnownClass(), TestCallsReachImplementationsAndOverrides(), TestCircularTypeofDoesNotCrash(), TestDataMembersAreNotExpanded(), TestErrorSubclassesAreNotSubclassesOfEverything() (+8 more)
 
-### Community 286 - ".call"
-Cohesion: 0.20
-Nodes (7): quoteTXT(), RelativeName(), TestGandiBoundsResponseAndHasTimeout(), TestGandiDriverUsesRelativePathsAndTreatsMissingAsAbsent(), gandiFormat(), gandiDriver, newGandiDriver()
+### Community 286 - "project"
+Cohesion: 0.22
+Nodes (17): memorySecrets(), project(), runSecretsCLI(), TestApplyGoesOnOnceTheSecretsAreStored(), TestApplyRefusesWhileSecretsAreNotStored(), TestDumpDistributionsErrors(), TestDumpDistributionsUsesTheConfigsCDNs(), TestInvalidateCloudFrontDefaultsToEverything() (+9 more)
 
 ### Community 287 - "router-web-acl.ts"
-Cohesion: 0.10
-Nodes (11): apiCert, apiDns, otherCert, otherDns, router, apiCert, apiDns, router (+3 more)
+Cohesion: 0.20
+Nodes (6): apiCert, apiDns, router, site, siteCert, siteDns
 
 ### Community 288 - "schedule"
 Cohesion: 0.04
-Nodes (24): schedule, Handlers, Jobs, Jobs, Jobs, Jobs, Jobs, J (+16 more)
+Nodes (23): schedule, Handlers, Jobs, Jobs, Jobs, Jobs, Jobs, J (+15 more)
 
 ### Community 289 - "gcp/index.go"
-Cohesion: 0.16
-Nodes (17): edgeID(), trimHyphens(), fitName(), serviceAccountIdFor(), allowedTagRune(), baseTags(), cleanLabel(), jsLower() (+9 more)
-
-### Community 290 - "Frontend"
-Cohesion: 0.11
-Nodes (5): Frontend, TypeScript, projectName(), TestProjectName(), sanitizeProject()
+Cohesion: 0.13
+Nodes (17): Factory, TestApplyThenDestroyWithFakeDriver(), Register(), init(), resolveRegion(), TestResolveRegionPrecedence(), allowedTagRune(), baseTags() (+9 more)
 
 ### Community 291 - "escaping-store.ts"
 Cohesion: 0.40
@@ -1889,28 +1873,28 @@ Cohesion: 0.28
 Nodes (13): contained(), Plan(), resolved(), shown(), TestPlanMergesIdenticalFilesAndRejectsConflicts(), TestPlanRefusesAPlantedSymlinkOutOfTheDirectory(), TestPlanRefusesPathsOutsideTheDirectory(), TestWriteRefusesAFileSymlinkOutOfTheDirectory() (+5 more)
 
 ### Community 294 - ".Get"
-Cohesion: 0.16
-Nodes (9): fakeDNS, harness, Driver, Record, RecordType, memoryDriver, recordKey(), Record (+1 more)
+Cohesion: 0.05
+Nodes (33): fakeDNS, harness, Driver, Record, RecordType, quoteTXT(), RelativeName(), TestGandiBoundsResponseAndHasTimeout() (+25 more)
+
+### Community 295 - "Env"
+Cohesion: 0.12
+Nodes (4): Env, Env_Value, Env_ValueFrom, isEnv_Source
 
 ### Community 296 - "TestDeclarationConformance"
 Cohesion: 0.32
 Nodes (14): TestDeclarationConformance(), TestUserDataLimitCountsBytes(), New(), WithAllowDestroy(), WithDiskGB(), WithImage(), WithKeyName(), WithNetwork() (+6 more)
 
-### Community 298 - "clients"
-Cohesion: 0.03
-Nodes (84): AdoptFile, apiGatewayDriver, apiSpec, clients, cloudFrontDriver, DNSFactory, eventBusDriver, foundDistribution (+76 more)
+### Community 298 - "isCode"
+Cohesion: 0.05
+Nodes (44): AdoptFile, eventRuleDriver, eventRuleSpec, lambdaDriver, scheduleDriver, scheduleSpec, errCode(), errMessage() (+36 more)
 
 ### Community 299 - "graph/graph.go"
-Cohesion: 0.25
-Nodes (19): drawEdge(), drawLegend(), drawNode(), escape(), layout(), legendItemWidth(), legendWidth(), num() (+11 more)
+Cohesion: 0.15
+Nodes (28): drawEdge(), drawLegend(), drawNode(), escape(), layout(), legendItemWidth(), legendWidth(), num() (+20 more)
 
 ### Community 300 - "registry/registry.go"
-Cohesion: 0.25
-Nodes (13): TestDeclarationConstants(), TestOptionsAreRecorded(), TestPolicyLimitCountsSeparatorsAsOneCharacter(), AssertRepositoryName(), New(), WithAllowDestroy(), WithImmutableTags(), WithKeepUntaggedDays() (+5 more)
-
-### Community 301 - "conformance-cdn-secrets.test.ts"
-Cohesion: 0.16
-Nodes (6): objectPath(), assertEnvName(), assertSecretName(), parseSecretPath(), SecretRef, Case
+Cohesion: 0.33
+Nodes (11): TestOptionsAreRecorded(), AssertRepositoryName(), New(), WithAllowDestroy(), WithImmutableTags(), WithKeepUntaggedDays(), WithKeepUntaggedForever(), WithScanOnPush() (+3 more)
 
 ### Community 317 - "cache/package.json"
 Cohesion: 0.33
@@ -1945,16 +1929,16 @@ Cohesion: 0.33
 Nodes (5): exports, name, private, type, version
 
 ### Community 327 - "blob/driver.ts"
-Cohesion: 0.19
-Nodes (11): BUILT_IN, BUILT_IN, memoryDriver(), BlobData, BlobDriverFactory, BlobDriverOptions, builtInBlobDriver(), createBlobDriver() (+3 more)
+Cohesion: 0.17
+Nodes (11): BUILT_IN, BUILT_IN, memoryDriver(), BlobDriverFactory, BlobDriverOptions, builtInBlobDriver(), createBlobDriver(), factories (+3 more)
 
 ### Community 329 - "database.go"
-Cohesion: 0.27
-Nodes (13): Database, Option, Options, AssertDatabaseName(), AssertRegionID(), joinInts(), New(), WithAllowDestroy() (+5 more)
+Cohesion: 0.17
+Nodes (22): Database, Option, Options, AssertDatabaseName(), AssertRegionID(), joinInts(), New(), WithAllowDestroy() (+14 more)
 
 ### Community 338 - "declarations_conformance_test.go"
-Cohesion: 0.27
-Nodes (12): conformanceFixtures, invokePayload, declaration, declarationCase, declarationOpts, anyValue(), declared(), decode() (+4 more)
+Cohesion: 0.21
+Nodes (11): invokePayload, declaration, declarationCase, declarationOpts, anyValue(), declared(), decode(), loadDeclarations() (+3 more)
 
 ### Community 339 - "eventflow/dec-multiple.ts"
 Cohesion: 0.33
@@ -1968,17 +1952,17 @@ Nodes (3): charge(), Jobs, orders
 Cohesion: 0.24
 Nodes (6): @aws-sdk/client-secrets-manager@^3.1189.0, @aws-sdk/client-secrets-manager, Client, createSecretsManagerDriver(), notFound(), SecretsManagerDriver
 
-### Community 342 - "tranquilo/setup.ts"
-Cohesion: 0.14
-Nodes (13): api, api_cdn, api_cert, api_dns, app_secrets, cdn_bucket, cdn_cdn, cdn_cert (+5 more)
+### Community 342 - "SecretStore"
+Cohesion: 0.02
+Nodes (68): api, api_cdn, api_cert, api_dns, app_secrets, cdn_bucket, cdn_cdn, cdn_cert (+60 more)
 
 ### Community 343 - "cdn-conflicts-ordered.ts"
 Cohesion: 0.14
 Nodes (3): cert, dns, router
 
-### Community 344 - ".isValue"
-Cohesion: 0.15
-Nodes (6): behavior, jsonStringOf(), Bool, Null, Number, String
+### Community 344 - "Run"
+Cohesion: 0.17
+Nodes (10): jsLess(), randomLabel(), Run(), sortUTF16(), specString(), answer(), Lookup, oracleCase (+2 more)
 
 ### Community 345 - "helper.ts"
 Cohesion: 0.50
@@ -1988,29 +1972,29 @@ Nodes (3): cache, endpoint(), viaHelper()
 Cohesion: 0.50
 Nodes (3): bus, emit(), helper()
 
-### Community 347 - "route53Driver"
-Cohesion: 0.33
-Nodes (4): withTrailingDot(), route53Driver, TestRoute53FindsWildcardStoredAsOctalEscape(), TestRoute53UpsertGetAndRemove()
+### Community 347 - "conformance-events.test.ts"
+Cohesion: 0.18
+Nodes (7): CacheEngine, CacheProvider, CacheSize, Case, run(), expand(), withEnv()
 
-### Community 348 - "route53Driver"
-Cohesion: 0.35
-Nodes (4): TestRoute53Driver(), TestRoute53FindEscapesWildcardsAndPaginates(), withTrailingDot(), route53Driver
+### Community 348 - "factory"
+Cohesion: 0.22
+Nodes (14): Drivers, Env, TestBuildDriversForUnknownProviderSaysSo(), BuildDrivers(), build(), configRegion(), projectOf(), dataDrivers() (+6 more)
 
 ### Community 349 - "BlobDriver"
-Cohesion: 0.27
-Nodes (3): BlobDriver, withDebug(), run()
+Cohesion: 0.21
+Nodes (4): raw(), BlobDriver, withDebug(), run()
 
-### Community 350 - "build"
-Cohesion: 0.08
-Nodes (32): Env, Tagger, TagInput, TestBuildDriversForUnknownProviderSaysSo(), BuildDrivers(), build(), configRegion(), projectOf() (+24 more)
+### Community 350 - "baseTags"
+Cohesion: 0.14
+Nodes (12): Tagger, TagInput, Tags, TestBaseTagsOrderAndValues(), TestBaseTagsRejects(), TestTaggerAddsResource(), TestTagValueSanitizes(), iamTags() (+4 more)
 
 ### Community 351 - "S3BlobDriver"
 Cohesion: 0.24
 Nodes (4): createS3Driver(), isNotFound(), S3BlobDriver, withAccessHint()
 
-### Community 352 - ".call"
-Cohesion: 0.36
-Nodes (4): TestGandiDriver(), gandiFormat(), gandiDriver, quoteTXT()
+### Community 352 - "credentials"
+Cohesion: 0.16
+Nodes (8): Resolver, credentials, lazyTransport, escapeBytes(), isHex(), objectPath(), TestObjectPath(), TestConformanceObjectPath()
 
 ### Community 353 - "platform/setup.ts"
 Cohesion: 0.18
@@ -2021,16 +2005,16 @@ Cohesion: 0.32
 Nodes (5): h(), Reader, Repo, router, store
 
 ### Community 355 - "SsmSecretDriver"
-Cohesion: 0.27
-Nodes (3): Client, createSsmDriver(), SsmSecretDriver
+Cohesion: 0.13
+Nodes (5): BUILT_IN, SecretDriver, Client, createSsmDriver(), SsmSecretDriver
 
-### Community 356 - "Bus"
-Cohesion: 0.27
-Nodes (5): Bus, Driver, CheckSource(), CheckType(), NewMemoryDriver()
+### Community 356 - "mail_test.go"
+Cohesion: 0.23
+Nodes (9): newMailer(), TestMessagesAreChecked(), TestSenderPrecedence(), TestSendUsesTheDefaultSender(), TestSubjectLengthCountsUTF16Units(), MemorySent(), ResetMemory(), memoryDriver (+1 more)
 
-### Community 357 - "network/network.go"
-Cohesion: 0.38
-Nodes (9): networkOf(), assertIDs(), New(), WithSecurityGroups(), WithSubnets(), WithVPC(), Network, Option (+1 more)
+### Community 357 - "env-forms.ts"
+Cohesion: 0.17
+Nodes (10): dns0, dns1, dns2, dns3, dns4, dns5, dns6, dns7 (+2 more)
 
 ### Community 358 - "stream.go"
 Cohesion: 0.38
@@ -2048,13 +2032,21 @@ Nodes (6): apiCert, apiDns, router, site, siteCert, siteDns
 Cohesion: 0.22
 Nodes (5): logs, repo, Service, store, viaClass()
 
-### Community 363 - "events/memory.go"
-Cohesion: 0.31
-Nodes (6): memoryDriver, Published, TestDetailIsNotHTMLEscaped(), MemoryPublished(), ResetMemory(), events
+### Community 362 - "require-import/router.ts"
+Cohesion: 0.18
+Nodes (3): router, y, router
+
+### Community 363 - "dec-extra-two.ts"
+Cohesion: 0.20
+Nodes (6): Api, data, helper(), Api, data, other
 
 ### Community 364 - "env-router-and-route.ts"
-Cohesion: 0.19
-Nodes (5): app, env, store, app, store
+Cohesion: 0.40
+Nodes (3): app, env, store
+
+### Community 365 - "events.test.ts"
+Cohesion: 0.25
+Nodes (7): PublishedEvent, createMemoryEventDriver(), MemoryEventDriver, memoryEvents(), published, resetMemoryEvents(), Jobs
 
 ### Community 366 - "server/api.ts"
 Cohesion: 0.32
@@ -2076,29 +2068,33 @@ Nodes (5): dns, files, router, web, wildcard
 Cohesion: 0.25
 Nodes (4): app, { get }, makeClient(), store
 
-### Community 373 - "corpus"
-Cohesion: 0.29
-Nodes (3): corpus, envTruth, truthFile
-
-### Community 375 - "events/events.go"
-Cohesion: 0.43
-Nodes (6): DriverFactory, DriverOptions, factoryOf(), marshalDetail(), Register(), unescapeLineSeparators()
+### Community 375 - "cdn-router-and-cert.ts"
+Cohesion: 0.22
+Nodes (5): apiCert, apiDns, otherCert, otherDns, router
 
 ### Community 376 - "iam.go"
-Cohesion: 0.23
-Nodes (16): asList(), asMap(), AssertPolicyDocument(), AssertPolicyName(), BroadStatements(), compactJSON(), filled(), hasBucketWildcard() (+8 more)
+Cohesion: 0.18
+Nodes (19): TestDeclarationConstants(), TestPolicyDocumentLimitCountsCompactJSON(), TestPolicyLimitCountsSeparatorsAsOneCharacter(), asList(), asMap(), AssertPolicyDocument(), AssertPolicyName(), BroadStatements() (+11 more)
 
 ### Community 377 - "vercel-library/api/index.ts"
 Cohesion: 0.22
 Nodes (6): Handler, Matcher, matchers, routes, handler(), tally()
 
-### Community 378 - "cdn/client.ts"
-Cohesion: 0.22
-Nodes (7): bodyBytes(), CdnClient, cdnClient(), CdnClientOptions, pageOrigin(), sha256Hex(), WRITES
+### Community 378 - "createDynamoDbDriver"
+Cohesion: 0.42
+Nodes (4): createDynamoDbDriver(), keyFromItem(), keyOf(), SendClient
+
+### Community 379 - ".resolve"
+Cohesion: 0.32
+Nodes (3): resolved, envName(), envReferenceText()
+
+### Community 380 - "Key"
+Cohesion: 0.17
+Nodes (4): keyOf(), dynamoDBDriver, Key, noopDriver
 
 ### Community 381 - "conformance-declarations.test.ts"
-Cohesion: 0.33
-Nodes (3): Case, declaration(), withNetwork()
+Cohesion: 0.16
+Nodes (7): assertDatabaseName(), assertRegionId(), assertRepositoryName(), assertStreamName(), Case, declaration(), withNetwork()
 
 ### Community 382 - "arrow-factory.ts"
 Cohesion: 0.38
@@ -2113,8 +2109,8 @@ Cohesion: 0.33
 Nodes (4): h(), Repo, router, store
 
 ### Community 385 - "Databases, caches, networks and other resources"
-Cohesion: 0.22
-Nodes (8): aws (RDS), Caches: `@cloudgear/cache`, Databases, caches, networks and other resources, Databases: `@cloudgear/database`, Image registries: `@cloudgear/registry`, Networks: `@cloudgear/network`, Policies: `@cloudgear/iam`, Streams: `@cloudgear/stream`
+Cohesion: 0.20
+Nodes (9): aws (RDS), Caches: `@cloudgear/cache`, Databases, caches, networks and other resources, Databases: `@cloudgear/database`, Image registries: `@cloudgear/registry`, Networks: `@cloudgear/network`, Policies: `@cloudgear/iam`, Streams: `@cloudgear/stream` (+1 more)
 
 ### Community 386 - "cdn-router-chain.ts"
 Cohesion: 0.29
@@ -2144,9 +2140,9 @@ Nodes (3): apiCert, apiDns, router
 Cohesion: 0.29
 Nodes (5): apiCert, apiDns, files, wildcard, wildDns
 
-### Community 393 - "vercel.ts"
-Cohesion: 0.22
-Nodes (5): isUtf8(), parseCookies(), VercelRequest, VercelRequestInit, VercelRequestQuery
+### Community 393 - "cdn-bucket-path.ts"
+Cohesion: 0.25
+Nodes (5): bucket, cert, dns, reader(), wide
 
 ### Community 394 - "shared-bucket.ts"
 Cohesion: 0.29
@@ -2176,9 +2172,9 @@ Nodes (5): app, cert, dns, store, tokenRef
 Cohesion: 0.38
 Nodes (5): app, bad(), bad2(), other, store
 
-### Community 401 - "NewEventBridgeDriver"
-Cohesion: 0.40
-Nodes (4): EventBridgeAPI, eventBridgeDriver, NewEventBridgeDriver(), newEventBridgeDriver()
+### Community 401 - "cdn-router-conflict.ts"
+Cohesion: 0.29
+Nodes (3): apiCert, apiDns, router
 
 ### Community 402 - "tsconfig.fixtures.json"
 Cohesion: 0.50
@@ -2208,9 +2204,9 @@ Nodes (3): cert, dns, router
 Cohesion: 0.22
 Nodes (9): `cloudgear state`, Concurrent writes, Keeping state in S3, Local files, Locking, Migrating local state, Remote state, The bucket (+1 more)
 
-### Community 415 - "cdn-bucket-shorthand.ts"
-Cohesion: 0.33
-Nodes (3): bucket, cert, dns
+### Community 415 - "cdn-router-method-routing.ts"
+Cohesion: 0.29
+Nodes (3): apiCert, apiDns, router
 
 ### Community 416 - "wildcard-dup-host.ts"
 Cohesion: 0.33
@@ -2296,13 +2292,13 @@ Nodes (4): cdn, cert, dns, site
 Cohesion: 0.08
 Nodes (24): example.com/crosslang/blob-only, example.com/crosslang/env-hostile, example.com/crosslang/err-authenticator, example.com/crosslang/err-computed, example.com/crosslang/err-dotdot-import, example.com/crosslang/err-gcp-go-architecture, example.com/crosslang/err-gcp-go-entry-point, example.com/crosslang/err-gcp-go-events (+16 more)
 
-### Community 478 - "env-domain.ts"
-Cohesion: 0.33
-Nodes (4): bucket, cdn, cert, dns
+### Community 478 - "cdn-router-method-routing-distinct.ts"
+Cohesion: 0.29
+Nodes (3): apiCert, apiDns, router
 
-### Community 479 - "eventflow/dec-accessor.ts"
-Cohesion: 0.33
-Nodes (3): bus, Handlers, handlers
+### Community 479 - "routefunction.go"
+Cohesion: 0.40
+Nodes (3): routeEntry, escapeRegex(), pathRegex()
 
 ### Community 480 - "cdn-aws-bucket-on-gcp.ts"
 Cohesion: 0.33
@@ -2368,17 +2364,17 @@ Nodes (4): cdn, cert, dns, site
 Cohesion: 0.33
 Nodes (4): cdn, cert, dns, site
 
-### Community 496 - "policy/instance.ts"
+### Community 496 - "EnvReport"
 Cohesion: 0.33
-Nodes (3): Api, api, data
+Nodes (4): FormatMissingEnv(), sortUTF16(), EnvReport, MissingEnv
 
 ### Community 497 - "dec-extra-instance.ts"
 Cohesion: 0.33
 Nodes (4): Api, api, data, other
 
-### Community 498 - "policyflow/dec-instance.ts"
+### Community 498 - "cdn-same-path-two-functions.ts"
 Cohesion: 0.33
-Nodes (4): Api, api, data, other
+Nodes (3): cert, dns, router
 
 ### Community 499 - "dec-instance-unexported.ts"
 Cohesion: 0.33
@@ -2386,7 +2382,7 @@ Nodes (4): Api, api, data, other
 
 ### Community 500 - "aws.ts"
 Cohesion: 0.07
-Nodes (43): trimTrailingSlashes(), assertTimeoutMs(), debug(), DebugData, DebugSink, DEFAULT_FETCH_TIMEOUT_MS, errorSummary(), fetchWithHeaderTimeout() (+35 more)
+Nodes (21): The settings a function bakes in, trimTrailingSlashes(), assertTimeoutMs(), debug(), DebugData, DebugSink, DEFAULT_FETCH_TIMEOUT_MS, errorSummary() (+13 more)
 
 ### Community 501 - "dec-local-permissions.ts"
 Cohesion: 0.33
@@ -2408,9 +2404,9 @@ Nodes (4): data, doc, other, p
 Cohesion: 0.33
 Nodes (4): a, b, data, other
 
-### Community 506 - "authenticate-hook-cdn.ts"
+### Community 506 - "dotted-bucket.ts"
 Cohesion: 0.33
-Nodes (3): cert, dns, router
+Nodes (4): cdn, cert, dns, site
 
 ### Community 507 - "cdn-auth-none.ts"
 Cohesion: 0.33
@@ -2420,17 +2416,17 @@ Nodes (3): cert, dns, router
 Cohesion: 0.33
 Nodes (3): cert, dns, router
 
-### Community 509 - "jwt-cdn-authorization.ts"
+### Community 509 - "gcp-private.ts"
 Cohesion: 0.33
-Nodes (3): cert, dns, router
+Nodes (4): cdn, cert, dns, site
 
 ### Community 510 - "jwt-cdn-header.ts"
 Cohesion: 0.33
 Nodes (3): cert, dns, router
 
-### Community 512 - "jwt-not-object.ts"
+### Community 512 - "shared-cert-cdns.ts"
 Cohesion: 0.33
-Nodes (3): cert, dns, settings
+Nodes (4): dns, one, shared, two
 
 ### Community 513 - "jwt-shorthand.ts"
 Cohesion: 0.33
@@ -2444,9 +2440,9 @@ Nodes (3): cert, dns, more
 Cohesion: 0.33
 Nodes (3): app, store, { token }
 
-### Community 518 - "secretflow/dns-token.ts"
+### Community 518 - "gcp-site-aws-store.ts"
 Cohesion: 0.33
-Nodes (4): app, cert, dns, store
+Nodes (4): cdn, cert, dns, site
 
 ### Community 519 - "dns-token-names.ts"
 Cohesion: 0.33
@@ -2480,9 +2476,13 @@ Nodes (3): apiCert, apiDns, router
 Cohesion: 0.33
 Nodes (3): apiDns, cert, router
 
-### Community 527 - "callgraph.go"
-Cohesion: 0.60
-Nodes (4): cyclic(), nodes(), sortPositions(), splitPosition()
+### Community 527 - "Code map"
+Cohesion: 0.40
+Nodes (3): Code map, Serving the router through a CDN, registerDnsDriver()
+
+### Community 528 - "Identity on the API domain"
+Cohesion: 0.40
+Nodes (5): Calling a router CDN, Choosing how the CDN routes, Domains, certificates and CDNs, Identity on the API domain, Webhooks behind a CDN
 
 ### Community 529 - "dynamic-import.ts"
 Cohesion: 0.50
@@ -2500,33 +2500,33 @@ Nodes (4): h(), rest, router, store
 Cohesion: 0.50
 Nodes (3): FooInput, FooOutput, GetFooInput
 
-### Community 536 - "cdn-router-chain-ok.ts"
+### Community 536 - "Security policy"
 Cohesion: 0.40
-Nodes (3): api, cert, dns
+Nodes (4): Reporting a vulnerability, Scope, Security policy, Supported versions
+
+### Community 538 - "awaited-generic.ts"
+Cohesion: 0.40
+Nodes (4): keep, logs, sync(), uploads
 
 ### Community 540 - "computed-cdn-key.ts"
 Cohesion: 0.40
 Nodes (3): cert, dns, site
 
+### Community 543 - "shorthand-member.ts"
+Cohesion: 0.40
+Nodes (3): holder, router, store
+
 ### Community 545 - "spread-cert.ts"
 Cohesion: 0.40
 Nodes (3): cert, dns, options
-
-### Community 546 - "wildcard-apex.ts"
-Cohesion: 0.40
-Nodes (3): dns, files, wildcard
-
-### Community 547 - "wildcard-missing-domain.ts"
-Cohesion: 0.40
-Nodes (3): dns, files, wildcard
 
 ### Community 549 - "wildcard-nested.ts"
 Cohesion: 0.40
 Nodes (3): dns, files, wildcard
 
-### Community 550 - "wildcard-region.ts"
+### Community 551 - "missing-bucket.ts"
 Cohesion: 0.40
-Nodes (3): dns, files, wildcard
+Nodes (3): cdn, cert, dns
 
 ### Community 553 - "publish-env-clash.ts"
 Cohesion: 0.40
@@ -2540,10 +2540,6 @@ Nodes (3): a, b, emit()
 Cohesion: 0.40
 Nodes (3): cert, dns, router
 
-### Community 556 - "cdn-cert-algorithm-ok.ts"
-Cohesion: 0.40
-Nodes (3): cert, dns, files
-
 ### Community 557 - "cdn-price-bad.ts"
 Cohesion: 0.40
 Nodes (3): cert, dns, files
@@ -2556,9 +2552,9 @@ Nodes (3): cert, dns, files
 Cohesion: 0.40
 Nodes (3): cert, dns, files
 
-### Community 560 - "cdn-unknown.ts"
+### Community 560 - "gcp-function-aws-store.ts"
 Cohesion: 0.40
-Nodes (3): cert, dns, files
+Nodes (4): archive, cache, getReport(), warm()
 
 ### Community 561 - "cdn-web-acl-bad.ts"
 Cohesion: 0.40
@@ -2576,10 +2572,6 @@ Nodes (3): a, Api, b
 Cohesion: 0.40
 Nodes (3): a, Api, b
 
-### Community 567 - "policy/two-paths.ts"
-Cohesion: 0.40
-Nodes (3): Api, docs, images
-
 ### Community 568 - "dec-grant.ts"
 Cohesion: 0.40
 Nodes (3): Api, data, other
@@ -2588,9 +2580,9 @@ Nodes (3): Api, data, other
 Cohesion: 0.40
 Nodes (3): Api, data, other
 
-### Community 570 - "dec-merge.ts"
+### Community 570 - "api-cloudfront-bad.ts"
 Cohesion: 0.40
-Nodes (3): Api, data, other
+Nodes (3): cert, dns, router
 
 ### Community 571 - "dec-no-options.ts"
 Cohesion: 0.40
@@ -2604,29 +2596,29 @@ Nodes (3): Api, data, other
 Cohesion: 0.40
 Nodes (3): Api, data, other
 
-### Community 574 - "dec-spread.ts"
+### Community 574 - "cdn-cert-algorithm-bad.ts"
 Cohesion: 0.40
-Nodes (3): Api, data, other
+Nodes (3): cert, dns, files
 
-### Community 575 - "dec-strings.ts"
+### Community 575 - "cdn-root-bad.ts"
 Cohesion: 0.40
-Nodes (3): Api, data, other
+Nodes (3): cert, dns, files
 
-### Community 576 - "dec-two-stores.ts"
+### Community 576 - "cdn-root-ok.ts"
 Cohesion: 0.40
-Nodes (3): Api, data, other
+Nodes (3): cert, dns, files
 
 ### Community 577 - "dec-unknown-string.ts"
 Cohesion: 0.40
 Nodes (3): Api, data, other
 
-### Community 578 - "dec-unused.ts"
+### Community 578 - "cdn-web-acl-arn.ts"
 Cohesion: 0.40
-Nodes (3): Api, data, other
+Nodes (3): cert, dns, files
 
-### Community 579 - "dec-widened.ts"
-Cohesion: 0.40
-Nodes (3): Api, data, other
+### Community 579 - "other-decorator.ts"
+Cohesion: 0.50
+Nodes (3): Api, data, tag()
 
 ### Community 580 - "opt-hole.ts"
 Cohesion: 0.40
@@ -2640,9 +2632,9 @@ Nodes (3): data, other, policies
 Cohesion: 0.40
 Nodes (3): data, other, p
 
-### Community 583 - "pol-condition-array.ts"
+### Community 583 - "dec-empty.ts"
 Cohesion: 0.40
-Nodes (3): data, other, p
+Nodes (3): Api, data, other
 
 ### Community 584 - "pol-condition-null.ts"
 Cohesion: 0.40
@@ -2656,9 +2648,9 @@ Nodes (3): data, other, p
 Cohesion: 0.40
 Nodes (3): data, other, p
 
-### Community 587 - "pol-empty-action.ts"
+### Community 587 - "dec-not-array.ts"
 Cohesion: 0.40
-Nodes (3): data, other, p
+Nodes (3): Api, data, other
 
 ### Community 588 - "pol-empty-key.ts"
 Cohesion: 0.40
@@ -2708,9 +2700,13 @@ Nodes (3): data, other, p
 Cohesion: 0.40
 Nodes (3): data, other, p
 
-### Community 600 - "pol-no-options.ts"
+### Community 600 - "dec-order.ts"
 Cohesion: 0.40
-Nodes (3): data, other, p
+Nodes (3): Api, data, other
+
+### Community 602 - "dec-string-escape.ts"
+Cohesion: 0.40
+Nodes (3): Api, data, other
 
 ### Community 603 - "pol-no-statement-key.ts"
 Cohesion: 0.40
@@ -2732,15 +2728,15 @@ Nodes (3): data, other, p
 Cohesion: 0.40
 Nodes (3): data, other, p
 
-### Community 608 - "pol-numbers-huge.ts"
+### Community 608 - "dec-unknown-permission.ts"
 Cohesion: 0.40
-Nodes (3): data, other, p
+Nodes (3): Api, data, other
 
 ### Community 609 - "pol-numbers-plain.ts"
 Cohesion: 0.40
 Nodes (3): data, other, p
 
-### Community 610 - "pol-ok.ts"
+### Community 610 - "pol-sid-dup.ts"
 Cohesion: 0.40
 Nodes (3): data, other, p
 
@@ -2776,7 +2772,7 @@ Nodes (3): data, other, p
 Cohesion: 0.40
 Nodes (3): data, other, p
 
-### Community 619 - "pol-unicode.ts"
+### Community 619 - "pol-sid-number.ts"
 Cohesion: 0.40
 Nodes (3): data, other, p
 
@@ -2784,17 +2780,13 @@ Nodes (3): data, other, p
 Cohesion: 0.33
 Nodes (4): VercelRequest, VercelRequestInit, VercelRequestQuery, VercelResponse
 
+### Community 625 - "pol-version-wrong.ts"
+Cohesion: 0.40
+Nodes (3): data, other, p
+
 ### Community 636 - "member-two-instances-same.ts"
 Cohesion: 0.40
 Nodes (3): Api, one, two
-
-### Community 638 - "github.com/aws/aws-sdk-go-v2/service/s3.Options"
-Cohesion: 0.04
-Nodes (16): BucketPolicyAPI, corsRule, fakeBucketPolicy, S3API, siteSettings, Client, fakeS3, S3API (+8 more)
-
-### Community 640 - "dns-token-kms.ts"
-Cohesion: 0.40
-Nodes (3): cert, dns, store
 
 ### Community 641 - "env-clash.ts"
 Cohesion: 0.40
@@ -2804,14 +2796,6 @@ Nodes (3): app, other, store
 Cohesion: 0.40
 Nodes (3): app, other, store
 
-### Community 645 - "env-router-shorthand.ts"
-Cohesion: 0.40
-Nodes (3): app, env, store
-
-### Community 647 - "env-spread-map.ts"
-Cohesion: 0.40
-Nodes (3): app, more, store
-
 ### Community 648 - "tagged-template.ts"
 Cohesion: 0.40
 Nodes (3): app, f(), store
@@ -2819,6 +2803,10 @@ Nodes (3): app, f(), store
 ### Community 650 - "use-nonliteral-name.ts"
 Cohesion: 0.50
 Nodes (3): app, f(), store
+
+### Community 651 - "router/two-paths.ts"
+Cohesion: 0.40
+Nodes (4): docs, images, readImage(), writeDoc()
 
 ### Community 652 - "use-template.ts"
 Cohesion: 0.50
@@ -2832,13 +2820,37 @@ Nodes (3): apiDns, cert, router
 Cohesion: 0.50
 Nodes (3): h(), router, store
 
-### Community 670 - "events/collide.ts"
+### Community 664 - "ContentType"
 Cohesion: 0.50
-Nodes (3): a, b, charge()
+Nodes (4): ContentType(), Blob storage and static websites, Runtime: `BlobStore`, Static websites: `BlobStoreWebSite`
 
-### Community 714 - "repository"
+### Community 666 - "directive-newline.ts"
+Cohesion: 0.50
+Nodes (3): h(), router, store
+
+### Community 668 - "getter-region.ts"
+Cohesion: 0.50
+Nodes (3): h(), router, store
+
+### Community 675 - "env-collision.ts"
+Cohesion: 0.50
+Nodes (3): both(), first, second
+
+### Community 687 - "as-value.ts"
 Cohesion: 0.67
-Nodes (3): repository, type, url
+Nodes (3): charge(), emit(), orders
+
+### Community 723 - "region-conflict.ts"
+Cohesion: 0.50
+Nodes (3): a, b, f()
+
+### Community 725 - "router-escapes.ts"
+Cohesion: 0.67
+Nodes (3): h(), register(), router
+
+### Community 729 - "store-path-variable.ts"
+Cohesion: 0.50
+Nodes (3): f(), prefix, store
 
 ### Community 730 - "Providers, hybrid clouds and Google Cloud"
 Cohesion: 0.50
@@ -2852,25 +2864,29 @@ Nodes (4): Environment variables, In a browser, The setup file, Two behaviors
 Cohesion: 0.50
 Nodes (4): runs-on, steps, timeout-minutes, checks-ts
 
+### Community 891 - "CdnOptions"
+Cohesion: 0.67
+Nodes (3): ProviderOptions, CdnOptions, CertOptions
+
 ## Knowledge Gaps
 - **56 isolated node(s):** `A`, `a$$b`, `AWS_REGION`, `FUNCTION_TAG_KEY`, `FUNCTION_TAG_VALUE` (+51 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4414 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **393 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4418 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **396 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Port plan` connect `Model` to `generateWith`, `Hold`, `cron.ts`, `WithSiteChanges`, `A Go cloudgear CLI, with a library per language`, `cron`, `jwtAuth`, `routes.go`, `MemoryAPI`, `testing.T`, `Node`, `New`, `DesiredEntries`?**
-  _High betweenness centrality (0.187) - this node is a cross-community bridge._
+- **Why does `Port plan` connect `Port plan` to `generateWith`, `Hold`, `cron.ts`, `A Go cloudgear CLI, with a library per language`, `.Create`, `cron`, `bundle/bundle.go`, `jwtAuth`, `EnvReport`, `MemoryAPI`, `runApply`, `testing.T`, `Node`, `DesiredEntries`?**
+  _High betweenness centrality (0.188) - this node is a cross-community bridge._
 - **What connects `A`, `a$$b`, `AWS_REGION` to the rest of the system?**
   _56 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `extra_data_test.go` be split into smaller, more focused modules?**
-  _Cohesion score 0.06732456140350877 - nodes in this community are weakly interconnected._
-- **Why does `Code map` connect `dns/driver.ts` to `cron`, `aws.ts`, `on`, `runApply`, `Contributing`, `DesiredEntries`, `Hold`?**
-  _High betweenness centrality (0.107) - this node is a cross-community bridge._
+  _Cohesion score 0.06257425742574257 - nodes in this community are weakly interconnected._
+- **Why does `Code map` connect `Code map` to `gcp/index.go`, `dns/driver.ts`, `cron`, `Contributor Covenant Code of Conduct`, `aws.ts`, `on`, `DesiredEntries`, `Hold`?**
+  _High betweenness centrality (0.110) - this node is a cross-community bridge._
 - **Should `policy` be split into smaller, more focused modules?**
-  _Cohesion score 0.03354037267080745 - nodes in this community are weakly interconnected._
-- **Why does `jwtAuth()` connect `jwtAuth` to `jwt-not-object.ts`, `jwt-shorthand.ts`, `jwt-spread.ts`, `functions/index.ts`, `cdn-router.ts`, `cdn-router-foreign.ts`, `cdn-router-iam-none.ts`, `cdn-router-jwt.ts`, `cdn-router-jwt-authorization.ts`, `shared-bucket.ts`, `auth_test.go`, `jwt.ts`, `api-region.ts`, `authenticate-bypass.ts`, `router-web-acl.ts`, `jwt-ok.ts`, `dns/driver.ts`, `A Go cloudgear CLI, with a library per language`, `apex-site.ts`, `bucket-only.ts`, `cdn-cert-region.ts`, `dry-bucket.ts`, `same-domain-twice.ts`, `Model`, `shared-cert.ts`, `http.ts`, `core/index.ts`, `edge/app.ts`, `cdn-router-and-site.ts`, `Runtime: `FunctionRouter``, `cdn-router-and-bucket.ts`, `README.md`, `jwt-cert-all-public.ts`, `jwt-clock-bad.ts`, `jwt-clock-float.ts`, `jwt-no-cert.ts`, `jwt-none-cert.ts`, `jwt-unknown-option.ts`, `jwt-cdn-authorization.ts`, `jwt-cdn-header.ts`, `jwt-hook-call.ts`?**
-  _High betweenness centrality (0.084) - this node is a cross-community bridge._
+  _Cohesion score 0.035096153846153846 - nodes in this community are weakly interconnected._
+- **Why does `jwtAuth()` connect `jwtAuth` to `jwt-cert.ts`, `Port plan`, `jwt-shorthand.ts`, `cdn-router.ts`, `cdn-router-foreign.ts`, `cdn-router-iam-none.ts`, `cdn-router-jwt.ts`, `cdn-router-jwt-authorization.ts`, `functions/index.ts`, `jwt-namespace.ts`, `shared-bucket.ts`, `jwt-no-issuer.ts`, `jwt-none.ts`, `ref_bun_test`, `jwt.ts`, `Code map`, `Identity on the API domain`, `cdn-router-conflict.ts`, `Cert`, `api-region.ts`, `jwt-spread.ts`, `authenticate-bypass.ts`, `authenticate-all-public.ts`, `cdn-router-method-routing.ts`, `jwt-mixed.ts`, `jwt-ok.ts`, `router-web-acl.ts`, `A Go cloudgear CLI, with a library per language`, `missing-bucket.ts`, `apex-site.ts`, `bucket-only.ts`, `cdn-cert-region.ts`, `dry-bucket.ts`, `same-domain-twice.ts`, `shared-cert.ts`, `http.ts`, `core/index.ts`, `DNS`, `CDN`, `jwt-empty-key.ts`, `cdn-router-method-routing-distinct.ts`, `edge/app.ts`, `cdn-router-and-site.ts`, `jwt-no-cert.ts`, `Runtime: `FunctionRouter``, `jwt-none-cert.ts`, `cdn-router-and-bucket.ts`, `README.md`, `aws.ts`, `jwt-audience-list.ts`, `jwt-cert-all-public.ts`, `cdn-router-and-cert.ts`, `jwt-clock-float.ts`, `jwt-unknown-option.ts`, `jwt-cdn-header.ts`, `jwt-hook-call.ts`?**
+  _High betweenness centrality (0.086) - this node is a cross-community bridge._
 - **Should `test_conformance_declarations.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.05663474692202462 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.045622209279751504 - nodes in this community are weakly interconnected._

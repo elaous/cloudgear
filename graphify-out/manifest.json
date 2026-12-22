@@ -35706,9 +35706,9 @@
     "semantic_hash": ""
   },
   "site/index.html": {
-    "mtime": 1797937554.023202,
-    "seen": 1797942718.1628973,
-    "ast_hash": "df0e38c55a99419305aa9cdb4e792dca",
+    "mtime": 1797945318.2674725,
+    "seen": 1797945326.5719886,
+    "ast_hash": "48946c8e146fc4976286af7186c80ec6",
     "semantic_hash": ""
   },
   "go/internal/httpx/httpx.go": {
@@ -36345,6 +36345,12 @@
     "mtime": 1797937554.0368445,
     "seen": 1797942718.1483605,
     "ast_hash": "bf042fea8009c1b7cc22ee88236dbe93",
+    "semantic_hash": ""
+  },
+  ".github/workflows/pages.yml": {
+    "mtime": 1797945248.98961,
+    "seen": 1797945278.2222354,
+    "ast_hash": "a9e624b33f65d663694c0181af0f0b8e",
     "semantic_hash": ""
   }
 }

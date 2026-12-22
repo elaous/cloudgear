@@ -33,10 +33,12 @@ def ruleset_lines(repo):
         if "pull_request" in rules:
             parts.append(f"approvals={rules['pull_request'].get('required_approving_review_count')}")
         if "required_status_checks" in rules:
-            checks = rules["required_status_checks"].get("required_status_checks", [])
-            parts.append("checks=" + (",".join(c["context"] for c in checks) or "NONE"))
-        bypass = [a["bypass_mode"] for a in full.get("bypass_actors", [])]
-        parts.append("bypass=" + (",".join(bypass) or "none"))
+            checks = rules["required_status_checks"].get("required_status_checks")
+            parts.append("checks=" + ("?" if checks is None else
+                                      ",".join(c["context"] for c in checks) or "NONE"))
+        actors = full.get("bypass_actors")
+        parts.append("bypass=" + ("?" if actors is None else
+                                  ",".join(a["bypass_mode"] for a in actors) or "none"))
         lines.append(f"ruleset {full['name']}: " + " ".join(parts))
     return lines or ["rulesets: NONE"]
 
@@ -56,6 +58,24 @@ def workflow_line(repo, paths):
             no_permissions.append(path.rsplit("/", 1)[-1])
     return (f"workflows: {len(paths)} unpinned={unpinned}/{total} "
             f"no-top-level-permissions={','.join(no_permissions) or 'none'}")
+
+
+def failing(repo, branch):
+    """Judge each workflow by its latest completed run."""
+    workflows, error = get(f"repos/{repo}/actions/workflows?per_page=100")
+    if error:
+        return "?"
+    bad = []
+    for workflow in workflows["workflows"]:
+        if workflow["state"] != "active":
+            continue
+        runs, error = get(f"repos/{repo}/actions/workflows/{workflow['id']}/runs"
+                          f"?branch={branch}&status=completed&per_page=1")
+        if error:
+            return "?"
+        if any(r["conclusion"] not in ("success", "skipped") for r in runs["workflow_runs"]):
+            bad.append(workflow["name"])
+    return ", ".join(bad) or "none"
 
 
 def audit(repo):
@@ -78,7 +98,7 @@ def audit(repo):
     lines += ruleset_lines(repo)
 
     tree, error = get(f"repos/{repo}/git/trees/{info['default_branch']}?recursive=1")
-    if error:
+    if error or tree.get("truncated"):
         lines.append("files: ?")
     else:
         files = {e["path"] for e in tree["tree"]}
@@ -93,19 +113,16 @@ def audit(repo):
         lines.append(workflow_line(repo, sorted(
             f for f in files if re.fullmatch(r"\.github/workflows/[^/]+\.ya?ml", f))))
 
-    runs, error = get(f"repos/{repo}/actions/runs?branch={info['default_branch']}&per_page=30")
-    if error:
-        lines.append("latest runs: ?")
-    else:
-        latest = {}
-        for run in runs["workflow_runs"]:
-            latest.setdefault(run["workflow_id"], run)
-        bad = [r["name"] for r in latest.values() if r["conclusion"] not in ("success", "skipped", None)]
-        lines.append("failing on default branch: " + (", ".join(bad) or "none"))
+    lines.append("failing on default branch: " + failing(repo, info["default_branch"]))
 
-    pulls, error = get(f"repos/{repo}/pulls?state=open&per_page=100")
+    pulls, page = [], 1
+    while True:
+        batch, error = get(f"repos/{repo}/pulls?state=open&per_page=100&page={page}")
+        if error or len(batch) < 100:
+            break
+        pulls, page = pulls + batch, page + 1
     lines.append("open PRs: " + ("?" if error else
-                 " ".join(f"#{p['number']}{'(draft)' if p['draft'] else ''}" for p in pulls) or "none"))
+                 " ".join(f"#{p['number']}{'(draft)' if p['draft'] else ''}" for p in pulls + batch) or "none"))
     return lines
 
 

@@ -120,7 +120,7 @@ architecture rules, secret references, attached-origin JSON consistency). So:
 ### The libraries
 
 Each library has, per resource kind, a constructor that records the declaration and a client that acts at run
-time. The TypeScript packages are all `private: true` workspace packages at version 0.2.0 whose `exports` point
+time. The TypeScript packages are all `private: true` workspace packages at version 0.2.1 whose `exports` point
 at raw `.ts`; no package imports `src/` and there are no cycles, so they can be published without untangling
 the CLI. What they contain, and what the Go (`polymorph/runtime`) and Python (`python/`) libraries have:
 

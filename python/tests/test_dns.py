@@ -5,7 +5,7 @@ import urllib.error
 import pytest
 
 from cloudgear import dns
-from cloudgear.dns import DNS, GandiDnsDriver, Record, Route53DnsDriver
+from cloudgear.dns import DNS, GandiDnsDriver, Record, Route53DnsDriver, VercelDnsDriver
 
 
 @pytest.fixture(autouse=True)
@@ -274,3 +274,113 @@ def test_js_trim_and_limits():
     assert dns.wildcard_covers("a.com", "a.com") and not dns.wildcard_covers("a.com", "b.com")
     with pytest.raises(ValueError, match="is not inside zone"):
         DNS("aws", "*.example.com", zone="other.com")
+
+
+class FakeVercel:
+    def __init__(self, handler):
+        self.handler = handler
+        self.requests = []
+
+    def __call__(self, request, timeout):
+        self.requests.append(request)
+        status, payload = self.handler(request)
+        if status >= 400:
+            raise urllib.error.HTTPError(request.full_url, status, "x", {}, __import__("io").BytesIO(payload))
+
+        class Response:
+            def __init__(self_):
+                self_.status = status
+
+            def __enter__(self_):
+                return self_
+
+            def __exit__(self_, *a):
+                return False
+
+            def read(self_, limit=None):
+                return payload
+
+        return Response()
+
+
+def _empty(_request):
+    return 200, b'{"records":[]}'
+
+
+@pytest.fixture
+def vercel_env(monkeypatch):
+    for name in ("VERCEL_TOKEN", "VERCEL_TEAM_ID", "VERCEL_TEAM_SLUG"):
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_vercel_lists_with_page_size_and_bearer_token(vercel_env):
+    fake = FakeVercel(_empty)
+    VercelDnsDriver("example.com", token="tok", opener=fake).get("a.example.com", "A")
+    assert fake.requests[0].full_url == "https://api.vercel.com/v5/domains/example.com/records?limit=100"
+    assert fake.requests[0].get_header("Authorization") == "Bearer tok"
+
+
+def test_vercel_follows_the_cursor_with_until(vercel_env):
+    def handler(request):
+        if "until=1700" in request.full_url:
+            return 200, b'{"records":[{"id":"r2","name":"www","type":"A","value":"192.0.2.1","ttl":300}],"pagination":{"count":1,"next":null,"prev":1}}'
+        return 200, b'{"records":[],"pagination":{"count":0,"next":1700,"prev":null}}'
+
+    fake = FakeVercel(handler)
+    assert VercelDnsDriver("example.com", token="t", opener=fake).get("www.example.com", "A") == Record("www.example.com", "A", ["192.0.2.1"], 300)
+    assert [r.full_url.split("records?")[1] for r in fake.requests] == ["limit=100", "limit=100&until=1700"]
+
+
+def test_vercel_cursor_that_does_not_advance_fails(vercel_env):
+    fake = FakeVercel(lambda r: (200, b'{"records":[],"pagination":{"count":0,"next":5,"prev":null}}'))
+    with pytest.raises(RuntimeError, match="pagination did not advance"):
+        VercelDnsDriver("example.com", token="t", opener=fake).get("a.example.com", "A")
+
+
+def test_vercel_team_scopes_by_id_then_slug(vercel_env, monkeypatch):
+    fake = FakeVercel(_empty)
+    VercelDnsDriver("example.com", token="t", team_id="team_1", team_slug="acme", opener=fake).get("a.example.com", "A")
+    assert fake.requests[0].full_url.endswith("?limit=100&teamId=team_1")
+    monkeypatch.setenv("VERCEL_TEAM_SLUG", "acme")
+    VercelDnsDriver("example.com", token="t", opener=fake).get("a.example.com", "A")
+    assert fake.requests[1].full_url.endswith("?limit=100&slug=acme")
+
+
+def test_vercel_remove_tolerates_a_vanished_record(vercel_env):
+    fake = FakeVercel(lambda r: (200, b'{"records":[{"id":"r1","name":"www","type":"A","value":"192.0.2.1"}]}') if r.get_method() == "GET" else (404, b"gone"))
+    VercelDnsDriver("example.com", token="t", opener=fake).remove("www.example.com", "A")
+    assert fake.requests[-1].get_method() == "DELETE" and fake.requests[-1].full_url.endswith("/v2/domains/example.com/records/r1")
+
+
+def test_vercel_errors_name_the_call_but_not_the_token_or_query(vercel_env):
+    fake = FakeVercel(lambda r: (403, b"forbidden"))
+    driver = VercelDnsDriver("example.com", token="super-secret", team_id="team_1", opener=fake)
+    with pytest.raises(RuntimeError) as error:
+        driver.upsert(Record("a.example.com", "A", ["192.0.2.1"]))
+    assert str(error.value) == "Vercel GET /v5/domains/example.com/records failed: 403 forbidden"
+
+
+def test_vercel_oversized_and_unexpected_bodies_fail(vercel_env):
+    with pytest.raises(RuntimeError, match="too large"):
+        VercelDnsDriver("example.com", token="t", opener=FakeVercel(lambda r: (200, b"a" * ((4 << 20) + 1)))).get("a.example.com", "A")
+    with pytest.raises(RuntimeError, match="unexpected response"):
+        VercelDnsDriver("example.com", token="t", opener=FakeVercel(lambda r: (200, b'"nope"'))).get("a.example.com", "A")
+
+
+def test_vercel_token_comes_from_the_environment_and_is_required(vercel_env, monkeypatch):
+    fake = FakeVercel(_empty)
+    with pytest.raises(RuntimeError, match="Vercel credentials missing: set VERCEL_TOKEN"):
+        VercelDnsDriver("example.com", opener=fake).get("a.example.com", "A")
+    monkeypatch.setenv("VERCEL_TOKEN", "env-token")
+    VercelDnsDriver("example.com", opener=fake).get("a.example.com", "A")
+    assert fake.requests[-1].get_header("Authorization") == "Bearer env-token"
+
+
+def test_vercel_does_not_follow_redirects(vercel_env):
+    assert dns._opener.handlers and any(isinstance(h, dns._NoRedirect) for h in dns._opener.handlers)
+
+
+def test_vercel_provider_is_built(vercel_env, monkeypatch):
+    monkeypatch.delenv("CLOUDGEAR_DNS_DRIVER", raising=False)
+    assert isinstance(dns.create_dns_driver("vercel", "example.com", "t"), VercelDnsDriver)
+    assert "vercel" in dns.PROVIDERS

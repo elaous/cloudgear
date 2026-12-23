@@ -222,5 +222,796 @@
       "domain": "example.com",
       "zone": "example.com"
     }
+  ],
+  "vercel": [
+    {
+      "name": "creates a missing record",
+      "op": "upsert",
+      "args": {
+        "name": "www.example.com",
+        "type": "A",
+        "values": [
+          "192.0.2.1"
+        ],
+        "ttl": 600
+      },
+      "pages": [
+        []
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "POST",
+          "/v2/domains/example.com/records",
+          {
+            "type": "A",
+            "name": "www",
+            "value": "192.0.2.1",
+            "ttl": 600
+          }
+        ]
+      ]
+    },
+    {
+      "name": "apex is the empty name, TXT is sent unquoted, TTL defaults",
+      "op": "upsert",
+      "args": {
+        "name": "example.com",
+        "type": "TXT",
+        "values": [
+          "\"v=spf1 -all\""
+        ]
+      },
+      "pages": [
+        []
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "POST",
+          "/v2/domains/example.com/records",
+          {
+            "type": "TXT",
+            "name": "",
+            "value": "v=spf1 -all",
+            "ttl": 300
+          }
+        ]
+      ]
+    },
+    {
+      "name": "TXT without quotes stays as is",
+      "op": "upsert",
+      "args": {
+        "name": "_dmarc.example.com",
+        "type": "TXT",
+        "values": [
+          "hello world"
+        ]
+      },
+      "pages": [
+        []
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "POST",
+          "/v2/domains/example.com/records",
+          {
+            "type": "TXT",
+            "name": "_dmarc",
+            "value": "hello world",
+            "ttl": 300
+          }
+        ]
+      ]
+    },
+    {
+      "name": "CNAME gets a trailing dot and the TTL floor",
+      "op": "upsert",
+      "args": {
+        "name": "cdn.example.com",
+        "type": "CNAME",
+        "values": [
+          "d111.cloudfront.net"
+        ],
+        "ttl": 10
+      },
+      "pages": [
+        []
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "POST",
+          "/v2/domains/example.com/records",
+          {
+            "type": "CNAME",
+            "name": "cdn",
+            "value": "d111.cloudfront.net.",
+            "ttl": 60
+          }
+        ]
+      ]
+    },
+    {
+      "name": "TTL is capped",
+      "op": "upsert",
+      "args": {
+        "name": "a.example.com",
+        "type": "AAAA",
+        "values": [
+          "2001:db8::1"
+        ],
+        "ttl": 3000000000
+      },
+      "pages": [
+        []
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "POST",
+          "/v2/domains/example.com/records",
+          {
+            "type": "AAAA",
+            "name": "a",
+            "value": "2001:db8::1",
+            "ttl": 2147483647
+          }
+        ]
+      ]
+    },
+    {
+      "name": "an identical record is left alone",
+      "op": "upsert",
+      "args": {
+        "name": "www.example.com",
+        "type": "A",
+        "values": [
+          "192.0.2.1"
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.1",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ]
+      ]
+    },
+    {
+      "name": "a CNAME matches ignoring case and the trailing dot",
+      "op": "upsert",
+      "args": {
+        "name": "cdn.example.com",
+        "type": "CNAME",
+        "values": [
+          "Target.Example.net"
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "cdn",
+            "type": "CNAME",
+            "value": "target.example.net.",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ]
+      ]
+    },
+    {
+      "name": "a TTL change patches the record",
+      "op": "upsert",
+      "args": {
+        "name": "www.example.com",
+        "type": "A",
+        "values": [
+          "192.0.2.1"
+        ],
+        "ttl": 900
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.1",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "PATCH",
+          "/v1/domains/records/r1",
+          {
+            "value": "192.0.2.1",
+            "ttl": 900
+          }
+        ]
+      ]
+    },
+    {
+      "name": "a new value reuses the existing record",
+      "op": "upsert",
+      "args": {
+        "name": "www.example.com",
+        "type": "A",
+        "values": [
+          "192.0.2.2"
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.1",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "PATCH",
+          "/v1/domains/records/r1",
+          {
+            "value": "192.0.2.2",
+            "ttl": 300
+          }
+        ]
+      ]
+    },
+    {
+      "name": "a value added to a set creates one record",
+      "op": "upsert",
+      "args": {
+        "name": "www.example.com",
+        "type": "A",
+        "values": [
+          "192.0.2.1",
+          "192.0.2.2"
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.1",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "POST",
+          "/v2/domains/example.com/records",
+          {
+            "type": "A",
+            "name": "www",
+            "value": "192.0.2.2",
+            "ttl": 300
+          }
+        ]
+      ]
+    },
+    {
+      "name": "values dropped from a set are deleted",
+      "op": "upsert",
+      "args": {
+        "name": "www.example.com",
+        "type": "A",
+        "values": [
+          "192.0.2.2"
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.1",
+            "ttl": 300
+          },
+          {
+            "id": "r2",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.2",
+            "ttl": 300
+          },
+          {
+            "id": "r3",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.3",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "DELETE",
+          "/v2/domains/example.com/records/r1"
+        ],
+        [
+          "DELETE",
+          "/v2/domains/example.com/records/r3"
+        ]
+      ]
+    },
+    {
+      "name": "a changed set patches before it creates and deletes",
+      "op": "upsert",
+      "args": {
+        "name": "www.example.com",
+        "type": "A",
+        "values": [
+          "192.0.2.9",
+          "192.0.2.8",
+          "192.0.2.7"
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.1",
+            "ttl": 300
+          },
+          {
+            "id": "r2",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.9",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "PATCH",
+          "/v1/domains/records/r1",
+          {
+            "value": "192.0.2.8",
+            "ttl": 300
+          }
+        ],
+        [
+          "POST",
+          "/v2/domains/example.com/records",
+          {
+            "type": "A",
+            "name": "www",
+            "value": "192.0.2.7",
+            "ttl": 300
+          }
+        ]
+      ]
+    },
+    {
+      "name": "repeated values are sent once",
+      "op": "upsert",
+      "args": {
+        "name": "www.example.com",
+        "type": "A",
+        "values": [
+          "192.0.2.1",
+          "192.0.2.1"
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        []
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "POST",
+          "/v2/domains/example.com/records",
+          {
+            "type": "A",
+            "name": "www",
+            "value": "192.0.2.1",
+            "ttl": 300
+          }
+        ]
+      ]
+    },
+    {
+      "name": "other names and types are untouched",
+      "op": "upsert",
+      "args": {
+        "name": "www.example.com",
+        "type": "A",
+        "values": [
+          "192.0.2.1"
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "api",
+            "type": "A",
+            "value": "192.0.2.5",
+            "ttl": 300
+          },
+          {
+            "id": "r2",
+            "name": "www",
+            "type": "TXT",
+            "value": "x",
+            "ttl": 300
+          },
+          {
+            "id": "r3",
+            "name": "",
+            "type": "A",
+            "value": "192.0.2.6",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "POST",
+          "/v2/domains/example.com/records",
+          {
+            "type": "A",
+            "name": "www",
+            "value": "192.0.2.1",
+            "ttl": 300
+          }
+        ]
+      ]
+    },
+    {
+      "name": "records are read across pages",
+      "op": "upsert",
+      "args": {
+        "name": "www.example.com",
+        "type": "A",
+        "values": [
+          "192.0.2.1"
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "api",
+            "type": "A",
+            "value": "192.0.2.5",
+            "ttl": 300
+          }
+        ],
+        [
+          {
+            "id": "r2",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.1",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ]
+      ]
+    },
+    {
+      "name": "an escaped quote inside one TXT segment is kept",
+      "op": "upsert",
+      "args": {
+        "name": "example.com",
+        "type": "TXT",
+        "values": [
+          "\"say \\\"hi\\\"\""
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        []
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "POST",
+          "/v2/domains/example.com/records",
+          {
+            "type": "TXT",
+            "name": "",
+            "value": "say \"hi\"",
+            "ttl": 300
+          }
+        ]
+      ]
+    },
+    {
+      "name": "a TXT value of several quoted segments is refused",
+      "op": "upsert",
+      "args": {
+        "name": "example.com",
+        "type": "TXT",
+        "values": [
+          "\"a\" \"b\""
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        []
+      ],
+      "calls": [],
+      "error": "several quoted segments"
+    },
+    {
+      "name": "a record needs a value",
+      "op": "upsert",
+      "args": {
+        "name": "www.example.com",
+        "type": "A",
+        "values": [],
+        "ttl": 300
+      },
+      "pages": [
+        []
+      ],
+      "calls": [],
+      "error": "at least one value"
+    },
+    {
+      "name": "get returns every value of the set",
+      "op": "get",
+      "args": {
+        "name": "www.example.com",
+        "type": "A"
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.1",
+            "ttl": 600
+          },
+          {
+            "id": "r2",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.2",
+            "ttl": 600
+          },
+          {
+            "id": "r3",
+            "name": "www",
+            "type": "TXT",
+            "value": "x",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ]
+      ],
+      "out": {
+        "values": [
+          "192.0.2.1",
+          "192.0.2.2"
+        ],
+        "ttl": 600
+      }
+    },
+    {
+      "name": "get finds the apex",
+      "op": "get",
+      "args": {
+        "name": "example.com",
+        "type": "TXT"
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "",
+            "type": "TXT",
+            "value": "v=spf1 -all",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ]
+      ],
+      "out": {
+        "values": [
+          "v=spf1 -all"
+        ],
+        "ttl": 300
+      }
+    },
+    {
+      "name": "get of a missing record is null",
+      "op": "get",
+      "args": {
+        "name": "www.example.com",
+        "type": "A"
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "api",
+            "type": "A",
+            "value": "192.0.2.5",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ]
+      ],
+      "out": null
+    },
+    {
+      "name": "remove deletes every record of the set",
+      "op": "remove",
+      "args": {
+        "name": "www.example.com",
+        "type": "A"
+      },
+      "pages": [
+        [
+          {
+            "id": "r1",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.1",
+            "ttl": 300
+          },
+          {
+            "id": "r2",
+            "name": "www",
+            "type": "A",
+            "value": "192.0.2.2",
+            "ttl": 300
+          },
+          {
+            "id": "r3",
+            "name": "api",
+            "type": "A",
+            "value": "192.0.2.3",
+            "ttl": 300
+          }
+        ]
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "DELETE",
+          "/v2/domains/example.com/records/r1"
+        ],
+        [
+          "DELETE",
+          "/v2/domains/example.com/records/r2"
+        ]
+      ]
+    },
+    {
+      "name": "remove of a missing record does nothing",
+      "op": "remove",
+      "args": {
+        "name": "www.example.com",
+        "type": "A"
+      },
+      "pages": [
+        []
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ]
+      ]
+    }
   ]
 }

@@ -25,7 +25,7 @@ unverified against live services. The sections below keep the original proposal.
   and `CdnDriver`/`CertDriver` in `ts/packages/cdn` (the status drivers behind `CDN.status()` and `url()`)
   have `aws` as their only built-in. `attached origins`, `invalidate` and `check-dns` are CloudFront
   features.
-- `DNS_PROVIDERS` is `gandi` and `aws`. There is no Cloud DNS driver. `DnsDriver` can write `A`
+- `DNS_PROVIDERS` is `gandi`, `aws` and `vercel`. There is no Cloud DNS driver. `DnsDriver` can write `A`
   records.
 
 ## What a GCP front end is

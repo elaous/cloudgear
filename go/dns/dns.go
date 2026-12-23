@@ -51,8 +51,9 @@ type DriverFactory func(ctx context.Context, zone string, options DriverOptions)
 var (
 	factoryMu sync.RWMutex
 	factories = map[string]DriverFactory{
-		"aws":   newRoute53Driver,
-		"gandi": newGandiDriver,
+		"aws":    newRoute53Driver,
+		"gandi":  newGandiDriver,
+		"vercel": newVercelDriver,
 	}
 )
 

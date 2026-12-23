@@ -5,15 +5,22 @@ import os
 import re
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
 
-PROVIDERS = ("aws", "gandi")
+PROVIDERS = ("aws", "gandi", "vercel")
 DEFAULT_TTL = 300
 _GANDI_API = "https://api.gandi.net/v5/livedns"
 _GANDI_MIN_TTL = 300
 _GANDI_MAX_TTL = 2_592_000
+_VERCEL_API = "https://api.vercel.com"
+_VERCEL_MIN_TTL = 60
+_VERCEL_MAX_TTL = 2_147_483_647
+_VERCEL_PAGE_SIZE = 100
+_VERCEL_MAX_PAGES = 100
+_VERCEL_MAX_BODY = 4 << 20
 _SECOND_LEVEL = {"co", "com", "org", "net", "gov", "edu", "ac", "ne", "or", "go"}
 _JS_SPACE = "\t\n\v\f\r                  　﻿"
 _HOSTNAME = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]")
@@ -203,6 +210,168 @@ def _gandi_format(type: str, value: str) -> str:
     return value
 
 
+class VercelDnsDriver:
+    """One record per value; reconcile by id."""
+
+    def __init__(self, zone: str, token: str | None = None, team_id: str | None = None, team_slug: str | None = None, opener: Any = None, timeout: float = 30) -> None:
+        self._zone = zone
+        self._token = token
+        self._team_id = team_id
+        self._team_slug = team_slug
+        self._open = opener or _opener.open
+        self._timeout = timeout
+
+    def upsert(self, record: Record) -> None:
+        wanted = _vercel_distinct(record.type, record.values)
+        if not wanted:
+            raise ValueError(f"Vercel needs at least one value for {record.type} {record.name}")
+        ttl = min(_VERCEL_MAX_TTL, max(_VERCEL_MIN_TTL, DEFAULT_TTL if record.ttl is None else record.ttl))
+        name = _vercel_record_name(record.name, self._zone)
+        spare = self._matching(name, record.type)
+        unmatched: list[str] = []
+        for value in wanted:
+            at = next((i for i, r in enumerate(spare) if _vercel_key(record.type, r["value"]) == _vercel_key(record.type, value)), -1)
+            if at < 0:
+                unmatched.append(value)
+                continue
+            found = spare.pop(at)
+            if found["ttl"] is not None and found["ttl"] != ttl:
+                self._call("PATCH", f"/v1/domains/records/{_quote(found['id'])}", {"value": found["value"], "ttl": ttl})
+        for value in unmatched:
+            if spare:
+                reused = spare.pop(0)
+                self._call("PATCH", f"/v1/domains/records/{_quote(reused['id'])}", {"value": value, "ttl": ttl})
+            else:
+                self._call("POST", f"/v2/domains/{_quote(self._zone)}/records", {"type": record.type, "name": name, "value": value, "ttl": ttl})
+        for extra in spare:
+            self._delete(extra["id"])
+
+    def remove(self, name: str, type: str) -> None:
+        for found in self._matching(_vercel_record_name(name, self._zone), type):
+            self._delete(found["id"])
+
+    def get(self, name: str, type: str) -> Record | None:
+        found = self._matching(_vercel_record_name(name, self._zone), type)
+        if not found:
+            return None
+        return Record(name, type, [r["value"] for r in found], found[0]["ttl"])
+
+    def _delete(self, record_id: str) -> None:
+        self._call("DELETE", f"/v2/domains/{_quote(self._zone)}/records/{_quote(record_id)}", None, (404,))
+
+    def _matching(self, name: str, type: str) -> list[dict[str, Any]]:
+        return [r for r in self._list() if r["type"] == type and r["name"] == name]
+
+    def _list(self) -> list[dict[str, Any]]:
+        path = f"/v5/domains/{_quote(self._zone)}/records"
+        records: list[dict[str, Any]] = []
+        until: int | None = None
+        for _ in range(_VERCEL_MAX_PAGES):
+            query = {"limit": str(_VERCEL_PAGE_SIZE), **({} if until is None else {"until": str(until)})}
+            _, data = self._call("GET", path, None, (), query)
+            try:
+                body = json.loads(data)
+            except ValueError:
+                body = None
+            if not isinstance(body, dict) or not isinstance(body.get("records"), list):
+                raise RuntimeError(f"Vercel GET {path} failed: unexpected response")
+            for raw in body["records"]:
+                name = raw.get("name") or ""
+                records.append({"id": raw["id"], "name": "" if name == "@" else name.lower(), "type": raw["type"], "value": raw["value"], "ttl": raw.get("ttl")})
+            nxt = (body.get("pagination") or {}).get("next")
+            if not isinstance(nxt, (int, float)) or isinstance(nxt, bool):
+                return records
+            nxt = int(nxt)
+            if nxt == until:
+                raise RuntimeError(f"Vercel GET {path} failed: pagination did not advance")
+            until = nxt
+        raise RuntimeError(f"Vercel GET {path} failed: more than {_VERCEL_MAX_PAGES} pages of records")
+
+    def _call(self, method: str, path: str, body: Any, tolerate: tuple[int, ...] = (), query: dict[str, str] | None = None) -> tuple[int, bytes]:
+        params = dict(query or {})
+        team_id = self._team_id if self._team_id is not None else os.environ.get("VERCEL_TEAM_ID")
+        team_slug = self._team_slug if self._team_slug is not None else os.environ.get("VERCEL_TEAM_SLUG")
+        if team_id:
+            params["teamId"] = team_id
+        elif team_slug:
+            params["slug"] = team_slug
+        url = _VERCEL_API + path + ("?" + urllib.parse.urlencode(params) if params else "")
+        headers = {**self._auth(), "content-type": "application/json", "accept": "application/json"}
+        data = None if body is None else json.dumps(body, separators=(",", ":")).encode()
+        request = urllib.request.Request(url, data=data, headers=headers, method=method)
+        try:
+            with self._open(request, timeout=self._timeout) as response:
+                status, payload = response.status, response.read(_VERCEL_MAX_BODY + 1)
+        except urllib.error.HTTPError as error:
+            status, payload = error.code, error.read(_VERCEL_MAX_BODY + 1)
+            error.close()
+        if status >= 300 and status not in tolerate:
+            raise RuntimeError(f"Vercel {method} {path} failed: {status} {payload.decode('utf-8', 'replace')[:300]}")
+        if len(payload) > _VERCEL_MAX_BODY:
+            raise RuntimeError("Vercel response is too large")
+        return status, payload
+
+    def _auth(self) -> dict[str, str]:
+        token = self._token if self._token is not None else os.environ.get("VERCEL_TOKEN")
+        if token:
+            return {"authorization": f"Bearer {token}"}
+        raise RuntimeError("Vercel credentials missing: set VERCEL_TOKEN (access token)")
+
+
+def _quote(segment: str) -> str:
+    return urllib.parse.quote(segment, safe="")
+
+
+def _vercel_record_name(name: str, zone: str) -> str:
+    relative = relative_name(name, zone)
+    return "" if relative == "@" else relative
+
+
+def _vercel_distinct(type: str, values: list[str]) -> list[str]:
+    seen: set[str] = set()
+    out: list[str] = []
+    for value in (_vercel_format(type, v) for v in values):
+        key = _vercel_key(type, value)
+        if key not in seen:
+            seen.add(key)
+            out.append(value)
+    return out
+
+
+def _vercel_format(type: str, value: str) -> str:
+    if type == "CNAME":
+        return with_trailing_dot(value)
+    if type == "TXT":
+        _refuse_segments(value)
+        return _unquote_txt(value)
+    return value
+
+
+def _refuse_segments(value: str) -> None:
+    if len(value) >= 2 and value.startswith('"') and value.endswith('"'):
+        inner = value[1:-1]
+        i = 0
+        while i < len(inner):
+            if inner[i] == "\\":
+                i += 1
+            elif inner[i] == '"':
+                raise ValueError("Vercel cannot store a TXT value of several quoted segments; give one string")
+            i += 1
+
+
+def _vercel_key(type: str, value: str) -> str:
+    if type == "TXT":
+        return _unquote_txt(value)
+    text = value.strip(_JS_SPACE).lower()
+    return text[:-1] if text.endswith(".") else text
+
+
+def _unquote_txt(value: str) -> str:
+    if len(value) >= 2 and value.startswith('"') and value.endswith('"'):
+        return value[1:-1].replace('\\"', '"')
+    return value
+
+
 class Route53DnsDriver:
     def __init__(self, zone: str, client: Any = None) -> None:
         self._zone = zone
@@ -283,6 +452,7 @@ DriverFactory = Callable[[str, "str | None"], DnsDriver]
 _factories: dict[str, DriverFactory] = {
     "aws": lambda zone, token: Route53DnsDriver(zone),
     "gandi": lambda zone, token: GandiDnsDriver(zone, token),
+    "vercel": lambda zone, token: VercelDnsDriver(zone, token),
 }
 
 

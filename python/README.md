@@ -153,9 +153,10 @@ d.get("www.example.com", "CNAME")
 d.remove("www.example.com", "CNAME")
 ```
 
-- Providers: `aws` (Route 53, public zones only, `us-east-1` when no region is set) and `gandi` (LiveDNS v5, TTL clamped to 300..2592000). `register_dns_driver` adds others.
+- Providers: `aws` (Route 53, public zones only, `us-east-1` when no region is set), `gandi` (LiveDNS v5, TTL clamped to 300..2592000) and `vercel` (Vercel DNS, TTL clamped to 60..2147483647). `register_dns_driver` adds others.
 - `token` is a string, a callable or an object with `get()`; it is resolved once, on first use.
 - Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
+- Vercel reads `VERCEL_TOKEN` when no token is given, and `VERCEL_TEAM_ID` or `VERCEL_TEAM_SLUG` to act for a team. Vercel keeps one record per value, so an upsert lists the zone, then patches, creates and deletes records until the name and type hold exactly the given values; `TXT` values are sent unquoted and `CNAME` values with a trailing dot.
 - `CLOUDGEAR_DNS_DRIVER=memory` selects a process-wide in-memory driver; `reset_memory()` clears it.
 - Names are normalised like the TypeScript package; a record outside the zone raises `ValueError`.
 - Route 53 returns a record name with each byte outside `a-z`, `0-9`, `-`, `_` and `.` as a three-digit octal escape, such as `\100` for `@`. The DNS drivers decode only the wildcard escape `\052`, so a record whose name holds any other escape is not matched by name and `get`, `upsert` and `remove` do not see it.

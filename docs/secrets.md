@@ -49,6 +49,8 @@ config, state or logs:
 const dns = new DNS("gandi", "api.example.com", { zone: "example.com", token: app("GANDI_TOKEN") });
 ```
 
+The `vercel` DNS provider reads `VERCEL_TOKEN` the same way.
+
 ```sh
 cloudgear secrets set --from-envfile .env.prod   # stores the declared names only
 cloudgear secrets set STRIPE_KEY                 # value on stdin

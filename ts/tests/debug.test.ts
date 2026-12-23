@@ -2,6 +2,7 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { BlobStore } from "@cloudgear/blob";
 import { debug, errorSummary, isDebug, redact, setDebugSink, timed } from "@cloudgear/debug";
 import { GandiDnsDriver } from "@cloudgear/dns/drivers/gandi";
+import { VercelDnsDriver } from "@cloudgear/dns/drivers/vercel";
 import { FunctionRouter } from "@cloudgear/functions";
 import { createHandler } from "@cloudgear/functions/drivers/aws";
 
@@ -154,6 +155,20 @@ describe("what is logged", () => {
     expect(text).toMatch(/gandi: GET .*CNAME failed \(\d+ms\): Error: socket hang up/);
     expect(text).toMatch(/gandi: GET .*CNAME -> 403/);
     expect(text).not.toContain("pat-very-secret");
+  });
+
+  test("Vercel requests are logged without the token or the team", async () => {
+    enable();
+    const driver = new VercelDnsDriver("example.com", {
+      token: "pat-very-secret",
+      teamId: "team_secret",
+      fetch: (async () => Response.json({ records: [] })) as unknown as typeof fetch,
+    });
+    await driver.get("www.example.com", "A");
+    const text = lines.join("\n");
+    expect(text).toMatch(/vercel: GET \/v5\/domains\/example\.com\/records -> 200 \(\d+ms\)/);
+    expect(text).not.toContain("pat-very-secret");
+    expect(text).not.toContain("team_secret");
   });
 
   test("blob operations are logged with the key and size, not the contents", async () => {

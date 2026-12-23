@@ -18,7 +18,7 @@ and the runtime that apps import.
 | GCP function adapter | `ts/packages/functions/drivers/gcp.ts` | bundles (`cli/internal/bundle`) |
 | `DNS` | `ts/packages/dns/index.ts` | apps; `cli/internal/analyze` |
 | `registerDnsDriver`, `createDnsDriver` | `ts/packages/dns/driver.ts` | `DNS`; custom drivers |
-| DNS drivers (Route 53, Gandi) | `cli/internal/drivers/dns` | `cli/internal/drivers/aws` |
+| DNS drivers (Route 53, Gandi, Vercel) | `cli/internal/drivers/dns` | `cli/internal/drivers/aws` |
 | `Cert`, `CDN` | `ts/packages/cdn/index.ts` | apps; `cli/internal/analyze` |
 | `policy`, `permissions` | `ts/packages/blob/index.ts` | apps; `cli/internal/analyze` |
 | `cron`, `schedule` | `ts/packages/functions/cron.ts` | apps; `cli/internal/analyze`, `cli/internal/cron` |

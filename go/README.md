@@ -130,9 +130,10 @@ record, _ := d.Get(ctx, "www.example.com", dns.CNAME)
 _ = d.Remove(ctx, "www.example.com", dns.CNAME)
 ```
 
-- Providers: `aws` (Route 53, public zones only) and `gandi` (LiveDNS v5, TTL clamped to 300..2592000). `RegisterDriver` adds others.
+- Providers: `aws` (Route 53, public zones only), `gandi` (LiveDNS v5, TTL clamped to 300..2592000) and `vercel` (Vercel DNS, TTL clamped to 60..2147483647). `RegisterDriver` adds others.
 - Options: `WithZone`, `WithToken`, `WithTokenSource`, `WithManageZone` (aws only), `WithDriver`.
 - Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
+- Vercel reads `VERCEL_TOKEN` when no token is given, and `VERCEL_TEAM_ID` or `VERCEL_TEAM_SLUG` to act for a team. Vercel keeps one record per value, so an upsert lists the zone, then patches, creates and deletes records until the name and type hold exactly the given values; `TXT` values are sent unquoted and `CNAME` values with a trailing dot.
 - `CLOUDGEAR_DNS_DRIVER=memory` selects a process-wide in-memory driver for tests; `ResetMemory` clears it.
 - Names are normalised like the TypeScript package; a record outside the zone is an error.
 - Route 53 returns a record name with each byte outside `a-z`, `0-9`, `-`, `_` and `.` as a three-digit octal escape, such as `\100` for `@`. The DNS drivers decode only the wildcard escape `\052`, so a record whose name holds any other escape is not matched by name and `get`, `upsert` and `remove` do not see it.

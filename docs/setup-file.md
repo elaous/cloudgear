@@ -49,7 +49,7 @@ export { $api };
 Each runtime package has a `browser` entry that replaces the Node-only parts, so a bundler such as
 Vite can bundle `setup.ts`:
 
-- driver loading (AWS and Google SDKs, Gandi, memory drivers) is empty: no provider SDK enters the bundle;
+- driver loading (AWS and Google SDKs, Gandi, Vercel, memory drivers) is empty: no provider SDK enters the bundle;
 - `endpoints.json` is not read from disk: `cdn.url()` returns the page's origin, so calls go through
   the site CDN without CORS;
 - the digest header uses Web Crypto, so `cdn.fetch` works with the same call in Node and a browser;

@@ -153,7 +153,7 @@ d.get("www.example.com", "CNAME")
 d.remove("www.example.com", "CNAME")
 ```
 
-- Providers: `aws` (Route 53, public zones only, `us-east-1` when no region is set) `gandi` (LiveDNS v5, TTL clamped to 300..2592000) and `vercel` (Vercel DNS, TTL clamped to 60..2147483647). `register_dns_driver` adds others.
+- Providers: `aws` (Route 53, public zones only, `us-east-1` when no region is set), `gandi` (LiveDNS v5, TTL clamped to 300..2592000) and `vercel` (Vercel DNS, TTL clamped to 60..2147483647). `register_dns_driver` adds others.
 - `token` is a string, a callable or an object with `get()`; it is resolved once, on first use.
 - Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
 - Vercel reads `VERCEL_TOKEN` when no token is given, and `VERCEL_TEAM_ID` or `VERCEL_TEAM_SLUG` to act for a team. Vercel keeps one record per value, so an upsert lists the zone, then patches, creates and deletes records until the name and type hold exactly the given values; `TXT` values are sent unquoted and `CNAME` values with a trailing dot.

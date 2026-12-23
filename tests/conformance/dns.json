@@ -784,6 +784,54 @@
       ]
     },
     {
+      "name": "an escaped quote inside one TXT segment is kept",
+      "op": "upsert",
+      "args": {
+        "name": "example.com",
+        "type": "TXT",
+        "values": [
+          "\"say \\\"hi\\\"\""
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        []
+      ],
+      "calls": [
+        [
+          "GET",
+          "/v5/domains/example.com/records"
+        ],
+        [
+          "POST",
+          "/v2/domains/example.com/records",
+          {
+            "type": "TXT",
+            "name": "",
+            "value": "say \"hi\"",
+            "ttl": 300
+          }
+        ]
+      ]
+    },
+    {
+      "name": "a TXT value of several quoted segments is refused",
+      "op": "upsert",
+      "args": {
+        "name": "example.com",
+        "type": "TXT",
+        "values": [
+          "\"a\" \"b\""
+        ],
+        "ttl": 300
+      },
+      "pages": [
+        []
+      ],
+      "calls": [],
+      "error": "several quoted segments"
+    },
+    {
       "name": "a record needs a value",
       "op": "upsert",
       "args": {

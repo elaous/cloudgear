@@ -132,6 +132,12 @@ and `TXT` are written, the types the `DnsDriver` handles. The driver does not re
 the Gandi driver: a 429 or 5xx fails the call. Responses are read up to 4 MiB, redirects
 are not followed and each call times out after 30 seconds.
 
+The list cursor `pagination.next` is a record creation timestamp sent back as `until`. The
+docs do not say whether `until` is exclusive, so records that share a timestamp across a page
+boundary MAY be skipped, which would make `get` miss a value or `upsert` create a duplicate.
+This has not been observed against a live account. A `TXT` value of several quoted segments
+(`"a" "b"`) is refused, because the docs do not say how Vercel joins segments; pass one string.
+
 Rules the analyzer enforces:
 
 - An app MAY declare any number of `DNS` and `Cert`s, one `DNS` per `Cert`,
@@ -260,8 +266,8 @@ fakes only. The Gandi driver's URLs, authentication, field names, status codes
 and TTL bounds were checked against Gandi's published LiveDNS reference
 (api.gandi.net/docs/livedns), but never against a live account. The same holds for
 the Vercel driver and the REST reference at vercel.com/docs/rest-api/dns; in
-particular the `until` pagination cursor and the value formats below are as
-documented, not observed. The S3 origin
+particular the `until` pagination cursor and the value formats described
+above are as documented, not observed. The S3 origin
 uses the regional bucket domain of the bucket's own `region` (see [Regions](cli.md#regions)).
 
 ### Choosing how the CDN routes

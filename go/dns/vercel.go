@@ -47,9 +47,12 @@ func newVercelDriver(_ context.Context, zone string, options DriverOptions) (Dri
 	}}, nil
 }
 
-// Vercel stores one record per value, addressed by id, so a set is reconciled.
+// One record per value; reconcile by id.
 func (v *vercelDriver) Upsert(ctx context.Context, record Record) error {
-	wanted := vercelDistinct(record.Type, record.Values)
+	wanted, err := vercelDistinct(record.Type, record.Values)
+	if err != nil {
+		return err
+	}
 	if len(wanted) == 0 {
 		return fmt.Errorf("Vercel needs at least one value for %s %s", record.Type, record.Name)
 	}
@@ -273,7 +276,7 @@ func (v *vercelDriver) send(ctx context.Context, method, path string, query url.
 	return nil
 }
 
-// Vercel names the apex "" and a subdomain relative to the zone.
+// Apex is "", otherwise relative to the zone.
 func vercelRecordName(name, zone string) (string, error) {
 	relative, err := RelativeName(name, zone)
 	if relative == "@" {
@@ -282,10 +285,15 @@ func vercelRecordName(name, zone string) (string, error) {
 	return relative, err
 }
 
-func vercelDistinct(recordType RecordType, values []string) []string {
+func vercelDistinct(recordType RecordType, values []string) ([]string, error) {
 	seen := map[string]bool{}
 	var out []string
 	for _, raw := range values {
+		if recordType == TXT {
+			if err := vercelRefuseSegments(raw); err != nil {
+				return nil, err
+			}
+		}
 		value := vercelFormat(recordType, raw)
 		key := vercelKey(recordType, value)
 		if seen[key] {
@@ -294,7 +302,23 @@ func vercelDistinct(recordType RecordType, values []string) []string {
 		seen[key] = true
 		out = append(out, value)
 	}
-	return out
+	return out, nil
+}
+
+// A TXT value of several quoted segments cannot be joined reliably.
+func vercelRefuseSegments(value string) error {
+	if len(value) < 2 || !strings.HasPrefix(value, `"`) || !strings.HasSuffix(value, `"`) {
+		return nil
+	}
+	inner := value[1 : len(value)-1]
+	for i := 0; i < len(inner); i++ {
+		if inner[i] == '\\' {
+			i++
+		} else if inner[i] == '"' {
+			return errors.New("Vercel cannot store a TXT value of several quoted segments; give one string")
+		}
+	}
+	return nil
 }
 
 func vercelFormat(recordType RecordType, value string) string {

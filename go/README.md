@@ -130,7 +130,7 @@ record, _ := d.Get(ctx, "www.example.com", dns.CNAME)
 _ = d.Remove(ctx, "www.example.com", dns.CNAME)
 ```
 
-- Providers: `aws` (Route 53, public zones only) `gandi` (LiveDNS v5, TTL clamped to 300..2592000) and `vercel` (Vercel DNS, TTL clamped to 60..2147483647). `RegisterDriver` adds others.
+- Providers: `aws` (Route 53, public zones only), `gandi` (LiveDNS v5, TTL clamped to 300..2592000) and `vercel` (Vercel DNS, TTL clamped to 60..2147483647). `RegisterDriver` adds others.
 - Options: `WithZone`, `WithToken`, `WithTokenSource`, `WithManageZone` (aws only), `WithDriver`.
 - Gandi reads `GANDI_TOKEN` or `GANDI_API_KEY` when no token is given.
 - Vercel reads `VERCEL_TOKEN` when no token is given, and `VERCEL_TEAM_ID` or `VERCEL_TEAM_SLUG` to act for a team. Vercel keeps one record per value, so an upsert lists the zone, then patches, creates and deletes records until the name and type hold exactly the given values; `TXT` values are sent unquoted and `CNAME` values with a trailing dot.

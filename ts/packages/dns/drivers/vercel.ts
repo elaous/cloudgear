@@ -10,7 +10,7 @@ const MAX_PAGES = 100;
 const MAX_BODY_BYTES = 4 << 20;
 
 export interface VercelOptions {
-  // Env fallbacks: VERCEL_TOKEN; VERCEL_TEAM_ID or VERCEL_TEAM_SLUG scope calls to a team.
+  // Falls back to VERCEL_TOKEN, VERCEL_TEAM_ID, VERCEL_TEAM_SLUG.
   token?: string;
   teamId?: string;
   teamSlug?: string;
@@ -25,7 +25,7 @@ interface VercelRecord {
   ttl?: number;
 }
 
-// Vercel stores one record per value, addressed by id, so a set is reconciled.
+// One record per value; reconcile by id.
 export class VercelDnsDriver implements DnsDriver {
   constructor(
     private readonly zone: string,
@@ -118,6 +118,7 @@ export class VercelDnsDriver implements DnsDriver {
     if (!res.ok && !tolerate.includes(res.status)) {
       throw new Error(`Vercel ${method} ${path} failed: ${res.status} ${(await readBounded(res)).slice(0, 300)}`);
     }
+    if (method !== "GET") await res.body?.cancel();
     return res;
   }
 
@@ -128,7 +129,7 @@ export class VercelDnsDriver implements DnsDriver {
   }
 }
 
-// Vercel names the apex "" and a subdomain relative to the zone.
+// Apex is "", otherwise relative to the zone.
 function recordName(name: string, zone: string): string {
   const relative = relativeName(name, zone);
   return relative === "@" ? "" : relative;
@@ -152,13 +153,25 @@ function distinct(type: DnsRecordType, values: string[]): string[] {
 
 function format(type: DnsRecordType, value: string): string {
   if (type === "CNAME") return withTrailingDot(value);
-  if (type === "TXT") return unquoteTxt(value);
+  if (type === "TXT") return unquoteTxt(refuseSegments(value));
   return value;
 }
 
 function valueKey(type: DnsRecordType | string, value: string): string {
   if (type === "TXT") return unquoteTxt(value);
   return value.trim().toLowerCase().replace(/\.$/, "");
+}
+
+// Vercel stores TXT text unquoted; segments cannot be joined reliably.
+function refuseSegments(value: string): string {
+  if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+    const inner = value.slice(1, -1);
+    for (let i = 0; i < inner.length; i++) {
+      if (inner[i] === "\\") i++;
+      else if (inner[i] === '"') throw new Error("Vercel cannot store a TXT value of several quoted segments; give one string");
+    }
+  }
+  return value;
 }
 
 // Vercel stores TXT text unquoted.

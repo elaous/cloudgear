@@ -211,7 +211,7 @@ def _gandi_format(type: str, value: str) -> str:
 
 
 class VercelDnsDriver:
-    """Vercel stores one record per value, addressed by id, so a set is reconciled."""
+    """One record per value; reconcile by id."""
 
     def __init__(self, zone: str, token: str | None = None, team_id: str | None = None, team_slug: str | None = None, opener: Any = None, timeout: float = 30) -> None:
         self._zone = zone
@@ -342,8 +342,21 @@ def _vercel_format(type: str, value: str) -> str:
     if type == "CNAME":
         return with_trailing_dot(value)
     if type == "TXT":
+        _refuse_segments(value)
         return _unquote_txt(value)
     return value
+
+
+def _refuse_segments(value: str) -> None:
+    if len(value) >= 2 and value.startswith('"') and value.endswith('"'):
+        inner = value[1:-1]
+        i = 0
+        while i < len(inner):
+            if inner[i] == "\\":
+                i += 1
+            elif inner[i] == '"':
+                raise ValueError("Vercel cannot store a TXT value of several quoted segments; give one string")
+            i += 1
 
 
 def _vercel_key(type: str, value: str) -> str:

@@ -66,15 +66,15 @@
     "semantic_hash": ""
   },
   "cdn/cdn.go": {
-    "mtime": 1797180555.3092978,
-    "seen": 1797180583.569058,
-    "ast_hash": "0f7361ca75c96799e1625e73143c8dd9",
+    "mtime": 1798031917.0399556,
+    "seen": 1798033349.681428,
+    "ast_hash": "8f6980cbd6ff14554f6046492cb96657",
     "semantic_hash": ""
   },
   "cdn/cdn_test.go": {
-    "mtime": 1797180555.3132977,
-    "seen": 1797180583.5690603,
-    "ast_hash": "083eec6a59ecabfb33ba86435a15b084",
+    "mtime": 1798031917.0399556,
+    "seen": 1798033349.6814294,
+    "ast_hash": "206b5288f1ebaea16ac4ea0aa8885378",
     "semantic_hash": ""
   },
   "cdn/cert.go": {
@@ -144,15 +144,15 @@
     "semantic_hash": ""
   },
   "dns/conformance_test.go": {
-    "mtime": 1797083085.806765,
-    "seen": 1797083108.583752,
-    "ast_hash": "7cf59e49afea0ed1644e0ca954361646",
+    "mtime": 1798033317.0607572,
+    "seen": 1798033349.681443,
+    "ast_hash": "e37846ea7ef650275fb00d5bca387dc0",
     "semantic_hash": ""
   },
   "dns/dns.go": {
-    "mtime": 1797083085.8069434,
-    "seen": 1797083108.5837529,
-    "ast_hash": "bac5ec18892e2c9cc67f151eb3d3c792",
+    "mtime": 1798033317.0619524,
+    "seen": 1798033349.6814442,
+    "ast_hash": "8cd938a3ffd79bf48186274f25a7aa43",
     "semantic_hash": ""
   },
   "dns/dns_test.go": {
@@ -348,9 +348,9 @@
     "semantic_hash": ""
   },
   "go.mod": {
-    "mtime": 1797083085.8081567,
-    "seen": 1797083108.5837896,
-    "ast_hash": "79cb89deec36dd22d7da052a9a845bbf",
+    "mtime": 1798031917.0399556,
+    "seen": 1798033349.681485,
+    "ast_hash": "2bc8f427f70be366234e1ea84c34a685",
     "semantic_hash": ""
   },
   "iam/iam.go": {
@@ -480,9 +480,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797180555.3092978,
-    "seen": 1797180583.5693955,
-    "ast_hash": "e460af9ab1f07256c87c49600c5cd68d",
+    "mtime": 1798033317.0607572,
+    "seen": 1798033349.6815581,
+    "ast_hash": "34519e700e1adc04368ab8899d9fa051",
     "semantic_hash": ""
   },
   "cache/conformance_test.go": {
@@ -537,6 +537,18 @@
     "mtime": 1797180555.3198357,
     "seen": 1797180583.5693483,
     "ast_hash": "fc3af7db837b5a767470770c16acacfd",
+    "semantic_hash": ""
+  },
+  "dns/vercel.go": {
+    "mtime": 1798033317.0621703,
+    "seen": 1798033349.6814506,
+    "ast_hash": "4309e7c9f0a3080b9bea9af48ae37e5a",
+    "semantic_hash": ""
+  },
+  "dns/vercel_test.go": {
+    "mtime": 1798033317.0623443,
+    "seen": 1798033349.6814518,
+    "ast_hash": "369f544f7045d5f71007207f526b3ff9",
     "semantic_hash": ""
   }
 }

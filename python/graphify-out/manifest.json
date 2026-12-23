@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "src/cloudgear/cdn.py": {
-    "mtime": 1797180555.3732977,
-    "seen": 1797180585.7740054,
-    "ast_hash": "72aba0f584198a03e8757fe9342d369d",
+    "mtime": 1798031917.1335514,
+    "seen": 1798033351.3217561,
+    "ast_hash": "a33578a6ce7d8d75fc90a957a0184e08",
     "semantic_hash": ""
   },
   "src/cloudgear/core.py": {
@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "src/cloudgear/dns.py": {
-    "mtime": 1797169063.8157268,
-    "seen": 1797169089.854455,
-    "ast_hash": "be90035274a18ad291e3728fec67bc25",
+    "mtime": 1798033317.0623443,
+    "seen": 1798033351.321763,
+    "ast_hash": "24a4caae9da753790dc340d6589f29f7",
     "semantic_hash": ""
   },
   "src/cloudgear/drivers/__init__.py": {
@@ -228,9 +228,9 @@
     "semantic_hash": ""
   },
   "tests/test_cdn.py": {
-    "mtime": 1797180555.3772976,
-    "seen": 1797180585.7740817,
-    "ast_hash": "25ce16c2c107ad333d2079ab070ff8fa",
+    "mtime": 1798031917.1335514,
+    "seen": 1798033351.3217957,
+    "ast_hash": "66ecb6fa4ba2462a49935734658638ec",
     "semantic_hash": ""
   },
   "tests/test_conformance_blob.py": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "tests/test_conformance_dns.py": {
-    "mtime": 1796563246.049217,
-    "seen": 1797083109.7476048,
-    "ast_hash": "98fd4c286a541bbed54014dd86854e7e",
+    "mtime": 1798033317.0648746,
+    "seen": 1798033351.3218021,
+    "ast_hash": "94afde3d563d30fab80422d23dd7397d",
     "semantic_hash": ""
   },
   "tests/test_conformance_functions.py": {
@@ -282,9 +282,9 @@
     "semantic_hash": ""
   },
   "tests/test_dns.py": {
-    "mtime": 1797169063.8197267,
-    "seen": 1797169089.8545036,
-    "ast_hash": "87e7bdc1b32b103924f23693dde8a8f8",
+    "mtime": 1798033317.0652623,
+    "seen": 1798033351.3218112,
+    "ast_hash": "3bdf52c2390cfd208ca58cb123832147",
     "semantic_hash": ""
   },
   "tests/test_driver_registry.py": {
@@ -336,9 +336,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797192943.2849433,
-    "seen": 1797192962.1402998,
-    "ast_hash": "a80408cc808b55b55420294caf3dc044",
+    "mtime": 1798033317.0623443,
+    "seen": 1798033351.3218217,
+    "ast_hash": "138dd6b1ba30a3f0944d145d942d0fd7",
     "semantic_hash": ""
   },
   "tests/conformance_support.py": {

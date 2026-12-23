@@ -43,7 +43,7 @@ func TestDeclValidationWithoutSyntaxTree(t *testing.T) {
 		{"dns provider", func() error {
 			_, err := (&DNSDecl{At: "a.ts:1", Provider: "other", Domain: "example.com"}).validate()
 			return err
-		}, `DNS provider must be "gandi" or "aws"`},
+		}, `DNS provider must be "gandi", "aws" or "vercel"`},
 		{"dns manage zone", func() error {
 			_, err := (&DNSDecl{At: "a.ts:1", Provider: "gandi", Domain: "example.com", ManageZone: true}).validate()
 			return err

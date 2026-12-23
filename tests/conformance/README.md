@@ -18,6 +18,8 @@ The TypeScript package is the oracle: a case MUST pass `bun test` before it is a
 | `cron.json` | `ts/tests/conformance-cron.test.ts` | `go/functions/cron_router_conformance_test.go` | `python/tests/test_conformance_cron_router.py` |
 | `router.json` | `ts/tests/conformance-router.test.ts` | `go/functions/cron_router_conformance_test.go` | `python/tests/test_conformance_cron_router.py` |
 
+`dns.json` also holds `vercel`: a Vercel DNS driver call (`upsert`, `get` or `remove`) against a fake API serving `pages` of records, and the `calls` it makes (method, path without query, body) or the `error` it raises. The TypeScript, Go and Python runtimes and `cli/internal/drivers/dns/vercel_conformance_test.go` run it.
+
 The Go CLI keeps its own copies of the blob URI, bucket-name and path checks; `cli/internal/analyze/blob_conformance_test.go` runs `blob.json` against them.
 
 An `error` value is a substring of the expected message. New fixtures SHOULD cover behaviour the three implementations could drift on: input normalisation, validation and error texts.

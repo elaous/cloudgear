@@ -10,7 +10,7 @@ deployed functions. They are not on npm; install from GitHub Releases.
 | `@cloudgear/functions` | `FunctionRouter`, `jwtAuth`, `cron`, `schedule`, `response`, the Lambda and Cloud Functions adapters |
 | `@cloudgear/blob` | `BlobStore`, `policy`, `permissions`, `grant` |
 | `@cloudgear/cdn` | `Cert` and `CDN`; `@cloudgear/cdn/client` is the browser-safe `fetch` client |
-| `@cloudgear/dns` | `DNS` and its Gandi and Route 53 drivers |
+| `@cloudgear/dns` | `DNS` and its Gandi, Route 53 and Vercel drivers |
 | `@cloudgear/events` | `EventBus` and `on` |
 | `@cloudgear/mail` | `Mailer` (SES) |
 | `@cloudgear/database` | `Database` (Neon) |

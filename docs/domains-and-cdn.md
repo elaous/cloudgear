@@ -101,7 +101,8 @@ those methods and redirects `http` to `https`; with any write route it allows al
 refuses `http`.
 
 DNS providers (`new DNS(provider, domain, { zone })`): `"gandi"` (LiveDNS; set
-`GANDI_TOKEN` to a personal access token, or the legacy `GANDI_API_KEY`) and
+`GANDI_TOKEN` to a personal access token, or the legacy `GANDI_API_KEY`),
+`"vercel"` (Vercel DNS; see below) and
 `"aws"` (Route 53; needs a public hosted zone named like the zone, with
 credentials from the usual AWS chain; the region is `AWS_REGION`, then `AWS_DEFAULT_REGION`, then `us-east-1`). Credentials are read from the
 environment when a record is written and are never stored in the config or
@@ -114,6 +115,22 @@ domain MUST be a subdomain of its zone, because the apex cannot be a CNAME.
 Add a provider with `registerDnsDriver`, like blob drivers.
 
 Route 53 returns a record name with each byte outside `a-z`, `0-9`, `-`, `_` and `.` as a three-digit octal escape, such as `\100` for `@`. The DNS drivers decode only the wildcard escape `\052`, so a record whose name holds any other escape is not matched by name and `get`, `upsert` and `remove` do not see it.
+
+The `"vercel"` provider uses the Vercel REST API (`api.vercel.com`; records at
+`/v5/domains/{zone}/records`, `/v2/domains/{zone}/records` and `/v1/domains/records/{id}`). It
+reads `VERCEL_TOKEN`, and `VERCEL_TEAM_ID` (else `VERCEL_TEAM_SLUG`) to act for a team. The
+zone MUST be a domain on the Vercel account or team. Vercel keeps one record per value and
+addresses it by id, so `upsert` lists the zone (100 per page, following the `until` cursor),
+keeps records whose name and type already hold a wanted value (patching a differing TTL),
+reuses leftover records for new values, creates the rest, and deletes records no longer
+wanted, in that order. `get` returns every value of the name and type; `remove` deletes all
+of them and ignores a record that is already gone. The apex is the empty name. `TXT` values
+are sent without quotes (quotes and `\"` escapes in the input are stripped), `CNAME` values
+with a trailing dot, and CNAME and address values are compared ignoring case and the
+trailing dot. TTLs are clamped to 60..2147483647 (default 300). Only `A`, `AAAA`, `CNAME`
+and `TXT` are written, the types the `DnsDriver` handles. The driver does not retry, like
+the Gandi driver: a 429 or 5xx fails the call. Responses are read up to 4 MiB, redirects
+are not followed and each call times out after 30 seconds.
 
 Rules the analyzer enforces:
 
@@ -238,10 +255,13 @@ router's distribution is not offered. An app with several CDNs needs
 [`BlobStoreWebSite`](storage.md#static-websites-blobstorewebsite) uploads a site's files on `apply`; `invalidate` clears a CDN's cache afterwards.
 
 Things that have not been checked against real services: all of the
-CloudFront, ACM, API Gateway, Route 53 and Gandi calls are tested against
+CloudFront, ACM, API Gateway, Route 53, Gandi and Vercel calls are tested against
 fakes only. The Gandi driver's URLs, authentication, field names, status codes
 and TTL bounds were checked against Gandi's published LiveDNS reference
-(api.gandi.net/docs/livedns), but never against a live account. The S3 origin
+(api.gandi.net/docs/livedns), but never against a live account. The same holds for
+the Vercel driver and the REST reference at vercel.com/docs/rest-api/dns; in
+particular the `until` pagination cursor and the value formats below are as
+documented, not observed. The S3 origin
 uses the regional bucket domain of the bucket's own `region` (see [Regions](cli.md#regions)).
 
 ### Choosing how the CDN routes

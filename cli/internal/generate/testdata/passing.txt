@@ -857,6 +857,7 @@ tests/fixtures/router/secretflow/dns-token-literal.ts
 tests/fixtures/router/secretflow/dns-token-names.ts
 tests/fixtures/router/secretflow/dns-token-shorthand.ts
 tests/fixtures/router/secretflow/dns-token-variable.ts
+tests/fixtures/router/secretflow/dns-token-vercel.ts
 tests/fixtures/router/secretflow/dns-token.ts
 tests/fixtures/router/secretflow/env-and-option.ts
 tests/fixtures/router/secretflow/env-clash.ts

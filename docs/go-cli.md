@@ -131,7 +131,7 @@ the CLI. What they contain, and what the Go (`polymorph/runtime`) and Python (`p
 | events | declaration and client | none | none |
 | cache | declaration and a location accessor (`CLOUDGEAR_CACHE_*`); no client | none | none |
 | functions | router declaration, `createHandler` runtime, `router.fetch` (SigV4, `endpoints.json` reader with `CLOUDGEAR_ENDPOINTS` and `CLOUDGEAR_ENDPOINTS_FILE` overrides), cron and method constants the planner imports | none | none |
-| dns | declaration, client, Route 53 and Gandi drivers, `wildcardCovers` | none | none |
+| dns | declaration, client, Route 53, Gandi and Vercel drivers, `wildcardCovers` | none | none |
 | cdn | `Cert` and `CDN` declarations, `status`, `url`, `fetch` (reads `endpoints.json`) | none | none |
 | registry, stream, database, instance, network | declaration | none | none |
 | iam | `Policy` declaration and validators; no client | none | none |
@@ -151,7 +151,7 @@ cases. What the existing Go and Python clients offer that is reusable is the dri
 their entry point (`blob.Open(ctx, opener, handle)` with a generated `Location()`) changes with the declaration
 half, and so do the module path and the Python package and import names.
 
-The deploy-only code the CLI shares with the libraries today (`createDnsDriver` with the Gandi and Route 53
+The deploy-only code the CLI shares with the libraries today (`createDnsDriver` with the Gandi, Route 53 and Vercel
 drivers, `wildcardCovers`, the cron conversion, the blob, CORS and site validators, the cache tables) MUST be
 placed on purpose: runtime code in the library module, deploy-only code in the CLI module, and the CLI module
 MAY import the library module for shared constants. Step 0 records which is which.

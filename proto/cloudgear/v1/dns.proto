@@ -9,6 +9,7 @@ enum DnsProvider {
   DNS_PROVIDER_UNSPECIFIED = 0;
   DNS_PROVIDER_GANDI = 1 [(cloudgear.v1.name) = "gandi"];
   DNS_PROVIDER_AWS = 2 [(cloudgear.v1.name) = "aws"];
+  DNS_PROVIDER_VERCEL = 3 [(cloudgear.v1.name) = "vercel"];
 }
 
 // A domain whose records cloudgear manages in a zone at a DNS provider.

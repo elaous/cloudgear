@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { DNS, normalizeHostname, normalizeRecordName, registerDnsDriver, relativeName } from "@cloudgear/dns";
 import { GandiDnsDriver } from "@cloudgear/dns/drivers/gandi";
+import { VercelDnsDriver } from "@cloudgear/dns/drivers/vercel";
 import { MemoryDnsDriver } from "@cloudgear/dns/drivers/memory";
 import { Route53DnsDriver } from "@cloudgear/dns/drivers/route53";
 
@@ -150,6 +151,97 @@ describe("GandiDnsDriver", () => {
     process.env.GANDI_TOKEN = "pat";
     await new GandiDnsDriver("example.com", { fetch: respond }).upsert({ name: "a.example.com", type: "CNAME", values: ["x."] });
     expect(calls.at(-1)!.headers.get("authorization")).toBe("Bearer pat");
+  });
+});
+
+describe("VercelDnsDriver", () => {
+  const calls: { url: string; method: string; headers: Headers; body?: any }[] = [];
+  const fakeFetch = (respond: (call: (typeof calls)[number]) => Response) =>
+    (async (url: unknown, init: RequestInit) => {
+      const call = { url: String(url), method: String(init.method), headers: new Headers(init.headers), body: init.body ? JSON.parse(String(init.body)) : undefined };
+      calls.push(call);
+      return respond(call);
+    }) as typeof fetch;
+  const empty = () => Response.json({ records: [], pagination: { count: 0, next: null, prev: null } });
+  const clear = () => {
+    calls.length = 0;
+    delete process.env.VERCEL_TOKEN;
+    delete process.env.VERCEL_TEAM_ID;
+    delete process.env.VERCEL_TEAM_SLUG;
+  };
+  afterEach(clear);
+
+  test("lists with a page size and creates with a bearer token", async () => {
+    const driver = new VercelDnsDriver("example.com", { token: "tok", fetch: fakeFetch((c) => (c.method === "GET" ? empty() : Response.json({ uid: "r1" }))) });
+    await driver.upsert({ name: "www.example.com", type: "A", values: ["192.0.2.1"] });
+    expect(calls[0]).toMatchObject({ method: "GET", url: "https://api.vercel.com/v5/domains/example.com/records?limit=100" });
+    expect(calls[1]).toMatchObject({ method: "POST", url: "https://api.vercel.com/v2/domains/example.com/records", body: { type: "A", name: "www", value: "192.0.2.1", ttl: 300 } });
+    expect(calls.every((c) => c.headers.get("authorization") === "Bearer tok")).toBe(true);
+  });
+
+  test("follows the pagination cursor with until", async () => {
+    const driver = new VercelDnsDriver("example.com", {
+      token: "tok",
+      fetch: fakeFetch((c) =>
+        c.url.includes("until=1700")
+          ? Response.json({ records: [{ id: "r2", name: "www", type: "A", value: "192.0.2.1", ttl: 300 }], pagination: { count: 1, next: null, prev: 1 } })
+          : Response.json({ records: [], pagination: { count: 0, next: 1700, prev: null } }),
+      ),
+    });
+    expect(await driver.get("www.example.com", "A")).toEqual({ name: "www.example.com", type: "A", values: ["192.0.2.1"], ttl: 300 });
+    expect(calls.map((c) => c.url)).toEqual([
+      "https://api.vercel.com/v5/domains/example.com/records?limit=100",
+      "https://api.vercel.com/v5/domains/example.com/records?limit=100&until=1700",
+    ]);
+  });
+
+  test("a cursor that does not advance fails", async () => {
+    const stuck = fakeFetch(() => Response.json({ records: [], pagination: { count: 0, next: 5, prev: null } }));
+    await expect(new VercelDnsDriver("example.com", { token: "tok", fetch: stuck }).get("a.example.com", "A")).rejects.toThrow(/pagination did not advance/);
+  });
+
+  test("a team scopes every call by id, or by slug without one", async () => {
+    await new VercelDnsDriver("example.com", { token: "tok", teamId: "team_1", teamSlug: "acme", fetch: fakeFetch(empty) }).get("a.example.com", "A");
+    expect(calls[0]!.url).toBe("https://api.vercel.com/v5/domains/example.com/records?limit=100&teamId=team_1");
+    process.env.VERCEL_TEAM_SLUG = "acme";
+    await new VercelDnsDriver("example.com", { token: "tok", fetch: fakeFetch(empty) }).get("a.example.com", "A");
+    expect(calls[1]!.url).toBe("https://api.vercel.com/v5/domains/example.com/records?limit=100&slug=acme");
+  });
+
+  test("remove tolerates a record that vanished", async () => {
+    const driver = new VercelDnsDriver("example.com", {
+      token: "tok",
+      fetch: fakeFetch((c) => (c.method === "GET" ? Response.json({ records: [{ id: "r1", name: "www", type: "A", value: "192.0.2.1" }] }) : new Response("gone", { status: 404 }))),
+    });
+    await expect(driver.remove("www.example.com", "A")).resolves.toBeUndefined();
+    expect(calls.at(-1)).toMatchObject({ method: "DELETE", url: "https://api.vercel.com/v2/domains/example.com/records/r1" });
+  });
+
+  test("errors name the call and status but never the token or the query", async () => {
+    const driver = new VercelDnsDriver("example.com", { token: "super-secret", teamId: "team_1", fetch: fakeFetch(() => new Response("forbidden", { status: 403 })) });
+    const error = await driver.upsert({ name: "a.example.com", type: "A", values: ["192.0.2.1"] }).catch((e: Error) => e);
+    expect((error as Error).message).toBe("Vercel GET /v5/domains/example.com/records failed: 403 forbidden");
+  });
+
+  test("an oversized response fails", async () => {
+    const big = fakeFetch(() => new Response("a".repeat((4 << 20) + 1)));
+    await expect(new VercelDnsDriver("example.com", { token: "tok", fetch: big }).get("a.example.com", "A")).rejects.toThrow(/too large/);
+  });
+
+  test("an unexpected list body fails", async () => {
+    await expect(new VercelDnsDriver("example.com", { token: "tok", fetch: fakeFetch(() => Response.json("nope")) }).get("a.example.com", "A")).rejects.toThrow(/unexpected response/);
+  });
+
+  test("the token comes from the environment and is required", async () => {
+    await expect(new VercelDnsDriver("example.com", { fetch: fakeFetch(empty) }).get("a.example.com", "A")).rejects.toThrow(/Vercel credentials missing: set VERCEL_TOKEN/);
+    process.env.VERCEL_TOKEN = "env-token";
+    await new VercelDnsDriver("example.com", { fetch: fakeFetch(empty) }).get("a.example.com", "A");
+    expect(calls.at(-1)!.headers.get("authorization")).toBe("Bearer env-token");
+  });
+
+  test("is built for the vercel provider", async () => {
+    const { createDnsDriver } = await import("@cloudgear/dns");
+    expect(await createDnsDriver("vercel", "example.com", { token: "t" })).toBeInstanceOf(VercelDnsDriver);
   });
 });
 

@@ -186,7 +186,7 @@ every call, so it works for a local app and a deployed function alike. The Go CL
 
 | Scope | What it logs |
 | --- | --- |
-| `dns`, `gandi`, `route53` | record operations (provider, zone, name, values) and Gandi's status codes |
+| `dns`, `gandi`, `route53`, `vercel` | record operations (provider, zone, name, values) and the Gandi and Vercel status codes |
 | `blob`, `cert`, `cdn` | store operations (key and size), certificate and CDN status lookups |
 | `router`, `lambda` | route matching, authentication outcome, rate limiting, remote calls (host, signed or not, status) and the Lambda adapter's request, verification and response |
 

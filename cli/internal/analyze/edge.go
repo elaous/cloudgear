@@ -941,8 +941,8 @@ type DNSDecl struct {
 }
 
 func (d *DNSDecl) validate() (Dns, error) {
-	if d.Provider != "gandi" && d.Provider != "aws" {
-		return Dns{}, fmt.Errorf(`%s: DNS provider must be "gandi" or "aws"`, d.At)
+	if d.Provider != "gandi" && d.Provider != "aws" && d.Provider != "vercel" {
+		return Dns{}, fmt.Errorf(`%s: DNS provider must be "gandi", "aws" or "vercel"`, d.At)
 	}
 	if d.ManageZone && d.Provider != "aws" {
 		return Dns{}, fmt.Errorf(`%s: manageZone is only supported for the aws DNS provider, not "%s"`, d.At, d.Provider)

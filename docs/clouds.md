@@ -130,7 +130,7 @@ planned, one resource at a time.
   points at the address, and the public binding only if `apply` added it. `invalidate` clears the
   cache through the URL map; `status`, `url()` and `check-dns` work for it.
   The CDN serves the bucket root only (no `path`), has no router origin, attached origins,
-  `priceClass` or `webAcl`, and `DNS` can be `gandi` or `aws` (no Cloud DNS driver).
+  `priceClass` or `webAcl`, and `DNS` can be `gandi`, `aws` or `vercel` (no Cloud DNS driver).
   The identity needs, in the bucket's project, `compute.addresses.*`, `compute.backendBuckets.*`,
   `compute.urlMaps.*`, `compute.targetHttpsProxies.*`, `compute.targetHttpProxies.*`,
   `compute.globalForwardingRules.*`, `compute.globalOperations.get`, `certificatemanager.*` and

@@ -15,7 +15,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/elasticache v1.66.3
 	github.com/aws/aws-sdk-go-v2/service/eventbridge v1.55.14
 	github.com/aws/aws-sdk-go-v2/service/iam v1.69.0
-	github.com/aws/aws-sdk-go-v2/service/kinesis v1.58.3
+	github.com/aws/aws-sdk-go-v2/service/kinesis v1.60.2
 	github.com/aws/aws-sdk-go-v2/service/lambda v1.118.3
 	github.com/aws/aws-sdk-go-v2/service/rds v1.136.0
 	github.com/aws/aws-sdk-go-v2/service/route53 v1.73.3
@@ -34,7 +34,7 @@ require (
 
 require (
 	cloud.google.com/go/compute/metadata v0.3.0 // indirect
-	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.30 // indirect
+	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.1 // indirect
 	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.16 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.19 // indirect
 	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.19 // indirect

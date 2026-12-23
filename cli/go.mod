@@ -8,7 +8,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.2
 	github.com/aws/aws-sdk-go-v2/service/acm v1.53.1
 	github.com/aws/aws-sdk-go-v2/service/apigatewayv2 v1.46.12
-	github.com/aws/aws-sdk-go-v2/service/cloudfront v1.78.3
+	github.com/aws/aws-sdk-go-v2/service/cloudfront v1.81.0
 	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.74.4
 	github.com/aws/aws-sdk-go-v2/service/ec2 v1.352.0
 	github.com/aws/aws-sdk-go-v2/service/ecr v1.70.1

@@ -46,8 +46,8 @@ github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.19 h1:zcdMrup6257dWZ7NJJ3/a6e0M1u
 github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.19/go.mod h1:K6c7OLSfgNbxGUsFdBXNFuzpWHiFeLSfJXLcxkDxXlA=
 github.com/aws/aws-sdk-go-v2/service/acm v1.53.1 h1:H8i4MV51TaG/GbltZ0dEUy6BNZ4/h7QQdJDc+e8CugI=
 github.com/aws/aws-sdk-go-v2/service/acm v1.53.1/go.mod h1:W8UDgaRqSNiL1P42w/Vd4KpdfB4mwJa2/7BYV9AKMDY=
-github.com/aws/aws-sdk-go-v2/service/cloudfront v1.78.3 h1:N/vvsNqYgUNm5380yfxuL5GXmpoAQSgih0coCiWYeOg=
-github.com/aws/aws-sdk-go-v2/service/cloudfront v1.78.3/go.mod h1:f+DlvX9aZcofRqSG96dYydiBzlYlg25PTuJMKnhPuR4=
+github.com/aws/aws-sdk-go-v2/service/cloudfront v1.81.0 h1:DD9aQTG2X54ZPeqqDBHQOBidQqltCEDctpAOTcBE+CI=
+github.com/aws/aws-sdk-go-v2/service/cloudfront v1.81.0/go.mod h1:sH2mC6mfCwNcPzhWKOo6prQacP9wcDQWj1TolBPGK9w=
 github.com/aws/aws-sdk-go-v2/service/dynamodb v1.76.1 h1:6xA9hypgM+tfoLYnTcRoumlruugpqly0AXopZFfbNm8=
 github.com/aws/aws-sdk-go-v2/service/dynamodb v1.76.1/go.mod h1:T2xZjqTiVq4EBHOJ9G7we0ipgK0Ef+ylJuPNB0bNjZg=
 github.com/aws/aws-sdk-go-v2/service/dynamodbstreams v1.48.3 h1:VZnr2KD8sOAxl070EXyNOuUX7ftVPmVwOc0DZPHbakc=

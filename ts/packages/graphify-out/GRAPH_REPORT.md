@@ -1,16 +1,16 @@
-# Graph Report - packages  (2026-12-23)
+# Graph Report - packages  (2026-12-24)
 
 ## Corpus Check
 - 97 files · ~27,066 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1136 nodes · 2159 edges · 66 communities (60 shown, 6 thin omitted)
+- 1136 nodes · 2165 edges · 65 communities (59 shown, 6 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `248a2612`
+- Built from commit: `ea66c645`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -27,7 +27,7 @@
 - route53.ts
 - functions/package.json
 - cdn/index.ts
-- http.ts
+- aws.ts
 - cache/index.ts
 - VercelResponse
 - BlobStore
@@ -79,7 +79,6 @@
 - SecretRef
 - stream/package.json
 - sign.browser.ts
-- endpoints.ts
 
 ## God Nodes (most connected - your core abstractions)
 1. `timed()` - 32 edges
@@ -98,21 +97,21 @@
   blob/index.ts → debug/index.ts
 - `CdnOptions` --references--> `BlobStore`  [EXTRACTED]
   cdn/index.ts → blob/index.ts
-- `servesRouter()` --calls--> `normalizeHostname()`  [EXTRACTED]
-  cdn/endpoints.ts → dns/driver.ts
 - `guard()` --calls--> `response()`  [EXTRACTED]
   core/index.ts → functions/http.ts
 - `createHandler()` --calls--> `debug()`  [EXTRACTED]
+  functions/drivers/aws.ts → debug/index.ts
+- `runAsync()` --calls--> `debug()`  [EXTRACTED]
   functions/drivers/aws.ts → debug/index.ts
 
 ## Import Cycles
 - 2-file cycle: `functions/node.ts -> functions/router.ts -> functions/node.ts`
 
-## Communities (66 total, 6 thin omitted)
+## Communities (65 total, 6 thin omitted)
 
 ### Community 0 - "dns/driver.ts"
-Cohesion: 0.14
-Nodes (22): assertProvider(), BUILT_IN, BUILT_IN, memoryDriver(), createDnsDriver(), DnsDriverFactory, DnsDriverOptions, DnsProvider (+14 more)
+Cohesion: 0.12
+Nodes (25): findUp(), readDeployedCdn(), servesRouter(), assertProvider(), BUILT_IN, BUILT_IN, memoryDriver(), createDnsDriver() (+17 more)
 
 ### Community 1 - "timed"
 Cohesion: 0.07
@@ -158,7 +157,7 @@ Nodes (31): browser, ./node, ./node.ts, ./sign, ./sign.ts, ./vercel, ./vercel.ts
 Cohesion: 0.12
 Nodes (19): ProviderOptions, BUILT_IN, CdnDriverFactory, CdnProvider, CdnState, factories, registerCdnDriver(), CdnOptions (+11 more)
 
-### Community 12 - "http.ts"
+### Community 12 - "aws.ts"
 Cohesion: 0.10
 Nodes (32): errorSummary(), BusEvent, createHandler(), prepare(), runAsync(), FunctionUrlResult, isBusEvent(), isOriginalRequest() (+24 more)
 
@@ -203,7 +202,7 @@ Cohesion: 0.16
 Nodes (11): createGcpCdnDriver(), createGcpCertDriver(), defaultAuth(), GcpCdnDriver, GcpCertDriver, getOrNull(), projectOf(), Requester (+3 more)
 
 ### Community 25 - "drivers/vercel.ts"
-Cohesion: 0.19
+Cohesion: 0.20
 Nodes (12): apexName(), createVercelDriver(), distinct(), format(), readBounded(), recordName(), refuseSegments(), unquoteTxt() (+4 more)
 
 ### Community 26 - "blob/driver.ts"
@@ -346,25 +345,21 @@ Nodes (3): assertEnvName(), assertSecretName(), SecretRef
 Cohesion: 0.33
 Nodes (5): exports, name, private, type, version
 
-### Community 64 - "endpoints.ts"
-Cohesion: 0.83
-Nodes (3): findUp(), readDeployedCdn(), servesRouter()
-
 ## Knowledge Gaps
 - **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `timed()` connect `timed` to `BlobDriver`, `debug/index.ts`, `dns/driver.ts`, `router.ts`, `mail/index.ts`, `events/index.ts`, `FunctionRouter`, `blob/index.ts`, `route53.ts`, `cdn/index.ts`, `http.ts`, `SecretDriver`, `CdnDriver`, `DnsRecord`, `secrets/index.ts`, `cert-driver.ts`?**
+- **Why does `timed()` connect `timed` to `dns/driver.ts`, `router.ts`, `mail/index.ts`, `events/index.ts`, `FunctionRouter`, `blob/index.ts`, `route53.ts`, `cdn/index.ts`, `aws.ts`, `CdnDriver`, `secrets/index.ts`, `cert-driver.ts`, `BlobDriver`, `debug/index.ts`, `SecretDriver`, `DnsRecord`?**
   _High betweenness centrality (0.237) - this node is a cross-community bridge._
 - **Should `dns/driver.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.13548387096774195 - nodes in this community are weakly interconnected._
-- **Why does `debug()` connect `debug/index.ts` to `timed`, `router.ts`, `DnsRecordType`, `FunctionRouter`, `blob/index.ts`, `cdn/index.ts`, `http.ts`, `BlobStore`, `CdnDriver`, `secrets/index.ts`, `drivers/vercel.ts`?**
+  _Cohesion score 0.11932773109243698 - nodes in this community are weakly interconnected._
+- **Why does `debug()` connect `debug/index.ts` to `timed`, `router.ts`, `FunctionRouter`, `blob/index.ts`, `cdn/index.ts`, `aws.ts`, `BlobStore`, `CdnDriver`, `secrets/index.ts`, `drivers/vercel.ts`, `DnsRecordType`?**
   _High betweenness centrality (0.087) - this node is a cross-community bridge._
 - **Should `timed` be split into smaller, more focused modules?**
-  _Cohesion score 0.0673903211216644 - nodes in this community are weakly interconnected._
-- **Why does `BlobDriver` connect `BlobDriver` to `blob/index.ts`, `blob/package.json`, `S3BlobDriver`, `MemoryBlobDriver`, `BlobStore`, `blob/driver.ts`?**
+  _Cohesion score 0.06874717322478517 - nodes in this community are weakly interconnected._
+- **Why does `BlobDriver` connect `BlobDriver` to `blob/index.ts`, `blob/package.json`, `BlobStore`, `blob/driver.ts`, `S3BlobDriver`, `MemoryBlobDriver`?**
   _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Should `functions/index.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.10591133004926108 - nodes in this community are weakly interconnected._

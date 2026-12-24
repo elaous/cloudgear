@@ -193,7 +193,8 @@ planned, one resource at a time.
     predefined roles are broader than the permission asked for. A function that
     runs on the project's default service account (one imported that way) is
     refused, because cloudgear will not give a shared account bucket access.
-  - Schedules, a CDN and an API domain are not available on GCP.
+  - Schedules and a router CDN are not available on GCP. A router MAY be served by
+    Google Cloud API Gateway instead; see "Serving a router through API Gateway" below.
   - Before the first `apply`, enable the Cloud Functions, Cloud Build, Artifact
     Registry and Cloud Run APIs in the project. cloudgear does not enable APIs.
   - The identity needs to create and delete functions and service accounts and
@@ -206,6 +207,76 @@ planned, one resource at a time.
     removed again, unless the function could not be removed, in which case the
     account stays because the function still uses it. A timeout or a passing error
     cleans up nothing, so the next `apply` can resume.
+- **Serving a router through API Gateway.** A config with an `api` block whose
+  `provider` is `gcp` serves the router's routed Cloud Functions from a Google Cloud
+  API Gateway. The block is the opt-in: a gcp config without it deploys exactly as
+  before. The analyzer (TypeScript, Go and Python setups) does not produce the block, so
+  it is written in the config by hand and `generate` keeps it.
+  ```
+  api { provider: "gcp"  domain: "api.example.com"  options { key: "project" value: "my-project-123" } }
+  ```
+  - `domain` names the API and the gateway; it is not served. API Gateway has no
+    custom domains, so the router's URL is the gateway's default hostname,
+    `https://<gateway id>-<hash>.<region code>.gateway.dev`, which `apply` prints and
+    writes to `endpoints.json` under `api`. A custom domain needs an external HTTPS
+    load balancer with an API Gateway serverless network endpoint group, which
+    cloudgear does not create. No `cert` is used.
+  - Options: `project` (resolves as for functions) and `region` (default: the router's
+    region). The region MUST be one API Gateway supports: `asia-northeast1`,
+    `australia-southeast1`, `europe-west1`, `europe-west2`, `us-central1`, `us-east1`,
+    `us-east4`, `us-west2`, `us-west3`, `us-west4`; any other is refused at `plan`.
+  - `apply` enables the API Gateway, Service Management and Service Control APIs and
+    the API's managed service, creates an API, a service account `cg-gw-<hash>` for the
+    gateway, an API config and a gateway. API configs are immutable, so a change to the
+    routes creates a config named after the hash of its OpenAPI document, points the
+    gateway at it and deletes the older configs cloudgear made. A config that fails to
+    build is deleted, so the next `apply` builds it again. State records that the services
+    are enabled and the account exists, so applying again with no change makes no write
+    call. Changing the `project` or `region` option deletes the old gateway, its configs,
+    its API and its account first, then builds the new one. Delete order is gateway,
+    configs, API, then the invoker grants and the service account when cloudgear created
+    it. The enabled services are left enabled. A gateway or API with the derived name
+    that cloudgear did not deploy is refused unless it was adopted with `cloudgear import`.
+  - Each route becomes an OpenAPI 2.0 operation with `x-google-backend` set to the
+    function's URL and `path_translation: APPEND_PATH_TO_ADDRESS`. `"*"` (`ANY`)
+    expands to `get`, `put`, `post`, `delete`, `options`, `head` and `patch` for the
+    methods no other route names on that path. `{param}` segments are single-segment
+    path parameters. The gateway service account is granted `roles/cloudfunctions.invoker`
+    and `roles/run.invoker` on each function it serves and loses them when the function
+    leaves the routes or the API is deleted; a grant is recorded as soon as it is made, so
+    a failed `apply` leaves nothing it made unrecorded. A new service account takes a
+    moment to be known to other services, so `apply` retries the config and the grants
+    while it propagates.
+  - Limits. API Gateway speaks OpenAPI 2.0 only and has no WebSocket support. It signs
+    its call to the function with a Google ID token and moves the caller's own
+    `Authorization` header to `X-Forwarded-Authorization`, so a router that verifies
+    its own bearer tokens MUST read that header; the function code decides, not cloudgear. With `authenticated: "none"` the
+    function stays public at its own URL as well as behind the gateway. Only Cloud
+    Functions are served, and a CDN, method routing and attached origins are refused
+    with the `api` block on gcp. Adopting through `cloudgear import` finds the gateway
+    by the name cloudgear derives from `domain`; it records the gateway's current config,
+    which `apply` replaces and deletes, and the invoker grants the gateway's account
+    already holds when that account is the one cloudgear makes.
+  - The identity running `apply` MUST be able to:
+    - enable services (`serviceusage.services.enable`, in
+      `roles/serviceusage.serviceUsageAdmin`);
+    - manage API Gateway (`roles/apigateway.admin`);
+    - create service accounts (`roles/iam.serviceAccountAdmin`);
+    - act as the gateway account (`iam.serviceAccounts.actAs`, in
+      `roles/iam.serviceAccountUser`), which Google's API Gateway guide requires to
+      create a config;
+    - change the IAM policy of the served functions (`roles/cloudfunctions.admin`,
+      `roles/run.admin`).
+  - Google's guides for API Gateway name no `roles/iam.serviceAccountTokenCreator`
+    grant for the gateway account. The gateway needs only the invoker roles on each
+    backend, which cloudgear grants, so cloudgear grants nothing more.
+  - Gateway operations wait up to 20 minutes. After a timeout the next `apply` MAY
+    fail until the gateway leaves `UPDATING`; run it again once it has.
+  - After a `project` or `region` change, cloudgear builds the new gateway with the
+    same API and service account IDs it has just deleted. Whether Google accepts
+    re-creating those IDs right away is unverified against live GCP.
+  - The API Gateway driver is tested against fakes only; the request shapes follow
+    Google's REST reference.
 - **Tested against fakes only.** The deployers are tested against stand-ins for
   Google's storage client and for the Cloud Functions and IAM calls, not against
   real GCP. The Cloud Functions field names and routes come from Google's own

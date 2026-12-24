@@ -105,7 +105,7 @@ Design records: [the Go CLI](docs/go-cli.md), [a CDN for GCS website buckets](do
 
 ## Status
 
-Early draft. `aws` has the deploy drivers; `gcp` deploys buckets and functions so far (see [docs/clouds.md](docs/clouds.md));
+Early draft. `aws` has the deploy drivers; `gcp` deploys buckets, functions, Cloud CDN and API Gateway so far (see [docs/clouds.md](docs/clouds.md));
 `BlobStore` is the only storage client. Function URLs are IAM-protected, so
 the router needs AWS credentials (see [Authentication](docs/app.md#authentication)). Input objects are not
 validated against their TypeScript types at runtime. An app has any number of

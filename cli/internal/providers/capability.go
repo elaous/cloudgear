@@ -28,6 +28,7 @@ var capabilities = map[string]map[string]Cap{
 	},
 	"gcp": {
 		"cdn": {Type: "@gcp.CloudCdn", Certificate: "@gcp.Certificate"},
+		"api": {Type: "@gcp.ApiGateway"},
 	},
 }
 
@@ -171,6 +172,15 @@ func ValidateConfig(cfg *config.Config) error {
 	}
 	if api := cfg.API; api != nil && api.Via == "cloudfront" {
 		cap, err := Capability(api.Provider, "cdn")
+		if err != nil {
+			return err
+		}
+		if err := validate(cap.Type, api.Domain, api.Options); err != nil {
+			return err
+		}
+	}
+	if api := cfg.API; api != nil && api.Provider == "gcp" {
+		cap, err := Capability(api.Provider, "api")
 		if err != nil {
 			return err
 		}

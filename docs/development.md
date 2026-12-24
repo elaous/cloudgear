@@ -31,7 +31,7 @@ and the runtime that apps import.
 | `StateStore`, local and S3 stores, the lock (`Hold`) | `cli/internal/statestore` | `cli/cmd/cloudgear` |
 | `cloudgear state` | `cli/internal/statecmd` | `cli/cmd/cloudgear` |
 | AWS drivers (S3 and sites, Lambda, API Gateway, schedule, event bus and rules) | `cli/internal/drivers/aws` | `apply.Register("aws", ...)` |
-| GCP drivers (GCS, Cloud Functions, Certificate Manager, Cloud CDN) and bucket grants | `cli/internal/drivers/gcp` | `apply.Register("gcp", ...)` |
+| GCP drivers (GCS, Cloud Functions, Certificate Manager, Cloud CDN, API Gateway) and bucket grants | `cli/internal/drivers/gcp` | `apply.Register("gcp", ...)` |
 | `neonApiKey`, Neon projects | `cli/internal/drivers/neon` | `apply.Register("neon", ...)` |
 | `Database` | `ts/packages/database/index.ts` | apps; `cli/internal/analyze` |
 | `Registry` | `ts/packages/registry/index.ts` | apps; `cli/internal/analyze` |

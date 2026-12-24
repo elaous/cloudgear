@@ -262,9 +262,14 @@ func (d *functionDriver) serviceConfig(spec jsonx.Object, dc apply.DriverContext
 }
 
 func (d *functionDriver) setInvoker(ctx context.Context, base, resource, role string, open bool) error {
+	return setIAMMember(ctx, d.fns.HTTP, base, resource, role, "allUsers", open)
+}
+
+// setIAMMember adds or removes a role member, retrying a concurrent write once.
+func setIAMMember(ctx context.Context, h HTTP, base, resource, role, member string, add bool) error {
 	for attempt := 0; ; attempt++ {
 		var policy Policy
-		if err := d.fns.HTTP.Do(ctx, http.MethodGet, fmt.Sprintf("%s/%s:getIamPolicy?options.requestedPolicyVersion=3", base, resource), nil, &policy); err != nil {
+		if err := h.Do(ctx, http.MethodGet, fmt.Sprintf("%s/%s:getIamPolicy?options.requestedPolicyVersion=3", base, resource), nil, &policy); err != nil {
 			return err
 		}
 		bindings := make([]Binding, len(policy.Bindings))
@@ -278,18 +283,18 @@ func (d *functionDriver) setInvoker(ctx context.Context, base, resource, role st
 				break
 			}
 		}
-		has := existing != nil && slices.Contains(existing.Members, "allUsers")
-		if open == has {
+		has := existing != nil && slices.Contains(existing.Members, member)
+		if add == has {
 			return nil
 		}
-		if open {
+		if add {
 			if existing != nil {
-				existing.Members = append(existing.Members, "allUsers")
+				existing.Members = append(existing.Members, member)
 			} else {
-				bindings = append(bindings, Binding{Role: role, Members: []string{"allUsers"}})
+				bindings = append(bindings, Binding{Role: role, Members: []string{member}})
 			}
 		} else if existing != nil {
-			existing.Members = slices.DeleteFunc(existing.Members, func(m string) bool { return m == "allUsers" })
+			existing.Members = slices.DeleteFunc(existing.Members, func(m string) bool { return m == member })
 		}
 		kept := []Binding{}
 		for _, b := range bindings {
@@ -298,7 +303,7 @@ func (d *functionDriver) setInvoker(ctx context.Context, base, resource, role st
 			}
 		}
 		next := Policy{Bindings: kept, Version: policy.Version, Extra: policy.Extra}
-		err := d.fns.HTTP.Do(ctx, http.MethodPost, fmt.Sprintf("%s/%s:setIamPolicy", base, resource), map[string]any{"policy": next}, nil)
+		err := h.Do(ctx, http.MethodPost, fmt.Sprintf("%s/%s:setIamPolicy", base, resource), map[string]any{"policy": next}, nil)
 		if err == nil {
 			return nil
 		}

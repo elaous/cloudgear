@@ -24,6 +24,7 @@ type Deps struct {
 	SiteRoot       string
 	Functions      *FunctionDeps
 	Edge           *EdgeDeps
+	Gateway        *GatewayDeps
 }
 
 func (d Deps) getenv(key string) string {
@@ -185,6 +186,9 @@ func Drivers(deps Deps) apply.Drivers {
 	if deps.Edge != nil {
 		drivers["@gcp.Certificate"] = &certificateDriver{deps: deps, edge: *deps.Edge}
 		drivers["@gcp.CloudCdn"] = &cdnDriver{deps: deps, edge: *deps.Edge}
+	}
+	if deps.Gateway != nil {
+		drivers["@gcp.ApiGateway"] = &gatewayDriver{deps: deps, gw: *deps.Gateway}
 	}
 	return drivers
 }

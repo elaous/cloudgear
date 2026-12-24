@@ -67,6 +67,10 @@ func Endpoints(cfg *config.Config, st *state.State) jsonx.Object {
 			if s, ok := distribution(cfg.API.Domain); ok {
 				api = s.Set("via", jsonx.String("cloudfront"))
 			}
+		} else if cfg.API.Provider == "gcp" {
+			if url := output(st, "@gcp.ApiGateway", cfg.API.Domain, "url"); url != "" {
+				api = site(cfg.API.Domain, url, output(st, "@gcp.ApiGateway", cfg.API.Domain, "gateway_id"))
+			}
 		} else if url := output(st, "@aws.ApiGateway", cfg.API.Domain, "url"); url != "" {
 			api = site(cfg.API.Domain, url, output(st, "@aws.ApiGateway", cfg.API.Domain, "api_id"))
 		}

@@ -413,7 +413,12 @@ with its own idioms:
   `handler: "<entry point>"` and a bundle with `archive: true` and the zip's SHA-256; the CLI uploads the zip as it is
   and the driver sets `buildConfig.runtime` and `buildConfig.entryPoint` from them, validating both again. Schedules,
   events, `include`, secret stores and per-route artifacts are refused on gcp: every route belongs to the one function
-  the zip holds, as on aws.
+  the zip holds, as on aws. The analyzer MUST NOT produce an `api` block for gcp (a router `Cert` is refused on gcp);
+  a hand-written `api { provider: "gcp" }` block makes the planner want a `@gcp.ApiGateway` entry that depends on the
+  routed functions, refreshed when they change, and refuses a CDN, method routing, attached origins, a region API
+  Gateway lacks and a function that is not a Cloud Function. Its outputs are `api_id`, `gateway_id`, `config_id`,
+  `project`, `region`, `hostname`, `url`, `service_account`, `service_account_created` and `invoker_functions`; `apply`
+  prints `url` and `endpoints.json` lists it as `api`. See [clouds.md](clouds.md).
 
 **Binding.** Imports resolve through the `go.mod` module path (project packages), the path of the library module
 (`github.com/elaous/cloudgear/go/...`) and the local alias of each file, across all files of a package. A dot

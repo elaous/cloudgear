@@ -64,6 +64,10 @@ A request that matches no route reaches the function whose name sorts first, whi
 A site `CDN` and a router `CDN` MAY coexist,
 each with its own `Cert`.
 
+Provider `gcp` has no `cert` form: a router MAY be served by Google Cloud API Gateway
+through an `api { provider: "gcp" }` block, at the gateway's own `gateway.dev` hostname
+and without a custom domain or a router CDN; see [clouds.md](clouds.md#google-cloud).
+
 | | API Gateway (`cert`) | CDN (`router`) |
 | --- | --- | --- |
 | Price | about $1 per million requests | within CloudFront's request pricing and free tier |

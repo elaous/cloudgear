@@ -104,6 +104,7 @@ func factory(ctx context.Context, env apply.Env) (apply.Drivers, error) {
 			Region:  regionFor(env),
 			Bundles: bundles.NewReader(env.ConfigDir),
 		},
+		Gateway: &GatewayDeps{HTTP: api},
 		Edge: &EdgeDeps{
 			HTTP: api,
 			DNS: func(ctx context.Context, provider, zone string, token *config.SecretRef) (dns.Driver, error) {

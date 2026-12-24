@@ -265,8 +265,8 @@ router's distribution is not offered. An app with several CDNs needs
 [`BlobStoreWebSite`](storage.md#static-websites-blobstorewebsite) uploads a site's files on `apply`; `invalidate` clears a CDN's cache afterwards.
 
 Things that have not been checked against real services: all of the
-CloudFront, ACM, API Gateway, Route 53, Gandi and Vercel calls, and the Google Cloud API
-Gateway calls, are tested against fakes only. The Gandi driver's URLs, authentication, field names, status codes
+CloudFront, ACM, API Gateway, Route 53, Gandi and Vercel calls are tested against
+fakes only. The Gandi driver's URLs, authentication, field names, status codes
 and TTL bounds were checked against Gandi's published LiveDNS reference
 (api.gandi.net/docs/livedns), but never against a live account. The same holds for
 the Vercel driver and the REST reference at vercel.com/docs/rest-api/dns; in

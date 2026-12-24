@@ -265,7 +265,7 @@ func (d *functionDriver) setInvoker(ctx context.Context, base, resource, role st
 	return setIAMMember(ctx, d.fns.HTTP, base, resource, role, "allUsers", open)
 }
 
-// setIAMMember adds or removes one member of a role on a resource, retrying once on a concurrent write.
+// setIAMMember adds or removes a role member, retrying a concurrent write once.
 func setIAMMember(ctx context.Context, h HTTP, base, resource, role, member string, add bool) error {
 	for attempt := 0; ; attempt++ {
 		var policy Policy

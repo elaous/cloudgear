@@ -10,9 +10,8 @@ unverified against live services. The sections below keep the original proposal.
 
 A router is not served through this CDN: a gcp CDN serves a bucket only. A gcp router is served by
 Google Cloud API Gateway through an `api { provider: "gcp" }` block (`@gcp.ApiGateway`,
-`cli/internal/drivers/gcp/apigateway.go`), which has no custom domain; putting the router on a
-domain MUST use an external HTTPS load balancer with an API Gateway serverless network endpoint
-group, which is not built.
+`cli/internal/drivers/gcp/apigateway.go`), which has no custom domain. A domain for the router would need an external HTTPS load balancer with an
+API Gateway serverless network endpoint group, which cloudgear does not build.
 
 ## What exists
 

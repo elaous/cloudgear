@@ -2,13 +2,34 @@ package plan
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/config"
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/providers"
 	"github.com/elaous/cloudgear/cli/internal/state"
 )
+
+var (
+	gatewayMethods   = []string{"GET", "PUT", "POST", "DELETE", "OPTIONS", "HEAD", "PATCH", "ANY"}
+	gatewaySegment   = regexp.MustCompile(`^\{[A-Za-z_][A-Za-z0-9_]*\}$`)
+	gatewayHasBraces = regexp.MustCompile(`[{}]`)
+)
+
+// checkGatewayRoute refuses what an OpenAPI 2.0 operation cannot express.
+func checkGatewayRoute(domain, function, method, path string) error {
+	if !slices.Contains(gatewayMethods, method) {
+		return fmt.Errorf(`cloudgear config: %s: API Gateway cannot serve the method %s of "%s"`, domain, method, function)
+	}
+	for _, segment := range strings.Split(path, "/") {
+		if gatewayHasBraces.MatchString(segment) && !gatewaySegment.MatchString(segment) {
+			return fmt.Errorf(`cloudgear config: %s: API Gateway path parameters must fill a whole segment, but "%s" of "%s" does not`, domain, segment, function)
+		}
+	}
+	return nil
+}
 
 // gcpAPIEntry is the Google Cloud API Gateway that serves the routed functions of a gcp router.
 func gcpAPIEntry(cfg *config.Config, api *config.API) (DesiredEntry, error) {
@@ -42,6 +63,9 @@ func gcpAPIEntry(cfg *config.Config, api *config.API) (DesiredEntry, error) {
 			method := r.Method
 			if method == "*" {
 				method = "ANY"
+			}
+			if err := checkGatewayRoute(api.Domain, fn.Name, method, r.Path); err != nil {
+				return DesiredEntry{}, err
 			}
 			list = append(list, route{method + " " + r.Path, fn.PhysicalName})
 		}

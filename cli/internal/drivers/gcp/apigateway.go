@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -87,7 +88,28 @@ func gatewayPath(project, region, gateway string) string {
 	return fmt.Sprintf("projects/%s/locations/%s/gateways/%s", project, region, gateway)
 }
 
-// openAPIDocument routes every path to the function's URL; an ANY route fills the methods no route names.
+var pathSegment = regexp.MustCompile(`^\{([A-Za-z_][A-Za-z0-9_]*)\}$`)
+
+// pathParameter reads a segment that is exactly one {name}.
+func pathParameter(segment string) (string, bool) {
+	m := pathSegment.FindStringSubmatch(segment)
+	if m == nil {
+		return "", false
+	}
+	return m[1], true
+}
+
+// operationID stays unique for paths that sanitize alike.
+func operationID(method, path string) string {
+	sum := sha256.Sum256([]byte(method + " " + path))
+	readable := strings.Trim(nonAlnum.ReplaceAllString(jsLower(path), "_"), "_")
+	if len(readable) > 40 {
+		readable = readable[:40]
+	}
+	return method + "_" + readable + "_" + hex.EncodeToString(sum[:])[:8]
+}
+
+// openAPIDocument maps routes to function URLs; ANY fills unnamed methods.
 func openAPIDocument(domain string, routes []gatewayRoute, urls map[string]string) ([]byte, error) {
 	paths := map[string]map[string]any{}
 	add := func(method, path, function string, overwrite bool) error {
@@ -103,12 +125,12 @@ func openAPIDocument(domain string, routes []gatewayRoute, urls map[string]strin
 		}
 		var parameters []map[string]any
 		for _, part := range strings.Split(path, "/") {
-			if strings.HasPrefix(part, "{") && strings.HasSuffix(part, "}") {
-				parameters = append(parameters, map[string]any{"name": part[1 : len(part)-1], "in": "path", "required": true, "type": "string"})
+			if name, ok := pathParameter(part); ok {
+				parameters = append(parameters, map[string]any{"name": name, "in": "path", "required": true, "type": "string"})
 			}
 		}
 		operation := map[string]any{
-			"operationId": method + strings.Trim(nonAlnum.ReplaceAllString(jsLower(path), "_"), "_"),
+			"operationId": operationID(method, path),
 			"x-google-backend": map[string]any{
 				"address":          strings.TrimRight(address, "/"),
 				"path_translation": "APPEND_PATH_TO_ADDRESS",
@@ -164,10 +186,12 @@ type gatewayOperation struct {
 	} `json:"error"`
 }
 
-func (d *gatewayDriver) wait(ctx context.Context, base string, op gatewayOperation, what string) error {
+const gatewayAttempts = 240
+
+func (d *gatewayDriver) wait(ctx context.Context, base string, op gatewayOperation, what string, attempts int) error {
 	current := op
 	for attempt := 0; !current.Done; attempt++ {
-		if attempt >= operationAttempts || current.Name == "" {
+		if attempt >= attempts || current.Name == "" {
 			return fmt.Errorf("Timed out waiting for %s", what)
 		}
 		if err := d.sleep(ctx, operationWait); err != nil {
@@ -189,12 +213,16 @@ func (d *gatewayDriver) wait(ctx context.Context, base string, op gatewayOperati
 	return nil
 }
 
-func (d *gatewayDriver) call(ctx context.Context, method, target string, body any, what string) error {
+func (d *gatewayDriver) callFor(ctx context.Context, attempts int, method, target string, body any, what string) error {
 	var op gatewayOperation
 	if err := d.gw.HTTP.Do(ctx, method, target, body, &op); err != nil {
 		return err
 	}
-	return d.wait(ctx, apiGatewayAPI, op, what)
+	return d.wait(ctx, apiGatewayAPI, op, what, attempts)
+}
+
+func (d *gatewayDriver) call(ctx context.Context, method, target string, body any, what string) error {
+	return d.callFor(ctx, operationAttempts, method, target, body, what)
 }
 
 func (d *gatewayDriver) enableServices(ctx context.Context, project string, services []string) error {
@@ -203,7 +231,7 @@ func (d *gatewayDriver) enableServices(ctx context.Context, project string, serv
 	if err := d.gw.HTTP.Do(ctx, http.MethodPost, fmt.Sprintf("%s/projects/%s/services:batchEnable", serviceUsage, project), body, &op); err != nil {
 		return err
 	}
-	return d.wait(ctx, serviceUsage, op, "enabling the API Gateway services")
+	return d.wait(ctx, serviceUsage, op, "enabling the API Gateway services", operationAttempts)
 }
 
 type gatewayResource struct {
@@ -260,7 +288,24 @@ func (d *gatewayDriver) functionOf(entry plan.DesiredEntry, dc apply.DriverConte
 	return "", "", fmt.Errorf(`Function "%s" has no URL yet; apply it first`, function)
 }
 
-// invoker lets the gateway's account call a function: Cloud Functions 2nd gen checks Cloud Run as well.
+// forNewAccount retries while a new service account propagates.
+func (d *gatewayDriver) forNewAccount(ctx context.Context, email string, run func(attempt int) error) error {
+	for attempt := 0; ; attempt++ {
+		err := run(attempt)
+		if err == nil {
+			return nil
+		}
+		status := statusOf(err)
+		if attempt >= propagationAttempt || (status != 0 && status != 400 && status != 403 && status != 404) || !strings.Contains(err.Error(), email) {
+			return err
+		}
+		if err := d.sleep(ctx, propagationWait); err != nil {
+			return err
+		}
+	}
+}
+
+// invoker also covers Cloud Run, which 2nd gen functions run on.
 func (d *gatewayDriver) invoker(ctx context.Context, function, email string, add bool) error {
 	member := "serviceAccount:" + email
 	var found struct {
@@ -272,33 +317,48 @@ func (d *gatewayDriver) invoker(ctx context.Context, function, email string, add
 		}
 		return err
 	}
-	if err := setIAMMember(ctx, d.gw.HTTP, functionsAPI, function, "roles/cloudfunctions.invoker", member, add); err != nil {
-		return err
+	change := func(int) error {
+		if err := setIAMMember(ctx, d.gw.HTTP, functionsAPI, function, "roles/cloudfunctions.invoker", member, add); err != nil {
+			return err
+		}
+		if service := found.ServiceConfig.Service; service != "" {
+			return setIAMMember(ctx, d.gw.HTTP, runAPI, service, "roles/run.invoker", member, add)
+		}
+		return nil
 	}
-	if service := found.ServiceConfig.Service; service != "" {
-		return setIAMMember(ctx, d.gw.HTTP, runAPI, service, "roles/run.invoker", member, add)
+	if !add {
+		return change(0)
 	}
-	return nil
+	return d.forNewAccount(ctx, email, change)
+}
+
+func (d *gatewayDriver) hasInvoker(ctx context.Context, function, email string) (bool, error) {
+	var policy Policy
+	if err := d.gw.HTTP.Do(ctx, http.MethodGet, fmt.Sprintf("%s/%s:getIamPolicy?options.requestedPolicyVersion=3", functionsAPI, function), nil, &policy); err != nil {
+		return false, err
+	}
+	for _, b := range policy.Bindings {
+		if b.Role == "roles/cloudfunctions.invoker" && slices.Contains(b.Members, "serviceAccount:"+email) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (d *gatewayDriver) createConfig(ctx context.Context, project string, names gatewayNames, configID string, body map[string]any, email string) error {
 	target := fmt.Sprintf("%s/%s/configs?apiConfigId=%s", apiGatewayAPI, apiPath(project, names.api), configID)
-	for attempt := 0; ; attempt++ {
-		err := d.call(ctx, http.MethodPost, target, body, "creating the API config")
-		if err == nil {
-			return nil
+	configName := apiPath(project, names.api) + "/configs/" + configID
+	return d.forNewAccount(ctx, email, func(attempt int) error {
+		if attempt > 0 {
+			if err := d.removeConfig(ctx, configName); err != nil {
+				return err
+			}
 		}
-		// A new service account is not visible to every service at once.
-		status := statusOf(err)
-		if attempt >= propagationAttempt || (status != 400 && status != 403 && status != 404) || !strings.Contains(err.Error(), email) {
-			return err
-		}
-		if err := d.sleep(ctx, propagationWait); err != nil {
-			return err
-		}
-	}
+		return d.call(ctx, http.MethodPost, target, body, "creating the API config")
+	})
 }
 
+// settleConfig deletes a config that failed to build.
 func (d *gatewayDriver) settleConfig(ctx context.Context, name string) error {
 	for attempt := 0; attempt < operationAttempts; attempt++ {
 		config, err := d.get(ctx, name)
@@ -312,7 +372,10 @@ func (d *gatewayDriver) settleConfig(ctx context.Context, name string) error {
 		case "", "ACTIVE":
 			return nil
 		case "FAILED":
-			return fmt.Errorf("The API config %s failed to build; its OpenAPI document may be invalid", name)
+			if err := d.removeConfig(ctx, name); err != nil {
+				return err
+			}
+			return fmt.Errorf("The API config %s failed to build and was deleted; its OpenAPI document may be invalid", name)
 		}
 		if err := d.sleep(ctx, operationWait); err != nil {
 			return err
@@ -325,7 +388,13 @@ func (d *gatewayDriver) projectFor(ctx context.Context, spec jsonx.Object, domai
 	return resolveProject(ctx, d.deps, optionsOf(spec)["project"], fmt.Sprintf(`API "%s"`, domain))
 }
 
-func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, dc apply.DriverContext, out *outputs, previous []string) error {
+func setGrants(out *outputs, held []string) {
+	slices.Sort(held)
+	encoded, _ := json.Marshal(held)
+	out.set("invoker_functions", string(encoded))
+}
+
+func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, dc apply.DriverContext, out *outputs) error {
 	spec := parseGatewaySpec(entry.Spec)
 	if !slices.Contains(providers.APIGatewayRegions, spec.Region) {
 		return fmt.Errorf("API Gateway is not available in %q", spec.Region)
@@ -355,9 +424,20 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 		return err
 	}
 
-	d.deps.log("enabling the API Gateway services")
-	if err := d.enableServices(ctx, project, gatewayServices); err != nil {
-		return err
+	if before := out.get("project"); before != "" && (before != project || out.get("region") != spec.Region) {
+		d.deps.log("the project or region changed; removing the gateway from " + before)
+		if err := d.teardown(ctx, out.object()); err != nil {
+			return err
+		}
+		*out = *newOutputs(nil)
+	}
+
+	if out.get("services_enabled") != "true" {
+		d.deps.log("enabling the API Gateway services")
+		if err := d.enableServices(ctx, project, gatewayServices); err != nil {
+			return err
+		}
+		out.set("services_enabled", "true")
 	}
 	apiName := apiPath(project, names.api)
 	api, err := d.get(ctx, apiName)
@@ -384,20 +464,21 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 	out.set("api_id", names.api)
 	out.set("project", project)
 	out.set("region", spec.Region)
-	if api != nil && api.ManagedService != "" {
+	if api != nil && api.ManagedService != "" && out.get("managed_service") != api.ManagedService {
 		if err := d.enableServices(ctx, project, []string{api.ManagedService}); err != nil {
 			return err
 		}
+		out.set("managed_service", api.ManagedService)
 	}
 
-	accountCreated, err := d.ensureAccount(ctx, project, names, spec.Domain)
-	if err != nil {
-		return err
-	}
-	if accountCreated || out.get("service_account_created") == "" {
+	if out.get("service_account") != email {
+		accountCreated, err := d.ensureAccount(ctx, project, names, spec.Domain)
+		if err != nil {
+			return err
+		}
 		out.set("service_account_created", fmt.Sprint(accountCreated))
+		out.set("service_account", email)
 	}
-	out.set("service_account", email)
 
 	sum := sha256.Sum256(append(append([]byte{}, document...), email...))
 	configID := "cg-" + hex.EncodeToString(sum[:])[:16]
@@ -405,6 +486,12 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 	config, err := d.get(ctx, configName)
 	if err != nil {
 		return err
+	}
+	if config != nil && config.State == "FAILED" {
+		if err := d.removeConfig(ctx, configName); err != nil {
+			return err
+		}
+		config = nil
 	}
 	if config == nil {
 		d.deps.log(fmt.Sprintf("creating the API config for %d route(s)", len(spec.Routes)))
@@ -423,26 +510,32 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 	}
 
 	d.deps.log("allowing API Gateway to invoke the functions")
-	granted := []string{}
+	held := invokerFunctions(out.o)
+	previous := slices.Clone(held)
+	wanted := []string{}
 	for _, r := range spec.Routes {
-		name := functionNames[r.Function]
-		if slices.Contains(granted, name) {
-			continue
+		if name := functionNames[r.Function]; !slices.Contains(wanted, name) {
+			wanted = append(wanted, name)
 		}
-		granted = append(granted, name)
+	}
+	for _, name := range wanted {
 		if err := d.invoker(ctx, name, email, true); err != nil {
 			return err
 		}
-	}
-	slices.Sort(granted)
-	encoded, _ := json.Marshal(granted)
-	out.set("invoker_functions", string(encoded))
-	for _, gone := range previous {
-		if !slices.Contains(granted, gone) {
-			if err := d.invoker(ctx, gone, email, false); err != nil {
-				return err
-			}
+		if !slices.Contains(held, name) {
+			held = append(held, name)
+			setGrants(out, held)
 		}
+	}
+	for _, gone := range previous {
+		if slices.Contains(wanted, gone) {
+			continue
+		}
+		if err := d.invoker(ctx, gone, email, false); err != nil {
+			return err
+		}
+		held = slices.DeleteFunc(held, func(n string) bool { return n == gone })
+		setGrants(out, held)
 	}
 
 	gatewayName := gatewayPath(project, spec.Region, names.gateway)
@@ -450,21 +543,30 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 	if err != nil {
 		return err
 	}
+	if gateway != nil && out.get("gateway_id") == "" {
+		owned, err := d.owned(gateway, entry.Name)
+		if err != nil {
+			return err
+		}
+		if !owned {
+			return fmt.Errorf(`A gateway named "%s" exists that cloudgear did not deploy; run `+"`cloudgear import`"+` to adopt it`, names.gateway)
+		}
+	}
+	out.set("gateway_id", names.gateway)
 	switch {
 	case gateway == nil:
 		d.deps.log("creating the gateway for " + spec.Domain)
 		target := fmt.Sprintf("%s/projects/%s/locations/%s/gateways?gatewayId=%s", apiGatewayAPI, project, spec.Region, names.gateway)
-		if err := d.call(ctx, http.MethodPost, target, map[string]any{"apiConfig": configName, "displayName": "cloudgear-" + spec.Domain, "labels": labels}, "creating the gateway"); err != nil {
+		if err := d.callFor(ctx, gatewayAttempts, http.MethodPost, target, map[string]any{"apiConfig": configName, "displayName": "cloudgear-" + spec.Domain, "labels": labels}, "creating the gateway"); err != nil {
 			return err
 		}
 	case gateway.APIConfig != configName:
 		d.deps.log("pointing the gateway at the new API config")
 		target := fmt.Sprintf("%s/%s?updateMask=apiConfig", apiGatewayAPI, gatewayName)
-		if err := d.call(ctx, http.MethodPatch, target, map[string]any{"apiConfig": configName}, "updating the gateway"); err != nil {
+		if err := d.callFor(ctx, gatewayAttempts, http.MethodPatch, target, map[string]any{"apiConfig": configName}, "updating the gateway"); err != nil {
 			return err
 		}
 	}
-	out.set("gateway_id", names.gateway)
 	out.set("config_id", configID)
 	if gateway, err = d.get(ctx, gatewayName); err != nil {
 		return err
@@ -474,7 +576,11 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 	}
 	out.set("hostname", gateway.DefaultHostname)
 	out.set("url", "https://"+gateway.DefaultHostname)
-	return d.removeStaleConfigs(ctx, project, names, configID)
+	if err := d.removeStaleConfigs(ctx, project, names, configID, out.get("adopted_config")); err != nil {
+		return err
+	}
+	out.delete("adopted_config")
+	return nil
 }
 
 type configList struct {
@@ -485,7 +591,8 @@ type configList struct {
 	NextPageToken string `json:"nextPageToken"`
 }
 
-func (d *gatewayDriver) listConfigs(ctx context.Context, project string, names gatewayNames) ([]string, error) {
+// listConfigs finds cloudgear's configs and one adopted config.
+func (d *gatewayDriver) listConfigs(ctx context.Context, project string, names gatewayNames, adopted string) ([]string, error) {
 	var found []string
 	token := ""
 	for {
@@ -501,7 +608,7 @@ func (d *gatewayDriver) listConfigs(ctx context.Context, project string, names g
 			return nil, err
 		}
 		for _, c := range page.APIConfigs {
-			if c.Labels["cloudgear_managed-by"] == "cloudgear" {
+			if c.Labels["cloudgear_managed-by"] == "cloudgear" || (adopted != "" && c.Name == adopted) {
 				found = append(found, c.Name)
 			}
 		}
@@ -520,8 +627,8 @@ func (d *gatewayDriver) removeConfig(ctx context.Context, name string) error {
 	return nil
 }
 
-func (d *gatewayDriver) removeStaleConfigs(ctx context.Context, project string, names gatewayNames, keep string) error {
-	configs, err := d.listConfigs(ctx, project, names)
+func (d *gatewayDriver) removeStaleConfigs(ctx context.Context, project string, names gatewayNames, keep, adopted string) error {
+	configs, err := d.listConfigs(ctx, project, names, adopted)
 	if err != nil {
 		return err
 	}
@@ -543,7 +650,7 @@ func invokerFunctions(o jsonx.Object) []string {
 
 func (d *gatewayDriver) Create(ctx context.Context, entry plan.DesiredEntry, dc apply.DriverContext) (apply.Outputs, error) {
 	out := newOutputs(nil)
-	if err := d.converge(ctx, entry, dc, out, nil); err != nil {
+	if err := d.converge(ctx, entry, dc, out); err != nil {
 		if out.len() > 0 {
 			return nil, &apply.PartialError{Cause: err, Outputs: out.object()}
 		}
@@ -554,25 +661,30 @@ func (d *gatewayDriver) Create(ctx context.Context, entry plan.DesiredEntry, dc 
 
 func (d *gatewayDriver) Update(ctx context.Context, entry plan.DesiredEntry, current state.Entry, _ []string, dc apply.DriverContext) (apply.Outputs, error) {
 	out := newOutputs(current.Outputs)
-	if err := d.converge(ctx, entry, dc, out, invokerFunctions(current.Outputs)); err != nil {
+	if err := d.converge(ctx, entry, dc, out); err != nil {
 		return nil, &apply.PartialError{Cause: err, Outputs: out.object()}
 	}
 	return out.object(), nil
 }
 
 func (d *gatewayDriver) Delete(ctx context.Context, current state.Entry, _ apply.DriverContext) error {
-	project, region, apiID := text(current.Outputs, "project"), text(current.Outputs, "region"), text(current.Outputs, "api_id")
+	return d.teardown(ctx, current.Outputs)
+}
+
+func (d *gatewayDriver) teardown(ctx context.Context, o jsonx.Object) error {
+	project, region, apiID := text(o, "project"), text(o, "region"), text(o, "api_id")
 	if project == "" || apiID == "" {
 		return nil
 	}
-	names := gatewayNames{api: apiID, gateway: text(current.Outputs, "gateway_id"), account: strings.SplitN(text(current.Outputs, "service_account"), "@", 2)[0]}
+	email := text(o, "service_account")
+	names := gatewayNames{api: apiID, gateway: text(o, "gateway_id"), account: strings.SplitN(email, "@", 2)[0]}
 	if names.gateway != "" {
-		err := d.call(ctx, http.MethodDelete, apiGatewayAPI+"/"+gatewayPath(project, region, names.gateway), nil, "deleting the gateway")
+		err := d.callFor(ctx, gatewayAttempts, http.MethodDelete, apiGatewayAPI+"/"+gatewayPath(project, region, names.gateway), nil, "deleting the gateway")
 		if err != nil && statusOf(err) != http.StatusNotFound {
 			return err
 		}
 	}
-	configs, err := d.listConfigs(ctx, project, names)
+	configs, err := d.listConfigs(ctx, project, names, text(o, "adopted_config"))
 	if err != nil {
 		return err
 	}
@@ -585,13 +697,12 @@ func (d *gatewayDriver) Delete(ctx context.Context, current state.Entry, _ apply
 	if err != nil && statusOf(err) != http.StatusNotFound {
 		return err
 	}
-	email := text(current.Outputs, "service_account")
-	for _, function := range invokerFunctions(current.Outputs) {
+	for _, function := range invokerFunctions(o) {
 		if err := d.invoker(ctx, function, email, false); err != nil {
 			return err
 		}
 	}
-	if text(current.Outputs, "service_account_created") == "true" && email != "" {
+	if text(o, "service_account_created") == "true" && email != "" {
 		err := d.gw.HTTP.Do(ctx, http.MethodDelete, fmt.Sprintf("%s/projects/%s/serviceAccounts/%s", iamAPI, project, email), nil, nil)
 		if err != nil && statusOf(err) != http.StatusNotFound {
 			return err
@@ -600,8 +711,8 @@ func (d *gatewayDriver) Delete(ctx context.Context, current state.Entry, _ apply
 	return nil
 }
 
-// Adopt records a gateway under the name cloudgear derives for the domain; its config is replaced on apply.
-func (d *gatewayDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext, _ apply.AdoptHint) (*apply.Adopted, error) {
+// Adopt records the gateway and the invoker grants its account holds.
+func (d *gatewayDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, dc apply.DriverContext, _ apply.AdoptHint) (*apply.Adopted, error) {
 	spec := parseGatewaySpec(entry.Spec)
 	project, err := d.projectFor(ctx, entry.Spec, spec.Domain)
 	if err != nil {
@@ -617,11 +728,28 @@ func (d *gatewayDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ ap
 	}
 	account := ""
 	if config, err := d.get(ctx, gateway.APIConfig); err == nil && config != nil {
-		account = config.ServiceAccount
-		account = account[strings.LastIndex(account, "/")+1:]
+		account = config.ServiceAccount[strings.LastIndex(config.ServiceAccount, "/")+1:]
 	}
-	return &apply.Adopted{
-		Outputs: apply.Out("api_id", names.api, "gateway_id", names.gateway, "project", project, "region", spec.Region, "hostname", gateway.DefaultHostname, "url", "https://"+gateway.DefaultHostname, "service_account", account, "service_account_created", "false"),
-		Notes:   []string{"its API config is replaced by the routes of the config; it keeps its service account " + account},
-	}, nil
+	out := newOutputs(apply.Out("api_id", names.api, "gateway_id", names.gateway, "project", project, "region", spec.Region, "hostname", gateway.DefaultHostname, "url", "https://"+gateway.DefaultHostname, "service_account", account, "service_account_created", "false", "adopted_config", gateway.APIConfig))
+	notes := []string{"its API config is replaced by the routes of the config; it keeps its service account " + account}
+	if account == names.email(project) {
+		held := []string{}
+		for _, r := range spec.Routes {
+			name, _, err := d.functionOf(entry, dc, r.Function)
+			if err != nil || slices.Contains(held, name) {
+				continue
+			}
+			has, err := d.hasInvoker(ctx, name, account)
+			if err != nil {
+				return nil, err
+			}
+			if has {
+				held = append(held, name)
+			}
+		}
+		setGrants(out, held)
+	} else {
+		notes = append(notes, "its account is not the one cloudgear makes, so the invoker grants it holds are left alone")
+	}
+	return &apply.Adopted{Outputs: out.object(), Notes: notes}, nil
 }

@@ -29,7 +29,7 @@ func (rt *Router) GcpHandler(options ...LambdaOption) http.HandlerFunc {
 func (rt *Router) serveGcp(r *http.Request, config lambdaConfig, prepared *preparation) (result Result) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			log.Printf("cloudgear: handler panic: %v", recovered)
+			logFailure("CG-002", fmt.Errorf("panic: %v", recovered))
 			result = errorResult(500, "Internal Server Error")
 		}
 	}()

@@ -348,7 +348,7 @@ func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]
 func invoke(ctx context.Context, handler Handler, request *Request) (result Result) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			log.Printf("cloudgear: handler panic: %v", recovered)
+			logFailure("CG-002", fmt.Errorf("panic: %v", recovered))
 			result = errorResult(500, "Internal Server Error")
 		}
 	}()

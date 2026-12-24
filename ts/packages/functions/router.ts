@@ -577,7 +577,7 @@ export class FunctionRouter {
         timeoutMs: this.options.timeoutMs,
       });
     } catch (err) {
-      logFailure("CG-003", err);
+      logFailure("CG-003", err, route.key);
       debug("router", `remote call to ${route.key} failed: ${errorSummary(err)}`);
       return Response.json({ error: "Function unreachable" }, { status: 502 });
     }

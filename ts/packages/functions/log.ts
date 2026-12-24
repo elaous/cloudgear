@@ -12,8 +12,9 @@ const words = [
 ];
 
 // Logs a request error without the values its text holds.
-export function logFailure(code: keyof typeof messages, cause: unknown): void {
+export function logFailure(code: keyof typeof messages, cause: unknown, route = ""): void {
   const report = attributes(messages, code, { cause, words });
   const thrown = [report["exception.type"], report["exception.message"]].filter(Boolean).join(": ");
-  console.error(`${code} ${report["error.message"]}: ${thrown}\n${report["exception.stacktrace"]}`);
+  const what = [report["error.message"], route].filter(Boolean).join(" ");
+  console.error(`${code} ${what}: ${thrown}\n${report["exception.stacktrace"]}`);
 }

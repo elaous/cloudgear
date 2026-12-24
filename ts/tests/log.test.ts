@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { logFailure } from "../packages/functions/log.ts";
+import { logFailure } from "../packages/functions/log";
 
 test("a logged failure keeps the code and place, never a value", () => {
   const lines: string[] = [];

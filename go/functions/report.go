@@ -2,6 +2,7 @@ package functions
 
 import (
 	"log"
+	"strings"
 
 	"github.com/elaous/otel-utils/report"
 )
@@ -14,12 +15,12 @@ var messages = report.Registry{
 
 var errorWords = []string{
 	"context", "deadline", "exceeded", "canceled", "dial", "tcp", "connection", "refused", "reset",
-	"token", "expired", "signature", "accessdenied", "throttling", "resourcenotfound",
+	"token", "expired", "signature", "accessdenied", "throttling", "resourcenotfound", "panic",
 }
 
 // logFailure logs a request error without the values its text holds.
-func logFailure(code string, cause error) {
+func logFailure(code string, cause error, route ...string) {
 	e := messages.New(code, nil, cause, nil, errorWords...)
 	e.Stack = e.Stack[min(1, len(e.Stack)):]
-	log.Print(e)
+	log.Print(strings.Join(append([]string{e.Error()}, route...), " "))
 }

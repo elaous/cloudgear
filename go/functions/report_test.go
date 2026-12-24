@@ -2,6 +2,7 @@ package functions
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"log"
 	"os"
@@ -24,5 +25,18 @@ func TestLogFailureKeepsNoValue(t *testing.T) {
 		if !strings.Contains(line, want) {
 			t.Errorf("%q is not in %q", want, line)
 		}
+	}
+}
+
+func TestHandlerPanicKeepsNoValue(t *testing.T) {
+	var out bytes.Buffer
+	log.SetOutput(&out)
+	defer log.SetOutput(os.Stderr)
+	invoke(context.Background(), func(context.Context, *Request) (any, error) {
+		panic("card 4111 of maria@example.com")
+	}, &Request{})
+	line := out.String()
+	if strings.Contains(line, "maria") || strings.Contains(line, "4111") || !strings.Contains(line, "CG-002") || !strings.Contains(line, "panic:") {
+		t.Fatalf("%q", line)
 	}
 }

@@ -1,4 +1,5 @@
 import { VercelRequest, VercelResponse, type VercelRequestQuery } from "./vercel";
+import { logFailure } from "./log";
 
 export const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"] as const;
 export type Method = (typeof METHODS)[number];
@@ -219,7 +220,7 @@ export async function invoke(
     }
     return toHttpResult(output);
   } catch (err) {
-    console.error(err);
+    logFailure("CG-002", err);
     return toHttpResult(response({ error: "Internal Server Error" }, { status: 500 }));
   }
 }

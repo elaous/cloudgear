@@ -200,7 +200,7 @@ func (rt *Router) serveEvent(ctx context.Context, event *functionURLEvent, confi
 	if rt.authenticate != nil && (candidate == nil || !candidate.public) {
 		principal, err := rt.authenticate(httpRequest)
 		if err != nil {
-			log.Printf("cloudgear: authentication failed: %v", err)
+			logFailure("CG-001", err)
 			return errorResult(503, "Authentication unavailable")
 		}
 		if principal == nil {

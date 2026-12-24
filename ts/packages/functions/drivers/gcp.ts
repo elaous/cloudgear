@@ -1,5 +1,6 @@
 import { createHandler as createCoreHandler, type FunctionUrlEvent, type HandlerOptions } from "./aws";
 import type { Handler, RouteSpec } from "../http";
+import { logFailure } from "../log";
 
 export interface GcpRequest {
   method: string;
@@ -25,7 +26,7 @@ export function createHandler(fn: Handler, routes: RouteSpec[], options: Handler
     try {
       result = await core(toFunctionUrlEvent(req));
     } catch (err) {
-      console.error(err);
+      logFailure("CG-002", err);
       result = { statusCode: 500, headers: { "content-type": "application/json" }, body: JSON.stringify({ error: "Internal Server Error" }) };
     }
     try {
@@ -35,13 +36,13 @@ export function createHandler(fn: Handler, routes: RouteSpec[], options: Handler
       if (result.cookies?.length) res.set("set-cookie", result.cookies);
       res.send(result.isBase64Encoded ? Buffer.from(result.body, "base64") : result.body);
     } catch (err) {
-      console.error(err);
+      logFailure("CG-002", err);
       try {
         res.status(500);
         res.set("content-type", "application/json");
         res.send(JSON.stringify({ error: "Internal Server Error" }));
       } catch (failure) {
-        console.error(failure);
+        logFailure("CG-002", failure);
       }
     }
   };

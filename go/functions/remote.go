@@ -177,13 +177,13 @@ func (rt *Router) callFunction(ctx context.Context, candidate *route, request *R
 
 	upstream, err := rt.post(ctx, target, string(body), headers, rt.authMode(endpoints) == "iam")
 	if err != nil {
-		log.Printf("cloudgear: remote call to %s failed: %v", candidate.key, err)
+		logFailure("CG-003", err, candidate.key)
 		return errorResult(502, "Function unreachable")
 	}
 	defer upstream.Body.Close()
 	text, err := io.ReadAll(upstream.Body)
 	if err != nil {
-		log.Printf("cloudgear: remote call to %s failed: %v", candidate.key, err)
+		logFailure("CG-003", err, candidate.key)
 		return errorResult(502, "Function unreachable")
 	}
 	result := Result{Status: upstream.StatusCode, Headers: map[string]string{}, Body: string(text)}

@@ -305,7 +305,7 @@ func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]
 	if rt.authenticate != nil && !candidate.public {
 		principal, err := rt.authenticate(r)
 		if err != nil {
-			log.Printf("cloudgear: authentication failed: %v", err)
+			logFailure("CG-001", err)
 			return errorResult(503, "Authentication unavailable")
 		}
 		if principal == nil {
@@ -348,7 +348,7 @@ func (rt *Router) dispatch(candidate *route, r *http.Request, params map[string]
 func invoke(ctx context.Context, handler Handler, request *Request) (result Result) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			log.Printf("cloudgear: handler panic: %v", recovered)
+			logFailure("CG-002", fmt.Errorf("panic: %v", recovered))
 			result = errorResult(500, "Internal Server Error")
 		}
 	}()
@@ -361,7 +361,7 @@ func invoke(ctx context.Context, handler Handler, request *Request) (result Resu
 			}
 			return errorResult(failure.Status, failure.Message)
 		}
-		log.Printf("cloudgear: handler error: %v", err)
+		logFailure("CG-002", err)
 		return errorResult(500, "Internal Server Error")
 	}
 	return toResult(output)

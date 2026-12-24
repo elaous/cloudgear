@@ -26,6 +26,7 @@ import {
   type Provider,
 } from "./http";
 import type { Authenticator } from "./auth";
+import { logFailure } from "./log";
 import { VercelResponse } from "./vercel";
 import type { ScheduleSpec } from "./cron";
 import { readEndpoints, scriptPath } from "./node";
@@ -420,7 +421,7 @@ export class FunctionRouter {
         try {
           principal = await this.options.authenticate(req);
         } catch (err) {
-          console.error(err);
+          logFailure("CG-001", err);
           debug("router", `authentication failed: ${errorSummary(err)}`);
           return Response.json({ error: "Authentication unavailable" }, { status: 503 });
         }
@@ -576,7 +577,7 @@ export class FunctionRouter {
         timeoutMs: this.options.timeoutMs,
       });
     } catch (err) {
-      console.error(err);
+      logFailure("CG-003", err, route.key);
       debug("router", `remote call to ${route.key} failed: ${errorSummary(err)}`);
       return Response.json({ error: "Function unreachable" }, { status: 502 });
     }

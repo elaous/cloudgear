@@ -1,5 +1,6 @@
 import { debug, errorSummary, timed } from "@cloudgear/debug";
 import type { Authenticator } from "../auth";
+import { logFailure } from "../log";
 import {
   ANY_METHOD,
   allowHeader,
@@ -131,7 +132,7 @@ export function createHandler(fn: (...args: any[]) => unknown, routes: RouteSpec
       try {
         principal = await options.authenticate(req);
       } catch (err) {
-        console.error(err);
+        logFailure("CG-001", err);
         debug("lambda", `token verification unavailable: ${errorSummary(err)}`);
         return toLambda(json(503, { error: "Authentication unavailable" }));
       }

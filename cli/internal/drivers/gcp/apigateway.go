@@ -288,6 +288,11 @@ func (d *gatewayDriver) functionOf(entry plan.DesiredEntry, dc apply.DriverConte
 	return "", "", fmt.Errorf(`Function "%s" has no URL yet; apply it first`, function)
 }
 
+func permissionError(err error) bool {
+	message := strings.ToLower(err.Error())
+	return strings.Contains(message, "actas") || strings.Contains(message, "permission")
+}
+
 // forNewAccount retries while a new service account propagates.
 func (d *gatewayDriver) forNewAccount(ctx context.Context, email string, run func(attempt int) error) error {
 	for attempt := 0; ; attempt++ {
@@ -296,7 +301,7 @@ func (d *gatewayDriver) forNewAccount(ctx context.Context, email string, run fun
 			return nil
 		}
 		status := statusOf(err)
-		if attempt >= propagationAttempt || (status != 0 && status != 400 && status != 403 && status != 404) || !strings.Contains(err.Error(), email) {
+		if attempt >= propagationAttempt || (status != 0 && status != 400 && status != 403 && status != 404) || !strings.Contains(err.Error(), email) || (status == 0 && permissionError(err)) {
 			return err
 		}
 		if err := d.sleep(ctx, propagationWait); err != nil {
@@ -476,7 +481,9 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 		if err != nil {
 			return err
 		}
-		out.set("service_account_created", fmt.Sprint(accountCreated))
+		if accountCreated || out.get("service_account_created") == "" {
+			out.set("service_account_created", fmt.Sprint(accountCreated))
+		}
 		out.set("service_account", email)
 	}
 
@@ -527,17 +534,6 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 			setGrants(out, held)
 		}
 	}
-	for _, gone := range previous {
-		if slices.Contains(wanted, gone) {
-			continue
-		}
-		if err := d.invoker(ctx, gone, email, false); err != nil {
-			return err
-		}
-		held = slices.DeleteFunc(held, func(n string) bool { return n == gone })
-		setGrants(out, held)
-	}
-
 	gatewayName := gatewayPath(project, spec.Region, names.gateway)
 	gateway, err := d.get(ctx, gatewayName)
 	if err != nil {
@@ -560,7 +556,7 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 		if err := d.callFor(ctx, gatewayAttempts, http.MethodPost, target, map[string]any{"apiConfig": configName, "displayName": "cloudgear-" + spec.Domain, "labels": labels}, "creating the gateway"); err != nil {
 			return err
 		}
-	case gateway.APIConfig != configName:
+	case !strings.HasSuffix(gateway.APIConfig, "/configs/"+configID):
 		d.deps.log("pointing the gateway at the new API config")
 		target := fmt.Sprintf("%s/%s?updateMask=apiConfig", apiGatewayAPI, gatewayName)
 		if err := d.callFor(ctx, gatewayAttempts, http.MethodPatch, target, map[string]any{"apiConfig": configName}, "updating the gateway"); err != nil {
@@ -568,6 +564,16 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 		}
 	}
 	out.set("config_id", configID)
+	for _, gone := range previous {
+		if slices.Contains(wanted, gone) {
+			continue
+		}
+		if err := d.invoker(ctx, gone, email, false); err != nil {
+			return err
+		}
+		held = slices.DeleteFunc(held, func(n string) bool { return n == gone })
+		setGrants(out, held)
+	}
 	if gateway, err = d.get(ctx, gatewayName); err != nil {
 		return err
 	}
@@ -608,7 +614,7 @@ func (d *gatewayDriver) listConfigs(ctx context.Context, project string, names g
 			return nil, err
 		}
 		for _, c := range page.APIConfigs {
-			if c.Labels["cloudgear_managed-by"] == "cloudgear" || (adopted != "" && c.Name == adopted) {
+			if c.Labels["cloudgear_managed-by"] == "cloudgear" || (adopted != "" && configSuffix(c.Name) == configSuffix(adopted)) {
 				found = append(found, c.Name)
 			}
 		}
@@ -752,4 +758,12 @@ func (d *gatewayDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, dc a
 		notes = append(notes, "its account is not the one cloudgear makes, so the invoker grants it holds are left alone")
 	}
 	return &apply.Adopted{Outputs: out.object(), Notes: notes}, nil
+}
+
+// configSuffix drops the project, which Google may give as an ID or a number.
+func configSuffix(name string) string {
+	if i := strings.Index(name, "/locations/"); i >= 0 {
+		return name[i:]
+	}
+	return name
 }

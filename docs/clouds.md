@@ -257,16 +257,26 @@ planned, one resource at a time.
     by the name cloudgear derives from `domain`; it records the gateway's current config,
     which `apply` replaces and deletes, and the invoker grants the gateway's account
     already holds when that account is the one cloudgear makes.
-  - The identity running `apply` MUST be able to enable services
-    (`serviceusage.services.enable`, in `roles/serviceusage.serviceUsageAdmin`), manage API
-    Gateway (`roles/apigateway.admin`), create service accounts
-    (`roles/iam.serviceAccountAdmin`), act as the gateway account
-    (`iam.serviceAccounts.actAs`, in `roles/iam.serviceAccountUser`, which Google's API Gateway
-    guide requires to create a config) and change the IAM policy of the served functions
-    (`roles/cloudfunctions.admin`, `roles/run.admin`). Google's guides for API Gateway name no
-    `roles/iam.serviceAccountTokenCreator` grant for the gateway account: the gateway needs only
-    the invoker roles on each backend, which cloudgear grants, so cloudgear grants nothing more. The API Gateway driver is tested
-    against fakes only; the request shapes follow Google's REST reference.
+  - The identity running `apply` MUST be able to:
+    - enable services (`serviceusage.services.enable`, in
+      `roles/serviceusage.serviceUsageAdmin`);
+    - manage API Gateway (`roles/apigateway.admin`);
+    - create service accounts (`roles/iam.serviceAccountAdmin`);
+    - act as the gateway account (`iam.serviceAccounts.actAs`, in
+      `roles/iam.serviceAccountUser`), which Google's API Gateway guide requires to
+      create a config;
+    - change the IAM policy of the served functions (`roles/cloudfunctions.admin`,
+      `roles/run.admin`).
+  - Google's guides for API Gateway name no `roles/iam.serviceAccountTokenCreator`
+    grant for the gateway account. The gateway needs only the invoker roles on each
+    backend, which cloudgear grants, so cloudgear grants nothing more.
+  - Gateway operations wait up to 20 minutes. After a timeout the next `apply` MAY
+    fail until the gateway leaves `UPDATING`; run it again once it has.
+  - After a `project` or `region` change, cloudgear builds the new gateway with the
+    same API and service account IDs it has just deleted. Whether Google accepts
+    re-creating those IDs right away is unverified against live GCP.
+  - The API Gateway driver is tested against fakes only; the request shapes follow
+    Google's REST reference.
 - **Tested against fakes only.** The deployers are tested against stand-ins for
   Google's storage client and for the Cloud Functions and IAM calls, not against
   real GCP. The Cloud Functions field names and routes come from Google's own

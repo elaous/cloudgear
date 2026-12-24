@@ -23,12 +23,31 @@ func checkGatewayRoute(domain, function, method, path string) error {
 	if !slices.Contains(gatewayMethods, method) {
 		return fmt.Errorf(`cloudgear config: %s: API Gateway cannot serve the method %s of "%s"`, domain, method, function)
 	}
+	var seen []string
 	for _, segment := range strings.Split(path, "/") {
-		if gatewayHasBraces.MatchString(segment) && !gatewaySegment.MatchString(segment) {
+		if !gatewayHasBraces.MatchString(segment) {
+			continue
+		}
+		if !gatewaySegment.MatchString(segment) {
 			return fmt.Errorf(`cloudgear config: %s: API Gateway path parameters must fill a whole segment, but "%s" of "%s" does not`, domain, segment, function)
 		}
+		if slices.Contains(seen, segment) {
+			return fmt.Errorf(`cloudgear config: %s: the path "%s" of "%s" repeats the parameter %s`, domain, path, function, segment)
+		}
+		seen = append(seen, segment)
 	}
 	return nil
+}
+
+// pathShape hides parameter names: /a/{id} and /a/{x} are one OpenAPI path.
+func pathShape(path string) string {
+	segments := strings.Split(path, "/")
+	for i, segment := range segments {
+		if gatewaySegment.MatchString(segment) {
+			segments[i] = "{}"
+		}
+	}
+	return strings.Join(segments, "/")
 }
 
 // gcpAPIEntry is the Google Cloud API Gateway that serves the routed functions of a gcp router.
@@ -69,6 +88,14 @@ func gcpAPIEntry(cfg *config.Config, api *config.API) (DesiredEntry, error) {
 			}
 			list = append(list, route{method + " " + r.Path, fn.PhysicalName})
 		}
+	}
+	shapes := map[string]string{}
+	for _, r := range list {
+		_, path, _ := strings.Cut(r.key, " ")
+		if other, ok := shapes[pathShape(path)]; ok && other != path {
+			return DesiredEntry{}, fmt.Errorf(`cloudgear config: %s: the paths "%s" and "%s" differ only in a parameter name, which API Gateway reads as one path`, api.Domain, other, path)
+		}
+		shapes[pathShape(path)] = path
 	}
 	if len(list) == 0 {
 		return DesiredEntry{}, fmt.Errorf("cloudgear config: %s: API Gateway needs at least one route", api.Domain)

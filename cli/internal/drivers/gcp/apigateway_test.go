@@ -35,6 +35,9 @@ type gatewayWorld struct {
 	invokers      map[string]bool
 	failSet       map[string]bool
 	propagation   int
+	numberPaths   bool
+	accountExists bool
+	opError       string
 }
 
 func newWorld() *gatewayWorld {
@@ -118,7 +121,12 @@ func gatewayFake(t *testing.T, world *gatewayWorld) (*fakeGoogle, *gatewayDriver
 		route{"GET run.googleapis.com/v2/", policyReply},
 		route{"POST cloudfunctions.googleapis.com/v2/", setPolicy},
 		route{"POST run.googleapis.com/v2/", setPolicy},
-		route{"POST iam.googleapis.com/v1/projects/proj/serviceAccounts", fixed(ok(map[string]any{}))},
+		route{"POST iam.googleapis.com/v1/projects/proj/serviceAccounts", func(call) reply {
+			if world.accountExists {
+				return failure(409, "already exists")
+			}
+			return ok(map[string]any{})
+		}},
 		route{"DELETE iam.googleapis.com/v1/projects/proj/serviceAccounts/", fixed(ok(map[string]any{}))},
 		route{"GET apigateway.googleapis.com/v1/" + apiName + "/configs/", func(c call) reply {
 			id := lastSegment(c)
@@ -146,6 +154,9 @@ func gatewayFake(t *testing.T, world *gatewayWorld) (*fakeGoogle, *gatewayDriver
 			world.configs[id] = map[string]string{"cloudgear_managed-by": "cloudgear"}
 			if world.failNext {
 				world.failed[id], world.failNext = true, false
+			}
+			if world.opError != "" {
+				return ok(map[string]any{"name": "operations/op", "done": true, "error": map[string]any{"message": world.opError}})
 			}
 			if world.postErrors > 0 {
 				world.postErrors--
@@ -185,6 +196,9 @@ func gatewayFake(t *testing.T, world *gatewayWorld) (*fakeGoogle, *gatewayDriver
 			config, exists := world.gateways[r]
 			if !exists {
 				return failure(404, "not found")
+			}
+			if world.numberPaths {
+				config = strings.Replace(config, "projects/proj/", "projects/123456/", 1)
 			}
 			return ok(map[string]any{"apiConfig": config, "defaultHostname": "gw-" + r + ".gateway.dev", "state": "ACTIVE", "labels": world.gatewayLabels[r]})
 		case c.method == "POST" || c.method == "PATCH":
@@ -535,3 +549,67 @@ func TestGatewayAdoptRecordsGrantsAndLaterRemovesTheUnlabeledConfig(t *testing.T
 }
 
 func asPartial(err error, target **apply.PartialError) bool { return errors.As(err, target) }
+
+func TestGatewayAcceptsAProjectNumberInTheConfigPath(t *testing.T) {
+	world := newWorld()
+	fake, driver := gatewayFake(t, world)
+	out, err := driver.Create(context.Background(), gatewayEntry("GET /a", "proj-fn"), gatewayContext())
+	if err != nil {
+		t.Fatal(err)
+	}
+	world.numberPaths = true
+	fake.reset()
+	if _, err := driver.Update(context.Background(), gatewayEntry("GET /a", "proj-fn"), state.Entry{Outputs: out}, nil, gatewayContext()); err != nil {
+		t.Fatal(err)
+	}
+	if writes := fake.writes(); len(writes) != 0 {
+		t.Fatalf("got %v", writes)
+	}
+}
+
+func TestGatewayKeepsTheAccountCreatedFlagOnAConflict(t *testing.T) {
+	world := newWorld()
+	world.accountExists = true
+	_, driver := gatewayFake(t, world)
+	out, err := driver.Update(context.Background(), gatewayEntry("GET /a", "proj-fn"), state.Entry{Outputs: fromMap("service_account_created", "true")}, nil, gatewayContext())
+	if err != nil || outputMap(out)["service_account_created"] != "true" {
+		t.Fatalf("%v %v", err, outputMap(out))
+	}
+}
+
+func TestGatewayDoesNotRetryAPermissionError(t *testing.T) {
+	world := newWorld()
+	fake, driver := gatewayFake(t, world)
+	world.opError = "Caller lacks iam.serviceAccounts.actAs on " + gatewayNamesFor("api.example.com").email("proj")
+	if _, err := driver.Create(context.Background(), gatewayEntry("GET /a", "proj-fn"), gatewayContext()); err == nil || !strings.Contains(err.Error(), "actAs") {
+		t.Fatalf("got %v", err)
+	}
+	if n := fake.count("POST " + gwBase + "/locations/global/apis/"); n != 1 {
+		t.Fatalf("a permission error is not retried: %d posts", n)
+	}
+}
+
+func TestGatewayRevokesAfterThePointerMoves(t *testing.T) {
+	world := newWorld()
+	fake, driver := gatewayFake(t, world)
+	out, err := driver.Create(context.Background(), gatewayEntry("GET /a", "proj-fn", "GET /b", "proj-fn2"), gatewayContext())
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake.reset()
+	if _, err := driver.Update(context.Background(), gatewayEntry("GET /a", "proj-fn"), state.Entry{Outputs: out}, nil, gatewayContext()); err != nil {
+		t.Fatal(err)
+	}
+	patch, revoke := -1, -1
+	for i, c := range fake.sequence() {
+		if strings.HasPrefix(c, "PATCH ") {
+			patch = i
+		}
+		if strings.Contains(c, "proj-fn2:setIamPolicy") {
+			revoke = i
+		}
+	}
+	if patch < 0 || revoke < patch {
+		t.Fatalf("got %v", fake.sequence())
+	}
+}

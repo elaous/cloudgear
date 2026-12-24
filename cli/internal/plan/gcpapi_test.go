@@ -39,8 +39,12 @@ func TestGCPAPIRefusals(t *testing.T) {
 		"override":  {func(c *config.Config) { c.API.Options = []config.KV{{Key: "region", Value: "mars-1"}} }, "must be one of"},
 		"no routes": {func(c *config.Config) { c.Function[0].Route = nil }, "at least one route"},
 		"segment":   {func(c *config.Config) { c.Function[0].Route[0].Path = "/a-{id}" }, "whole segment"},
-		"method":    {func(c *config.Config) { c.Function[0].Route[0].Method = "TRACE" }, "cannot serve the method TRACE"},
-		"other":     {func(c *config.Config) { c.Function[0].Type = "@aws.Lambda" }, "Cloud Functions only"},
+		"repeated":  {func(c *config.Config) { c.Function[0].Route[0].Path = "/a/{id}/b/{id}" }, "repeats the parameter"},
+		"same path": {func(c *config.Config) {
+			c.Function[0].Route = append(c.Function[0].Route, config.Route{Method: "POST", Path: "/items/{x}"})
+		}, "differ only in a parameter name"},
+		"method": {func(c *config.Config) { c.Function[0].Route[0].Method = "TRACE" }, "cannot serve the method TRACE"},
+		"other":  {func(c *config.Config) { c.Function[0].Type = "@aws.Lambda" }, "Cloud Functions only"},
 	}
 	for name, c := range cases {
 		cfg := gatewayConfig(config.API{})

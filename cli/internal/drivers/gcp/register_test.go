@@ -21,7 +21,7 @@ func TestFactoryBuildsEveryGCPDriverWithoutCredentials(t *testing.T) {
 		types = append(types, typ)
 	}
 	sort.Strings(types)
-	if strings.Join(types, ",") != "@gcp.Certificate,@gcp.CloudCdn,@gcp.CloudFunction,@gcp.GCS" {
+	if strings.Join(types, ",") != "@gcp.ApiGateway,@gcp.Certificate,@gcp.CloudCdn,@gcp.CloudFunction,@gcp.GCS" {
 		t.Fatalf("got %v", types)
 	}
 	if _, err := factory(context.Background(), apply.Env{Config: &config.Config{Project: "p"}, ExtraTags: map[string]string{"cloudgear:x": "1"}}); err == nil || !strings.Contains(err.Error(), "is reserved") {

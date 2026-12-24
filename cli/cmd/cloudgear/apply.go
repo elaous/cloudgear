@@ -149,6 +149,8 @@ func printDeployed(st *state.State) {
 		switch {
 		case e.Type == "@aws.ApiGateway" && out("url") != "":
 			fmt.Printf("cloudgear: api %s (%s)\n", out("url"), out("domain_name"))
+		case e.Type == "@gcp.ApiGateway" && out("url") != "":
+			fmt.Printf("cloudgear: api %s (gateway %s)\n", out("url"), out("gateway_id"))
 		case e.Type == "@gcp.CloudCdn" && out("address") != "":
 			fmt.Printf("cloudgear: site %s (address %s; HTTPS works once the certificate is active and the load balancer has propagated)\n", out("url"), out("address"))
 		case e.Type == "@aws.CloudFront" && out("domain_name") != "":

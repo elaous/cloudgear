@@ -226,8 +226,15 @@ func Schemas() map[string]*optionSchema {
 		"@gcp.GCS":           gcs,
 		"@gcp.CloudFunction": cloudFunction,
 		"@gcp.CloudCdn":      {},
-		"@gcp.Certificate":   {},
-		"@aws.Lambda":        lambda,
+		"@gcp.ApiGateway": {
+			keys: []string{"project", "region"},
+			rules: map[string]rule{
+				"project": matchesPattern(gcpProject, `must be a GCP project id such as "my-project-123"`),
+				"region":  oneOf(APIGatewayRegions...),
+			},
+		},
+		"@gcp.Certificate": {},
+		"@aws.Lambda":      lambda,
 		"@aws.CloudFront": {
 			keys: []string{"price_class", "web_acl", "default_root_object"},
 			rules: map[string]rule{

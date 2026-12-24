@@ -13,6 +13,7 @@ import (
 var (
 	_ apply.Adopter = (*gcsDriver)(nil)
 	_ apply.Adopter = (*functionDriver)(nil)
+	_ apply.Adopter = (*gatewayDriver)(nil)
 )
 
 func (d *functionDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, _ apply.DriverContext, _ apply.AdoptHint) (*apply.Adopted, error) {

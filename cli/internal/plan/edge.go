@@ -260,7 +260,13 @@ func edgeEntries(cfg *config.Config, resources map[string]*config.Resource, phys
 		})
 	}
 
-	if api := cfg.API; api != nil && api.Via == "cloudfront" {
+	if api := cfg.API; api != nil && api.Provider == "gcp" {
+		entry, err := gcpAPIEntry(cfg, api)
+		if err != nil {
+			return nil, err
+		}
+		entries = append(entries, entry)
+	} else if api != nil && api.Via == "cloudfront" {
 		certificateDomain := api.Certificate
 		if certificateDomain == "" {
 			certificateDomain = api.Domain

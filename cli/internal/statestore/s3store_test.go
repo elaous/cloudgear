@@ -15,9 +15,9 @@ import (
 
 var ctx = context.Background()
 
-const bucket = "state.tranquilo.art"
+const bucket = "state.example.org"
 
-func testLocation() S3Location { return S3Location{Bucket: bucket, Prefix: "tranquilo-app/"} }
+func testLocation() S3Location { return S3Location{Bucket: bucket, Prefix: "storefront-app/"} }
 
 func stateWith(name string) *state.State {
 	st := state.New("p", "aws")
@@ -35,9 +35,9 @@ func newStore(f *fakeS3, cache string, w *warnings) *S3Store {
 
 func TestParseS3Location(t *testing.T) {
 	ok := map[string]S3Location{
-		"s3://state.tranquilo.art/tranquilo-app/": {Bucket: bucket, Prefix: "tranquilo-app/"},
-		"s3://state.tranquilo.art/tranquilo-app":  {Bucket: bucket, Prefix: "tranquilo-app/"},
-		"s3://state.tranquilo.art/a/b/":           {Bucket: bucket, Prefix: "a/b/"},
+		"s3://state.example.org/storefront-app/": {Bucket: bucket, Prefix: "storefront-app/"},
+		"s3://state.example.org/storefront-app":  {Bucket: bucket, Prefix: "storefront-app/"},
+		"s3://state.example.org/a/b/":           {Bucket: bucket, Prefix: "a/b/"},
 		"s3://my-bucket":                          {Bucket: "my-bucket"},
 		"s3://my-bucket/":                         {Bucket: "my-bucket"},
 		"s3://my-bucket/p?region=us-east-1":       {Bucket: "my-bucket", Prefix: "p/", Region: "us-east-1"},
@@ -75,7 +75,7 @@ func TestLoadSave(t *testing.T) {
 	if err := s.Save(ctx, stateWith("a")); err != nil {
 		t.Fatal(err)
 	}
-	if f.objects["tranquilo-app/state.json"] != state.Serialize(stateWith("a")) {
+	if f.objects["storefront-app/state.json"] != state.Serialize(stateWith("a")) {
 		t.Fatal("stored text differs")
 	}
 	if err := s.Save(ctx, stateWith("b")); err != nil {
@@ -86,7 +86,7 @@ func TestLoadSave(t *testing.T) {
 	if err != nil || v == "" || got.Entries[0].Key != "@aws.S3.b" {
 		t.Fatalf("reload: %v %+v", err, got)
 	}
-	if _, _, err := newStore(f, "", w).Load(ctx, "other", "aws"); err == nil || !strings.Contains(err.Error(), "s3://state.tranquilo.art/tranquilo-app/state.json belongs to project") {
+	if _, _, err := newStore(f, "", w).Load(ctx, "other", "aws"); err == nil || !strings.Contains(err.Error(), "s3://state.example.org/storefront-app/state.json belongs to project") {
 		t.Fatalf("project mismatch: %v", err)
 	}
 }
@@ -110,7 +110,7 @@ func TestSaveWithSameTextAfterConflictSucceeds(t *testing.T) {
 	s.Load(ctx, "p", "aws")
 	// The write lands but the response is lost; the retry sees a failed precondition.
 	f.failPut = func(key string, attempt int) error {
-		if key == "tranquilo-app/state.json" && attempt == 1 {
+		if key == "storefront-app/state.json" && attempt == 1 {
 			f.set(key, state.Serialize(stateWith("a")))
 			return ErrPreconditionFailed
 		}
@@ -119,7 +119,7 @@ func TestSaveWithSameTextAfterConflictSucceeds(t *testing.T) {
 	if err := s.Save(ctx, stateWith("a")); err != nil {
 		t.Fatal(err)
 	}
-	if s.Version() != f.etags["tranquilo-app/state.json"] {
+	if s.Version() != f.etags["storefront-app/state.json"] {
 		t.Fatal("etag not taken from the stored object")
 	}
 }
@@ -148,8 +148,8 @@ func TestSaveAfterRemoteDelete(t *testing.T) {
 	s := newStore(f, "", &warnings{})
 	s.Load(ctx, "p", "aws")
 	s.Save(ctx, stateWith("a"))
-	delete(f.objects, "tranquilo-app/state.json")
-	delete(f.etags, "tranquilo-app/state.json")
+	delete(f.objects, "storefront-app/state.json")
+	delete(f.etags, "storefront-app/state.json")
 	if err := s.Save(ctx, stateWith("b")); err == nil || err.Error() != StateDeleted {
 		t.Fatalf("got %v", err)
 	}
@@ -159,12 +159,12 @@ func TestErrorHints(t *testing.T) {
 	f := newFake()
 	s := newStore(f, "", &warnings{})
 	f.getErr = func(string) error { return ErrNoSuchBucket }
-	if _, _, err := s.Load(ctx, "p", "aws"); err == nil || !strings.Contains(err.Error(), "bucket state.tranquilo.art does not exist; cloudgear does not create it") {
+	if _, _, err := s.Load(ctx, "p", "aws"); err == nil || !strings.Contains(err.Error(), "bucket state.example.org does not exist; cloudgear does not create it") {
 		t.Fatalf("no bucket: %v", err)
 	}
 	f.getErr = func(string) error { return ErrAccessDenied }
 	_, _, err := s.Load(ctx, "p", "aws")
-	if err == nil || !strings.Contains(err.Error(), "Access denied to s3://state.tranquilo.art/tranquilo-app/state.json") || !errors.Is(err, ErrAccessDenied) {
+	if err == nil || !strings.Contains(err.Error(), "Access denied to s3://state.example.org/storefront-app/state.json") || !errors.Is(err, ErrAccessDenied) {
 		t.Fatalf("denied: %v", err)
 	}
 }
@@ -177,7 +177,7 @@ func TestLock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	info := parseLockInfo(f.objects["tranquilo-app/state.lock"])
+	info := parseLockInfo(f.objects["storefront-app/state.lock"])
 	if info == nil || info.Holder != "me@host" || info.Command != "apply" || len(info.ID) != 36 || !strings.HasSuffix(info.Since, "Z") {
 		t.Fatalf("lock content: %+v", info)
 	}
@@ -188,7 +188,7 @@ func TestLock(t *testing.T) {
 	if err := release(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := f.objects["tranquilo-app/state.lock"]; ok {
+	if _, ok := f.objects["storefront-app/state.lock"]; ok {
 		t.Fatal("lock not removed")
 	}
 	if err := release(ctx); err != nil || len(w.list) != 0 {
@@ -217,9 +217,9 @@ func TestReleaseLeavesAForeignLockAlone(t *testing.T) {
 	w := &warnings{}
 	s := newStore(f, "", w)
 	release, _ := s.Lock(ctx, LockRequest{Command: "apply"})
-	f.set("tranquilo-app/state.lock", (&LockInfo{ID: "other", Holder: "you@box", Command: "apply", Since: "t", PID: 1}).json())
+	f.set("storefront-app/state.lock", (&LockInfo{ID: "other", Holder: "you@box", Command: "apply", Since: "t", PID: 1}).json())
 	release(ctx)
-	if _, ok := f.objects["tranquilo-app/state.lock"]; !ok {
+	if _, ok := f.objects["storefront-app/state.lock"]; !ok {
 		t.Fatal("foreign lock removed")
 	}
 	if len(w.list) != 1 || !strings.Contains(w.list[0], "is now held by you@box since t (command apply); it was left alone") {
@@ -232,7 +232,7 @@ func TestReleaseWarnsWhenAlreadyRemoved(t *testing.T) {
 	w := &warnings{}
 	s := newStore(f, "", w)
 	release, _ := s.Lock(ctx, LockRequest{Command: "apply"})
-	delete(f.objects, "tranquilo-app/state.lock")
+	delete(f.objects, "storefront-app/state.lock")
 	release(ctx)
 	if len(w.list) != 1 || !strings.Contains(w.list[0], "was already removed before this run released it") {
 		t.Fatalf("warnings: %v", w.list)
@@ -245,7 +245,7 @@ func TestForceUnlock(t *testing.T) {
 	if info, err := s.ForceUnlock(ctx); info != nil || err != nil {
 		t.Fatalf("no lock: %v %v", info, err)
 	}
-	f.set("tranquilo-app/state.lock", "not json")
+	f.set("storefront-app/state.lock", "not json")
 	info, err := s.ForceUnlock(ctx)
 	if err != nil || info == nil || info.Holder != "unknown" {
 		t.Fatalf("unreadable lock: %+v %v", info, err)
@@ -261,7 +261,7 @@ func TestLockCommandIsTruncated(t *testing.T) {
 	f := newFake()
 	s := newStore(f, "", &warnings{})
 	s.Lock(ctx, LockRequest{Command: strings.Repeat("x", 300)})
-	if got := parseLockInfo(f.objects["tranquilo-app/state.lock"]).Command; len(got) != 200 {
+	if got := parseLockInfo(f.objects["storefront-app/state.lock"]).Command; len(got) != 200 {
 		t.Fatalf("%d", len(got))
 	}
 	if got := truncateUTF16("a😀b", 2); got != "a�" {
@@ -299,10 +299,10 @@ func TestMirrorAndMarker(t *testing.T) {
 		t.Fatal("cache not mirrored")
 	}
 	marker := ReadRemoteMarker(dir)
-	if marker == nil || marker.Location != "s3://state.tranquilo.art/tranquilo-app/" || marker.SHA256 != sha256Hex(string(b)) || marker.ETag != s.Version() {
+	if marker == nil || marker.Location != "s3://state.example.org/storefront-app/" || marker.SHA256 != sha256Hex(string(b)) || marker.ETag != s.Version() {
 		t.Fatalf("marker: %+v", marker)
 	}
-	if err := (LocalStore{File: cache}).Save(stateWith("z")); err == nil || !strings.Contains(err.Error(), "uses remote state at s3://state.tranquilo.art/tranquilo-app/") {
+	if err := (LocalStore{File: cache}).Save(stateWith("z")); err == nil || !strings.Contains(err.Error(), "uses remote state at s3://state.example.org/storefront-app/") {
 		t.Fatalf("local store over a remote directory: %v", err)
 	}
 	os.WriteFile(filepath.Join(dir, MarkerFile), []byte("{"), 0o644)
@@ -321,7 +321,7 @@ func TestDifferingLocalCopyIsBackedUp(t *testing.T) {
 	cache := filepath.Join(dir, "state.json")
 	os.WriteFile(cache, []byte(state.Serialize(stateWith("local"))), 0o644)
 	f := newFake()
-	f.set("tranquilo-app/state.json", state.Serialize(stateWith("remote")))
+	f.set("storefront-app/state.json", state.Serialize(stateWith("remote")))
 	w := &warnings{}
 	s := newStore(f, cache, w)
 	if _, _, err := s.Load(ctx, "p", "aws"); err != nil {
@@ -347,7 +347,7 @@ func TestLocalCopyWithTheSameContentIsNotBackedUp(t *testing.T) {
 	remote := state.Serialize(stateWith("a"))
 	os.WriteFile(cache, []byte(strings.ReplaceAll(remote, "\n", "\r\n")), 0o644)
 	f := newFake()
-	f.set("tranquilo-app/state.json", remote)
+	f.set("storefront-app/state.json", remote)
 	w := &warnings{}
 	newStore(f, cache, w).Load(ctx, "p", "aws")
 	if len(backups(dir)) != 0 || len(w.list) != 0 {
@@ -363,7 +363,7 @@ func TestLocalEntriesWithAnEmptyRemote(t *testing.T) {
 	w := &warnings{}
 	s := newStore(f, cache, w)
 	s.Load(ctx, "p", "aws")
-	if s.UnpushedLocalEntries != 1 || len(w.list) != 1 || !strings.Contains(w.list[0], "holds 1 entries but s3://state.tranquilo.art/tranquilo-app/ holds no state") {
+	if s.UnpushedLocalEntries != 1 || len(w.list) != 1 || !strings.Contains(w.list[0], "holds 1 entries but s3://state.example.org/storefront-app/ holds no state") {
 		t.Fatalf("%d %v", s.UnpushedLocalEntries, w.list)
 	}
 	// With the marker present the remote was deleted after a mirror.
@@ -380,8 +380,8 @@ func TestLocalEntriesWithAnEmptyRemote(t *testing.T) {
 func TestPull(t *testing.T) {
 	dir := t.TempDir()
 	f := newFake()
-	f.set("tranquilo-app/state.json", state.Serialize(stateWith("a")))
-	f.set("tranquilo-app/endpoints.json", `{"x":1}`)
+	f.set("storefront-app/state.json", state.Serialize(stateWith("a")))
+	f.set("storefront-app/endpoints.json", `{"x":1}`)
 	s := newStore(f, "", &warnings{})
 	had, err := s.Pull(ctx, dir)
 	if err != nil || !had {
@@ -393,8 +393,8 @@ func TestPull(t *testing.T) {
 	if ReadRemoteMarker(dir) == nil {
 		t.Fatal("no marker")
 	}
-	delete(f.objects, "tranquilo-app/endpoints.json")
-	delete(f.etags, "tranquilo-app/endpoints.json")
+	delete(f.objects, "storefront-app/endpoints.json")
+	delete(f.etags, "storefront-app/endpoints.json")
 	had, _ = newStore(f, "", &warnings{}).Pull(ctx, dir)
 	if had {
 		t.Fatal("endpoints reported")
@@ -403,7 +403,7 @@ func TestPull(t *testing.T) {
 		t.Fatal("stale endpoints kept")
 	}
 	empty := newStore(newFake(), "", &warnings{})
-	if _, err := empty.Pull(ctx, dir); err == nil || !strings.Contains(err.Error(), "No state at s3://state.tranquilo.art/tranquilo-app/state.json") {
+	if _, err := empty.Pull(ctx, dir); err == nil || !strings.Contains(err.Error(), "No state at s3://state.example.org/storefront-app/state.json") {
 		t.Fatalf("empty pull: %v", err)
 	}
 }
@@ -416,7 +416,7 @@ func TestFailedBackupKeepsTheLocalState(t *testing.T) {
 	local := state.Serialize(stateWith("local"))
 	os.WriteFile(cache, []byte(local), 0o644)
 	f := newFake()
-	f.set("tranquilo-app/state.json", state.Serialize(stateWith("remote")))
+	f.set("storefront-app/state.json", state.Serialize(stateWith("remote")))
 	s := newStore(f, cache, &warnings{})
 	s.writeBackup = func(string, string) error { return errors.New("disk full") }
 	if _, _, err := s.Load(ctx, "p", "aws"); err == nil || !strings.Contains(err.Error(), "could not be backed up") {
@@ -440,7 +440,7 @@ func TestLockIsCompactJSON(t *testing.T) {
 	f := newFake()
 	s := newStore(f, "", &warnings{})
 	s.Lock(ctx, LockRequest{Command: "apply"})
-	text := f.objects["tranquilo-app/state.lock"]
+	text := f.objects["storefront-app/state.lock"]
 	if strings.Contains(text, "\n") || !strings.HasPrefix(text, `{"id":"`) || !strings.Contains(text, `","holder":"me@host","command":"apply","since":"`) {
 		t.Fatalf("%s", text)
 	}
@@ -448,7 +448,7 @@ func TestLockIsCompactJSON(t *testing.T) {
 
 func TestLockWithMissingFields(t *testing.T) {
 	f := newFake()
-	f.set("tranquilo-app/state.lock", `{"id":"x"}`)
+	f.set("storefront-app/state.lock", `{"id":"x"}`)
 	_, err := newStore(f, "", &warnings{}).Lock(ctx, LockRequest{Command: "a"})
 	if err == nil || !strings.Contains(err.Error(), "undefined since undefined (command undefined)") {
 		t.Fatalf("%v", err)
@@ -483,7 +483,7 @@ func TestReleaseCanBeRetriedAfterAReadFailure(t *testing.T) {
 	if err := release(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := f.objects["tranquilo-app/state.lock"]; ok {
+	if _, ok := f.objects["storefront-app/state.lock"]; ok {
 		t.Fatal("lock leaked")
 	}
 }
@@ -495,7 +495,7 @@ func TestHintedErrorsAreClean(t *testing.T) {
 		return classifiedFor(ErrNoSuchBucket, "operation error S3: GetObject, NoSuchBucket")
 	}
 	_, _, err := s.Load(ctx, "p", "aws")
-	if err == nil || err.Error() != "The bucket state.tranquilo.art does not exist; cloudgear does not create it" {
+	if err == nil || err.Error() != "The bucket state.example.org does not exist; cloudgear does not create it" {
 		t.Fatalf("%v", err)
 	}
 }

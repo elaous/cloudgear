@@ -251,7 +251,7 @@ An older `cloudgear.env.json` beside the config is deleted by `generate`.
   (`AWS_*`, `LAMBDA_*`, `TZ`, `NODE_ENV`, `CI` and the like) or `null`.
 - A variable the code tolerates being unset in a way the scan cannot see (for
   example one passed to a library that accepts `undefined`) is listed in the
-  router's `optionalEnv: ["SENTRY_DSN"]` (string literals), so it is no longer
+  router's `optionalEnv: ["TRACING_DSN"]` (string literals), so it is no longer
   required. A conversion before a fallback (`Number(process.env.X) || 0`) is
   already optional.
 - A computed read (`process.env[name]`) or a spread is warned about by `generate`;

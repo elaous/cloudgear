@@ -29,8 +29,8 @@ new FunctionRouter("aws").url("GET", "/report", report, { schedule: cron`*/15 * 
   `cron(0/15 * * * ? *)`). Seconds are not supported, and day-of-month and
   day-of-week MUST NOT both be restricted.
 - A schedule MAY carry a query string, for one function that does several jobs
-  (as a Vercel cron path like `/api/cron?job=db-backup` does):
-  `schedule: [{ cron: cron`27 7 1 * *`, query: { job: "db-backup" } }, ...]`, or the
+  (as a Vercel cron path like `/api/cron?job=export` does):
+  `schedule: [{ cron: cron`12 6 3 * *`, query: { job: "export" } }, ...]`, or the
   same object inside `@schedule(...)`. Names and values MUST be literals using only
   letters, digits and `_ . : / -`. Each one is its own EventBridge rule, so
   changing a query replaces the rule. The run gets the query in its input

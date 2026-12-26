@@ -225,7 +225,7 @@ func (p *Project) notBufferShape(e *Node, b *Binding) *shape {
 			return nil
 		}
 		m := p.findMember(recv, prop.Text(), 0)
-		if m == nil || m.node.ChildByField("type_parameters") != nil || overloaded(m.node) {
+		if m == nil || m.node.ChildByField("type_parameters") != nil || signatureFor(m.node, -1) == nil {
 			return nil
 		}
 		t = annotatedType(m.node.ChildByField("return_type"))
@@ -306,21 +306,79 @@ func (p *Project) bufferExcluded(e *Node, b *Binding) bool {
 // classScopes start code that runs apart from the expression around the class.
 var classScopes = map[string]bool{"class_body": true, "public_field_definition": true, "class_static_block": true}
 
-// overloaded is a method whose declarations in the same body disagree on what they return.
-func overloaded(m *Node) bool {
+// signatureFor is nil when fitting overloads differ; args -1 means unknown.
+func signatureFor(m *Node, args int) *Node {
 	if m.Parent == nil {
-		return false
+		return m
 	}
-	name, ret := memberName(m), returnText(m)
+	var all, fitting []*Node
 	for _, c := range m.Parent.Children {
 		switch c.Type {
 		case "method_signature", "method_definition", "abstract_method_signature":
-			if c != m && memberName(c) == name && c.ChildByField("body") == nil && returnText(c) != ret {
-				return true
+			if memberName(c) == memberName(m) && c.ChildByField("body") == nil {
+				all = append(all, c)
+				if args >= 0 && accepts(c, args) {
+					fitting = append(fitting, c)
+				}
 			}
 		}
 	}
-	return false
+	if len(all) == 0 {
+		return m
+	}
+	if len(fitting) > 0 {
+		all = fitting
+	}
+	for _, c := range all[1:] {
+		if returnText(c) != returnText(all[0]) {
+			return nil
+		}
+	}
+	return all[0]
+}
+
+func accepts(signature *Node, args int) bool {
+	params := signature.ChildByField("parameters")
+	if params == nil {
+		return false
+	}
+	required, total := 0, 0
+	for _, c := range params.Children {
+		if c.Type != "required_parameter" && c.Type != "optional_parameter" {
+			continue
+		}
+		pattern := c.ChildByField("pattern")
+		if pattern != nil && pattern.Type == "this" {
+			continue
+		}
+		if pattern != nil && pattern.Type == "rest_pattern" {
+			return args >= required
+		}
+		total++
+		if c.Type == "required_parameter" && c.ChildByField("value") == nil {
+			required = total
+		}
+	}
+	return args >= required && args <= total
+}
+
+// argumentCount is -1 when a spread hides the count.
+func argumentCount(call *Node) int {
+	list := call.ChildByField("arguments")
+	if list == nil {
+		return -1
+	}
+	count := 0
+	for _, c := range list.NamedChildren() {
+		switch c.Type {
+		case "comment":
+		case "spread_element":
+			return -1
+		default:
+			count++
+		}
+	}
+	return count
 }
 
 func returnText(m *Node) string {
@@ -887,7 +945,7 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			if m == nil {
 				return nil
 			}
-			return p.returnType(m, recv)
+			return p.returnType(m, recv, argumentCount(e))
 		case "identifier":
 			if b := p.Reference(fn); b != nil && b.Kind == "function" && !b.Overloaded {
 				return p.returnOf(b.Decl, depth+1)
@@ -1080,14 +1138,15 @@ func (p *Project) memberType(m *member, depth int) *shape {
 }
 
 // returnType is the shape a method returns, when it says `this` or names one.
-func (p *Project) returnType(m *member, recv *shape) *shape {
-	if overloaded(m.node) {
+func (p *Project) returnType(m *member, recv *shape, args int) *shape {
+	node := signatureFor(m.node, args)
+	if node == nil {
 		return nil
 	}
-	ret := m.node.ChildByField("return_type")
+	ret := node.ChildByField("return_type")
 	field := ret == nil
 	if field {
-		ret = m.node.ChildByField("type")
+		ret = node.ChildByField("type")
 	}
 	if ret == nil {
 		return nil

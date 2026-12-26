@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/analyze.go": {
-    "mtime": 1798284389.4155385,
-    "seen": 1798286959.6687129,
-    "ast_hash": "b9e0a3f11721e00d225c083019f55c96",
+    "mtime": 1798295126.4738085,
+    "seen": 1798295208.344346,
+    "ast_hash": "94a689b5eb301f8476467054b780b01d",
     "semantic_hash": ""
   },
   "cli/internal/analyze/blob.go": {
@@ -342,9 +342,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/identity.go": {
-    "mtime": 1798284389.4182675,
-    "seen": 1798286959.668822,
-    "ast_hash": "2c3f3f4984345771f40ce1255c8fb01e",
+    "mtime": 1798295126.4778085,
+    "seen": 1798295208.3444667,
+    "ast_hash": "eef97c013728c2ff914fa386b2cbf767",
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/node.go": {
@@ -1356,9 +1356,9 @@
     "semantic_hash": ""
   },
   "cli/internal/generate/testdata/bundle-hashes.json": {
-    "mtime": 1798284389.426223,
-    "seen": 1798286959.669125,
-    "ast_hash": "0f3d099078d33e2bd06743163e582e03",
+    "mtime": 1798295126.4778085,
+    "seen": 1798295208.3448136,
+    "ast_hash": "3e4bd90676777cd7ed1e04cd2b89c203",
     "semantic_hash": ""
   },
   "cli/internal/generate/testdata/foreign/app.ts": {
@@ -2262,9 +2262,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1798286938.7861197,
-    "seen": 1798286959.669344,
-    "ast_hash": "97d7e04ecdd18047a1a7569b723c780b",
+    "mtime": 1798295126.4827185,
+    "seen": 1798295208.3451657,
+    "ast_hash": "05bf29c5cf28292f79da08997b0d6134",
     "semantic_hash": ""
   },
   "python/pyproject.toml": {
@@ -2472,9 +2472,9 @@
     "semantic_hash": ""
   },
   "python/src/cloudgear/secrets.py": {
-    "mtime": 1798284389.4580717,
-    "seen": 1798286959.6693826,
-    "ast_hash": "1a87c62f3b20ee0e882451c13bf81109",
+    "mtime": 1798295126.4835374,
+    "seen": 1798295208.345224,
+    "ast_hash": "600438efb8649ba9f1e0f38697c3c161",
     "semantic_hash": ""
   },
   "python/src/cloudgear/stream.py": {
@@ -2556,9 +2556,9 @@
     "semantic_hash": ""
   },
   "python/tests/test_driver_registry.py": {
-    "mtime": 1798284389.4588475,
-    "seen": 1798286959.6694071,
-    "ast_hash": "d4b7fa8b1d0dbb80b701685dd09d9bf9",
+    "mtime": 1798295126.4835374,
+    "seen": 1798295208.3452606,
+    "ast_hash": "e87cbe30ced3335c5f8fa97dfa0554a1",
     "semantic_hash": ""
   },
   "python/tests/test_events_cache.py": {
@@ -33954,9 +33954,9 @@
     "semantic_hash": ""
   },
   "ts/packages/functions/index.ts": {
-    "mtime": 1798284389.5259457,
-    "seen": 1798286959.6762323,
-    "ast_hash": "d260bd31804281c049b05ea10c86fc08",
+    "mtime": 1798295126.4843266,
+    "seen": 1798295208.38541,
+    "ast_hash": "cac68e28c1c48c0afb7274492311fa6e",
     "semantic_hash": ""
   },
   "ts/packages/functions/package.json": {
@@ -33966,9 +33966,9 @@
     "semantic_hash": ""
   },
   "ts/packages/functions/router.ts": {
-    "mtime": 1798284389.5259457,
-    "seen": 1798286959.6762385,
-    "ast_hash": "9079521846a5eb19a400636741164271",
+    "mtime": 1798295126.4843266,
+    "seen": 1798295208.3854172,
+    "ast_hash": "23ef0a385c87a533d4801c7fdf4490aa",
     "semantic_hash": ""
   },
   "ts/packages/functions/schema.gen.ts": {
@@ -34362,9 +34362,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798284389.3757641,
-    "seen": 1798286959.6763341,
-    "ast_hash": "1df75fe5585ffe3662e4ed076a78ee0e",
+    "mtime": 1798295126.4738085,
+    "seen": 1798295208.3855762,
+    "ast_hash": "bc15a8ea247d1a2d1877e2a5453b3634",
     "semantic_hash": ""
   },
   "SECURITY.md": {
@@ -34404,21 +34404,21 @@
     "semantic_hash": ""
   },
   "go/README.md": {
-    "mtime": 1798284389.430706,
-    "seen": 1798286959.676356,
-    "ast_hash": "34519e700e1adc04368ab8899d9fa051",
+    "mtime": 1798295126.4778085,
+    "seen": 1798295208.3856075,
+    "ast_hash": "a2d219dabfb9e7539f4ac7b996abdfd6",
     "semantic_hash": ""
   },
   "python/README.md": {
-    "mtime": 1798284389.4542408,
-    "seen": 1798286959.676357,
-    "ast_hash": "138dd6b1ba30a3f0944d145d942d0fd7",
+    "mtime": 1798295126.4827185,
+    "seen": 1798295208.385609,
+    "ast_hash": "417b0ed7ef480ea1991414aab156a4a0",
     "semantic_hash": ""
   },
   "tests/conformance/README.md": {
-    "mtime": 1798284389.4597704,
-    "seen": 1798286959.6763592,
-    "ast_hash": "5c87b65fda9d909701061402e0a2039d",
+    "mtime": 1798295126.4835374,
+    "seen": 1798295208.3856118,
+    "ast_hash": "2574ba914eee09fef842e56bf049c325",
     "semantic_hash": ""
   },
   "tests/fixtures/router/routes/assets/a.txt": {
@@ -36006,9 +36006,9 @@
     "semantic_hash": ""
   },
   "docs/app.md": {
-    "mtime": 1798284389.4282937,
-    "seen": 1798286959.6763372,
-    "ast_hash": "ac72779a72f4ca7543147b39718d83fd",
+    "mtime": 1798295126.4778085,
+    "seen": 1798295208.3855813,
+    "ast_hash": "0dff075a1cdcd02ee6c5569bba7e1b86",
     "semantic_hash": ""
   },
   "docs/cli.md": {
@@ -36048,9 +36048,9 @@
     "semantic_hash": ""
   },
   "docs/packages.md": {
-    "mtime": 1798284389.4288316,
-    "seen": 1798286959.6763494,
-    "ast_hash": "b91ec205f51668e36eb992c5d4a3f04c",
+    "mtime": 1798295126.4778085,
+    "seen": 1798295208.3855991,
+    "ast_hash": "8893dddaef2818b824d0576e6fd2faaf",
     "semantic_hash": ""
   },
   "docs/resources.md": {
@@ -36489,6 +36489,132 @@
     "mtime": 1798284711.7012608,
     "seen": 1798286959.6728508,
     "ast_hash": "762e233b1fe1468a7b8dc86408954257",
+    "semantic_hash": ""
+  },
+  "cli/internal/generate/route_lookup_test.go": {
+    "mtime": 1798295126.4778085,
+    "seen": 1798295208.3448098,
+    "ast_hash": "499d77d352b1b0bce1bbca420e376220",
+    "semantic_hash": ""
+  },
+  "go/dns/driversuite_test.go": {
+    "mtime": 1798295126.4778085,
+    "seen": 1798295208.3450394,
+    "ast_hash": "b6807f42e4494680fcffbb4624eca91f",
+    "semantic_hash": ""
+  },
+  "go/dns/export_test.go": {
+    "mtime": 1798295126.4778085,
+    "seen": 1798295208.3450422,
+    "ast_hash": "e52a6c289b9992d1c35f5e1fdb4fddf7",
+    "semantic_hash": ""
+  },
+  "go/driversuite/drivers.json": {
+    "mtime": 1798295126.4778085,
+    "seen": 1798295208.3450537,
+    "ast_hash": "ee50cbe504dd8751e29c2b934e16b186",
+    "semantic_hash": ""
+  },
+  "go/driversuite/driversuite.go": {
+    "mtime": 1798295126.4827185,
+    "seen": 1798295208.3450553,
+    "ast_hash": "32439afcf9216105f9f9c731a2d0ab6d",
+    "semantic_hash": ""
+  },
+  "go/driversuite/driversuite_test.go": {
+    "mtime": 1798295126.4827185,
+    "seen": 1798295208.3450565,
+    "ast_hash": "a75542a2932933a77d1384d53cb29f21",
+    "semantic_hash": ""
+  },
+  "go/secrets/driversuite_test.go": {
+    "mtime": 1798295126.4827185,
+    "seen": 1798295208.3451338,
+    "ast_hash": "05cd6b17c34adb55939323cd5e4a15cf",
+    "semantic_hash": ""
+  },
+  "go/secrets/export_test.go": {
+    "mtime": 1798295126.4827185,
+    "seen": 1798295208.3451357,
+    "ast_hash": "fbe7bd8db020f59adbb10c6e520f5c0a",
+    "semantic_hash": ""
+  },
+  "go/table/driversuite_test.go": {
+    "mtime": 1798295126.4827185,
+    "seen": 1798295208.345155,
+    "ast_hash": "4f3cd947913ed217c7514bca9b324cb4",
+    "semantic_hash": ""
+  },
+  "go/table/export_test.go": {
+    "mtime": 1798295126.4827185,
+    "seen": 1798295208.3451595,
+    "ast_hash": "d03217fa76eb47ba46e0e92a4750895f",
+    "semantic_hash": ""
+  },
+  "python/src/cloudgear/driver_suite/__init__.py": {
+    "mtime": 1798295126.4827185,
+    "seen": 1798295208.3451862,
+    "ast_hash": "10fd40794491b591ef832d90a2c28ca8",
+    "semantic_hash": ""
+  },
+  "python/src/cloudgear/driver_suite/drivers.json": {
+    "mtime": 1798295126.4835374,
+    "seen": 1798295208.3451881,
+    "ast_hash": "ee50cbe504dd8751e29c2b934e16b186",
+    "semantic_hash": ""
+  },
+  "python/tests/test_driver_suite.py": {
+    "mtime": 1798295126.4835374,
+    "seen": 1798295208.3452628,
+    "ast_hash": "d41b29342875eeefd055540bc29be4c4",
+    "semantic_hash": ""
+  },
+  "tests/conformance/drivers.json": {
+    "mtime": 1798295126.4835374,
+    "seen": 1798295208.3453271,
+    "ast_hash": "ee50cbe504dd8751e29c2b934e16b186",
+    "semantic_hash": ""
+  },
+  "tests/fixtures/router/route-lookup.ts": {
+    "mtime": 1798295126.4835374,
+    "seen": 1798295208.3464398,
+    "ast_hash": "378e38a725e321a936e11f7b5609bd47",
+    "semantic_hash": ""
+  },
+  "ts/packages/driver-suite/drivers.json": {
+    "mtime": 1798295126.4835374,
+    "seen": 1798295208.3853898,
+    "ast_hash": "ee50cbe504dd8751e29c2b934e16b186",
+    "semantic_hash": ""
+  },
+  "ts/packages/driver-suite/index.ts": {
+    "mtime": 1798295126.4843266,
+    "seen": 1798295208.3853927,
+    "ast_hash": "bfed80e1bb1a29a0bb57f8df2a3dcd9a",
+    "semantic_hash": ""
+  },
+  "ts/packages/driver-suite/package.json": {
+    "mtime": 1798295126.4843266,
+    "seen": 1798295208.3853939,
+    "ast_hash": "0617b4359429263ff06e2cfac1a87bf5",
+    "semantic_hash": ""
+  },
+  "ts/tests/driver-suite.test.ts": {
+    "mtime": 1798295126.4843266,
+    "seen": 1798295208.3855398,
+    "ast_hash": "152aaa63a1dab4f15f5f5c9c63add480",
+    "semantic_hash": ""
+  },
+  "ts/tests/router-invoke.test.ts": {
+    "mtime": 1798295126.4843266,
+    "seen": 1798295208.3855572,
+    "ast_hash": "0a456fbd403caffa9fefefef65e50022",
+    "semantic_hash": ""
+  },
+  "docs/drivers.md": {
+    "mtime": 1798295126.4778085,
+    "seen": 1798295208.3855903,
+    "ast_hash": "b969ec2acbd5f808e45a03b6a19dfa19",
     "semantic_hash": ""
   }
 }

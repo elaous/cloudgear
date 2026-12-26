@@ -32,6 +32,16 @@ class SecretDriver(Protocol):
     def put(self, name: str, value: str) -> None: ...
 
 
+SecretDriverFactory = Callable[[str, "str | None", "str | None"], SecretDriver]
+
+_factories: dict[tuple[str, str], SecretDriverFactory] = {}
+
+
+def register_secret_driver(provider: str, service: str, factory: SecretDriverFactory) -> None:
+    """factory(service, region, kms_key) makes the driver of a provider's service."""
+    _factories[(provider, service)] = factory
+
+
 def _valid_segment(value: str) -> bool:
     return bool(_SEGMENT.fullmatch(value)) and not _DOTS.fullmatch(value)
 
@@ -107,6 +117,8 @@ class SecretStore:
                     from .drivers.memory_secrets import MemorySecretDriver
 
                     self._driver = MemorySecretDriver()
+                elif (self.provider, self.service) in _factories:
+                    self._driver = _factories[(self.provider, self.service)](self.service, self.region, self.kms_key)
                 elif self.service == "ssm":
                     from .drivers.ssm import SsmSecretDriver
 

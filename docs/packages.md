@@ -20,6 +20,7 @@ deployed functions. They are not on npm; install from GitHub Releases.
 | `@cloudgear/cache` | `Cache` (ElastiCache) |
 | `@cloudgear/instance` | `Instance` (EC2) |
 | `@cloudgear/secrets` | `SecretStore` |
+| `@cloudgear/driver-suite` | The scenarios a blob, secrets, table or DNS driver passes; see [Drivers](drivers.md) |
 | `@cloudgear/core` | One import for the decorators and helpers, plus `guard` |
 | `@cloudgear/debug` | `CG_DEBUG` logging |
 

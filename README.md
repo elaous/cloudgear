@@ -97,6 +97,7 @@ app, run `generate` and `plan` in [`examples/router-app`](examples/router-app) (
 | [What `cloudgear generate` infers](docs/generate.md) | The analysis, environment variables, the config format and deploy-time references |
 | [Remote state](docs/state.md) | Keeping state in S3, locking and `cloudgear state` |
 | [Importing existing resources](docs/import.md) | `cloudgear import` |
+| [Drivers](docs/drivers.md) | Registering a runtime driver, and testing one with the driver suite |
 | [Packages](docs/packages.md) | The workspace packages and `@cloudgear/core` |
 | [Developing cloudgear](docs/development.md) | Code map, tests and linting |
 

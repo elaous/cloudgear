@@ -17,6 +17,7 @@ import {
   serializeRequest,
   vercelRequestFrom,
   type Handler,
+  type HttpResult,
   type OriginalRequest,
   type ResponseKind,
   type RequestContext,
@@ -75,6 +76,20 @@ export interface FetchOpts {
   params?: Record<string, string | number>;
   // Replaces the router's timeout signal.
   signal?: AbortSignal;
+}
+
+export interface InvokeOpts {
+  // Deployed functions drop it unless they trust the router.
+  context?: RequestContext;
+  // Sent to a deployed function, such as its token header.
+  headers?: Record<string, string>;
+  // Replaces the router's timeout signal.
+  signal?: AbortSignal;
+}
+
+export interface RouteRef {
+  // Skips the HTTP route, rateLimit and authenticate.
+  invoke(input?: object, opts?: InvokeOpts): Promise<Response>;
 }
 
 interface PeerSource {
@@ -205,13 +220,16 @@ export class FunctionRouter {
     options?: RouteOptions,
   ): this;
   url(method: RouteMethod | Lowercase<Method>, path: string, handler: ForeignHandler, options?: Omit<RouteOptions, "request" | "response" | "include">): this;
-  url(method: RouteMethod | Lowercase<Method>, path: string, handler: ((...args: any[]) => unknown) | string | ForeignHandler, options: RouteOptions = {}): this {
+  url(name: string): RouteRef;
+  url(first: string, path?: string, handler?: ((...args: any[]) => unknown) | string | ForeignHandler, options: RouteOptions = {}): this | RouteRef {
+    if (path === undefined) return { invoke: (input, opts) => this.invokeRoute(first, input, opts) };
+    const method = first as RouteMethod | Lowercase<Method>;
     if (typeof handler === "object") return this.foreignUrl(method, path, handler, options);
     const route = { method: assertRouteMethod(method), path };
     const key = routeKey(route);
     if (this.routes.some((r) => r.key === key)) throw new Error(`Route "${key}" is already registered`);
     const script = typeof handler === "string" ? scriptPath(handler) : undefined;
-    const fn = typeof handler === "string" ? undefined : handler;
+    const fn = typeof handler === "function" ? handler : undefined;
     const name = options.name ?? (fn?.name || key);
     if (!name) throw new Error(`Route "${key}": name must not be empty`);
     if (name.startsWith("/") || name.startsWith("\\") || SCHEME_URL.test(name)) {
@@ -278,6 +296,42 @@ export class FunctionRouter {
     });
     if (unused.size) throw new Error(`Route "${name}" has no path parameter ${[...unused].map((k) => `"${k}"`).join(", ")}`);
     return new URL(filled);
+  }
+
+  private async invokeRoute(name: string, input: object = {}, opts: InvokeOpts = {}): Promise<Response> {
+    const route = this.routes.find((r) => r.name === name);
+    if (!route) throw new Error(`CG-004 cloudgear: no route named "${name}"; known routes: ${this.routes.map((r) => r.name).join(", ") || "none"}`);
+    // Local and deployed functions MUST see the same JSON value.
+    const text: string | undefined = JSON.stringify(input);
+    if (!text?.startsWith("{")) throw new Error(`CG-005 cloudgear: input of "${name}" must be a JSON object`);
+    const payload = JSON.parse(text) as Record<string, unknown>;
+    if (route.request) throw new Error(`CG-006 cloudgear: "${name}" takes a request, not an input; call it with router.fetch(path, init)`);
+    const context = opts.context ?? {};
+    debug("router", `invoke ${route.key} in ${this.mode} mode`, () => ({ inputKeys: Object.keys(payload) }));
+
+    if (this.mode === "local") {
+      if (!this.options.mode && globalThis.process?.env.AWS_LAMBDA_FUNCTION_NAME) {
+        throw new Error(`CG-007 cloudgear: no deployed endpoints to invoke "${name}" from inside a function; pass endpoints to the router, or mode: "local" to run it in this process`);
+      }
+      const { fn, error } = await this.handlerOf(route);
+      if (!fn) throw new Error(`CG-008 cloudgear: cannot invoke "${name}": ${error}`);
+      return toResponse(await timed("router", `local invoke ${route.key}`, () => invoke(fn, payload, context, { response: route.response })));
+    }
+
+    const url = this.loadEndpoints()?.routes[route.key];
+    if (!url) throw new Error(`CG-009 cloudgear: no deployed endpoint for "${name}" (${route.key}); run cloudgear apply`);
+    try {
+      return await request(url, payload, {
+        route: route.key,
+        context,
+        headers: opts.headers,
+        sign: this.authMode(this.loadEndpoints()) === "iam" ? { credentials: this.options.credentials, region: this.options.region } : undefined,
+        signal: opts.signal,
+        timeoutMs: this.options.timeoutMs,
+      });
+    } catch (err) {
+      throw new Error(`CG-010 cloudgear: invoke of "${name}" failed: ${errorSummary(err)}`, { cause: err });
+    }
   }
 
   private async fetchRoute(name: string, opts: FetchOpts = {}, cdnBase?: string): Promise<Response> {
@@ -550,9 +604,7 @@ export class FunctionRouter {
       const vercel = original ? vercelRequestFrom({ method: original.method, url: original.url, headers: Object.fromEntries(original.headers), raw: new Uint8Array(await original.arrayBuffer()) }, params) : undefined;
       const result = await timed("router", `local call ${route.key}`, () => invoke(fn, input, context, { request: vercel, response: route.response }));
       debug("router", `local ${route.key} -> ${result.status}`);
-      const headers = new Headers(result.headers);
-      for (const cookie of result.cookies ?? []) headers.append("set-cookie", cookie);
-      return new Response((result.base64 ? Buffer.from(result.body, "base64") : result.body) || null, { status: result.status, headers });
+      return toResponse(result);
     }
     const url = this.loadEndpoints()?.routes[route.key];
     if (!url) {
@@ -599,6 +651,12 @@ export class FunctionRouter {
       : readEndpoints(this.provider, this.options.endpointsFile);
     return this.endpoints;
   }
+}
+
+function toResponse(result: HttpResult): Response {
+  const headers = new Headers(result.headers);
+  for (const cookie of result.cookies ?? []) headers.append("set-cookie", cookie);
+  return new Response((result.base64 ? Buffer.from(result.body, "base64") : result.body) || null, { status: result.status, headers });
 }
 
 export async function request(

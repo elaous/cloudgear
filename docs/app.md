@@ -225,6 +225,43 @@ request the router either:
   endpoints file exists, so `bun main.ts` works before anything is deployed.
   Force a mode with `new FunctionRouter("aws", { mode: "local" | "remote" })`.
 
+### `router.url(name).invoke(input, options?)`
+
+`url(name)`, with a single argument, registers nothing. Its `invoke` calls the route's function with `input` as a
+server-side call: no HTTP route, `rateLimit` or `authenticate` hook runs first, so code that reaches it MUST decide who
+may call. It returns the function's `Response`, and needs no `listen()`.
+
+```ts
+const res = await router.url("me").invoke({ id: "7" });
+const body = await res.json();
+```
+
+`input` is a JSON object (default `{}`); path params are ordinary fields of it. `options` takes `context` (a deployed
+function trusts it only on `aws` with `authenticated: "iam"`, when no `cert` or CDN serves the router and the route is
+not `authenticated: "none"`), `headers` (for a deployed function, such as a `jwtAuth` token header other than
+`authorization`) and `signal` (replaces the router's timeout). In remote mode the caller needs the same IAM permission
+as the router (see [Authentication](#authentication)).
+
+| Mode | What happens |
+| --- | --- |
+| local | the function runs in this process, on a JSON copy of `input`; a throw answers `500` |
+| remote | the invoke envelope is sent to the route's function URL, even when a domain serves the router, SigV4-signed when the router is `"iam"` |
+
+Errors are thrown with a code:
+
+| Code | Cause |
+| --- | --- |
+| `CG-004` | no route has that name |
+| `CG-005` | `input` is not a JSON object |
+| `CG-006` | the route has `request: true`; call it with `router.fetch(path, init)` |
+| `CG-007` | inside a Lambda function, with no endpoints and no `mode: "local"` |
+| `CG-008` | the route's script did not load |
+| `CG-009` | remote mode with no endpoint for the route |
+| `CG-010` | the request to the function failed; `cause` holds the error |
+
+`cloudgear generate` does not yet accept a deployed function that uses the router, so `invoke` is for the code that
+hosts the router.
+
 ### Authentication
 
 `authenticated: "iam"` (the default) deploys function URLs with

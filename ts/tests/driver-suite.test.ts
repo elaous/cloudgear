@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createBlobDriver, registerBlobDriver } from "../packages/blob/driver";
 import { createMemoryDriver as createMemoryBlobDriver, MemoryBlobDriver } from "../packages/blob/drivers/memory";
+import { createS3Driver } from "../packages/blob/drivers/s3";
 import { createDnsDriver, registerDnsDriver } from "../packages/dns/driver";
 import { createMemoryDriver as createMemoryDnsDriver } from "../packages/dns/drivers/memory";
 import { createRoute53Driver } from "../packages/dns/drivers/route53";
@@ -21,13 +22,14 @@ const saved = SWITCHES.map((name) => process.env[name]);
 
 beforeAll(() => {
   for (const name of SWITCHES) delete process.env[name];
-  registerBlobDriver("azure", createMemoryBlobDriver);
+  registerBlobDriver("aws", createMemoryBlobDriver);
   registerSecretDriver("aws", SERVICE, createMemorySecretDriver);
   registerTableDriver("aws", createMemoryTableDriver);
   registerDnsDriver("aws", createMemoryDnsDriver);
 });
 
 afterAll(() => {
+  registerBlobDriver("aws", createS3Driver);
   registerTableDriver("aws", createDynamoDbDriver);
   registerDnsDriver("aws", createRoute53Driver);
   SWITCHES.forEach((name, i) => {
@@ -37,7 +39,7 @@ afterAll(() => {
 
 const suites: Record<string, DriverScenario[]> = {
   "memory blob driver": blobDriverSuite(() => createMemoryBlobDriver("suite")),
-  "registered blob driver": blobDriverSuite(() => createBlobDriver("azure", "suite-registered")),
+  "registered blob driver": blobDriverSuite(() => createBlobDriver("aws", "suite-registered")),
   "memory secret driver": secretDriverSuite(createMemorySecretDriver),
   "registered secret driver": secretDriverSuite(() => createSecretDriver("aws", { service: SERVICE as SecretService })),
   "memory table driver": tableDriverSuite(() => createMemoryTableDriver(TABLE)),

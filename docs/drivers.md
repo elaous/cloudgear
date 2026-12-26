@@ -1,7 +1,8 @@
 # Drivers
 
 A driver is the provider behind a runtime client. You can replace a built-in driver, or add one for a provider that has
-none, by registering a factory before the first use of the client.
+none, by registering a factory before the first use of the client. In Python, the secrets, table, events and mail
+clients accept only `aws`, and a secret store only the services `ssm` and `secretsmanager`.
 
 ## Registering a driver
 
@@ -56,8 +57,12 @@ def test_my_driver(scenario):
 
 - `create` makes the driver and is called once per scenario.
 - The table driver MUST use the schema `TABLE_SUITE_SCHEMA` (`driversuite.TableSchema()` in Go): string keys `pk` and `sk`.
-- Every run uses new names, so the suite MAY repeat on a store that keeps its data. It does not clean up, so you SHOULD
-  give it a bucket, table or zone made for tests.
-- Reads MUST see earlier writes at once; a store that is only eventually consistent MAY fail.
-- Events, mail, certificates and CDNs have no suite, because their drivers offer nothing to read back.
+- Every run uses new names that start with `cgsuite-`, so the suite MAY repeat on a store that keeps its data. It does
+  not clean up, so you SHOULD give it a bucket, table or zone made for tests.
+- The secrets suite leaves 8 secrets per run, which the driver cannot delete. You SHOULD run it in a test account or
+  region.
+- Reads MUST see earlier writes at once; a store that is only eventually consistent MAY fail, such as listing in AWS
+  Secrets Manager.
+- Listings longer than one page are not covered.
+- Events, mail, certificates and CDNs have no suite, because their drivers have no write whose result can be read back.
 - `TXT` and `CNAME` records are left out: providers differ in the quotes and the trailing dot they return.

@@ -169,7 +169,9 @@
         { "op": "put", "item": { "pk": "{run}-prefix", "sk": "x#2" }, "out": true },
         { "op": "put", "item": { "pk": "{run}-prefix", "sk": "x#1" }, "out": true },
         { "op": "put", "item": { "pk": "{run}-prefix", "sk": "y#x#" }, "out": true },
-        { "op": "query", "input": { "partition": "{run}-prefix", "sortBeginsWith": "x#" }, "out": { "items": [{ "pk": "{run}-prefix", "sk": "x#1" }, { "pk": "{run}-prefix", "sk": "x#2" }], "next": null } }
+        { "op": "query", "input": { "partition": "{run}-prefix", "sortBeginsWith": "x#" }, "out": { "items": [{ "pk": "{run}-prefix", "sk": "x#1" }, { "pk": "{run}-prefix", "sk": "x#2" }], "next": null } },
+        { "op": "query", "input": { "partition": "{run}-prefix", "sortBeginsWith": "x#", "limit": 1, "descending": true }, "out": { "items": [{ "pk": "{run}-prefix", "sk": "x#2" }], "next": { "partition": "{run}-prefix", "sort": "x#2" } } },
+        { "op": "query", "input": { "partition": "{run}-prefix", "sortBeginsWith": "y", "limit": 1 }, "out": { "items": [{ "pk": "{run}-prefix", "sk": "y#x#" }], "next": { "partition": "{run}-prefix", "sort": "y#x#" } } }
       ]
     },
     {

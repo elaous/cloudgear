@@ -23,7 +23,7 @@ const scenarios: Record<Kind, { name: string; steps: unknown[] }[]> = shared;
 
 // Keys unique to each run let a suite repeat on a store that persists.
 const fill = (steps: unknown, zone: string): Step[] =>
-  JSON.parse(JSON.stringify(steps).replaceAll("{run}", `t${crypto.randomUUID().slice(0, 13)}`).replaceAll("{zone}", zone));
+  JSON.parse(JSON.stringify(steps).replaceAll("{run}", `cgsuite-${crypto.randomUUID().slice(0, 13)}`).replaceAll("{zone}", zone));
 
 function suite<D>(kind: Kind, create: Create<D>, perform: (driver: D, step: Step) => Promise<unknown>, zone = ""): DriverScenario[] {
   return scenarios[kind].map(({ name, steps }) => ({
@@ -76,9 +76,9 @@ export function secretDriverSuite(create: Create<SecretDriver>): DriverScenario[
       case "get":
         return driver.get(step.name);
       case "getMany":
-        return driver.getMany(step.names);
+        return { ...(await driver.getMany(step.names)) };
       case "list":
-        return driver.list(step.prefix);
+        return { ...(await driver.list(step.prefix)) };
       case "names":
         return driver.names(step.prefix);
     }
@@ -105,7 +105,7 @@ export function tableDriverSuite(create: Create<TableDriver>): DriverScenario[] 
 }
 
 // Providers may return the values of a record in any order.
-const sorted = (record: DnsRecord | null) => record && { ...record, values: [...record.values].sort() };
+const sorted = (record: DnsRecord | null) => record && { name: record.name, type: record.type, values: [...record.values].sort(), ttl: record.ttl };
 
 export function dnsDriverSuite(zone: string, create: Create<DnsDriver>): DriverScenario[] {
   return suite(

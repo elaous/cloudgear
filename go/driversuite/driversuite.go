@@ -65,7 +65,7 @@ func run(t *testing.T, kind, zone string, perform func(t *testing.T, s step) (an
 	for _, c := range scenarios[kind] {
 		t.Run(c.Name, func(t *testing.T) {
 			// Keys unique to each run repeat on persistent stores.
-			token := "t" + strings.ToLower(rand.Text()[:12])
+			token := "cgsuite-" + strings.ToLower(rand.Text()[:12])
 			filled := strings.NewReplacer("{run}", token, "{zone}", zone).Replace(string(c.Steps))
 			var steps []step
 			if err := json.Unmarshal([]byte(filled), &steps); err != nil {

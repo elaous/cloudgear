@@ -41,7 +41,7 @@ def _suite(kind: str, create: Callable[[], Any], perform: Callable[[Any, Step], 
     def scenario(name: str, steps: list[Step]) -> DriverScenario:
         def run() -> None:
             # Keys unique to each run repeat on persistent stores.
-            token = f"t{uuid.uuid4().hex[:12]}"
+            token = f"cgsuite-{uuid.uuid4().hex[:12]}"
             driver = create()
             for index, step in enumerate(json.loads(json.dumps(steps).replace("{run}", token).replace("{zone}", zone)), 1):
                 got = perform(driver, step)

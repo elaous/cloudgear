@@ -1,20 +1,23 @@
+import os
+
 import pytest
 
-from cloudgear import blob, cache, events, mail, table
+from cloudgear import blob, cache, events, mail, secrets, table
 from cloudgear.blob import BlobStore, register_blob_driver
 from cloudgear.cache import Cache
 from cloudgear.events import EventBus, register_event_driver
 from cloudgear.mail import Mailer, register_mail_driver
+from cloudgear.secrets import SecretStore, register_secret_driver, secrets_loader
 from cloudgear.table import Table, register_table_driver
 
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
-    for name in ("TABLE", "MAIL", "EVENTS", "BLOB"):
+    for name in ("TABLE", "MAIL", "EVENTS", "BLOB", "SECRETS"):
         monkeypatch.delenv(f"CLOUDGEAR_{name}_DRIVER", raising=False)
-    saved = [dict(m._factories) for m in (table, mail, events, blob)]
+    saved = [dict(m._factories) for m in (table, mail, events, blob, secrets)]
     yield
-    for module, factories in zip((table, mail, events, blob), saved):
+    for module, factories in zip((table, mail, events, blob, secrets), saved):
         module._factories.clear()
         module._factories.update(factories)
 
@@ -94,3 +97,56 @@ def test_memory_driver_env_wins_over_registered_factory(monkeypatch):
     Mailer("aws", "example.com").send(to="a@example.com", subject="s", text="t")
     BlobStore("aws", "s3://my-bucket").put("a", "x")
     assert calls == []
+
+
+class OneSecret:
+    def __init__(self, value):
+        self.value = value
+
+    def get(self, name):
+        return self.value
+
+    def get_many(self, names):
+        return dict.fromkeys(names, self.value)
+
+
+def test_secret_registry_receives_service_region_and_key():
+    seen = []
+    register_secret_driver("aws", "secretsmanager", lambda *args: seen.append(args) or OneSecret("registered"))
+    store = SecretStore("aws", service="secretsmanager", region="eu-west-1", kms_key="key")
+    assert store.path("/app").get("RG_TOKEN") == "registered"
+    assert store.path("/app").get("RG_TOKEN") == "registered"
+    assert seen == [("secretsmanager", "eu-west-1", "key")]
+
+
+def test_secret_registry_is_per_service():
+    from cloudgear.drivers.ssm import SsmSecretDriver
+
+    register_secret_driver("aws", "secretsmanager", lambda *args: OneSecret("registered"))
+    assert isinstance(SecretStore("aws", region="eu-west-1").driver(), SsmSecretDriver)
+
+
+def test_secret_registry_precedence(monkeypatch):
+    from cloudgear.drivers.memory_secrets import MemorySecretDriver
+
+    calls = []
+    register_secret_driver("aws", "ssm", lambda *args: calls.append(args) or OneSecret("registered"))
+    monkeypatch.setenv("CLOUDGEAR_SECRETS_DRIVER", "memory")
+    own = OneSecret("own")
+    assert SecretStore("aws", driver=own).driver() is own
+    assert isinstance(SecretStore("aws").driver(), MemorySecretDriver)
+    assert calls == []
+
+
+def test_secret_registry_keeps_the_service_list_closed():
+    register_secret_driver("aws", "vault", lambda *args: OneSecret("registered"))
+    with pytest.raises(ValueError, match="No secret driver"):
+        SecretStore("aws", service="vault")
+
+
+def test_secrets_loader_uses_the_registered_driver(monkeypatch):
+    monkeypatch.setenv("RG_LOADED", "")
+    monkeypatch.delenv("RG_LOADED")
+    register_secret_driver("aws", "ssm", lambda *args: OneSecret("registered"))
+    secrets_loader(SecretStore("aws").path("/app").env(["RG_LOADED"]))()
+    assert os.environ["RG_LOADED"] == "registered"

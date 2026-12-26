@@ -1734,9 +1734,9 @@
     "semantic_hash": ""
   },
   "cli/internal/statestore/s3store_test.go": {
-    "mtime": 1798284389.4282937,
-    "seen": 1798284746.3019483,
-    "ast_hash": "653fabc6f856fe1e6254b5311d1fd5c7",
+    "mtime": 1798285217.5750043,
+    "seen": 1798285262.7998228,
+    "ast_hash": "bd1115f94d4d88f875989055cf9315f8",
     "semantic_hash": ""
   },
   "examples/cdn-app/main.ts": {

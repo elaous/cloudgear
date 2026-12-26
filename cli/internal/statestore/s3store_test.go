@@ -37,10 +37,10 @@ func TestParseS3Location(t *testing.T) {
 	ok := map[string]S3Location{
 		"s3://state.example.org/storefront-app/": {Bucket: bucket, Prefix: "storefront-app/"},
 		"s3://state.example.org/storefront-app":  {Bucket: bucket, Prefix: "storefront-app/"},
-		"s3://state.example.org/a/b/":           {Bucket: bucket, Prefix: "a/b/"},
-		"s3://my-bucket":                          {Bucket: "my-bucket"},
-		"s3://my-bucket/":                         {Bucket: "my-bucket"},
-		"s3://my-bucket/p?region=us-east-1":       {Bucket: "my-bucket", Prefix: "p/", Region: "us-east-1"},
+		"s3://state.example.org/a/b/":            {Bucket: bucket, Prefix: "a/b/"},
+		"s3://my-bucket":                         {Bucket: "my-bucket"},
+		"s3://my-bucket/":                        {Bucket: "my-bucket"},
+		"s3://my-bucket/p?region=us-east-1":      {Bucket: "my-bucket", Prefix: "p/", Region: "us-east-1"},
 	}
 	for in, want := range ok {
 		got, err := ParseS3Location(in)

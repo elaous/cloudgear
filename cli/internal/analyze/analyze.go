@@ -664,6 +664,9 @@ func (a *Analyzer) collectAddCalls(router *tsfront.Node) ([]*tsfront.Node, error
 			return fmt.Errorf("%s: export the router with a name (export const router = ...) so its routes can be traced", a.where(top))
 		case parent != nil && parent.Type == "member_expression" && parent.ChildByField("object") == top && routerMembers[parent.ChildByField("property").Text()]:
 			return nil
+		case parent != nil && parent.Type == "member_expression" && parent.ChildByField("object") == top && parent.ChildByField("property").Text() == "url" &&
+			parent.Parent != nil && parent.Parent.Type == "call_expression" && parent.Parent.ChildByField("function") == parent && isRouteLookup(parent.Parent):
+			return nil
 		}
 		if a.isCdnRouterOption(parent) || a.isCdnRouterOption(top) {
 			return nil
@@ -694,7 +697,7 @@ func walkChain(start *tsfront.Node, calls *[]*tsfront.Node) *tsfront.Node {
 		}
 		if parent != nil && parent.Type == "member_expression" && parent.ChildByField("object") == node {
 			if prop := parent.ChildByField("property"); prop != nil && prop.Text() == "url" {
-				if call := parent.Parent; call != nil && call.Type == "call_expression" && call.ChildByField("function") == parent {
+				if call := parent.Parent; call != nil && call.Type == "call_expression" && call.ChildByField("function") == parent && !isRouteLookup(call) {
 					*calls = append(*calls, call)
 					node = call
 					continue
@@ -703,6 +706,12 @@ func walkChain(start *tsfront.Node, calls *[]*tsfront.Node) *tsfront.Node {
 		}
 		return node
 	}
+}
+
+// isRouteLookup reports a `.url(name)` call, which registers nothing.
+func isRouteLookup(call *tsfront.Node) bool {
+	args := arguments(call)
+	return len(args) == 1 && args[0].Type != "spread_element"
 }
 
 var identName = regexp.MustCompile(`^[A-Za-z_$][\w$]*$`)

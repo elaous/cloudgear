@@ -238,5 +238,7 @@ def delete_item(data, context): ...
 ## driver registries
 
 - `register_table_driver`, `register_mail_driver`, `register_event_driver` and `register_blob_driver` set the driver of a provider; the factories take `(table_name, schema, region)`, `(region)`, `(region)` and `(location, region)`.
+- `register_secret_driver(provider, service, factory)` sets the driver of a secret service; the factory takes `(service, region, kms_key)`.
+- `cloudgear.driver_suite` tests a blob, secret, table or DNS driver; see [Drivers](https://github.com/elaous/cloudgear/blob/main/docs/drivers.md).
 - `Cache(provider, name, engine=..., size=...)` validates the engine (valkey, redis, memcached) and size (micro, small, medium); defaults are `valkey` and `micro`.
-- Registered factories only run for providers the class accepts (`aws` for table, mail and events; `aws`, `gcp` and `azure` for blob).
+- Registered factories only run for providers the class accepts (`aws` for table, mail, events and secrets; `aws`, `gcp` and `azure` for blob), and secret services `ssm` and `secretsmanager`.

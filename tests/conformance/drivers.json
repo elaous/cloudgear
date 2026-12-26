@@ -1,0 +1,227 @@
+{
+  "blob": [
+    {
+      "name": "a missing object is not an error",
+      "steps": [
+        { "op": "get", "key": "{run}/missing", "out": null },
+        { "op": "exists", "key": "{run}/missing", "out": false },
+        { "op": "delete", "key": "{run}/missing" }
+      ]
+    },
+    {
+      "name": "put stores an object that get and exists see",
+      "steps": [
+        { "op": "put", "key": "{run}/stored/a.txt", "data": "héllo" },
+        { "op": "get", "key": "{run}/stored/a.txt", "out": "héllo" },
+        { "op": "exists", "key": "{run}/stored/a.txt", "out": true }
+      ]
+    },
+    {
+      "name": "bytes are kept as they are",
+      "steps": [
+        { "op": "put", "key": "{run}/bytes", "data": { "$hex": "00ff800d0aefbbbf" } },
+        { "op": "get", "key": "{run}/bytes", "out": { "$hex": "00ff800d0aefbbbf" } }
+      ]
+    },
+    {
+      "name": "an empty object is not a missing one",
+      "steps": [
+        { "op": "put", "key": "{run}/empty", "data": "" },
+        { "op": "get", "key": "{run}/empty", "out": "" },
+        { "op": "exists", "key": "{run}/empty", "out": true }
+      ]
+    },
+    {
+      "name": "put replaces an object",
+      "steps": [
+        { "op": "put", "key": "{run}/replaced", "data": "first" },
+        { "op": "put", "key": "{run}/replaced", "data": "2nd" },
+        { "op": "get", "key": "{run}/replaced", "out": "2nd" }
+      ]
+    },
+    {
+      "name": "delete removes only its object",
+      "steps": [
+        { "op": "put", "key": "{run}/deleted/a", "data": "a" },
+        { "op": "put", "key": "{run}/deleted/ab", "data": "ab" },
+        { "op": "delete", "key": "{run}/deleted/a" },
+        { "op": "get", "key": "{run}/deleted/a", "out": null },
+        { "op": "exists", "key": "{run}/deleted/a", "out": false },
+        { "op": "get", "key": "{run}/deleted/ab", "out": "ab" }
+      ]
+    },
+    {
+      "name": "list returns the full keys that start with the prefix, sorted",
+      "steps": [
+        { "op": "put", "key": "{run}/list/b", "data": "1" },
+        { "op": "put", "key": "{run}/list/a/z", "data": "2" },
+        { "op": "put", "key": "{run}/list/ab", "data": "3" },
+        { "op": "put", "key": "{run}/list/B", "data": "4" },
+        { "op": "list", "prefix": "{run}/list/", "out": ["{run}/list/B", "{run}/list/a/z", "{run}/list/ab", "{run}/list/b"] },
+        { "op": "list", "prefix": "{run}/list/a", "out": ["{run}/list/a/z", "{run}/list/ab"] },
+        { "op": "list", "prefix": "{run}/list/none", "out": [] }
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "name": "a missing secret is not an error",
+      "steps": [
+        { "op": "get", "name": "/{run}/missing/TOKEN", "out": null },
+        { "op": "getMany", "names": ["/{run}/missing/TOKEN"], "out": {} }
+      ]
+    },
+    {
+      "name": "put stores a value as it is",
+      "steps": [
+        { "op": "put", "name": "/{run}/stored/TOKEN", "value": " a=\"b\"\nç {} " },
+        { "op": "get", "name": "/{run}/stored/TOKEN", "out": " a=\"b\"\nç {} " }
+      ]
+    },
+    {
+      "name": "put replaces a value",
+      "steps": [
+        { "op": "put", "name": "/{run}/replaced/TOKEN", "value": "first" },
+        { "op": "put", "name": "/{run}/replaced/TOKEN", "value": "second" },
+        { "op": "get", "name": "/{run}/replaced/TOKEN", "out": "second" }
+      ]
+    },
+    {
+      "name": "getMany leaves out what is missing",
+      "steps": [
+        { "op": "put", "name": "/{run}/many/A", "value": "1" },
+        { "op": "put", "name": "/{run}/many/B", "value": "2" },
+        { "op": "getMany", "names": ["/{run}/many/B", "/{run}/many/NONE", "/{run}/many/A"], "out": { "/{run}/many/A": "1", "/{run}/many/B": "2" } },
+        { "op": "getMany", "names": [], "out": {} }
+      ]
+    },
+    {
+      "name": "list and names return the full names directly under the prefix",
+      "steps": [
+        { "op": "put", "name": "/{run}/list/app/B", "value": "2" },
+        { "op": "put", "name": "/{run}/list/app/A", "value": "1" },
+        { "op": "put", "name": "/{run}/list/app/nested/C", "value": "3" },
+        { "op": "put", "name": "/{run}/list/application/D", "value": "4" },
+        { "op": "list", "prefix": "/{run}/list/app", "out": { "/{run}/list/app/A": "1", "/{run}/list/app/B": "2" } },
+        { "op": "names", "prefix": "/{run}/list/app", "out": ["/{run}/list/app/A", "/{run}/list/app/B"] },
+        { "op": "list", "prefix": "/{run}/list/none", "out": {} },
+        { "op": "names", "prefix": "/{run}/list/none", "out": [] }
+      ]
+    }
+  ],
+  "table": [
+    {
+      "name": "a missing item is not an error",
+      "steps": [
+        { "op": "get", "key": { "partition": "{run}-missing", "sort": "a" }, "out": null },
+        { "op": "delete", "key": { "partition": "{run}-missing", "sort": "a" } },
+        { "op": "query", "input": { "partition": "{run}-missing" }, "out": { "items": [], "next": null } }
+      ]
+    },
+    {
+      "name": "put stores every kind of attribute",
+      "steps": [
+        { "op": "put", "item": { "pk": "{run}-stored", "sk": "a", "text": "é", "whole": 3, "part": 1.5, "yes": true, "nothing": null, "list": [1, "b", false], "map": { "deep": { "n": -2 } } }, "out": true },
+        { "op": "get", "key": { "partition": "{run}-stored", "sort": "a" }, "out": { "pk": "{run}-stored", "sk": "a", "text": "é", "whole": 3, "part": 1.5, "yes": true, "nothing": null, "list": [1, "b", false], "map": { "deep": { "n": -2 } } } },
+        { "op": "get", "key": { "partition": "{run}-stored", "sort": "b" }, "out": null }
+      ]
+    },
+    {
+      "name": "put replaces the whole item",
+      "steps": [
+        { "op": "put", "item": { "pk": "{run}-replaced", "sk": "a", "old": 1 }, "out": true },
+        { "op": "put", "item": { "pk": "{run}-replaced", "sk": "a", "new": 2 }, "out": true },
+        { "op": "get", "key": { "partition": "{run}-replaced", "sort": "a" }, "out": { "pk": "{run}-replaced", "sk": "a", "new": 2 } }
+      ]
+    },
+    {
+      "name": "put with ifNotExists keeps the item that is there",
+      "steps": [
+        { "op": "put", "item": { "pk": "{run}-once", "sk": "a", "n": 1 }, "ifNotExists": true, "out": true },
+        { "op": "put", "item": { "pk": "{run}-once", "sk": "a", "n": 2 }, "ifNotExists": true, "out": false },
+        { "op": "put", "item": { "pk": "{run}-once", "sk": "b", "n": 3 }, "ifNotExists": true, "out": true },
+        { "op": "get", "key": { "partition": "{run}-once", "sort": "a" }, "out": { "pk": "{run}-once", "sk": "a", "n": 1 } }
+      ]
+    },
+    {
+      "name": "delete removes only its item",
+      "steps": [
+        { "op": "put", "item": { "pk": "{run}-deleted", "sk": "a" }, "out": true },
+        { "op": "put", "item": { "pk": "{run}-deleted", "sk": "b" }, "out": true },
+        { "op": "delete", "key": { "partition": "{run}-deleted", "sort": "a" } },
+        { "op": "query", "input": { "partition": "{run}-deleted" }, "out": { "items": [{ "pk": "{run}-deleted", "sk": "b" }], "next": null } }
+      ]
+    },
+    {
+      "name": "query reads one partition in sort key order",
+      "steps": [
+        { "op": "put", "item": { "pk": "{run}-order", "sk": "b" }, "out": true },
+        { "op": "put", "item": { "pk": "{run}-order", "sk": "C" }, "out": true },
+        { "op": "put", "item": { "pk": "{run}-order", "sk": "a" }, "out": true },
+        { "op": "put", "item": { "pk": "{run}-order-other", "sk": "a" }, "out": true },
+        { "op": "query", "input": { "partition": "{run}-order" }, "out": { "items": [{ "pk": "{run}-order", "sk": "C" }, { "pk": "{run}-order", "sk": "a" }, { "pk": "{run}-order", "sk": "b" }], "next": null } },
+        { "op": "query", "input": { "partition": "{run}-order", "descending": true }, "out": { "items": [{ "pk": "{run}-order", "sk": "b" }, { "pk": "{run}-order", "sk": "a" }, { "pk": "{run}-order", "sk": "C" }], "next": null } }
+      ]
+    },
+    {
+      "name": "query keeps the sort keys that begin with a prefix",
+      "steps": [
+        { "op": "put", "item": { "pk": "{run}-prefix", "sk": "x#2" }, "out": true },
+        { "op": "put", "item": { "pk": "{run}-prefix", "sk": "x#1" }, "out": true },
+        { "op": "put", "item": { "pk": "{run}-prefix", "sk": "y#x#" }, "out": true },
+        { "op": "query", "input": { "partition": "{run}-prefix", "sortBeginsWith": "x#" }, "out": { "items": [{ "pk": "{run}-prefix", "sk": "x#1" }, { "pk": "{run}-prefix", "sk": "x#2" }], "next": null } },
+        { "op": "query", "input": { "partition": "{run}-prefix", "sortBeginsWith": "x#", "limit": 1, "descending": true }, "out": { "items": [{ "pk": "{run}-prefix", "sk": "x#2" }], "next": { "partition": "{run}-prefix", "sort": "x#2" } } },
+        { "op": "query", "input": { "partition": "{run}-prefix", "sortBeginsWith": "y", "limit": 1 }, "out": { "items": [{ "pk": "{run}-prefix", "sk": "y#x#" }], "next": { "partition": "{run}-prefix", "sort": "y#x#" } } }
+      ]
+    },
+    {
+      "name": "query pages with limit and startAfter",
+      "steps": [
+        { "op": "put", "item": { "pk": "{run}-page", "sk": "1" }, "out": true },
+        { "op": "put", "item": { "pk": "{run}-page", "sk": "2" }, "out": true },
+        { "op": "put", "item": { "pk": "{run}-page", "sk": "3" }, "out": true },
+        { "op": "query", "input": { "partition": "{run}-page", "limit": 2 }, "out": { "items": [{ "pk": "{run}-page", "sk": "1" }, { "pk": "{run}-page", "sk": "2" }], "next": { "partition": "{run}-page", "sort": "2" } } },
+        { "op": "query", "input": { "partition": "{run}-page", "limit": 2, "startAfter": { "partition": "{run}-page", "sort": "2" } }, "out": { "items": [{ "pk": "{run}-page", "sk": "3" }], "next": null } },
+        { "op": "query", "input": { "partition": "{run}-page", "limit": 2, "descending": true }, "out": { "items": [{ "pk": "{run}-page", "sk": "3" }, { "pk": "{run}-page", "sk": "2" }], "next": { "partition": "{run}-page", "sort": "2" } } },
+        { "op": "query", "input": { "partition": "{run}-page", "limit": 2, "descending": true, "startAfter": { "partition": "{run}-page", "sort": "2" } }, "out": { "items": [{ "pk": "{run}-page", "sk": "1" }], "next": null } }
+      ]
+    }
+  ],
+  "dns": [
+    {
+      "name": "a missing record is not an error",
+      "steps": [
+        { "op": "get", "name": "missing.{run}.{zone}", "type": "A", "out": null },
+        { "op": "remove", "name": "missing.{run}.{zone}", "type": "A" }
+      ]
+    },
+    {
+      "name": "upsert creates a record",
+      "steps": [
+        { "op": "upsert", "record": { "name": "created.{run}.{zone}", "type": "A", "values": ["192.0.2.1"], "ttl": 300 } },
+        { "op": "get", "name": "created.{run}.{zone}", "type": "A", "out": { "name": "created.{run}.{zone}", "type": "A", "values": ["192.0.2.1"], "ttl": 300 } }
+      ]
+    },
+    {
+      "name": "upsert replaces the values and the ttl",
+      "steps": [
+        { "op": "upsert", "record": { "name": "replaced.{run}.{zone}", "type": "A", "values": ["192.0.2.1", "192.0.2.2"], "ttl": 300 } },
+        { "op": "get", "name": "replaced.{run}.{zone}", "type": "A", "out": { "name": "replaced.{run}.{zone}", "type": "A", "values": ["192.0.2.1", "192.0.2.2"], "ttl": 300 } },
+        { "op": "upsert", "record": { "name": "replaced.{run}.{zone}", "type": "A", "values": ["192.0.2.3"], "ttl": 600 } },
+        { "op": "get", "name": "replaced.{run}.{zone}", "type": "A", "out": { "name": "replaced.{run}.{zone}", "type": "A", "values": ["192.0.2.3"], "ttl": 600 } }
+      ]
+    },
+    {
+      "name": "remove deletes one type of one name",
+      "steps": [
+        { "op": "upsert", "record": { "name": "removed.{run}.{zone}", "type": "A", "values": ["192.0.2.1"], "ttl": 300 } },
+        { "op": "upsert", "record": { "name": "removed.{run}.{zone}", "type": "AAAA", "values": ["2001:db8::1"], "ttl": 300 } },
+        { "op": "upsert", "record": { "name": "kept.{run}.{zone}", "type": "A", "values": ["192.0.2.2"], "ttl": 300 } },
+        { "op": "remove", "name": "removed.{run}.{zone}", "type": "A" },
+        { "op": "get", "name": "removed.{run}.{zone}", "type": "A", "out": null },
+        { "op": "get", "name": "removed.{run}.{zone}", "type": "AAAA", "out": { "name": "removed.{run}.{zone}", "type": "AAAA", "values": ["2001:db8::1"], "ttl": 300 } },
+        { "op": "get", "name": "kept.{run}.{zone}", "type": "A", "out": { "name": "kept.{run}.{zone}", "type": "A", "values": ["192.0.2.2"], "ttl": 300 } }
+      ]
+    }
+  ]
+}

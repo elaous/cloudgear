@@ -1,6 +1,7 @@
 import { isBrowser } from "@cloudgear/debug";
 import { BUILT_IN, memoryDriver } from "./builtin";
 import { SECRET_STORE_DEFAULTS, type SECRET_PROVIDERS, type SECRET_SERVICES } from "./schema.gen";
+import { envName, parseSecretPath as splitSecretPath, secretName } from "./secrets.gen";
 
 export type SecretProvider = (typeof SECRET_PROVIDERS)[number];
 export type SecretService = (typeof SECRET_SERVICES)[number];
@@ -43,30 +44,15 @@ export async function createSecretDriver(provider: SecretProvider, options: Secr
   return factory(options);
 }
 
-const PATH_SEGMENT = /^(?!\.+$)[A-Za-z0-9_.-]+$/;
-const MAX_DEPTH = 15;
-
 export function parseSecretPath(path: string): { prefix: string; all: boolean } {
   if (isBrowser()) return { prefix: path, all: path.endsWith("/*") };
-  const all = path.endsWith("/*");
-  const prefix = (all ? path.slice(0, -2) : path).replace(/\/+$/, "");
-  const segments = prefix.split("/").slice(1);
-  if (!prefix.startsWith("/") || !segments.length || segments.length > MAX_DEPTH - 1 || segments.some((s) => !PATH_SEGMENT.test(s))) {
-    throw new Error(`Invalid secret path "${path}": expected "/segment/segment" using letters, digits, "_", "." and "-"`);
-  }
-  return { prefix, all };
+  return splitSecretPath(path);
 }
-
-const NAME = /^(?!\.+$)[A-Za-z0-9_.-]+$/;
 
 export function assertSecretName(name: string): string {
-  if (!NAME.test(name)) throw new Error(`Invalid secret name "${name}": use letters, digits, "_", "." and "-"`);
-  return name;
+  return secretName(name);
 }
 
-const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
-
 export function assertEnvName(name: string): string {
-  if (!ENV_NAME.test(name)) throw new Error(`Invalid environment variable name "${name}"`);
-  return name;
+  return envName(name);
 }

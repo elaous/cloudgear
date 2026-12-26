@@ -6,13 +6,12 @@ import threading
 from dataclasses import dataclass
 from typing import Callable, Protocol
 
+from . import _secrets_checks
+
 PROVIDERS = ("aws",)
 SERVICES = ("ssm", "secretsmanager")
 DEFAULT_SERVICE = "ssm"
-_MAX_DEPTH = 15
 
-_SEGMENT = re.compile(r"[A-Za-z0-9_.-]+")
-_DOTS = re.compile(r"\.+")
 _ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
@@ -42,30 +41,18 @@ def register_secret_driver(provider: str, service: str, factory: SecretDriverFac
     _factories[(provider, service)] = factory
 
 
-def _valid_segment(value: str) -> bool:
-    return bool(_SEGMENT.fullmatch(value)) and not _DOTS.fullmatch(value)
-
-
 def parse_secret_path(path: str) -> tuple[str, bool]:
     """Splits "/app/prod" or "/app/prod/*" into its prefix and whether it ends in the wildcard."""
-    all_ = path.endswith("/*")
-    prefix = (path[:-2] if all_ else path).rstrip("/")
-    segments = prefix.split("/")[1:]
-    if not prefix.startswith("/") or not segments or len(segments) > _MAX_DEPTH - 1 or not all(_valid_segment(s) for s in segments):
-        raise ValueError(f'Invalid secret path "{path}": expected "/segment/segment" using letters, digits, "_", "." and "-"')
-    return prefix, all_
+    parsed = _secrets_checks.parse_secret_path(path)
+    return parsed.prefix, parsed.all
 
 
 def check_secret_name(name: str) -> str:
-    if not _valid_segment(name):
-        raise ValueError(f'Invalid secret name "{name}": use letters, digits, "_", "." and "-"')
-    return name
+    return _secrets_checks.secret_name(name)
 
 
 def check_env_name(name: str) -> str:
-    if not _ENV_NAME.fullmatch(name):
-        raise ValueError(f'Invalid environment variable name "{name}"')
-    return name
+    return _secrets_checks.env_name(name)
 
 
 @dataclass

@@ -32,6 +32,9 @@ func TestGeneratesOnlyTheNamedLanguages(t *testing.T) {
 	want := []string{
 		filepath.Join(root, "go/blob/internal/cloudgearblobv1/blob.go"),
 		filepath.Join(root, "go/events/internal/cloudgearawsv1/events.go"),
+		filepath.Join(root, "go/mail/internal/cloudgearmailv1/mail.go"),
+		filepath.Join(root, "go/secrets/internal/cloudgearsecretsv1/secrets.go"),
+		filepath.Join(root, "go/table/internal/cloudgeartablev1/table.go"),
 	}
 	if got := slices.Sorted(maps.Keys(files)); !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)

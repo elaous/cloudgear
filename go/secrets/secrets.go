@@ -6,8 +6,9 @@ import (
 	"fmt"
 	"os"
 	"regexp"
-	"strings"
 	"sync"
+
+	"github.com/elaous/cloudgear/go/secrets/internal/cloudgearsecretsv1"
 )
 
 // Services of the aws provider.
@@ -15,8 +16,6 @@ const (
 	SSM            = "ssm"
 	SecretsManager = "secretsmanager"
 )
-
-const maxDepth = 15
 
 // Driver is the service behind a Store.
 type Driver interface {
@@ -98,52 +97,27 @@ func New(provider string, options ...Option) (*Store, error) {
 	return s, nil
 }
 
-var (
-	segment = regexp.MustCompile(`^(?:[A-Za-z0-9_.-]+)$`)
-	dots    = regexp.MustCompile(`^\.+$`)
-	envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-)
-
-func validSegment(value string) bool { return segment.MatchString(value) && !dots.MatchString(value) }
+var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 // ParsePath splits "/app/prod" or "/app/prod/*" into its prefix and whether it ends in the wildcard.
 func ParsePath(path string) (prefix string, all bool, err error) {
-	all = strings.HasSuffix(path, "/*")
-	prefix = path
-	if all {
-		prefix = path[:len(path)-2]
+	parsed, err := cloudgearsecretsv1.ParseSecretPath(path)
+	if err != nil {
+		return "", false, err
 	}
-	prefix = strings.TrimRight(prefix, "/")
-	segments := strings.Split(prefix, "/")
-	if !strings.HasPrefix(prefix, "/") || len(segments) < 2 || len(segments)-1 > maxDepth-1 {
-		return "", false, invalidPath(path)
-	}
-	for _, s := range segments[1:] {
-		if !validSegment(s) {
-			return "", false, invalidPath(path)
-		}
-	}
-	return prefix, all, nil
-}
-
-func invalidPath(path string) error {
-	return fmt.Errorf(`Invalid secret path %q: expected "/segment/segment" using letters, digits, "_", "." and "-"`, path)
+	return parsed.Prefix, parsed.All, nil
 }
 
 // CheckName reports why a secret name is not allowed.
 func CheckName(name string) error {
-	if !validSegment(name) {
-		return fmt.Errorf(`Invalid secret name %q: use letters, digits, "_", "." and "-"`, name)
-	}
-	return nil
+	_, err := cloudgearsecretsv1.SecretName(name)
+	return err
 }
 
 // CheckEnvName reports why an environment variable name is not allowed.
 func CheckEnvName(name string) error {
-	if !envName.MatchString(name) {
-		return fmt.Errorf("Invalid environment variable name %q", name)
-	}
-	return nil
+	_, err := cloudgearsecretsv1.EnvName(name)
+	return err
 }
 
 // Path is a store path such as "/app/prod".

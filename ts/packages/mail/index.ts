@@ -1,6 +1,7 @@
 import { isWildcardDomain, type DNS } from "@cloudgear/dns";
 import { timed } from "@cloudgear/debug";
 import { DMARC_POLICIES } from "./schema.gen";
+import { addressDomain as domainOf, configurationSet, mailFromSubdomain, messageTag } from "./mail.gen";
 import { createMailDriver, type MailDriver, type MailMessage, type MailProvider } from "./driver";
 
 export { createMailDriver, registerMailDriver } from "./driver";
@@ -40,20 +41,10 @@ export const MAX_RECIPIENTS = 50;
 export const MAX_BODY_BYTES = 10_000_000;
 const MAX_TAGS = 50;
 
-const ATOM = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+";
-// ASCII domains only; punycode for international ones.
-const ADDRESS = new RegExp(`^(${ATOM}(?:\\.${ATOM})*)@((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59}))$`);
-// Display names are plain words only.
-const NAMED = /^[A-Za-z0-9][A-Za-z0-9 .'_-]{0,77} <([^<>\s]+)>$/;
-const TAG = /^[A-Za-z0-9_-]{1,256}$/;
-const CONFIGURATION_SET = /^[A-Za-z0-9_-]{1,64}$/;
-
 // The address inside "Name <address>", and its domain.
 export function addressDomain(address: string): string {
-  const bare = NAMED.exec(address)?.[1] ?? address;
-  const match = typeof bare === "string" && bare.length <= 254 ? ADDRESS.exec(bare) : null;
-  if (!match || match[1]!.length > 64) throw new Error(`Invalid email address "${address}"${NAMED.test(String(address)) || !String(address).includes("<") ? "" : ": a display name is plain words, letters, digits, spaces and . _ ' -"}`);
-  return match[2]!.toLowerCase();
+  if (typeof address !== "string") throw new Error(`Invalid email address "${address}"`);
+  return domainOf(address);
 }
 
 const list = (value: string | string[] | undefined): string[] => (value === undefined ? [] : Array.isArray(value) ? value : [value]);
@@ -72,9 +63,9 @@ export class Mailer {
     if (isWildcardDomain(dns.domain)) throw new Error(`A wildcard domain cannot send mail; use "${dns.domain.slice(2)}"`);
     this.domain = dns.domain;
     if (options.from !== undefined && !this.onDomain(options.from)) throw new Error(`The sender "${options.from}" is not on the domain ${this.domain}`);
-    if (options.mailFromSubdomain !== undefined && !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(options.mailFromSubdomain)) throw new Error(`Invalid mail-from subdomain "${options.mailFromSubdomain}": use one label of lower case letters, digits and "-"`);
+    if (options.mailFromSubdomain !== undefined) mailFromSubdomain(options.mailFromSubdomain);
     if (options.dmarcPolicy !== undefined && !(DMARC_POLICIES as readonly string[]).includes(options.dmarcPolicy)) throw new Error(`Invalid DMARC policy "${options.dmarcPolicy}": use ${DMARC_POLICIES.join(", ")}`);
-    if (options.configurationSet !== undefined && !CONFIGURATION_SET.test(options.configurationSet)) throw new Error(`Invalid configuration set "${options.configurationSet}": use letters, digits, "_" and "-", up to 64`);
+    if (options.configurationSet !== undefined) configurationSet(options.configurationSet);
     if (options.driver) this.driverPromise = Promise.resolve(options.driver);
   }
 
@@ -109,7 +100,7 @@ export class Mailer {
     if (Buffer.byteLength(input.subject) + Buffer.byteLength(input.text ?? "") + Buffer.byteLength(input.html ?? "") > MAX_BODY_BYTES) throw new Error(`The message is over ${MAX_BODY_BYTES} bytes`);
     const tags = { ...(input.tags ?? {}) };
     if (Object.keys(tags).length > MAX_TAGS) throw new Error(`A message has at most ${MAX_TAGS} tags`);
-    for (const [name, value] of Object.entries(tags)) if (!TAG.test(name) || !TAG.test(value)) throw new Error(`Invalid tag "${name}": names and values use letters, digits, "_" and "-" (1 to 256 characters)`);
+    for (const [name, value] of Object.entries(tags)) messageTag(name, value);
     return {
       from,
       to: [...to],

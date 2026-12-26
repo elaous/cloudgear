@@ -51,7 +51,7 @@ The checks behind AWS event publish are written once, in `clients/aws/events.pro
 `go/events/internal/cloudgearawsv1/` and `python/src/cloudgear/_events_aws.py`. Those files
 MUST NOT be edited by hand: change the `.proto`, run `scripts/gen-clients.sh` and commit the
 result. polymorph is a private repository for now, so this needs read access to it, and CI
-does not detect stale files. With access, `cd tools/gen-clients && go test ./...` does.
+does not detect stale files. With access, `cd tools/gen-clients && go test -count=1 ./...` does.
 
 `bun test ts/tests/<file>.test.ts` runs one file while you work. Add or update a
 test for every behavior change; fixtures for the analyzer live in

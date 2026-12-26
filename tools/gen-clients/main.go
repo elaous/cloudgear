@@ -1,4 +1,4 @@
-// Command gen-clients writes the clients defined under clients/.
+// Command gen-clients writes the clients in the languages named.
 package main
 
 import (
@@ -6,6 +6,8 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/elaous/polymorph/fn/compile"
 )
@@ -18,14 +20,21 @@ var targets = map[string]string{
 	"typescript/events.ts":              "ts/packages/events/aws.gen.ts",
 }
 
-// generate returns the content of each file, keyed by path.
-func generate() (map[string]string, error) {
-	sources, err := compile.File(filepath.Join(root, "clients/aws/events.proto"), "go", "python", "typescript")
+var languages = []string{"go", "python", "typescript"}
+
+// generate returns file contents by path; no names means all languages.
+func generate(wanted ...string) (map[string]string, error) {
+	if len(wanted) == 0 {
+		wanted = languages
+	}
+	for _, language := range wanted {
+		if !slices.Contains(languages, language) {
+			return nil, fmt.Errorf("no client for %q; choose from %s", language, strings.Join(languages, ", "))
+		}
+	}
+	sources, err := compile.File(filepath.Join(root, "clients/aws/events.proto"), wanted...)
 	if err != nil {
 		return nil, err
-	}
-	if len(sources) != len(targets) {
-		return nil, fmt.Errorf("got %d outputs for %d targets", len(sources), len(targets))
 	}
 	files := map[string]string{}
 	for name, source := range sources {
@@ -35,11 +44,17 @@ func generate() (map[string]string, error) {
 		}
 		files[filepath.Join(root, target)] = source
 	}
+	for name := range targets {
+		language, _, _ := strings.Cut(name, "/")
+		if _, ok := sources[name]; !ok && slices.Contains(wanted, language) {
+			return nil, fmt.Errorf("nothing generated for %s", name)
+		}
+	}
 	return files, nil
 }
 
 func main() {
-	files, err := generate()
+	files, err := generate(os.Args[1:]...)
 	if err != nil {
 		log.Fatal(err)
 	}

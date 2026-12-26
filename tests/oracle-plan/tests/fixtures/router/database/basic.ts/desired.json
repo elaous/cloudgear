@@ -2,11 +2,11 @@
   {
     "kind": "resource",
     "type": "@neon.Database",
-    "name": "db.tranquilo-app",
-    "physical_name": "tranquilo-app",
+    "name": "db.storefront-app",
+    "physical_name": "storefront-app",
     "dry": false,
     "spec": {
-      "physical_name": "tranquilo-app",
+      "physical_name": "storefront-app",
       "region": "",
       "options": {
         "allow_destroy": "true",

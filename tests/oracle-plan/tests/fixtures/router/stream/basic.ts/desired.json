@@ -2,11 +2,11 @@
   {
     "kind": "resource",
     "type": "@aws.Kinesis",
-    "name": "stream.tranquilo-events",
-    "physical_name": "tranquilo-events",
+    "name": "stream.storefront-events",
+    "physical_name": "storefront-events",
     "dry": false,
     "spec": {
-      "physical_name": "tranquilo-events",
+      "physical_name": "storefront-events",
       "region": "",
       "options": {
         "allow_destroy": "true",

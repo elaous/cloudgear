@@ -27,21 +27,21 @@ function {
   reserved_concurrency: 0
   schedule: "0 0 * * *"
   query_schedule {
-    cron: "27 7 1 * *"
+    cron: "12 6 3 * *"
     query {
       key: "job"
-      value: "db-backup"
+      value: "export"
     }
   }
   query_schedule {
-    cron: "41 3 * * *"
+    cron: "33 2 * * *"
     query {
       key: "job"
-      value: "db-backup"
+      value: "export"
     }
     query {
       key: "task"
-      value: "reshuffle"
+      value: "compress"
     }
   }
   pass_request: true

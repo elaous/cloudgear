@@ -2,7 +2,7 @@
   "actions": [
     {
       "op": "replace",
-      "key": "@neon.Database.db.tranquilo-app",
+      "key": "@neon.Database.db.storefront-app",
       "kind": "resource",
       "changes": [
         "physical_name"
@@ -23,6 +23,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @neon.Database db.tranquilo-app (physical_name)\n  -/+ @neon.Database db.analytics (physical_name)\n      @aws.Lambda ping\n\nPlan: 0 to create, 0 to update, 2 to replace, 0 to delete, 0 to forget.",
+  "text": "  -/+ @neon.Database db.storefront-app (physical_name)\n  -/+ @neon.Database db.analytics (physical_name)\n      @aws.Lambda ping\n\nPlan: 0 to create, 0 to update, 2 to replace, 0 to delete, 0 to forget.",
   "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda ping\n      no permissions"
 }

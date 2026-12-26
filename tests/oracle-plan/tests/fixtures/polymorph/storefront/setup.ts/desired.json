@@ -1,0 +1,481 @@
+[
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "www.example.org",
+    "physical_name": "www.example.org",
+    "dry": false,
+    "spec": {
+      "physical_name": "www.example.org",
+      "region": "",
+      "options": {
+        "cors": "[{\"origins\":[\"https://www.example.org\"],\"methods\":[\"GET\",\"HEAD\"],\"max_age_seconds\":3600}]",
+        "index_document": "index.html",
+        "site_cache_control": "[{\"match\":\"assets/**\",\"value\":\"public, max-age=31536000, immutable\"}]",
+        "site_dir": "../../tests/fixtures/polymorph/storefront/dist",
+        "site_files_count": "2",
+        "site_files_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.S3",
+    "name": "static.media.example.org",
+    "physical_name": "static.media.example.org",
+    "dry": false,
+    "spec": {
+      "physical_name": "static.media.example.org",
+      "region": ""
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "tests-fixtures-polymorph-storefront-api-index",
+    "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-index",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-index",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": [],
+      "secrets": [
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "API_KEY",
+          "env": "API_KEY"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "APP_STAGE",
+          "env": "APP_STAGE"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "DB_CONNECTION_STRING",
+          "env": "DB_CONNECTION_STRING"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "LOG_LEVEL",
+          "env": "LOG_LEVEL"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "MAIL_API_KEY",
+          "env": "MAIL_API_KEY"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "PAGE_TOKEN_KEY",
+          "env": "PAGE_TOKEN_KEY"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "PAYMENT_SIGNING_KEY",
+          "env": "PAYMENT_SIGNING_KEY"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "STORAGE_TOKEN",
+          "env": "STORAGE_TOKEN"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "SUPPORT_ADDRESS",
+          "env": "SUPPORT_ADDRESS"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "TRACING_ENDPOINT",
+          "env": "TRACING_ENDPOINT"
+        }
+      ]
+    },
+    "deps": []
+  },
+  {
+    "kind": "function",
+    "type": "@aws.Lambda",
+    "name": "tests-fixtures-polymorph-storefront-api-jobs-index",
+    "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-jobs-index",
+    "dry": false,
+    "spec": {
+      "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-jobs-index",
+      "runtime": "nodejs22.x",
+      "memory_mb": 256,
+      "timeout_s": 10,
+      "code": "0000000000000000000000000000000000000000000000000000000000000000",
+      "reserved_concurrency": 0,
+      "auth": "iam",
+      "invokers": [],
+      "env": {},
+      "permissions": [],
+      "secrets": [
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "APP_STAGE",
+          "env": "APP_STAGE"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "ARCHIVE_ACCESS_KEY",
+          "env": "ARCHIVE_ACCESS_KEY"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "CRON_SECRET",
+          "env": "CRON_SECRET"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "DB_CONNECTION_STRING",
+          "env": "DB_CONNECTION_STRING"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "LOG_LEVEL",
+          "env": "LOG_LEVEL"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "MAIL_API_KEY",
+          "env": "MAIL_API_KEY"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "PLATFORM_ACCOUNT",
+          "env": "PLATFORM_ACCOUNT"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "PLATFORM_API_KEY",
+          "env": "PLATFORM_API_KEY"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "PLATFORM_SITE",
+          "env": "PLATFORM_SITE"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "STORAGE_TOKEN",
+          "env": "STORAGE_TOKEN"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "SUPPORT_ADDRESS",
+          "env": "SUPPORT_ADDRESS"
+        },
+        {
+          "provider": "aws",
+          "service": "ssm",
+          "path": "/cloudgear/storefront-app",
+          "name": "TRACING_ENDPOINT",
+          "env": "TRACING_ENDPOINT"
+        }
+      ]
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-polymorph-storefront-api-jobs-index@7d6db8d8",
+    "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-jobs-ind-7d6db8d8",
+    "dry": false,
+    "spec": {
+      "cron": "23 14 2 1,7 *",
+      "query": {
+        "job": "sales-report"
+      },
+      "expression": "cron(23 14 2 1,7 ? *)",
+      "function": "oracle-tests-fixtures-polymorph-storefront-api-jobs-index",
+      "function_key": "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-polymorph-storefront-api-jobs-index@1c340051",
+    "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-jobs-ind-1c340051",
+    "dry": false,
+    "spec": {
+      "cron": "6 15 * * 1",
+      "query": {
+        "job": "stock-sync"
+      },
+      "expression": "cron(6 15 ? * 2 *)",
+      "function": "oracle-tests-fixtures-polymorph-storefront-api-jobs-index",
+      "function_key": "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-polymorph-storefront-api-jobs-index@3e66bfaa",
+    "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-jobs-ind-3e66bfaa",
+    "dry": false,
+    "spec": {
+      "cron": "52 16 */2 * *",
+      "query": {
+        "job": "stock-sync",
+        "task": "full"
+      },
+      "expression": "cron(52 16 1/2 * ? *)",
+      "function": "oracle-tests-fixtures-polymorph-storefront-api-jobs-index",
+      "function_key": "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-polymorph-storefront-api-jobs-index@0f7afacc",
+    "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-jobs-ind-0f7afacc",
+    "dry": false,
+    "spec": {
+      "cron": "3 17 * * *",
+      "query": {
+        "job": "price-refresh"
+      },
+      "expression": "cron(3 17 * * ? *)",
+      "function": "oracle-tests-fixtures-polymorph-storefront-api-jobs-index",
+      "function_key": "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-polymorph-storefront-api-jobs-index@579fd557",
+    "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-jobs-ind-579fd557",
+    "dry": false,
+    "spec": {
+      "cron": "34 18 5 * *",
+      "query": {
+        "job": "expire-carts"
+      },
+      "expression": "cron(34 18 5 * ? *)",
+      "function": "oracle-tests-fixtures-polymorph-storefront-api-jobs-index",
+      "function_key": "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Schedule",
+    "name": "tests-fixtures-polymorph-storefront-api-jobs-index@2532020b",
+    "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-jobs-ind-2532020b",
+    "dry": false,
+    "spec": {
+      "cron": "48 19 * * *",
+      "query": {
+        "full": "1",
+        "job": "reindex"
+      },
+      "expression": "cron(48 19 * * ? *)",
+      "function": "oracle-tests-fixtures-polymorph-storefront-api-jobs-index",
+      "function_key": "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    },
+    "deps": [
+      "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    ],
+    "refresh": true
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "www.example.org",
+    "physical_name": "www.example.org",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.org",
+      "for_endpoint": true,
+      "region": "us-east-1",
+      "dns_provider": "aws",
+      "dns_zone": "example.org"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "static.media.example.org",
+    "physical_name": "static.media.example.org",
+    "dry": false,
+    "spec": {
+      "domain": "static.media.example.org",
+      "for_endpoint": true,
+      "region": "us-east-1",
+      "dns_provider": "aws",
+      "dns_zone": "example.org"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.Certificate",
+    "name": "api.example.org",
+    "physical_name": "api.example.org",
+    "dry": false,
+    "spec": {
+      "domain": "api.example.org",
+      "for_endpoint": true,
+      "region": "us-east-1",
+      "dns_provider": "aws",
+      "dns_zone": "example.org"
+    },
+    "deps": []
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.CloudFront",
+    "name": "www.example.org",
+    "physical_name": "www.example.org",
+    "dry": false,
+    "spec": {
+      "domain": "www.example.org",
+      "dns_provider": "aws",
+      "dns_zone": "example.org",
+      "bucket": "www.example.org",
+      "bucket_region": "",
+      "path": "",
+      "options": {
+        "default_root_object": "",
+        "web_acl": "true"
+      }
+    },
+    "deps": [
+      "@aws.Certificate.www.example.org",
+      "@aws.S3.www.example.org"
+    ]
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.CloudFront",
+    "name": "static.media.example.org",
+    "physical_name": "static.media.example.org",
+    "dry": false,
+    "spec": {
+      "domain": "static.media.example.org",
+      "dns_provider": "aws",
+      "dns_zone": "example.org",
+      "bucket": "static.media.example.org",
+      "bucket_region": "",
+      "path": "",
+      "options": {
+        "default_root_object": "",
+        "web_acl": "true"
+      }
+    },
+    "deps": [
+      "@aws.Certificate.static.media.example.org",
+      "@aws.S3.static.media.example.org"
+    ]
+  },
+  {
+    "kind": "resource",
+    "type": "@aws.CloudFront",
+    "name": "api.example.org",
+    "physical_name": "api.example.org",
+    "dry": false,
+    "spec": {
+      "domain": "api.example.org",
+      "dns_provider": "aws",
+      "dns_zone": "example.org",
+      "bucket": "",
+      "bucket_region": "",
+      "path": "",
+      "options": {
+        "web_acl": "true"
+      },
+      "method_routes": [
+        {
+          "method": "*",
+          "path": "/",
+          "function": "oracle-tests-fixtures-polymorph-storefront-api-index"
+        },
+        {
+          "method": "GET",
+          "path": "/api/jobs",
+          "function": "oracle-tests-fixtures-polymorph-storefront-api-jobs-index"
+        }
+      ]
+    },
+    "deps": [
+      "@aws.Certificate.api.example.org",
+      "@aws.Lambda.tests-fixtures-polymorph-storefront-api-index",
+      "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index"
+    ],
+    "refresh": true
+  }
+]

@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "project": "oracle",
+  "provider": "aws",
+  "entries": {
+    "@aws.Lambda.tests-fixtures-polymorph-storefront-api-index": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "tests-fixtures-polymorph-storefront-api-index",
+      "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-index",
+      "spec": {
+        "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-index",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "secrets": [
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "API_KEY",
+            "env": "API_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "APP_STAGE",
+            "env": "APP_STAGE"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "DB_CONNECTION_STRING",
+            "env": "DB_CONNECTION_STRING"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "LOG_LEVEL",
+            "env": "LOG_LEVEL"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "MAIL_API_KEY",
+            "env": "MAIL_API_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "PAGE_TOKEN_KEY",
+            "env": "PAGE_TOKEN_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "PAYMENT_SIGNING_KEY",
+            "env": "PAYMENT_SIGNING_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "STORAGE_TOKEN",
+            "env": "STORAGE_TOKEN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "SUPPORT_ADDRESS",
+            "env": "SUPPORT_ADDRESS"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "TRACING_ENDPOINT",
+            "env": "TRACING_ENDPOINT"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-storefront-api-index-id"
+      },
+      "deps": []
+    },
+    "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index": {
+      "kind": "function",
+      "type": "@aws.Lambda",
+      "name": "tests-fixtures-polymorph-storefront-api-jobs-index",
+      "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-jobs-index",
+      "spec": {
+        "physical_name": "oracle-tests-fixtures-polymorph-storefront-api-jobs-index",
+        "runtime": "nodejs22.x",
+        "memory_mb": 256,
+        "timeout_s": 10,
+        "code": "0000000000000000000000000000000000000000000000000000000000000000",
+        "reserved_concurrency": 0,
+        "auth": "iam",
+        "invokers": [],
+        "env": {},
+        "permissions": [],
+        "secrets": [
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "APP_STAGE",
+            "env": "APP_STAGE"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "ARCHIVE_ACCESS_KEY",
+            "env": "ARCHIVE_ACCESS_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "CRON_SECRET",
+            "env": "CRON_SECRET"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "DB_CONNECTION_STRING",
+            "env": "DB_CONNECTION_STRING"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "LOG_LEVEL",
+            "env": "LOG_LEVEL"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "MAIL_API_KEY",
+            "env": "MAIL_API_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "PLATFORM_ACCOUNT",
+            "env": "PLATFORM_ACCOUNT"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "PLATFORM_API_KEY",
+            "env": "PLATFORM_API_KEY"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "PLATFORM_SITE",
+            "env": "PLATFORM_SITE"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "STORAGE_TOKEN",
+            "env": "STORAGE_TOKEN"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "SUPPORT_ADDRESS",
+            "env": "SUPPORT_ADDRESS"
+          },
+          {
+            "provider": "aws",
+            "service": "ssm",
+            "path": "/cloudgear/storefront-app",
+            "name": "TRACING_ENDPOINT",
+            "env": "TRACING_ENDPOINT"
+          }
+        ]
+      },
+      "outputs": {
+        "id": "tests-fixtures-polymorph-storefront-api-jobs-index-id"
+      },
+      "deps": []
+    }
+  }
+}

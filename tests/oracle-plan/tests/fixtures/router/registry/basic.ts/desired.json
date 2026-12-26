@@ -2,11 +2,11 @@
   {
     "kind": "resource",
     "type": "@aws.ECR",
-    "name": "registry.tranquilo/web",
-    "physical_name": "tranquilo/web",
+    "name": "registry.storefront/web",
+    "physical_name": "storefront/web",
     "dry": false,
     "spec": {
-      "physical_name": "tranquilo/web",
+      "physical_name": "storefront/web",
       "region": "",
       "options": {
         "allow_destroy": "true",
@@ -20,11 +20,11 @@
   {
     "kind": "resource",
     "type": "@aws.ECR",
-    "name": "registry.tranquilo/api",
-    "physical_name": "tranquilo/api",
+    "name": "registry.storefront/api",
+    "physical_name": "storefront/api",
     "dry": false,
     "spec": {
-      "physical_name": "tranquilo/api",
+      "physical_name": "storefront/api",
       "region": "",
       "options": {
         "keep_untagged_days": "off"
@@ -35,11 +35,11 @@
   {
     "kind": "resource",
     "type": "@aws.ECR",
-    "name": "registry.tranquilo/worker",
-    "physical_name": "tranquilo/worker",
+    "name": "registry.storefront/worker",
+    "physical_name": "storefront/worker",
     "dry": false,
     "spec": {
-      "physical_name": "tranquilo/worker",
+      "physical_name": "storefront/worker",
       "region": ""
     },
     "deps": []

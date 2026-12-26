@@ -1,0 +1,301 @@
+{
+ "declarations": [
+  {
+   "name": "app_secrets",
+   "kind": "VariableDeclaration",
+   "at": 435,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 2249
+    },
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 2574
+    }
+   ]
+  },
+  {
+   "name": "site_dns",
+   "kind": "VariableDeclaration",
+   "at": 507,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 675
+    }
+   ]
+  },
+  {
+   "name": "site_cert",
+   "kind": "VariableDeclaration",
+   "at": 647,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 1402
+    }
+   ]
+  },
+  {
+   "name": "media_dns",
+   "kind": "VariableDeclaration",
+   "at": 700,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 879
+    }
+   ]
+  },
+  {
+   "name": "media_cert",
+   "kind": "VariableDeclaration",
+   "at": 850,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 1532
+    }
+   ]
+  },
+  {
+   "name": "site_bucket",
+   "kind": "VariableDeclaration",
+   "at": 905,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 1461
+    }
+   ]
+  },
+  {
+   "name": "media_bucket",
+   "kind": "VariableDeclaration",
+   "at": 1261,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 1592
+    }
+   ]
+  },
+  {
+   "name": "site_cdn",
+   "kind": "VariableDeclaration",
+   "at": 1376,
+   "references": []
+  },
+  {
+   "name": "media_cdn",
+   "kind": "VariableDeclaration",
+   "at": 1505,
+   "references": []
+  },
+  {
+   "name": "api_dns",
+   "kind": "VariableDeclaration",
+   "at": 1637,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 1803
+    }
+   ]
+  },
+  {
+   "name": "api_cert",
+   "kind": "VariableDeclaration",
+   "at": 1776,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 3278
+    }
+   ]
+  },
+  {
+   "name": "api",
+   "kind": "VariableDeclaration",
+   "at": 1827,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 2133
+    },
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 2475
+    },
+    {
+     "file": "tests/fixtures/polymorph/storefront/setup.ts",
+     "at": 3298
+    }
+   ]
+  },
+  {
+   "name": "api_cdn",
+   "kind": "VariableDeclaration",
+   "at": 3253,
+   "references": []
+  }
+ ],
+ "accesses": [
+  {
+   "at": 2137,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2261,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 2479,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2586,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  }
+ ],
+ "calls": [
+  {
+   "at": 449,
+   "new": true,
+   "package": "@cloudgear/secrets",
+   "name": "SecretStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 518,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 659,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 712,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 863,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 919,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStoreWebSite",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1276,
+   "new": true,
+   "package": "@cloudgear/blob",
+   "name": "BlobStore",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1387,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1517,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1647,
+   "new": true,
+   "package": "@cloudgear/dns",
+   "name": "DNS",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1787,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "Cert",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 1833,
+   "new": true,
+   "package": "@cloudgear/functions",
+   "name": "FunctionRouter",
+   "kind": "ClassDeclaration"
+  },
+  {
+   "at": 2133,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2249,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 2475,
+   "new": false,
+   "package": "@cloudgear/functions",
+   "name": "url",
+   "kind": "MethodDeclaration",
+   "owner": "FunctionRouter"
+  },
+  {
+   "at": 2574,
+   "new": false,
+   "package": "@cloudgear/secrets",
+   "name": "path",
+   "kind": "MethodDeclaration",
+   "owner": "SecretStore"
+  },
+  {
+   "at": 3263,
+   "new": true,
+   "package": "@cloudgear/cdn",
+   "name": "CDN",
+   "kind": "ClassDeclaration"
+  }
+ ],
+ "env": {},
+ "envAll": {}
+}

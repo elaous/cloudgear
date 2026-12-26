@@ -3,13 +3,13 @@
   "project": "oracle",
   "provider": "aws",
   "entries": {
-    "@aws.Kinesis.stream.tranquilo-events": {
+    "@aws.Kinesis.stream.storefront-events": {
       "kind": "resource",
       "type": "@aws.Kinesis",
-      "name": "stream.tranquilo-events",
-      "physical_name": "tranquilo-events-old",
+      "name": "stream.storefront-events",
+      "physical_name": "storefront-events-old",
       "spec": {
-        "physical_name": "tranquilo-events",
+        "physical_name": "storefront-events",
         "region": "",
         "options": {
           "allow_destroy": "true",
@@ -19,7 +19,7 @@
         }
       },
       "outputs": {
-        "id": "stream.tranquilo-events-id"
+        "id": "stream.storefront-events-id"
       },
       "deps": []
     },

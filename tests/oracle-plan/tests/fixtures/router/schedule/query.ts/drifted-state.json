@@ -45,22 +45,22 @@
         "@aws.Lambda.tests-fixtures-router-schedule-query"
       ]
     },
-    "@aws.Schedule.tests-fixtures-router-schedule-query@836419bb": {
+    "@aws.Schedule.tests-fixtures-router-schedule-query@acd053c1": {
       "kind": "resource",
       "type": "@aws.Schedule",
-      "name": "tests-fixtures-router-schedule-query@836419bb",
-      "physical_name": "oracle-tests-fixtures-router-schedule-query-836419bb",
+      "name": "tests-fixtures-router-schedule-query@acd053c1",
+      "physical_name": "oracle-tests-fixtures-router-schedule-query-acd053c1",
       "spec": {
-        "cron": "27 7 1 * *",
+        "cron": "12 6 3 * *",
         "query": {
-          "job": "db-backup"
+          "job": "export"
         },
-        "expression": "cron(27 7 1 * ? *)",
+        "expression": "cron(12 6 3 * ? *)",
         "function": "oracle-tests-fixtures-router-schedule-query",
         "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query"
       },
       "outputs": {
-        "id": "tests-fixtures-router-schedule-query@836419bb-id"
+        "id": "tests-fixtures-router-schedule-query@acd053c1-id"
       },
       "deps": [
         "@aws.Lambda.tests-fixtures-router-schedule-query"

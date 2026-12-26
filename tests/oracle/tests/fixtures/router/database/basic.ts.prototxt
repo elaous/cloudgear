@@ -5,9 +5,9 @@
 project: "oracle"
 provider: "aws"
 resource {
-  name: "db.tranquilo-app"
+  name: "db.storefront-app"
   type: "@neon.Database"
-  physical_name: "tranquilo-app"
+  physical_name: "storefront-app"
   dry: false
   source: "../../tests/fixtures/router/database/basic.ts:4"
   options {

@@ -2,7 +2,7 @@
   "actions": [
     {
       "op": "update",
-      "key": "@aws.ECR.registry.tranquilo/web",
+      "key": "@aws.ECR.registry.storefront/web",
       "kind": "resource",
       "changes": [
         "spec"
@@ -10,7 +10,7 @@
     },
     {
       "op": "update",
-      "key": "@aws.ECR.registry.tranquilo/api",
+      "key": "@aws.ECR.registry.storefront/api",
       "kind": "resource",
       "changes": [
         "spec"
@@ -18,7 +18,7 @@
     },
     {
       "op": "update",
-      "key": "@aws.ECR.registry.tranquilo/worker",
+      "key": "@aws.ECR.registry.storefront/worker",
       "kind": "resource",
       "changes": [
         "spec"
@@ -31,6 +31,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @aws.ECR registry.tranquilo/web (spec)\n    ~ @aws.ECR registry.tranquilo/api (spec)\n    ~ @aws.ECR registry.tranquilo/worker (spec)\n      @aws.Lambda ping\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "text": "    ~ @aws.ECR registry.storefront/web (spec)\n    ~ @aws.ECR registry.storefront/api (spec)\n    ~ @aws.ECR registry.storefront/worker (spec)\n      @aws.Lambda ping\n\nPlan: 0 to create, 3 to update, 0 to replace, 0 to delete, 0 to forget.",
   "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda ping\n      no permissions"
 }

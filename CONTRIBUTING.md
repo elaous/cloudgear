@@ -46,6 +46,12 @@ The constants in `ts/packages/*/schema.gen.ts` come from `proto/`. After you edi
 fails when they disagree. The Go config types in `cli/internal/configpb` come from the same files: run
 `buf generate` and commit the result; CI fails when they are stale.
 
+The checks behind AWS event publish are written once, in `clients/aws/events.proto`, and
+compiled by polymorph into `ts/packages/events/aws.gen.ts`,
+`go/events/internal/cloudgearawsv1/` and `python/src/cloudgear/_events_aws.py`. Those files
+MUST NOT be edited by hand: change the `.proto`, run `scripts/gen-clients.sh` and commit the
+result. CI does not run polymorph, so it does not detect stale files.
+
 `bun test ts/tests/<file>.test.ts` runs one file while you work. Add or update a
 test for every behavior change; fixtures for the analyzer live in
 `tests/fixtures/`.

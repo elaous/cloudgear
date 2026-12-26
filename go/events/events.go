@@ -10,13 +10,12 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+
+	"github.com/elaous/cloudgear/go/events/internal/cloudgearawsv1"
 )
 
 // DefaultSource is the source of an event that names none.
 const DefaultSource = "cloudgear"
-
-// maxDetailBytes is the PutEvents limit of 256 KB per entry, envelope included.
-const maxDetailBytes = 250_000
 
 // Event is what a driver publishes.
 type Event struct {
@@ -164,28 +163,25 @@ func WithSource(source string) PublishOption { return func(s *string) { *s = sou
 
 // Publish sends an event whose detail is marshalled to JSON, and returns the event id.
 func (b *Bus) Publish(ctx context.Context, eventTypeName string, detail any, options ...PublishOption) (string, error) {
-	if err := CheckType(eventTypeName); err != nil {
-		return "", err
-	}
 	source := DefaultSource
 	for _, option := range options {
 		option(&source)
-	}
-	if err := CheckSource(source); err != nil {
-		return "", err
 	}
 	text, err := marshalDetail(detail)
 	if err != nil {
 		return "", fmt.Errorf("The detail of %s is not JSON: %w", eventTypeName, err)
 	}
-	if len(text) > maxDetailBytes {
-		return "", fmt.Errorf("The detail of %s is over %d bytes; EventBridge accepts events up to 256 KB", eventTypeName, maxDetailBytes)
-	}
-	driver, err := b.open(ctx)
+	return cloudgearawsv1.Publish(ctx, busHost{b}, b.Location(), source, eventTypeName, string(text))
+}
+
+type busHost struct{ bus *Bus }
+
+func (h busHost) PutEvent(ctx context.Context, bus, source, eventTypeName, detail string) (string, error) {
+	driver, err := h.bus.open(ctx)
 	if err != nil {
 		return "", err
 	}
-	return driver.Publish(ctx, Event{Bus: b.Location(), Source: source, Type: eventTypeName, Detail: string(text)})
+	return driver.Publish(ctx, Event{Bus: bus, Source: source, Type: eventTypeName, Detail: detail})
 }
 
 // marshalDetail is json.Marshal without the HTML escaping, as JSON.stringify writes it.

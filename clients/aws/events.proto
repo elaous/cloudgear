@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package cloudgear.aws.v1;
+
+import "polymorph/v1/function.proto";
+
+service EventBus {
+  // Sends one checked event to EventBridge and returns its id.
+  rpc PutEvent(Event) returns (EventId) {
+    option (polymorph.v1.host) = {};
+  }
+
+  // Publish checks an event, then sends it.
+  rpc Publish(Event) returns (EventId) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "size(bytes(event_type)) >= 1 && size(bytes(event_type)) <= 128 && cel.bind(b, bytes(event_type), lists.range(size(b)).all(i, b.at(i) >= uint8(65) && b.at(i) <= uint8(90) || b.at(i) >= uint8(97) && b.at(i) <= uint8(122) || b.at(i) >= uint8(48) && b.at(i) <= uint8(57) || b.at(i) == uint8(46) || b.at(i) == uint8(95) || b.at(i) == uint8(58) || b.at(i) == uint8(47) || b.at(i) == uint8(32) || b.at(i) == uint8(45)))"
+        message: "Invalid event type: use letters, digits, spaces and . _ : / -"
+      }
+      require: {
+        cel: "size(bytes(source)) >= 1 && size(bytes(source)) <= 128 && cel.bind(b, bytes(source), lists.range(size(b)).all(i, b.at(i) >= uint8(65) && b.at(i) <= uint8(90) || b.at(i) >= uint8(97) && b.at(i) <= uint8(122) || b.at(i) >= uint8(48) && b.at(i) <= uint8(57) || b.at(i) == uint8(46) || b.at(i) == uint8(95) || b.at(i) == uint8(58) || b.at(i) == uint8(47) || b.at(i) == uint8(32) || b.at(i) == uint8(45)))"
+        message: "Invalid event source: use letters, digits, spaces and . _ : / -"
+      }
+      require: {
+        cel: "!(cel.bind(b, bytes(source), size(b) >= 4 && lists.range(size(b)).all(i, i >= 4 || i == 0 && b.at(i) == uint8(97) || i == 1 && b.at(i) == uint8(119) || i == 2 && b.at(i) == uint8(115) || i == 3 && b.at(i) == uint8(46))))"
+        message: "The event source is reserved: \"aws.\" sources come from AWS services"
+      }
+      require: {
+        cel: "size(bytes(detail)) <= 250000"
+        message: "The event detail is over 250000 bytes; EventBridge accepts events up to 256 KB"
+      }
+      body: "PutEvent(bus, source, event_type, detail)"
+    };
+  }
+}
+
+message Event {
+  string bus = 1;
+  string source = 2;
+  string event_type = 3;
+  // The detail as JSON text.
+  string detail = 4;
+}
+
+message EventId {
+  string id = 1;
+}

@@ -31,6 +31,17 @@ func TestConformance(t *testing.T) {
 	check("eventType", CheckType)
 	check("eventSource", CheckSource)
 
+	publish := func(eventTypeName, source string) error {
+		bus, err := New("aws", WithDriver(&recordingDriver{}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = bus.Publish(context.Background(), eventTypeName, nil, WithSource(source))
+		return err
+	}
+	check("eventType", func(value string) error { return publish(value, DefaultSource) })
+	check("eventSource", func(value string) error { return publish("t", value) })
+
 	for _, c := range cases["bus"] {
 		var options []Option
 		if name, ok := c["name"].(string); ok {

@@ -27,6 +27,13 @@ def test_names():
                 assert got == c["out"] == c["in"]
 
 
+def test_publish_checks_names():
+    for c in CASES["eventType"]:
+        run(c, EventBus("aws", driver=Recording()).publish, c["in"])
+    for c in CASES["eventSource"]:
+        run(c, EventBus("aws", driver=Recording()).publish, "t", source=c["in"])
+
+
 def test_bus():
     for c in CASES["bus"]:
         run(c, EventBus, c["provider"], **({"name": c["name"]} if "name" in c else {}))

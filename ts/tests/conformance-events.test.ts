@@ -19,6 +19,21 @@ describe("events conformance", () => {
   test("eventType", () => run(cases.eventType, assertEventType));
   test("eventSource", () => run(cases.eventSource, assertEventSource));
 
+  test("publish checks types and sources", async () => {
+    const bus = new EventBus("aws", { driver: { publish: async () => "id-1" } });
+    const tables: [Case[], (value: string) => Promise<string>][] = [
+      [cases.eventType, (type) => bus.publish(type, {})],
+      [cases.eventSource, (source) => bus.publish("t", {}, { source })],
+    ];
+    for (const [table, publish] of tables) {
+      for (const raw of table) {
+        const c = expand(raw) as Case;
+        if ("error" in c) await expect(publish(c.in), String(c.in).slice(0, 40)).rejects.toThrow(c.error as string);
+        else expect(await publish(c.in)).toBe("id-1");
+      }
+    }
+  });
+
   test("bus", () => {
     expect(cases.bus.length).toBeGreaterThan(0);
     for (const c of cases.bus) {

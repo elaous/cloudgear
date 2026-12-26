@@ -29,8 +29,11 @@ func TestGeneratesOnlyTheNamedLanguages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{filepath.Join(root, "go/events/internal/cloudgearawsv1/events.go")}
-	if got := slices.Collect(maps.Keys(files)); !slices.Equal(got, want) {
+	want := []string{
+		filepath.Join(root, "go/blob/internal/cloudgearblobv1/blob.go"),
+		filepath.Join(root, "go/events/internal/cloudgearawsv1/events.go"),
+	}
+	if got := slices.Sorted(maps.Keys(files)); !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 	if _, err := generate("rust"); err == nil {

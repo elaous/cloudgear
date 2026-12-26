@@ -1,4 +1,5 @@
 import { timed } from "@cloudgear/debug";
+import { publish as publishToAws } from "./aws.gen";
 import { assertBusName, assertEventSource, assertEventType, createEventDriver, type EventDriver, type EventProvider } from "./driver";
 
 export { assertBusName, assertEventSource, assertEventType, createEventDriver, registerEventDriver } from "./driver";
@@ -7,9 +8,6 @@ export type { EventDriver, EventDriverFactory, EventDriverOptions, EventProvider
 export { EVENT_BUS_FIELDS, EVENT_PROVIDERS, EVENT_TRIGGER_FIELDS } from "./schema.gen";
 
 export const DEFAULT_SOURCE = "cloudgear";
-
-// PutEvents limit: 256 KB per entry, envelope included.
-const MAX_DETAIL_BYTES = 250_000;
 
 export interface EventBusOptions {
   // Literal only; omit for the account's default bus.
@@ -66,11 +64,15 @@ export class EventBus {
   }
 
   async publish(type: string, detail: unknown, options: { source?: string } = {}): Promise<string> {
-    assertEventType(type);
-    const source = assertEventSource(options.source ?? DEFAULT_SOURCE);
-    if (Buffer.byteLength(JSON.stringify(detail ?? null)) > MAX_DETAIL_BYTES) throw new Error(`The detail of ${type} is over ${MAX_DETAIL_BYTES} bytes; EventBridge accepts events up to 256 KB`);
-    const driver = await this.driver();
-    return timed("events", `publish ${type}`, () => driver.publish({ bus: this.location, source, type, detail }));
+    const text: string | undefined = JSON.stringify(detail ?? null);
+    if (text === undefined) throw new Error(`The detail of ${type} is not JSON`);
+    const host = {
+      putEvent: async (bus: string, source: string): Promise<string> => {
+        const driver = await this.driver();
+        return timed("events", `publish ${type}`, () => driver.publish({ bus, source, type, detail }));
+      },
+    };
+    return publishToAws(host, this.location, options.source ?? DEFAULT_SOURCE, type, text);
   }
 
   driver(): Promise<EventDriver> {

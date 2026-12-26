@@ -7,9 +7,10 @@ import threading
 from dataclasses import dataclass
 from typing import Any, Callable, Protocol
 
+from . import _events_aws
+
 PROVIDERS = ("aws",)
 DEFAULT_SOURCE = "cloudgear"
-_MAX_DETAIL_BYTES = 250_000
 
 _BUS_NAME = re.compile(r"[A-Za-z0-9._-]{1,200}")
 _TYPE = re.compile(r"[A-Za-z0-9._:/ -]{1,128}")
@@ -87,19 +88,12 @@ class EventBus:
 
     def publish(self, type: str, detail: Any = None, *, source: str | None = None) -> str:
         """Returns the event id."""
-        check_event_type(type)
-        source_ = check_event_source(DEFAULT_SOURCE if source is None else source)
         try:
             text = json.dumps(detail, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+            text.encode("utf-8")
         except (TypeError, ValueError) as error:
             raise ValueError(f"The detail of {type} is not JSON: {error}") from error
-        try:
-            size = len(text.encode("utf-8"))
-        except UnicodeEncodeError as error:
-            raise ValueError(f"The detail of {type} is not JSON: {error}") from error
-        if size > _MAX_DETAIL_BYTES:
-            raise ValueError(f"The detail of {type} is over {_MAX_DETAIL_BYTES} bytes; EventBridge accepts events up to 256 KB")
-        return self._driver_().publish(Event(self.location, source_, type, text))
+        return _events_aws.publish(_BusHost(self), self.location, DEFAULT_SOURCE if source is None else source, type, text)
 
     def _driver_(self) -> EventDriver:
         with self._lock:
@@ -115,3 +109,11 @@ class EventBus:
 
                     self._driver = EventBridgeDriver(self.region)
             return self._driver
+
+
+class _BusHost:
+    def __init__(self, bus: EventBus) -> None:
+        self.bus = bus
+
+    def put_event(self, bus: str, source: str, event_type: str, detail: str) -> str:
+        return self.bus._driver_().publish(Event(bus, source, event_type, detail))

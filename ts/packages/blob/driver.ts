@@ -52,5 +52,6 @@ export function assertS3BucketName(name: string): void {
 }
 
 export function parseBlobUri(provider: BlobProvider, uri: string): string {
-  return blobName(provider, uri);
+  // Unset env vars reach here from untyped callers.
+  return blobName(provider, `${uri}`);
 }

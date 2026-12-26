@@ -8,23 +8,23 @@
     },
     {
       "op": "delete",
-      "key": "@aws.ECR.registry.tranquilo/web",
+      "key": "@aws.ECR.registry.storefront/web",
       "kind": "resource",
       "changes": []
     },
     {
       "op": "delete",
-      "key": "@aws.ECR.registry.tranquilo/api",
+      "key": "@aws.ECR.registry.storefront/api",
       "kind": "resource",
       "changes": []
     },
     {
       "op": "delete",
-      "key": "@aws.ECR.registry.tranquilo/worker",
+      "key": "@aws.ECR.registry.storefront/worker",
       "kind": "resource",
       "changes": []
     }
   ],
-  "text": "    - @aws.Lambda ping\n    - @aws.ECR registry.tranquilo/web\n    - @aws.ECR registry.tranquilo/api\n    - @aws.ECR registry.tranquilo/worker\n\nPlan: 0 to create, 0 to update, 0 to replace, 4 to delete, 0 to forget.",
+  "text": "    - @aws.Lambda ping\n    - @aws.ECR registry.storefront/web\n    - @aws.ECR registry.storefront/api\n    - @aws.ECR registry.storefront/worker\n\nPlan: 0 to create, 0 to update, 0 to replace, 4 to delete, 0 to forget.",
   "permissions": "Permissions (+ granted, - revoked):\n  - @aws.Lambda ping\n      no permissions"
 }

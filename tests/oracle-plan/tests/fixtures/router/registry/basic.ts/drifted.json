@@ -2,7 +2,7 @@
   "actions": [
     {
       "op": "replace",
-      "key": "@aws.ECR.registry.tranquilo/web",
+      "key": "@aws.ECR.registry.storefront/web",
       "kind": "resource",
       "changes": [
         "physical_name"
@@ -10,13 +10,13 @@
     },
     {
       "op": "noop",
-      "key": "@aws.ECR.registry.tranquilo/api",
+      "key": "@aws.ECR.registry.storefront/api",
       "kind": "resource",
       "changes": []
     },
     {
       "op": "noop",
-      "key": "@aws.ECR.registry.tranquilo/worker",
+      "key": "@aws.ECR.registry.storefront/worker",
       "kind": "resource",
       "changes": []
     },
@@ -39,6 +39,6 @@
       "changes": []
     }
   ],
-  "text": "  -/+ @aws.ECR registry.tranquilo/web (physical_name)\n      @aws.ECR registry.tranquilo/api\n      @aws.ECR registry.tranquilo/worker\n    + @aws.Lambda ping\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 0 to update, 1 to replace, 1 to delete, 1 to forget.",
+  "text": "  -/+ @aws.ECR registry.storefront/web (physical_name)\n      @aws.ECR registry.storefront/api\n      @aws.ECR registry.storefront/worker\n    + @aws.Lambda ping\n    - @aws.S3 stray-one\n    ~ @aws.S3 stray-two (imported: removed from state only)\n\nPlan: 1 to create, 0 to update, 1 to replace, 1 to delete, 1 to forget.",
   "permissions": "Permissions (+ granted, - revoked):\n  + @aws.Lambda ping\n      no permissions"
 }

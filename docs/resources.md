@@ -9,7 +9,7 @@ refused until `cloudgear import` adopts it. Neon and aws (RDS for PostgreSQL) ar
 ```ts
 import { Database } from "@cloudgear/database";
 
-new Database("neon", "tranquilo-app", { region: "aws-us-east-1", postgres: 17 });
+new Database("neon", "storefront-app", { region: "aws-us-east-1", postgres: 17 });
 ```
 
 | Option | Meaning |
@@ -69,7 +69,7 @@ The first argument after the provider is the Neon project name, used as is.
 ```ts
 import { Registry } from "@cloudgear/registry";
 
-new Registry("aws", "tranquilo/web", { immutableTags: true });
+new Registry("aws", "storefront/web", { immutableTags: true });
 ```
 
 The second argument is the repository name, used as is (2-256 lowercase
@@ -111,7 +111,7 @@ Streams) is the first provider.
 ```ts
 import { Stream } from "@cloudgear/stream";
 
-new Stream("aws", "tranquilo-events", { shards: 2 });
+new Stream("aws", "storefront-events", { shards: 2 });
 ```
 
 The second argument is the stream name, used as is (1-128 letters, digits,

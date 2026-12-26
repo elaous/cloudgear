@@ -1,0 +1,102 @@
+{
+  "actions": [
+    {
+      "op": "noop",
+      "key": "@aws.S3.www.example.org",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.S3.static.media.example.org",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-storefront-api-index",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@7d6db8d8",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@1c340051",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@3e66bfaa",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@0f7afacc",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@579fd557",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@2532020b",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.www.example.org",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.static.media.example.org",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Certificate.api.example.org",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.www.example.org",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.static.media.example.org",
+      "kind": "resource",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.CloudFront.api.example.org",
+      "kind": "resource",
+      "changes": []
+    }
+  ],
+  "text": "      @aws.S3 www.example.org\n      @aws.S3 static.media.example.org\n      @aws.Lambda tests-fixtures-polymorph-storefront-api-index\n      @aws.Lambda tests-fixtures-polymorph-storefront-api-jobs-index\n      @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@7d6db8d8\n      @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@1c340051\n      @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@3e66bfaa\n      @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@0f7afacc\n      @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@579fd557\n      @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@2532020b\n      @aws.Certificate www.example.org\n      @aws.Certificate static.media.example.org\n      @aws.Certificate api.example.org\n      @aws.CloudFront www.example.org\n      @aws.CloudFront static.media.example.org\n      @aws.CloudFront api.example.org\n\nPlan: 0 to create, 0 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda tests-fixtures-polymorph-storefront-api-index\n      imported: its access is not managed by cloudgear\n    @aws.Lambda tests-fixtures-polymorph-storefront-api-jobs-index\n      imported: its access is not managed by cloudgear"
+}

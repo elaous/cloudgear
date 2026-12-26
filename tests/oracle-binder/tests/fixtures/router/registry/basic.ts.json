@@ -3,18 +3,18 @@
   {
    "name": "ping",
    "kind": "VariableDeclaration",
-   "at": 350,
+   "at": 353,
    "references": [
     {
      "file": "tests/fixtures/router/registry/basic.ts",
-     "at": 441
+     "at": 444
     }
    ]
   }
  ],
  "accesses": [
   {
-   "at": 421,
+   "at": 424,
    "package": "@cloudgear/functions",
    "name": "url",
    "kind": "MethodDeclaration",
@@ -30,21 +30,21 @@
    "kind": "ClassDeclaration"
   },
   {
-   "at": 228,
+   "at": 229,
    "new": true,
    "package": "@cloudgear/registry",
    "name": "Registry",
    "kind": "ClassDeclaration"
   },
   {
-   "at": 295,
+   "at": 297,
    "new": true,
    "package": "@cloudgear/registry",
    "name": "Registry",
    "kind": "ClassDeclaration"
   },
   {
-   "at": 369,
+   "at": 372,
    "new": false,
    "package": "@cloudgear/functions",
    "name": "url",
@@ -52,7 +52,7 @@
    "owner": "FunctionRouter"
   },
   {
-   "at": 369,
+   "at": 372,
    "new": true,
    "package": "@cloudgear/functions",
    "name": "FunctionRouter",
@@ -66,7 +66,7 @@
   }
  },
  "envAll": {
-  "357": {
+  "360": {
    "variables": {},
    "dynamic": []
   }

@@ -5,9 +5,9 @@
 project: "oracle"
 provider: "aws"
 resource {
-  name: "stream.tranquilo-events"
+  name: "stream.storefront-events"
   type: "@aws.Kinesis"
-  physical_name: "tranquilo-events"
+  physical_name: "storefront-events"
   dry: false
   source: "../../tests/fixtures/router/stream/basic.ts:4"
   options {

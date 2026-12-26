@@ -39,15 +39,15 @@
   {
     "kind": "resource",
     "type": "@aws.Schedule",
-    "name": "tests-fixtures-router-schedule-query@836419bb",
-    "physical_name": "oracle-tests-fixtures-router-schedule-query-836419bb",
+    "name": "tests-fixtures-router-schedule-query@acd053c1",
+    "physical_name": "oracle-tests-fixtures-router-schedule-query-acd053c1",
     "dry": false,
     "spec": {
-      "cron": "27 7 1 * *",
+      "cron": "12 6 3 * *",
       "query": {
-        "job": "db-backup"
+        "job": "export"
       },
-      "expression": "cron(27 7 1 * ? *)",
+      "expression": "cron(12 6 3 * ? *)",
       "function": "oracle-tests-fixtures-router-schedule-query",
       "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query"
     },
@@ -59,16 +59,16 @@
   {
     "kind": "resource",
     "type": "@aws.Schedule",
-    "name": "tests-fixtures-router-schedule-query@badbf69b",
-    "physical_name": "oracle-tests-fixtures-router-schedule-query-badbf69b",
+    "name": "tests-fixtures-router-schedule-query@6085ec92",
+    "physical_name": "oracle-tests-fixtures-router-schedule-query-6085ec92",
     "dry": false,
     "spec": {
-      "cron": "41 3 * * *",
+      "cron": "33 2 * * *",
       "query": {
-        "job": "db-backup",
-        "task": "reshuffle"
+        "job": "export",
+        "task": "compress"
       },
-      "expression": "cron(41 3 * * ? *)",
+      "expression": "cron(33 2 * * ? *)",
       "function": "oracle-tests-fixtures-router-schedule-query",
       "function_key": "@aws.Lambda.tests-fixtures-router-schedule-query"
     },

@@ -1,0 +1,169 @@
+{
+ "declarations": [
+  {
+   "name": "optional",
+   "kind": "VariableDeclaration",
+   "at": 6,
+   "references": [
+    {
+     "file": "tests/fixtures/polymorph/storefront/api/index.ts",
+     "at": 779
+    }
+   ]
+  },
+  {
+   "name": "handler",
+   "kind": "FunctionDeclaration",
+   "at": 268,
+   "references": []
+  }
+ ],
+ "accesses": [],
+ "calls": [],
+ "env": {
+  "handler": {
+   "variables": {
+    "ADMIN_EMAIL": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "CACHE_MAX_ITEMS": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "DB_CONNECTION_STRING": {
+     "required": true,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "DEFAULT_LOCALE": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "MAIL_SENDER": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "PAGE_TOKEN_KEY": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "PUBLIC_ORIGIN": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "RATE_LIMIT_REQUESTS": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "RATE_LIMIT_WINDOW_SECONDS": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "SEARCH_INDEX_NAME": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "TRACING_ENDPOINT": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ },
+ "envAll": {
+  "238": {
+   "variables": {
+    "ADMIN_EMAIL": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "CACHE_MAX_ITEMS": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "DB_CONNECTION_STRING": {
+     "required": true,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "DEFAULT_LOCALE": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "MAIL_SENDER": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "PAGE_TOKEN_KEY": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "PUBLIC_ORIGIN": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "RATE_LIMIT_REQUESTS": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "RATE_LIMIT_WINDOW_SECONDS": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "SEARCH_INDEX_NAME": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    },
+    "TRACING_ENDPOINT": {
+     "required": false,
+     "files": [
+      "tests/fixtures/polymorph/storefront/api/index.ts"
+     ]
+    }
+   },
+   "dynamic": []
+  }
+ }
+}

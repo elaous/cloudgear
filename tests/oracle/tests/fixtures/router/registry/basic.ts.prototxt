@@ -5,9 +5,9 @@
 project: "oracle"
 provider: "aws"
 resource {
-  name: "registry.tranquilo/web"
+  name: "registry.storefront/web"
   type: "@aws.ECR"
-  physical_name: "tranquilo/web"
+  physical_name: "storefront/web"
   dry: false
   source: "../../tests/fixtures/router/registry/basic.ts:4"
   options {
@@ -28,9 +28,9 @@ resource {
   }
 }
 resource {
-  name: "registry.tranquilo/api"
+  name: "registry.storefront/api"
   type: "@aws.ECR"
-  physical_name: "tranquilo/api"
+  physical_name: "storefront/api"
   dry: false
   source: "../../tests/fixtures/router/registry/basic.ts:5"
   options {
@@ -39,9 +39,9 @@ resource {
   }
 }
 resource {
-  name: "registry.tranquilo/worker"
+  name: "registry.storefront/worker"
   type: "@aws.ECR"
-  physical_name: "tranquilo/worker"
+  physical_name: "storefront/worker"
   dry: false
   source: "../../tests/fixtures/router/registry/basic.ts:6"
 }

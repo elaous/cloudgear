@@ -7,8 +7,8 @@ export default async function job(request: { query: Record<string, string> }) {
 new FunctionRouter("aws").url("GET", "/api/cron", "./query.ts", {
   request: true,
   schedule: [
-    { cron: cron`27 7 1 * *`, query: { job: "db-backup" } },
-    { cron: cron`41 3 * * *`, query: { job: "db-backup", task: "reshuffle" } },
+    { cron: cron`12 6 3 * *`, query: { job: "export" } },
+    { cron: cron`33 2 * * *`, query: { job: "export", task: "compress" } },
     cron`0 0 * * *`,
   ],
 });

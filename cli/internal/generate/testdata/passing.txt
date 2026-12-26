@@ -7,9 +7,9 @@ tests/fixtures/polymorph/platform/health.ts
 tests/fixtures/polymorph/platform/orders.ts
 tests/fixtures/polymorph/platform/setup.ts
 tests/fixtures/polymorph/platform/tick.ts
-tests/fixtures/polymorph/tranquilo/api/cron/index.ts
-tests/fixtures/polymorph/tranquilo/api/index.ts
-tests/fixtures/polymorph/tranquilo/setup.ts
+tests/fixtures/polymorph/storefront/api/jobs/index.ts
+tests/fixtures/polymorph/storefront/api/index.ts
+tests/fixtures/polymorph/storefront/setup.ts
 tests/fixtures/router/anymethod/api/index.ts
 tests/fixtures/router/anymethod/api/item.ts
 tests/fixtures/router/anymethod/bad-method.ts

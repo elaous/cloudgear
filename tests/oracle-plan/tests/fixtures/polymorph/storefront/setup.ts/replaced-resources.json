@@ -1,0 +1,130 @@
+{
+  "actions": [
+    {
+      "op": "replace",
+      "key": "@aws.S3.www.example.org",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.S3.static.media.example.org",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-storefront-api-index",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "noop",
+      "key": "@aws.Lambda.tests-fixtures-polymorph-storefront-api-jobs-index",
+      "kind": "function",
+      "changes": []
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@7d6db8d8",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@1c340051",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@3e66bfaa",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@0f7afacc",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@579fd557",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Schedule.tests-fixtures-polymorph-storefront-api-jobs-index@2532020b",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.www.example.org",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.static.media.example.org",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.Certificate.api.example.org",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.CloudFront.www.example.org",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.CloudFront.static.media.example.org",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    },
+    {
+      "op": "replace",
+      "key": "@aws.CloudFront.api.example.org",
+      "kind": "resource",
+      "changes": [
+        "physical_name"
+      ]
+    }
+  ],
+  "text": "  -/+ @aws.S3 www.example.org (physical_name)\n  -/+ @aws.S3 static.media.example.org (physical_name)\n      @aws.Lambda tests-fixtures-polymorph-storefront-api-index\n      @aws.Lambda tests-fixtures-polymorph-storefront-api-jobs-index\n  -/+ @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@7d6db8d8 (physical_name)\n  -/+ @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@1c340051 (physical_name)\n  -/+ @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@3e66bfaa (physical_name)\n  -/+ @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@0f7afacc (physical_name)\n  -/+ @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@579fd557 (physical_name)\n  -/+ @aws.Schedule tests-fixtures-polymorph-storefront-api-jobs-index@2532020b (physical_name)\n  -/+ @aws.Certificate www.example.org (physical_name)\n  -/+ @aws.Certificate static.media.example.org (physical_name)\n  -/+ @aws.Certificate api.example.org (physical_name)\n  -/+ @aws.CloudFront www.example.org (physical_name)\n  -/+ @aws.CloudFront static.media.example.org (physical_name)\n  -/+ @aws.CloudFront api.example.org (physical_name)\n\nPlan: 0 to create, 0 to update, 14 to replace, 0 to delete, 0 to forget.",
+  "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda tests-fixtures-polymorph-storefront-api-index\n      secret ssm /cloudgear/storefront-app/API_KEY as API_KEY\n      secret ssm /cloudgear/storefront-app/APP_STAGE as APP_STAGE\n      secret ssm /cloudgear/storefront-app/DB_CONNECTION_STRING as DB_CONNECTION_STRING\n      secret ssm /cloudgear/storefront-app/LOG_LEVEL as LOG_LEVEL\n      secret ssm /cloudgear/storefront-app/MAIL_API_KEY as MAIL_API_KEY\n      secret ssm /cloudgear/storefront-app/PAGE_TOKEN_KEY as PAGE_TOKEN_KEY\n      secret ssm /cloudgear/storefront-app/PAYMENT_SIGNING_KEY as PAYMENT_SIGNING_KEY\n      secret ssm /cloudgear/storefront-app/STORAGE_TOKEN as STORAGE_TOKEN\n      secret ssm /cloudgear/storefront-app/SUPPORT_ADDRESS as SUPPORT_ADDRESS\n      secret ssm /cloudgear/storefront-app/TRACING_ENDPOINT as TRACING_ENDPOINT\n    @aws.Lambda tests-fixtures-polymorph-storefront-api-jobs-index\n      secret ssm /cloudgear/storefront-app/APP_STAGE as APP_STAGE\n      secret ssm /cloudgear/storefront-app/ARCHIVE_ACCESS_KEY as ARCHIVE_ACCESS_KEY\n      secret ssm /cloudgear/storefront-app/CRON_SECRET as CRON_SECRET\n      secret ssm /cloudgear/storefront-app/DB_CONNECTION_STRING as DB_CONNECTION_STRING\n      secret ssm /cloudgear/storefront-app/LOG_LEVEL as LOG_LEVEL\n      secret ssm /cloudgear/storefront-app/MAIL_API_KEY as MAIL_API_KEY\n      secret ssm /cloudgear/storefront-app/PLATFORM_ACCOUNT as PLATFORM_ACCOUNT\n      secret ssm /cloudgear/storefront-app/PLATFORM_API_KEY as PLATFORM_API_KEY\n      secret ssm /cloudgear/storefront-app/PLATFORM_SITE as PLATFORM_SITE\n      secret ssm /cloudgear/storefront-app/STORAGE_TOKEN as STORAGE_TOKEN\n      secret ssm /cloudgear/storefront-app/SUPPORT_ADDRESS as SUPPORT_ADDRESS\n      secret ssm /cloudgear/storefront-app/TRACING_ENDPOINT as TRACING_ENDPOINT"
+}

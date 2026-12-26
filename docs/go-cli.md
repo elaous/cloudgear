@@ -902,7 +902,7 @@ features, and its README MUST say so. Most of its Go code (`syntax`, `eval`, `sc
 `cloudgear.binpb` are discarded. What is
 reusable is its `runtime/blob` and `runtime/secrets` drivers, validators and tests (about 1,140 non-test lines
 of Go, 765 of Python), the `CLOUDGEAR_BLOB_<NAME>` convention and the memory switches, and its test setups
-(platform, shop, tranquilo) as a scenario inventory for the oracle. They MUST move into this public repository so
+(platform, shop, storefront) as a scenario inventory for the oracle. They MUST move into this public repository so
 that users do not depend on a private one, and polymorph MUST NOT become a dependency. The schema additions of
 cloudgear PR 106 (`Access`, named intents) are unused by the new design; removing them is a breaking change under
 `buf breaking`, so it needs `reserved` fields or the owner's explicit decision.

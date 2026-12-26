@@ -3,13 +3,13 @@
   "project": "oracle",
   "provider": "aws",
   "entries": {
-    "@neon.Database.db.tranquilo-app": {
+    "@neon.Database.db.storefront-app": {
       "kind": "resource",
       "type": "@neon.Database",
-      "name": "db.tranquilo-app",
-      "physical_name": "tranquilo-app-old",
+      "name": "db.storefront-app",
+      "physical_name": "storefront-app-old",
       "spec": {
-        "physical_name": "tranquilo-app",
+        "physical_name": "storefront-app",
         "region": "",
         "options": {
           "allow_destroy": "true",
@@ -18,7 +18,7 @@
         }
       },
       "outputs": {
-        "id": "db.tranquilo-app-id"
+        "id": "db.storefront-app-id"
       },
       "deps": []
     },

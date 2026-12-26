@@ -2,7 +2,7 @@
   "actions": [
     {
       "op": "update",
-      "key": "@neon.Database.db.tranquilo-app",
+      "key": "@neon.Database.db.storefront-app",
       "kind": "resource",
       "changes": [
         "spec"
@@ -23,6 +23,6 @@
       "changes": []
     }
   ],
-  "text": "    ~ @neon.Database db.tranquilo-app (spec)\n    ~ @neon.Database db.analytics (spec)\n      @aws.Lambda ping\n\nPlan: 0 to create, 2 to update, 0 to replace, 0 to delete, 0 to forget.",
+  "text": "    ~ @neon.Database db.storefront-app (spec)\n    ~ @neon.Database db.analytics (spec)\n      @aws.Lambda ping\n\nPlan: 0 to create, 2 to update, 0 to replace, 0 to delete, 0 to forget.",
   "permissions": "Permissions (+ granted, - revoked):\n    @aws.Lambda ping\n      no permissions"
 }

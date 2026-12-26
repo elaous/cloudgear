@@ -98,6 +98,41 @@ describe("router.url(name).invoke()", () => {
     await expect(remote().url("echo").invoke()).rejects.toThrow(/^CG-010 cloudgear: invoke of "echo" failed: /);
   });
 
+  test("drops headers that describe the undecoded body", async () => {
+    globalThis.fetch = (async () => new Response("ok", { headers: { "content-encoding": "gzip", "content-length": "99", "x-kept": "1" } })) as unknown as typeof fetch;
+    const res = await remote().url("echo").invoke();
+    expect([res.headers.get("content-encoding"), res.headers.get("content-length"), res.headers.get("x-kept")]).toEqual([null, null, "1"]);
+  });
+
+  test("refuses headers that would break the envelope or signature", async () => {
+    const calls = capture();
+    for (const header of ["Content-Type", "X-Cloudgear-Route", "Host", "X-Amz-Date", "Authorization"]) {
+      await expect(remote().url("echo").invoke({}, { headers: { [header]: "x" } })).rejects.toThrow(/^CG-011 /);
+    }
+    expect(calls).toEqual([]);
+    await remote({ authenticated: "none" }).url("echo").invoke({}, { headers: { Authorization: "Bearer t" } });
+    expect(calls[0]!.headers.get("authorization")).toBe("Bearer t");
+  });
+
+  test("treats context and signal the same in both modes", async () => {
+    const local = router({ mode: "local" });
+    const context = { auth: { subject: "me", claims: { at: new Date(0) } } };
+    const res = await local.url("echo").invoke({}, { context });
+    expect(((await res.json()) as { context: { auth: { claims: { at: string } } } }).context.auth.claims.at).toBe("1970-01-01T00:00:00.000Z");
+    await expect(local.url("echo").invoke({}, { signal: AbortSignal.abort() })).rejects.toThrow(/^CG-010 /);
+  });
+
+  test("refuses values that are not JSON", async () => {
+    const cycle: Record<string, unknown> = {};
+    cycle.self = cycle;
+    for (const input of [cycle, { n: 1n }, new Map(), new Set()]) await expect(router({ mode: "local" }).url("echo").invoke(input)).rejects.toThrow(/^CG-005 /);
+  });
+
+  test("registers, not looks up, when a path argument is undefined", () => {
+    const missing = undefined as unknown as string;
+    expect(() => new FunctionRouter("aws").url("GET", missing, echo)).toThrow();
+  });
+
   test("refuses to run in process inside a function unless mode is local", async () => {
     process.env.AWS_LAMBDA_FUNCTION_NAME = "caller";
     await expect(router({ endpoints: {} }).url("echo").invoke()).rejects.toThrow(/^CG-009 /);

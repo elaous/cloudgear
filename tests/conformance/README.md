@@ -16,7 +16,14 @@ The TypeScript package is the oracle: a case MUST pass `bun test` before it is a
 | `mail.json` | `ts/tests/conformance-mail.test.ts` | `go/mail/conformance_test.go` | `python/tests/test_conformance_mail.py` |
 | `table.json` | `ts/tests/conformance-table.test.ts` | `go/table/conformance_test.go` | `python/tests/test_conformance_table.py` |
 | `cron.json` | `ts/tests/conformance-cron.test.ts` | `go/functions/cron_router_conformance_test.go` | `python/tests/test_conformance_cron_router.py` |
+| `drivers.json` | `ts/tests/driver-suite.test.ts` | `go/driversuite/driversuite_test.go` and `driversuite_test.go` in `secrets`, `table` and `dns` | `python/tests/test_driver_suite.py` |
 | `router.json` | `ts/tests/conformance-router.test.ts` | `go/functions/cron_router_conformance_test.go` | `python/tests/test_conformance_cron_router.py` |
+
+`drivers.json` holds the driver suite: steps to run against a blob, secrets, table or DNS driver, each with the `out` it returns. `{run}` is a name unique to the run and `{zone}` the DNS zone. The libraries ship copies, because this directory is not part of them; after a change you MUST copy the file, and each runner fails when its copy differs:
+
+```sh
+for dir in ts/packages/driver-suite go/driversuite python/src/cloudgear/driver_suite; do cp tests/conformance/drivers.json $dir/; done
+```
 
 `dns.json` also holds `vercel`: a Vercel DNS driver call (`upsert`, `get` or `remove`) against a fake API serving `pages` of records, and the `calls` it makes (method, path without query, body) or the `error` it raises. The TypeScript, Go and Python runtimes and `cli/internal/drivers/dns/vercel_conformance_test.go` run it.
 

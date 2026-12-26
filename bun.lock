@@ -19,6 +19,7 @@
         "@cloudgear/database": "workspace:*",
         "@cloudgear/debug": "workspace:*",
         "@cloudgear/dns": "workspace:*",
+        "@cloudgear/driver-suite": "workspace:*",
         "@cloudgear/events": "workspace:*",
         "@cloudgear/functions": "workspace:*",
         "@cloudgear/iam": "workspace:*",
@@ -111,6 +112,16 @@
       "optionalPeers": [
         "@aws-sdk/client-route-53",
       ],
+    },
+    "ts/packages/driver-suite": {
+      "name": "@cloudgear/driver-suite",
+      "version": "0.3.0",
+      "dependencies": {
+        "@cloudgear/blob": "workspace:*",
+        "@cloudgear/dns": "workspace:*",
+        "@cloudgear/secrets": "workspace:*",
+        "@cloudgear/table": "workspace:*",
+      },
     },
     "ts/packages/events": {
       "name": "@cloudgear/events",
@@ -324,6 +335,8 @@
     "@cloudgear/debug": ["@cloudgear/debug@workspace:ts/packages/debug"],
 
     "@cloudgear/dns": ["@cloudgear/dns@workspace:ts/packages/dns"],
+
+    "@cloudgear/driver-suite": ["@cloudgear/driver-suite@workspace:ts/packages/driver-suite"],
 
     "@cloudgear/events": ["@cloudgear/events@workspace:ts/packages/events"],
 

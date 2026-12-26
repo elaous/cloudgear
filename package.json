@@ -48,6 +48,7 @@
     "@cloudgear/database": "workspace:*",
     "@cloudgear/debug": "workspace:*",
     "@cloudgear/dns": "workspace:*",
+    "@cloudgear/driver-suite": "workspace:*",
     "@cloudgear/events": "workspace:*",
     "@cloudgear/functions": "workspace:*",
     "@cloudgear/iam": "workspace:*",

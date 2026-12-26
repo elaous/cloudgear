@@ -1,5 +1,6 @@
 import type { S3Client } from "@aws-sdk/client-s3";
 import { debug, timed } from "@cloudgear/debug";
+import { normalizeBlobPath } from "./blob.gen";
 import {
   createBlobDriver,
   parseBlobUri,
@@ -20,6 +21,7 @@ export {
   SITE_FILES_FIELDS,
 } from "./schema.gen";
 
+export { normalizeBlobPath };
 export { assertS3BucketName, registerBlobDriver, parseBlobUri, S3_BUCKET_NAME, URI_SCHEMES } from "./driver";
 export type { BlobData, BlobDriver, BlobDriverFactory, BlobDriverOptions, BlobProvider } from "./driver";
 
@@ -167,22 +169,6 @@ export function assertWebSiteDocuments(options: { indexDocument?: string; errorD
   const { indexDocument, errorDocument } = options;
   if (indexDocument !== undefined && (indexDocument.length < 1 || indexDocument.length > 255 || indexDocument.includes("/"))) throw new Error(`${at}: indexDocument must be a file name without "/", such as "index.html"`);
   if (errorDocument !== undefined && (errorDocument.length < 1 || errorDocument.length > 1024 || errorDocument.startsWith("/") || errorDocument.includes("\n") || errorDocument.includes("\r"))) throw new Error(`${at}: errorDocument must be a key that does not start with "/", such as "404.html"`);
-}
-
-// Prefix gets a trailing slash; bucket root is an empty string.
-export function normalizeBlobPath(path: string): string {
-  let start = 0;
-  while (path[start] === "/") start++;
-  let end = path.length;
-  while (end > start && path[end - 1] === "/") end--;
-  const trimmed = path.slice(start, end);
-  if (!trimmed) return "";
-  if (trimmed.split("/").some((segment) => segment === "" || segment === "." || segment === "..")) {
-    throw new Error(`Invalid blob path "${path}": empty, "." and ".." segments are not allowed`);
-  }
-  // Wildcards and `$` widen or expand the IAM resource.
-  if (/[*?$]/.test(trimmed)) throw new Error(`Invalid blob path "${path}": "*", "?" and "$" are not allowed`);
-  return `${trimmed}/`;
 }
 
 // Runtime no-op; `cloudgear generate` reads it.

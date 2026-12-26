@@ -14,10 +14,18 @@ import (
 
 const root = "../.."
 
-var targets = map[string]string{
-	"go/cloudgearawsv1/events.go":       "go/events/internal/cloudgearawsv1/events.go",
-	"python/cloudgear_aws_v1/events.py": "python/src/cloudgear/_events_aws.py",
-	"typescript/events.ts":              "ts/packages/events/aws.gen.ts",
+// targets maps each definition's outputs to repository paths.
+var targets = map[string]map[string]string{
+	"clients/aws/events.proto": {
+		"go/cloudgearawsv1/events.go":       "go/events/internal/cloudgearawsv1/events.go",
+		"python/cloudgear_aws_v1/events.py": "python/src/cloudgear/_events_aws.py",
+		"typescript/events.ts":              "ts/packages/events/aws.gen.ts",
+	},
+	"clients/blob/blob.proto": {
+		"go/cloudgearblobv1/blob.go":       "go/blob/internal/cloudgearblobv1/blob.go",
+		"python/cloudgear_blob_v1/blob.py": "python/src/cloudgear/_blob_checks.py",
+		"typescript/blob.ts":               "ts/packages/blob/blob.gen.ts",
+	},
 }
 
 var languages = []string{"go", "python", "typescript"}
@@ -32,22 +40,24 @@ func generate(wanted ...string) (map[string]string, error) {
 			return nil, fmt.Errorf("no client for %q; choose from %s", language, strings.Join(languages, ", "))
 		}
 	}
-	sources, err := compile.File(filepath.Join(root, "clients/aws/events.proto"), wanted...)
-	if err != nil {
-		return nil, err
-	}
 	files := map[string]string{}
-	for name, source := range sources {
-		target, ok := targets[name]
-		if !ok {
-			return nil, fmt.Errorf("no target for %s", name)
+	for definition, outputs := range targets {
+		sources, err := compile.File(filepath.Join(root, definition), wanted...)
+		if err != nil {
+			return nil, err
 		}
-		files[filepath.Join(root, target)] = source
-	}
-	for name := range targets {
-		language, _, _ := strings.Cut(name, "/")
-		if _, ok := sources[name]; !ok && slices.Contains(wanted, language) {
-			return nil, fmt.Errorf("nothing generated for %s", name)
+		for name, source := range sources {
+			target, ok := outputs[name]
+			if !ok {
+				return nil, fmt.Errorf("no target for %s", name)
+			}
+			files[filepath.Join(root, target)] = source
+		}
+		for name := range outputs {
+			language, _, _ := strings.Cut(name, "/")
+			if _, ok := sources[name]; !ok && slices.Contains(wanted, language) {
+				return nil, fmt.Errorf("nothing generated for %s", name)
+			}
 		}
 	}
 	return files, nil

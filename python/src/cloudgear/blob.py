@@ -6,12 +6,10 @@ import re
 import threading
 from typing import Any, Callable, Protocol, Union
 
+from . import _blob_checks
+
 PROVIDERS = ("aws", "gcp", "azure")
 URI_SCHEMES = {"aws": "s3", "gcp": "gs", "azure": "az"}
-
-_S3_BUCKET = re.compile(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]")
-_URI = re.compile(r"([a-z0-9]*)://([^/]+)")
-_WILDCARDS = re.compile(r"[*?$]")
 
 BlobData = Union[str, bytes, bytearray, memoryview, dict, list, int, float, bool, None]
 
@@ -37,32 +35,16 @@ class BlobDriver(Protocol):
 
 
 def check_s3_bucket_name(name: str) -> None:
-    if not _S3_BUCKET.fullmatch(name):
-        raise ValueError(f'Invalid S3 bucket name "{name}": use 3-63 lowercase letters, digits, dots and hyphens')
+    _blob_checks.s3_bucket_name(name)
 
 
 def parse_blob_uri(provider: str, uri: str) -> str:
-    match = _URI.fullmatch(uri)
-    if not match:
-        raise ValueError(f'Invalid blob URI "{uri}", expected "://name" or "{URI_SCHEMES.get(provider, "")}://name"')
-    scheme, name = match.groups()
-    if scheme and scheme != URI_SCHEMES.get(provider):
-        raise ValueError(f'Blob URI "{uri}" uses scheme "{scheme}", provider "{provider}" expects "{URI_SCHEMES.get(provider)}"')
-    if provider == "aws":
-        check_s3_bucket_name(name)
-    return name
+    return _blob_checks.parse_blob_uri(provider, uri)
 
 
 def normalize_blob_path(path: str) -> str:
     """Gives a path a trailing slash; the bucket root is an empty string."""
-    trimmed = path.strip("/")
-    if not trimmed:
-        return ""
-    if any(segment in ("", ".", "..") for segment in trimmed.split("/")):
-        raise ValueError(f'Invalid blob path "{path}": empty, "." and ".." segments are not allowed')
-    if _WILDCARDS.search(trimmed):
-        raise ValueError(f'Invalid blob path "{path}": "*", "?" and "$" are not allowed')
-    return trimmed + "/"
+    return _blob_checks.normalize_blob_path(path)
 
 
 def _encode_component(value: str) -> str:

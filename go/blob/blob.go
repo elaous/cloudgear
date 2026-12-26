@@ -13,10 +13,9 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf8"
-)
 
-// Provider schemes of a blob URI.
-var uriSchemes = map[string]string{"aws": "s3", "gcp": "gs", "azure": "az"}
+	"github.com/elaous/cloudgear/go/blob/internal/cloudgearblobv1"
+)
 
 // Driver is the provider behind a Store.
 type Driver interface {
@@ -84,58 +83,22 @@ type Store struct {
 	opened   bool
 }
 
-var (
-	s3BucketName    = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$`)
-	uriPattern      = regexp.MustCompile(`^([a-z0-9]*)://([^/]+)$`)
-	nonAlphanumeric = regexp.MustCompile(`[^A-Z0-9]`)
-	pathWildcards   = regexp.MustCompile(`[*?$]`)
-)
+var nonAlphanumeric = regexp.MustCompile(`[^A-Z0-9]`)
 
 // CheckS3BucketName reports why an S3 bucket name is not allowed.
 func CheckS3BucketName(name string) error {
-	if !s3BucketName.MatchString(name) {
-		return fmt.Errorf(`Invalid S3 bucket name %q: use 3-63 lowercase letters, digits, dots and hyphens`, name)
-	}
-	return nil
+	_, err := cloudgearblobv1.S3BucketName(name)
+	return err
 }
 
 // ParseURI returns the bucket name of "scheme://name" or "://name".
 func ParseURI(provider, uri string) (string, error) {
-	scheme, known := uriSchemes[provider]
-	match := uriPattern.FindStringSubmatch(uri)
-	if match == nil {
-		expected := ""
-		if known {
-			expected = scheme
-		}
-		return "", fmt.Errorf(`Invalid blob URI %q, expected "://name" or "%s://name"`, uri, expected)
-	}
-	if match[1] != "" && match[1] != scheme {
-		return "", fmt.Errorf(`Blob URI %q uses scheme %q, provider %q expects %q`, uri, match[1], provider, scheme)
-	}
-	if provider == "aws" {
-		if err := CheckS3BucketName(match[2]); err != nil {
-			return "", err
-		}
-	}
-	return match[2], nil
+	return cloudgearblobv1.ParseBlobURI(provider, uri)
 }
 
 // NormalizePath gives a path a trailing slash; the bucket root is an empty string.
 func NormalizePath(path string) (string, error) {
-	trimmed := strings.Trim(path, "/")
-	if trimmed == "" {
-		return "", nil
-	}
-	for _, segment := range strings.Split(trimmed, "/") {
-		if segment == "" || segment == "." || segment == ".." {
-			return "", fmt.Errorf(`Invalid blob path %q: empty, "." and ".." segments are not allowed`, path)
-		}
-	}
-	if pathWildcards.MatchString(trimmed) {
-		return "", fmt.Errorf(`Invalid blob path %q: "*", "?" and "$" are not allowed`, path)
-	}
-	return trimmed + "/", nil
+	return cloudgearblobv1.NormalizeBlobPath(path)
 }
 
 // New checks the declaration the way the TypeScript BlobStore does.

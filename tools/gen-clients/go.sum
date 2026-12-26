@@ -8,8 +8,8 @@ github.com/bufbuild/protocompile v0.14.1 h1:iA73zAf/fyljNjQKwYzUHD6AD4R8KMasmwa/
 github.com/bufbuild/protocompile v0.14.1/go.mod h1:ppVdAIhbr2H8asPk6k4pY7t9zB1OU5DoEw9xY/FUi1c=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/elaous/polymorph v0.0.0-20261226195158-007448048e95 h1:N87eqt2EM2sPVu+FF8gedwfmwqUrs24E7Yw4MZFEfPA=
-github.com/elaous/polymorph v0.0.0-20261226195158-007448048e95/go.mod h1:gciLaJ52viaSRRDLnAtwgajcDJWlm8iWbcFo+Z8YZi4=
+github.com/elaous/polymorph v0.0.0-20261226230113-79a7da10ed16 h1:nR9J2F0ayYPguF5MvmfBAfN+ae8vsOnQv/P0zPIOPik=
+github.com/elaous/polymorph v0.0.0-20261226230113-79a7da10ed16/go.mod h1:gciLaJ52viaSRRDLnAtwgajcDJWlm8iWbcFo+Z8YZi4=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=

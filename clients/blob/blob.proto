@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package cloudgear.blob.v1;
+
+import "polymorph/v1/function.proto";
+
+service BlobNames {
+  // Returns a valid S3 bucket name unchanged.
+  rpc S3BucketName(Name) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "name.matches('^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$')"
+        message_cel: "'Invalid S3 bucket name \"' + name + '\": use 3-63 lowercase letters, digits, dots and hyphens'"
+      }
+      body: "name"
+    };
+  }
+
+  // Returns the bucket name of "scheme://name" or "://name".
+  rpc ParseBlobUri(Uri) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "cel.bind(p, uri.split('://'), size(p) == 2 && p[0].matches('^[a-z0-9]*$') && p[1].matches('^[^/]+$'))"
+        message_cel: "'Invalid blob URI \"' + uri + '\", expected \"://name\" or \"' + (provider == 'aws' ? 's3' : provider == 'gcp' ? 'gs' : provider == 'azure' ? 'az' : '') + '://name\"'"
+      }
+      require: {
+        cel: "cel.bind(s, uri.split('://')[0], s == '' || s == (provider == 'aws' ? 's3' : provider == 'gcp' ? 'gs' : provider == 'azure' ? 'az' : ''))"
+        message_cel: "'Blob URI \"' + uri + '\" uses scheme \"' + uri.split('://')[0] + '\", provider \"' + provider + '\" expects \"' + (provider == 'aws' ? 's3' : provider == 'gcp' ? 'gs' : provider == 'azure' ? 'az' : '') + '\"'"
+      }
+      body: "provider == 'aws' ? S3BucketName(uri.split('://')[1]) : uri.split('://')[1]"
+    };
+  }
+
+  // Gives a path a trailing slash; the bucket root is empty.
+  rpc NormalizeBlobPath(Path) returns (Path) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "cel.bind(t, path.strip('/'), t == '' || !t.split('/').exists(s, s == '' || s == '.' || s == '..'))"
+        message_cel: "'Invalid blob path \"' + path + '\": empty, \".\" and \"..\" segments are not allowed'"
+      }
+      require: {
+        cel: "!path.contains('*') && !path.contains('?') && !path.contains('$')"
+        message_cel: "'Invalid blob path \"' + path + '\": \"*\", \"?\" and \"$\" are not allowed'"
+      }
+      body: "cel.bind(t, path.strip('/'), t == '' ? '' : t + '/')"
+    };
+  }
+}
+
+message Name {
+  string name = 1;
+}
+
+message Uri {
+  string provider = 1;
+  string uri = 2;
+}
+
+message Path {
+  string path = 1;
+}

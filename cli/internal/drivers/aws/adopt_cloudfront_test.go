@@ -150,6 +150,29 @@ func TestCloudFrontAdoptRecognisesADistributionThatAlreadyMatches(t *testing.T) 
 	}
 }
 
+func TestHeadersPolicyNotesNameEveryBehaviorThatLosesOne(t *testing.T) {
+	behavior := func(pattern, policy string) any {
+		return map[string]any{"PathPattern": pattern, "ResponseHeadersPolicyId": policy}
+	}
+	config := jsonMap{
+		"DefaultCacheBehavior": map[string]any{"ResponseHeadersPolicyId": "a"},
+		"CacheBehaviors":       map[string]any{"Items": []any{behavior("/items/*", "b"), behavior("/kept/*", "c"), behavior("/same/*", "new")}},
+	}
+	attached := []attachedOrigin{{ID: "x", Behavior: []attachedBehavior{{PathPattern: "/kept/*"}}}}
+	notes := strings.Join(headersPolicyNotes(config, "new", attached), "\n")
+	for _, part := range []string{"(a) will be replaced by new", "(b) on /items/* will be replaced by new"} {
+		if !strings.Contains(notes, part) {
+			t.Errorf("missing %q in\n%s", part, notes)
+		}
+	}
+	if strings.Contains(notes, "/kept/") || strings.Contains(notes, "/same/") {
+		t.Error(notes)
+	}
+	if got := headersPolicyNotes(config, "", nil); len(got) != 4 || !strings.Contains(got[0], "(a) will be removed") {
+		t.Error(got)
+	}
+}
+
 func TestCloudFrontAdoptByARNChecksTheAliases(t *testing.T) {
 	h := edgeHarness(t)
 	h.cloud.on["GetDistribution"] = func(any) (any, error) {

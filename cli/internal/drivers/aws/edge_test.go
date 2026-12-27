@@ -522,6 +522,9 @@ func TestCloudFrontUpdateKeepsUnmanagedSettingsAndDropsUnusedFunctions(t *testin
 	if *update.IfMatch != "e1" || *c.CallerReference != "ref-1" || *c.WebACLId != "acl-1" || !*c.Staging || *c.ContinuousDeploymentPolicyId != "cdp" {
 		t.Fatalf("%+v", c)
 	}
+	if strings.Contains(strings.Join(h.logs, "\n"), "has no web ACL") {
+		t.Fatal(h.logs)
+	}
 	got := outputsMap(out)
 	if got["oac_lambda"] != "" || got["route_function"] != "" || got["id"] != "E1" {
 		t.Fatal(got)

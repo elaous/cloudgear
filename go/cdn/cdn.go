@@ -14,6 +14,7 @@ import (
 	"sync"
 
 	"github.com/elaous/cloudgear/go/blob"
+	"github.com/elaous/cloudgear/go/cdn/internal/cloudgearcdnv1"
 	"github.com/elaous/cloudgear/go/dns"
 	"github.com/elaous/cloudgear/go/functions"
 	"github.com/elaous/cloudgear/go/internal/httpx"
@@ -106,20 +107,24 @@ func New(provider string, cert *Cert, options Options) (*CDN, error) {
 	if cert == nil {
 		return nil, errors.New("A CDN needs a Cert")
 	}
-	if !supported(provider) {
-		return nil, fmt.Errorf("CDN provider %q is not supported yet (supported: %s)", provider, supportedProviders)
+	if _, err := cloudgearcdnv1.SupportedProvider("CDN", provider); err != nil {
+		return nil, err
 	}
-	if cert.Provider != provider {
-		return nil, fmt.Errorf("The CDN uses provider %q but its certificate uses %q", provider, cert.Provider)
+	if _, err := cloudgearcdnv1.SameProvider(provider, "certificate", cert.Provider); err != nil {
+		return nil, err
 	}
 	if (options.Bucket == nil) == (options.Router == nil) {
 		return nil, errors.New("A CDN serves either a bucket or a router: give exactly one of `Bucket` and `Router`")
 	}
-	if options.Bucket != nil && options.Bucket.Provider() != provider {
-		return nil, fmt.Errorf("The CDN uses provider %q but its bucket uses %q", provider, options.Bucket.Provider())
+	if options.Bucket != nil {
+		if _, err := cloudgearcdnv1.SameProvider(provider, "bucket", options.Bucket.Provider()); err != nil {
+			return nil, err
+		}
 	}
-	if options.Router != nil && options.Router.Provider != provider {
-		return nil, fmt.Errorf("The CDN uses provider %q but its router uses %q", provider, options.Router.Provider)
+	if options.Router != nil {
+		if _, err := cloudgearcdnv1.SameProvider(provider, "router", options.Router.Provider); err != nil {
+			return nil, err
+		}
 	}
 	if provider == "gcp" {
 		if options.Router != nil {
@@ -154,16 +159,16 @@ func New(provider string, cert *Cert, options Options) (*CDN, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !dns.WildcardCovers(domain, host) {
-			return nil, fmt.Errorf("%q is not covered by %q: a wildcard covers exactly one label", host, domain)
+		if _, err := cloudgearcdnv1.CoveredHost(dns.WildcardCovers(domain, host), host, domain); err != nil {
+			return nil, err
 		}
 	} else if options.Domain != "" {
 		host, err := dns.NormalizeHostname(options.Domain)
 		if err != nil {
 			return nil, err
 		}
-		if host != domain {
-			return nil, fmt.Errorf("The CDN's domain %q is not the Cert's %q; use a wildcard Cert to serve other hostnames", options.Domain, domain)
+		if _, err := cloudgearcdnv1.CertHost(options.Domain, host, domain); err != nil {
+			return nil, err
 		}
 	}
 	return &CDN{Provider: provider, Cert: cert, Options: options, driver: options.Driver}, nil

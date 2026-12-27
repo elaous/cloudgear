@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/elaous/cloudgear/go/events/internal/cloudgearawsv1"
+	"github.com/elaous/cloudgear/go/internal/cloudgearawsv1"
 )
 
 // DefaultSource is the source of an event that names none.

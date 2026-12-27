@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"os"
 	"time"
+
+	"github.com/elaous/cloudgear/go/internal/cloudgeargandiv1"
 )
 
 const (
@@ -131,11 +133,5 @@ func (g *gandiDriver) call(ctx context.Context, method, name string, recordType 
 }
 
 func gandiFormat(recordType RecordType, value string) string {
-	switch recordType {
-	case CNAME:
-		return withTrailingDot(value)
-	case TXT:
-		return quoteTXT(value)
-	}
-	return value
+	return cloudgeargandiv1.GandiValue(string(recordType), value)
 }

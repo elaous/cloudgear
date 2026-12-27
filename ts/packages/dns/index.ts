@@ -11,6 +11,7 @@ import {
   type DnsRecord,
   type DnsRecordType,
 } from "./driver";
+import { nameInZone } from "./dns.gen";
 
 export { DNS_FIELDS, DNS_PROVIDERS } from "./schema.gen";
 export { createDnsDriver, registerDnsDriver, normalizeCertDomain, normalizeHostname, normalizeRecordName, relativeName, isWithinZone, isWildcardDomain, wildcardCovers } from "./driver";
@@ -85,8 +86,7 @@ export class DNS {
 
   private checkedName(name: string): string {
     const normalized = normalizeRecordName(name);
-    if (!isWithinZone(normalized, this.zone)) throw new Error(`"${normalized}" is not inside zone "${this.zone}"`);
-    return normalized;
+    return nameInZone(normalized, this.zone);
   }
 
   private driver(): Promise<DnsDriver> {

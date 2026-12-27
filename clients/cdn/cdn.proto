@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package cloudgear.cdn.v1;
+
+import "polymorph/v1/function.proto";
+
+service CdnChecks {
+  // Returns a supported certificate or CDN provider.
+  rpc SupportedProvider(Provider) returns (ProviderName) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "provider == 'aws' || provider == 'gcp'"
+        message_cel: "kind + ' provider \"' + provider + '\" is not supported yet (supported: aws, gcp)'"
+      }
+      body: "provider"
+    };
+  }
+
+  // Checks that a part of a CDN uses its provider.
+  rpc SameProvider(Part) returns (ProviderName) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "provider == other"
+        message_cel: "'The CDN uses provider \"' + provider + '\" but its ' + part + ' uses \"' + other + '\"'"
+      }
+      body: "provider"
+    };
+  }
+
+  // Checks the hostname a wildcard certificate serves.
+  rpc CoveredHost(Covered) returns (ProviderName) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "covered"
+        message_cel: "'\"' + host + '\" is not covered by \"' + cert_domain + '\": a wildcard covers exactly one label'"
+      }
+      body: "host"
+    };
+  }
+
+  // Checks a CDN's domain against its certificate's.
+  rpc CertHost(Named) returns (ProviderName) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "host == cert_domain"
+        message_cel: "'The CDN\\'s domain \"' + given + '\" is not the Cert\\'s \"' + cert_domain + '\"; use a wildcard Cert to serve other hostnames'"
+      }
+      body: "host"
+    };
+  }
+}
+
+message Provider {
+  string kind = 1;
+  string provider = 2;
+}
+
+message Part {
+  string provider = 1;
+  string part = 2;
+  string other = 3;
+}
+
+message Covered {
+  bool covered = 1;
+  string host = 2;
+  string cert_domain = 3;
+}
+
+message Named {
+  string given = 1;
+  string host = 2;
+  string cert_domain = 3;
+}
+
+message ProviderName {
+  string name = 1;
+}

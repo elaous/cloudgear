@@ -10,10 +10,10 @@ from pathlib import Path
 from typing import Any, Callable, Protocol
 from urllib.parse import urlencode, quote, urlsplit
 
+from . import _aws, _cdn_checks, _gcp
 from .dns import DNS, is_wildcard_domain, normalize_hostname, wildcard_covers
 from .fetch import FetchResponse, _send
 
-SUPPORTED = ("aws", "gcp")
 ACM_REGION = "us-east-1"
 PRICE_CLASSES = ("PriceClass_100", "PriceClass_200", "PriceClass_All")
 METHOD_ROUTINGS = ("function",)
@@ -71,15 +71,6 @@ def reset_memory() -> None:
         _memory_sites.clear()
 
 
-_ACM_STATES = {
-    "ISSUED": "issued",
-    "PENDING_VALIDATION": "pending",
-    "FAILED": "failed",
-    "VALIDATION_TIMED_OUT": "failed",
-    "REVOKED": "failed",
-    "INACTIVE": "failed",
-    "EXPIRED": "failed",
-}
 _ALL_STATUSES = ["PENDING_VALIDATION", "ISSUED", "INACTIVE", "EXPIRED", "VALIDATION_TIMED_OUT", "REVOKED", "FAILED"]
 _RANK = {"none": 0, "failed": 1, "pending": 2, "issued": 3}
 
@@ -111,7 +102,7 @@ class AcmCertDriver:
                 if summary.get("DomainName") != domain or not summary.get("CertificateArn"):
                     continue
                 created = summary["CreatedAt"].timestamp() * 1000 if summary.get("CreatedAt") else 0
-                candidate = (summary["CertificateArn"], created, _ACM_STATES.get(summary.get("Status", ""), "pending"))
+                candidate = (summary["CertificateArn"], created, _aws.acm_cert_state(summary.get("Status", "")))
                 if best is None or _RANK[candidate[2]] > _RANK[best[2]] or (_RANK[candidate[2]] == _RANK[best[2]] and candidate[1] > best[1]):
                     best = candidate
             token = page.get("NextToken")
@@ -133,7 +124,7 @@ class CloudFrontCdnDriver:
             listing = page.get("DistributionList") or {}
             for item in listing.get("Items") or []:
                 if domain in (item.get("Aliases") or {}).get("Items", []):
-                    state = "deployed" if item.get("Status") == "Deployed" else "deploying"
+                    state = _aws.cloud_front_state(item.get("Status", ""))
                     return CdnInfo(state, item.get("Id"), f"https://{item['DomainName']}")
             marker = listing.get("NextMarker") if listing.get("IsTruncated") else None
             if not marker:
@@ -199,9 +190,6 @@ class GcpCdnDriver:
         return CdnInfo("deployed", rule.get("name"), f"https://{domain}") if rule is not None else CdnInfo("none")
 
 
-_GCP_STATES = {"ACTIVE": "issued", "PROVISIONING": "pending", "FAILED": "failed"}
-
-
 class GcpCertDriver:
     def __init__(self, auth: Any = None) -> None:
         self._auth = auth or _GoogleRequester()
@@ -213,7 +201,7 @@ class GcpCertDriver:
         )
         if found is None:
             return CertInfo("none")
-        return CertInfo(_GCP_STATES.get((found.get("managed") or {}).get("state", ""), "pending"), found.get("name"))
+        return CertInfo(_gcp.gcp_cert_state((found.get("managed") or {}).get("state", "")), found.get("name"))
 
 
 _cert_factories: dict[str, Callable[[str | None], CertDriver]] = {
@@ -252,16 +240,11 @@ def create_cdn_driver(provider: str) -> CdnDriver:
     return factory()
 
 
-def _assert_supported(kind: str, provider: str) -> None:
-    if provider not in SUPPORTED:
-        raise ValueError(f'{kind} provider "{provider}" is not supported yet (supported: {", ".join(SUPPORTED)})')
-
-
 class Cert:
     """Does nothing until `status()` is called."""
 
     def __init__(self, provider: str, dns: DNS, *, region: str | None = None, driver: CertDriver | None = None) -> None:
-        _assert_supported("Certificate", provider)
+        _cdn_checks.supported_provider("Certificate", str(provider))
         self.provider = provider
         self.dns = dns
         self.region = region
@@ -300,15 +283,14 @@ class CDN:
     def __init__(self, provider: str, cert: Cert, *, bucket: Any = None, router: Any = None, domain: str | None = None,
                  web_acl: Any = None, price_class: str | None = None, resolver: str | None = None,
                  driver: CdnDriver | None = None) -> None:
-        _assert_supported("CDN", provider)
-        if cert.provider != provider:
-            raise ValueError(f'The CDN uses provider "{provider}" but its certificate uses "{cert.provider}"')
+        _cdn_checks.supported_provider("CDN", str(provider))
+        _cdn_checks.same_provider(provider, "certificate", str(cert.provider))
         if (bucket is None) == (router is None):
             raise ValueError("A CDN serves either a bucket or a router: give exactly one of `bucket` and `router`")
-        if bucket is not None and bucket.provider != provider:
-            raise ValueError(f'The CDN uses provider "{provider}" but its bucket uses "{bucket.provider}"')
-        if router is not None and router.provider != provider:
-            raise ValueError(f'The CDN uses provider "{provider}" but its router uses "{router.provider}"')
+        if bucket is not None:
+            _cdn_checks.same_provider(provider, "bucket", str(bucket.provider))
+        if router is not None:
+            _cdn_checks.same_provider(provider, "router", str(router.provider))
         if provider == "gcp":
             if router is not None:
                 raise ValueError("A gcp CDN serves a bucket only: a router origin is not supported")
@@ -323,10 +305,9 @@ class CDN:
             if not domain:
                 raise ValueError(f'The Cert is for "{cert.domain}", so the CDN needs the hostname it serves: domain="files{cert.domain[1:]}"')
             host = normalize_hostname(domain)
-            if not wildcard_covers(cert.domain, host):
-                raise ValueError(f'"{host}" is not covered by "{cert.domain}": a wildcard covers exactly one label')
-        elif domain is not None and normalize_hostname(domain) != cert.domain:
-            raise ValueError(f'The CDN\'s domain "{domain}" is not the Cert\'s "{cert.domain}"; use a wildcard Cert to serve other hostnames')
+            _cdn_checks.covered_host(wildcard_covers(cert.domain, host), host, cert.domain)
+        elif domain is not None:
+            _cdn_checks.cert_host(domain, normalize_hostname(domain), cert.domain)
         self.provider = provider
         self.cert = cert
         self.bucket = bucket

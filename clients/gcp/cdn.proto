@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package cloudgear.gcp.v1;
+
+import "polymorph/v1/function.proto";
+
+service GcpEdge {
+  // Maps a managed certificate state; unknown ones are pending.
+  rpc GcpCertState(GcpStatus) returns (GcpState) {
+    option (polymorph.v1.function) = {
+      body: "status == 'ACTIVE' ? 'issued' : status == 'FAILED' ? 'failed' : 'pending'"
+    };
+  }
+}
+
+message GcpStatus {
+  string status = 1;
+}
+
+message GcpState {
+  string state = 1;
+}

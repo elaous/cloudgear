@@ -1,5 +1,6 @@
 import type { CdnDriver, CdnInfo } from "../cdn-driver";
 import type { CertDriver, CertDriverOptions, CertInfo, CertState } from "../cert-driver";
+import { gcpCertState } from "../gcp.gen";
 import { edgeId } from "./gcp-names";
 
 interface Requester {
@@ -37,8 +38,6 @@ export class GcpCdnDriver implements CdnDriver {
   }
 }
 
-const STATES: Record<string, CertState> = { ACTIVE: "issued", PROVISIONING: "pending", FAILED: "failed" };
-
 export class GcpCertDriver implements CertDriver {
   constructor(private readonly auth?: Requester) {}
 
@@ -47,7 +46,7 @@ export class GcpCertDriver implements CertDriver {
     const project = await projectOf(auth);
     const found = await getOrNull(auth, `https://certificatemanager.googleapis.com/v1/projects/${project}/locations/global/certificates/${edgeId(domain)}`);
     if (!found) return { state: "none" };
-    return { state: STATES[found.managed?.state as string] ?? "pending", id: found.name };
+    return { state: gcpCertState((found.managed?.state as string) ?? "") as CertState, id: found.name };
   }
 }
 

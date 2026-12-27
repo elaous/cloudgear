@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package cloudgear.dns.v1;
+
+import "polymorph/v1/function.proto";
+
+service DnsNames {
+  // Lowercases a domain and drops one trailing dot.
+  rpc Hostname(Name) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "cel.bind(t, name.strip('\\t\\n\\u000b\\u000c\\r \\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff').lowerAscii(), !t.endsWith('..') && cel.bind(h, t.rstrip('.'), size(h) <= 253 && cel.bind(labels, h.split('.'), size(labels) >= 2 && labels.all(l, l.matches('^[a-z0-9-]{1,63}$') && !l.startsWith('-') && !l.endsWith('-')) && cel.bind(last, reduce(labels, l, acc, '', l), last.matches('^[a-z][a-z0-9-]{0,61}[a-z0-9]$')))))"
+        message_cel: "'Invalid domain name \"' + name + '\"'"
+      }
+      body: "name.strip('\\t\\n\\u000b\\u000c\\r \\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff').lowerAscii().rstrip('.')"
+    };
+  }
+
+  // Hostname for record names, whose labels may use "_".
+  rpc RecordName(Name) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "cel.bind(t, name.strip('\\t\\n\\u000b\\u000c\\r \\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff').lowerAscii(), !t.endsWith('..') && cel.bind(h, t.rstrip('.'), size(h) <= 253 && cel.bind(labels, h.split('.'), size(labels) >= 2 && labels.all(l, l.matches('^[a-z0-9_-]{1,63}$') && !l.startsWith('-') && !l.endsWith('-')) && cel.bind(last, reduce(labels, l, acc, '', l), last.matches('^[a-z][a-z0-9-]{0,61}[a-z0-9]$')))))"
+        message_cel: "'Invalid record name \"' + name + '\"'"
+      }
+      body: "name.strip('\\t\\n\\u000b\\u000c\\r \\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff').lowerAscii().rstrip('.')"
+    };
+  }
+
+  // Returns a name that is the zone or below it.
+  rpc NameInZone(ZonedName) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "name == zone || name.endsWith('.' + zone)"
+        message_cel: "'\"' + name + '\" is not inside zone \"' + zone + '\"'"
+      }
+      body: "name"
+    };
+  }
+}
+
+message Name {
+  string name = 1;
+}
+
+message ZonedName {
+  string name = 1;
+  string zone = 2;
+}

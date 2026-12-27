@@ -305,3 +305,8 @@ def test_resolver_builds_the_path_and_query():
     assert CDN("aws", cert(), router=Router("aws"), resolver="path").resolver.name == "path"
     with pytest.raises(ValueError, match="the CDN owns the host"):
         cdn.resolver.url_for("https://evil.example/x")
+
+
+def test_missing_provider_is_a_value_error():
+    with pytest.raises(ValueError, match='provider "None" is not supported'):
+        Cert(None, DNS("aws", "example.com"))

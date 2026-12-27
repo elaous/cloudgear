@@ -1,5 +1,6 @@
 import { debug, errorSummary } from "@cloudgear/debug";
-import { DEFAULT_TTL, quoteTxt, relativeName, withTrailingDot, type DnsDriver, type DnsRecord, type DnsRecordType } from "../driver";
+import { DEFAULT_TTL, relativeName, type DnsDriver, type DnsRecord, type DnsRecordType } from "../driver";
+import { gandiValue } from "../gandi.gen";
 
 const API = "https://api.gandi.net/v5/livedns";
 // Gandi rrset_ttl bounds.
@@ -21,7 +22,7 @@ export class GandiDnsDriver implements DnsDriver {
 
   async upsert(record: DnsRecord) {
     await this.call("PUT", record.name, record.type, {
-      rrset_values: record.values.map((value) => format(record.type, value)),
+      rrset_values: record.values.map((value) => gandiValue(record.type, value)),
       rrset_ttl: Math.min(MAX_TTL, Math.max(MIN_TTL, record.ttl ?? DEFAULT_TTL)),
     });
   }
@@ -67,12 +68,6 @@ export class GandiDnsDriver implements DnsDriver {
     if (apiKey) return { authorization: `Apikey ${apiKey}` };
     throw new Error("Gandi credentials missing: set GANDI_TOKEN (personal access token) or GANDI_API_KEY");
   }
-}
-
-function format(type: DnsRecordType, value: string): string {
-  if (type === "CNAME") return withTrailingDot(value);
-  if (type === "TXT") return quoteTxt(value);
-  return value;
 }
 
 export const createGandiDriver = (zone: string, options: { token?: string } = {}): DnsDriver => new GandiDnsDriver(zone, { token: options.token });

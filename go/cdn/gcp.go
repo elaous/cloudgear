@@ -14,6 +14,8 @@ import (
 	"sync"
 
 	"golang.org/x/oauth2/google"
+
+	"github.com/elaous/cloudgear/go/internal/cloudgeargcpv1"
 )
 
 // requester gets a JSON document; a 404 is a nil body.
@@ -131,8 +133,6 @@ func (d *gcpCDNDriver) Describe(ctx context.Context, domain string) (Info, error
 	return Info{State: StateDeployed, ID: rule.Name, URL: "https://" + domain}, nil
 }
 
-var gcpCertStates = map[string]CertState{"ACTIVE": CertIssued, "PROVISIONING": CertPending, "FAILED": CertFailed}
-
 type gcpCertDriver struct{ auth requester }
 
 func newGcpCertDriver(context.Context, CertDriverOptions) (CertDriver, error) {
@@ -155,9 +155,5 @@ func (d *gcpCertDriver) Describe(ctx context.Context, domain string) (CertInfo, 
 	if err := json.Unmarshal(data, &found); err != nil {
 		return CertInfo{}, fmt.Errorf("certificate: %w", err)
 	}
-	state, ok := gcpCertStates[found.Managed.State]
-	if !ok {
-		state = CertPending
-	}
-	return CertInfo{State: state, ID: found.Name}, nil
+	return CertInfo{State: CertState(cloudgeargcpv1.GcpCertState(found.Managed.State)), ID: found.Name}, nil
 }

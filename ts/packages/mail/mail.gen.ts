@@ -5,7 +5,7 @@ export function addressDomain(address: string): string {
   const p = address.split("<");
   let ok = p.length === 2 && /^[A-Za-z0-9][A-Za-z0-9 .'_-]{0,77} $/u.test(p[0]!);
   if (ok) {
-    ok = /^[^<>\t\n\u{b}\u{c}\u{d} \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+>$/u.test(itemAt(p, 1n));
+    ok = /^[^<>\t\n\v\f\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+>$/u.test(itemAt(p, 1n));
   }
   if (ok) {
     return checkedAddress(address, stripEndCodePoints(itemAt(p, 1n), ">"), true);

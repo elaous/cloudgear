@@ -19,10 +19,10 @@ export function tableName(name: string): string {
 
 /** Checks the keys of a declaration, in the order of their declaration. */
 export function checkSchema(schema: Schema, sortTypeAlone: string): Schema {
-  if (!/^[^\t\n\u{b}\u{c}\u{d} \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}.#:\[\]]{1,255}$/u.test(schema.partitionKey)) {
+  if (!/^[^\t\n\v\f\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}.#:\[\]]{1,255}$/u.test(schema.partitionKey)) {
     throw new Error("Invalid partition key \"" + schema.partitionKey + "\"; use 1 to 255 characters without spaces or . # : [ ]");
   }
-  if (schema.sortKey != null && !/^[^\t\n\u{b}\u{c}\u{d} \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}.#:\[\]]{1,255}$/u.test((schema.sortKey ?? ""))) {
+  if (schema.sortKey != null && !/^[^\t\n\v\f\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}.#:\[\]]{1,255}$/u.test((schema.sortKey ?? ""))) {
     throw new Error("Invalid sort key \"" + (schema.sortKey ?? "") + "\"; use 1 to 255 characters without spaces or . # : [ ]");
   }
   if (schema.sortKey != null && (schema.sortKey ?? "") === schema.partitionKey) {
@@ -37,7 +37,7 @@ export function checkSchema(schema: Schema, sortTypeAlone: string): Schema {
   if (schema.sortKeyType != null && (schema.sortKeyType ?? "") !== "string" && (schema.sortKeyType ?? "") !== "number" && (schema.sortKeyType ?? "") !== "binary") {
     throw new Error("Unsupported key type \"" + (schema.sortKeyType ?? "") + "\" (supported: string, number, binary)");
   }
-  if (schema.ttlAttribute != null && !/^[^\t\n\u{b}\u{c}\u{d} \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}.#:\[\]]{1,255}$/u.test((schema.ttlAttribute ?? ""))) {
+  if (schema.ttlAttribute != null && !/^[^\t\n\v\f\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}.#:\[\]]{1,255}$/u.test((schema.ttlAttribute ?? ""))) {
     throw new Error("Invalid ttl attribute \"" + (schema.ttlAttribute ?? "") + "\"; use 1 to 255 characters without spaces or . # : [ ]");
   }
   if (schema.ttlAttribute != null && ((schema.ttlAttribute ?? "") === schema.partitionKey || schema.sortKey != null && (schema.ttlAttribute ?? "") === (schema.sortKey ?? ""))) {

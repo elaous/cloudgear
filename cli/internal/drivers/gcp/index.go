@@ -140,7 +140,7 @@ func tagValue(value string) string {
 	return string(out)
 }
 
-var ToolVersion = "0.3.0"
+var ToolVersion = "0.3.1"
 
 func baseTags(project, version, env, author string, extra map[string]string) ([]Tag, error) {
 	keys := make([]string, 0, len(extra))

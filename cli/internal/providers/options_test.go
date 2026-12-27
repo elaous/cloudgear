@@ -29,6 +29,17 @@ func TestObjectLockOptionIsAnAwsBucketOption(t *testing.T) {
 	}
 }
 
+func TestResponseHeadersPolicyMustBeAPolicyID(t *testing.T) {
+	valid := []KV{{"response_headers_policy", "67f7725c-6f97-4210-82d7-5512b31e9d03"}}
+	if err := ValidateOne("@aws.CloudFront", valid, `@aws.CloudFront "a"`); err != nil {
+		t.Fatal(err)
+	}
+	err := ValidateOne("@aws.CloudFront", []KV{{"response_headers_policy", "SecurityHeadersPolicy"}}, `@aws.CloudFront "a"`)
+	if err == nil || !strings.Contains(err.Error(), "response headers policy") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestObjectLockNeedsVersioning(t *testing.T) {
 	bucket := func(options ...config.KV) *config.Config {
 		return &config.Config{Resource: []config.Resource{{Name: "data", Type: "@aws.S3", Options: options}}}

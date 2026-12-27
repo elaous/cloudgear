@@ -81,8 +81,8 @@ cloudgear import --all                             # everything planned that alr
   and `import` says which one it keeps. To name one instead, give its WAFv2 web ACL
   ARN in `us-east-1` (the `aws` partition only): `webAcl: "arn:aws:wafv2:..."`;
   that ACL is attached on create as well as on update. Without the option `apply`
-  detaches the ACL, and removing the option detaches it too. `true` on a new
-  distribution attaches nothing. cloudgear does not create or change web ACLs; the
+  detaches the ACL, and removing the option detaches it too. `true` on a
+  distribution without an ACL attaches nothing, and `apply` logs a warning. cloudgear does not create or change web ACLs; the
   ACL MUST be in the account the distribution is in, and associating it may need
   `wafv2:GetWebACL` and `wafv2:AssociateWebACL` (and `wafv2:DisassociateWebACL` to
   detach) next to the CloudFront permissions; an ACL the credentials cannot use

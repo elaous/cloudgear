@@ -287,6 +287,10 @@ func buildDistributionConfig(spec cdnSpec, input distributionInputs) (types.Dist
 	}
 
 	toFunction := jsonMap{"CachePolicyId": cachingDisabled, "OriginRequestPolicyId": allViewerExceptHost, "Compress": true}
+	headersPolicy := jsonMap{}
+	if id := spec.Options["response_headers_policy"]; id != "" {
+		headersPolicy["ResponseHeadersPolicyId"] = id
+	}
 	viewerPolicy := func(all bool) string {
 		if all {
 			return "https-only"
@@ -301,7 +305,7 @@ func buildDistributionConfig(spec cdnSpec, input distributionInputs) (types.Dist
 			"PathPattern": behavior.Pattern, "TargetOriginId": originIDOf(behavior.Function),
 			"AllowedMethods":       overlay(methodList(methods), jsonMap{"CachedMethods": cached}),
 			"ViewerProtocolPolicy": viewerPolicy(all),
-		}, zeroBehavior(), toFunction))
+		}, zeroBehavior(), toFunction, headersPolicy))
 	}
 	var attachedBehaviors []attachedBehavior
 	for _, item := range spec.Attached {
@@ -330,7 +334,7 @@ func buildDistributionConfig(spec cdnSpec, input distributionInputs) (types.Dist
 			"TargetOriginId": siteOriginID, "ViewerProtocolPolicy": "redirect-to-https",
 			"AllowedMethods": overlay(methodList([]string{"GET", "HEAD"}), jsonMap{"CachedMethods": cached}),
 			"CachePolicyId":  cachingOptimized, "Compress": true,
-		}, zeroBehavior())
+		}, zeroBehavior(), headersPolicy)
 	} else {
 		target := ""
 		if len(input.origins) > 0 {
@@ -343,7 +347,7 @@ func buildDistributionConfig(spec cdnSpec, input distributionInputs) (types.Dist
 			// Unmatched paths go to the first function, which answers 404.
 			"TargetOriginId": originIDOf(target), "AllowedMethods": overlay(methodList(defaultMethods), jsonMap{"CachedMethods": cached}),
 			"ViewerProtocolPolicy": viewerPolicy(defaultAll),
-		}, zeroBehavior(), toFunction)
+		}, zeroBehavior(), toFunction, headersPolicy)
 		if input.routeFunctionARN != "" {
 			defaultBehavior["FunctionAssociations"] = jsonMap{"Quantity": 1, "Items": []jsonMap{{"EventType": "viewer-request", "FunctionARN": input.routeFunctionARN}}}
 		}
@@ -775,6 +779,9 @@ func (d cloudFrontDriver) converge(ctx context.Context, entry plan.DesiredEntry,
 	}
 
 	build := func(reference string, currentWebACL string) (types.DistributionConfig, error) {
+		if spec.Options["web_acl"] == "true" && currentWebACL == "" {
+			d.c.logf(fmt.Sprintf("warning: %s has no web ACL; webAcl: true only keeps an existing one, so set webAcl to a WAFv2 ARN to attach one", spec.Domain))
+		}
 		region := spec.BucketRegion
 		if region == "" {
 			region = d.c.region

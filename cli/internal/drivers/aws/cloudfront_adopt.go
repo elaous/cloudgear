@@ -174,6 +174,7 @@ func (d cloudFrontDriver) overwritten(ctx context.Context, id string, spec cdnSp
 	if webACL != "" && wantedACL == "true" {
 		notes = append(notes, fmt.Sprintf("its web ACL (%s) is kept", webACL))
 	}
+	notes = append(notes, headersPolicyNotes(config, spec.Options["response_headers_policy"], attached)...)
 	liveRoot := mapString(config, "DefaultRootObject")
 	if spec.Bucket != "" {
 		wanted, set := spec.Options["default_root_object"]
@@ -286,6 +287,32 @@ func withoutNulls(value any) any {
 		return out
 	}
 	return value
+}
+
+func headersPolicyNotes(config jsonMap, wanted string, attached []attachedOrigin) []string {
+	kept := map[string]bool{}
+	for _, a := range attached {
+		for _, b := range a.Behavior {
+			kept[b.PathPattern] = true
+		}
+	}
+	behaviors := append([]jsonMap{mapAt(config, "DefaultCacheBehavior")}, mapList(mapAt(config, "CacheBehaviors"), "Items")...)
+	var notes []string
+	for i, b := range behaviors {
+		live, pattern := mapString(b, "ResponseHeadersPolicyId"), mapString(b, "PathPattern")
+		if live == "" || live == wanted || i > 0 && kept[pattern] {
+			continue
+		}
+		where, change := "", "removed"
+		if i > 0 {
+			where = " on " + pattern
+		}
+		if wanted != "" {
+			change = "replaced by " + wanted
+		}
+		notes = append(notes, fmt.Sprintf(`its response headers policy (%s)%s will be %s unless the config sets options: { response_headers_policy: "%s" } on this CDN`, live, where, change, live))
+	}
+	return notes
 }
 
 func mapAt(m jsonMap, key string) jsonMap {

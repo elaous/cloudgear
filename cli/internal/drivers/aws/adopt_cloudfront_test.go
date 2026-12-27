@@ -104,11 +104,12 @@ func TestCloudFrontAdoptKeepsAttachedOriginsAndNotesWhatApplyDrops(t *testing.T)
 	h.cloud.on["ListDistributions"] = listing("cdn.example.com")
 	h.cloud.on["GetDistributionConfig"] = func(any) (any, error) {
 		return &cloudfront.GetDistributionConfigOutput{DistributionConfig: &cftypes.DistributionConfig{
-			DefaultRootObject: s("home.html"),
-			WebACLId:          s("arn:acl"),
-			PriceClass:        cftypes.PriceClassPriceClass100,
-			Origins:           &cftypes.Origins{Items: []cftypes.Origin{{Id: s("media"), DomainName: s("media.example.net")}}},
-			CacheBehaviors:    &cftypes.CacheBehaviors{Quantity: ptr(int32(1)), Items: []cftypes.CacheBehavior{{PathPattern: s("/m/*"), TargetOriginId: s("media")}}},
+			DefaultRootObject:    s("home.html"),
+			WebACLId:             s("arn:acl"),
+			PriceClass:           cftypes.PriceClassPriceClass100,
+			DefaultCacheBehavior: &cftypes.DefaultCacheBehavior{TargetOriginId: s("media"), ResponseHeadersPolicyId: s("live-policy")},
+			Origins:              &cftypes.Origins{Items: []cftypes.Origin{{Id: s("media"), DomainName: s("media.example.net")}}},
+			CacheBehaviors:       &cftypes.CacheBehaviors{Quantity: ptr(int32(1)), Items: []cftypes.CacheBehavior{{PathPattern: s("/m/*"), TargetOriginId: s("media")}}},
 		}}, nil
 	}
 	got, err := cloudFrontDriver{h.c}.Adopt(context.Background(), siteCDN(), cdnContext("cdn.example.com"), apply.AdoptHint{})
@@ -116,7 +117,7 @@ func TestCloudFrontAdoptKeepsAttachedOriginsAndNotesWhatApplyDrops(t *testing.T)
 		t.Fatal(got, err)
 	}
 	notes := strings.Join(got.Notes, "\n")
-	for _, part := range []string{"web ACL (arn:acl) will be detached", `default root object is "home.html"`, "1 other origin(s) (media)", "price class (PriceClass_100)"} {
+	for _, part := range []string{"web ACL (arn:acl) will be detached", `default root object is "home.html"`, "1 other origin(s) (media)", "price class (PriceClass_100)", "response headers policy (live-policy) will be removed"} {
 		if !strings.Contains(notes, part) {
 			t.Errorf("missing %q in\n%s", part, notes)
 		}
@@ -146,6 +147,29 @@ func TestCloudFrontAdoptRecognisesADistributionThatAlreadyMatches(t *testing.T) 
 	}
 	if out := outputsMap(got.Outputs); out["oac_s3"] != "OAC1" || out["oac_s3_adopted"] != "true" {
 		t.Fatal(out)
+	}
+}
+
+func TestHeadersPolicyNotesNameEveryBehaviorThatLosesOne(t *testing.T) {
+	behavior := func(pattern, policy string) any {
+		return map[string]any{"PathPattern": pattern, "ResponseHeadersPolicyId": policy}
+	}
+	config := jsonMap{
+		"DefaultCacheBehavior": map[string]any{"ResponseHeadersPolicyId": "a"},
+		"CacheBehaviors":       map[string]any{"Items": []any{behavior("/items/*", "b"), behavior("/kept/*", "c"), behavior("/same/*", "new")}},
+	}
+	attached := []attachedOrigin{{ID: "x", Behavior: []attachedBehavior{{PathPattern: "/kept/*"}}}}
+	notes := strings.Join(headersPolicyNotes(config, "new", attached), "\n")
+	for _, part := range []string{"(a) will be replaced by new", "(b) on /items/* will be replaced by new"} {
+		if !strings.Contains(notes, part) {
+			t.Errorf("missing %q in\n%s", part, notes)
+		}
+	}
+	if strings.Contains(notes, "/kept/") || strings.Contains(notes, "/same/") {
+		t.Error(notes)
+	}
+	if got := headersPolicyNotes(config, "", nil); len(got) != 4 || !strings.Contains(got[0], "(a) will be removed") {
+		t.Error(got)
 	}
 }
 

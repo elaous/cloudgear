@@ -384,3 +384,8 @@ def test_vercel_provider_is_built(vercel_env, monkeypatch):
     monkeypatch.delenv("CLOUDGEAR_DNS_DRIVER", raising=False)
     assert isinstance(dns.create_dns_driver("vercel", "example.com", "t"), VercelDnsDriver)
     assert "vercel" in dns.PROVIDERS
+
+
+def test_kelvin_sign_is_not_a_hostname_letter():
+    with pytest.raises(ValueError, match="Invalid domain name"):
+        dns.normalize_hostname("\u212a.example.com")

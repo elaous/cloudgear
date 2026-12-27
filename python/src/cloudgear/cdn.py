@@ -244,7 +244,7 @@ class Cert:
     """Does nothing until `status()` is called."""
 
     def __init__(self, provider: str, dns: DNS, *, region: str | None = None, driver: CertDriver | None = None) -> None:
-        _cdn_checks.supported_provider("Certificate", provider)
+        _cdn_checks.supported_provider("Certificate", str(provider))
         self.provider = provider
         self.dns = dns
         self.region = region
@@ -283,14 +283,14 @@ class CDN:
     def __init__(self, provider: str, cert: Cert, *, bucket: Any = None, router: Any = None, domain: str | None = None,
                  web_acl: Any = None, price_class: str | None = None, resolver: str | None = None,
                  driver: CdnDriver | None = None) -> None:
-        _cdn_checks.supported_provider("CDN", provider)
-        _cdn_checks.same_provider(provider, "certificate", cert.provider)
+        _cdn_checks.supported_provider("CDN", str(provider))
+        _cdn_checks.same_provider(provider, "certificate", str(cert.provider))
         if (bucket is None) == (router is None):
             raise ValueError("A CDN serves either a bucket or a router: give exactly one of `bucket` and `router`")
         if bucket is not None:
-            _cdn_checks.same_provider(provider, "bucket", bucket.provider)
+            _cdn_checks.same_provider(provider, "bucket", str(bucket.provider))
         if router is not None:
-            _cdn_checks.same_provider(provider, "router", router.provider)
+            _cdn_checks.same_provider(provider, "router", str(router.provider))
         if provider == "gcp":
             if router is not None:
                 raise ValueError("A gcp CDN serves a bucket only: a router origin is not supported")

@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package cloudgear.gandi.v1;
+
+import "polymorph/v1/function.proto";
+
+service GandiRecords {
+  // Formats a record value as Gandi stores it.
+  rpc GandiValue(GandiRecord) returns (GandiText) {
+    option (polymorph.v1.function) = {
+      body: "record_type == 'CNAME' ? (value.endsWith('.') ? value : value + '.') : record_type == 'TXT' && !(value.size() >= 2 && value.startsWith('\"') && value.endsWith('\"')) ? '\"' + value.replace('\"', '\\\\\"') + '\"' : value"
+    };
+  }
+}
+
+message GandiRecord {
+  string record_type = 1;
+  string value = 2;
+}
+
+message GandiText {
+  string text = 1;
+}

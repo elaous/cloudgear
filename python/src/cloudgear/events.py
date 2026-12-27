@@ -7,7 +7,7 @@ import threading
 from dataclasses import dataclass
 from typing import Any, Callable, Protocol
 
-from . import _events_aws
+from . import _aws
 
 PROVIDERS = ("aws",)
 DEFAULT_SOURCE = "cloudgear"
@@ -93,7 +93,7 @@ class EventBus:
             text.encode("utf-8")
         except (TypeError, ValueError) as error:
             raise ValueError(f"The detail of {type} is not JSON: {error}") from error
-        return _events_aws.publish(_BusHost(self), self.location, DEFAULT_SOURCE if source is None else source, type, text)
+        return _aws.publish(_BusHost(self), self.location, DEFAULT_SOURCE if source is None else source, type, text)
 
     def _driver_(self) -> EventDriver:
         with self._lock:

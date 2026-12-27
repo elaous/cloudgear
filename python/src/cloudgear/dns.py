@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import threading
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
+
+from . import _aws, _dns_checks, _gandi
 
 PROVIDERS = ("aws", "gandi", "vercel")
 DEFAULT_TTL = 300
@@ -23,8 +24,6 @@ _VERCEL_MAX_PAGES = 100
 _VERCEL_MAX_BODY = 4 << 20
 _SECOND_LEVEL = {"co", "com", "org", "net", "gov", "edu", "ac", "ne", "or", "go"}
 _JS_SPACE = "\t\n\v\f\r                  　﻿"
-_HOSTNAME = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]")
-_RECORD_NAME = re.compile(r"(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]")
 
 
 @dataclass
@@ -45,16 +44,8 @@ class DnsDriver(Protocol):
     def get(self, name: str, type: str) -> Record | None: ...
 
 
-def _clean(name: str) -> str:
-    text = name.strip(_JS_SPACE).lower()
-    return text[:-1] if text.endswith(".") else text
-
-
 def normalize_hostname(name: str) -> str:
-    text = _clean(name)
-    if not _HOSTNAME.fullmatch(text) or len(text) > 253:
-        raise ValueError(f'Invalid domain name "{name}"')
-    return text
+    return _dns_checks.hostname(name)
 
 
 def normalize_cert_domain(name: str) -> str:
@@ -76,10 +67,7 @@ def wildcard_covers(pattern: str, host: str) -> bool:
 
 
 def normalize_record_name(name: str) -> str:
-    text = _clean(name)
-    if not _RECORD_NAME.fullmatch(text) or len(text) > 253:
-        raise ValueError(f'Invalid record name "{name}"')
-    return text
+    return _dns_checks.record_name(name)
 
 
 def is_within_zone(name: str, zone: str) -> bool:
@@ -96,12 +84,6 @@ def relative_name(name: str, zone: str) -> str:
 
 def with_trailing_dot(value: str) -> str:
     return value if value.endswith(".") else value + "."
-
-
-def quote_txt(value: str) -> str:
-    if len(value) >= 2 and value.startswith('"') and value.endswith('"'):
-        return value
-    return '"' + value.replace('"', '\\"') + '"'
 
 
 def _default_zone(domain: str) -> str:
@@ -162,7 +144,7 @@ class GandiDnsDriver:
     def upsert(self, record: Record) -> None:
         ttl = DEFAULT_TTL if record.ttl is None else record.ttl
         body = {
-            "rrset_values": [_gandi_format(record.type, v) for v in record.values],
+            "rrset_values": [_gandi.gandi_value(record.type, v) for v in record.values],
             "rrset_ttl": min(_GANDI_MAX_TTL, max(_GANDI_MIN_TTL, ttl)),
         }
         self._call("PUT", record.name, record.type, body)
@@ -200,14 +182,6 @@ class GandiDnsDriver:
         if key:
             return {"authorization": f"Apikey {key}"}
         raise RuntimeError("Gandi credentials missing: set GANDI_TOKEN (personal access token) or GANDI_API_KEY")
-
-
-def _gandi_format(type: str, value: str) -> str:
-    if type == "CNAME":
-        return with_trailing_dot(value)
-    if type == "TXT":
-        return quote_txt(value)
-    return value
 
 
 class VercelDnsDriver:
@@ -394,7 +368,7 @@ class Route53DnsDriver:
             "Name": with_trailing_dot(record.name),
             "Type": record.type,
             "TTL": DEFAULT_TTL if record.ttl is None else record.ttl,
-            "ResourceRecords": [{"Value": quote_txt(v) if record.type == "TXT" else v} for v in record.values],
+            "ResourceRecords": [{"Value": _aws.route53_value(record.type, v)} for v in record.values],
         })
 
     def remove(self, name: str, type: str) -> None:
@@ -499,9 +473,7 @@ class DNS:
 
     def _checked_name(self, name: str) -> str:
         normalized = normalize_record_name(name)
-        if not is_within_zone(normalized, self.zone):
-            raise ValueError(f'"{normalized}" is not inside zone "{self.zone}"')
-        return normalized
+        return _dns_checks.name_in_zone(normalized, self.zone)
 
     def _open(self) -> DnsDriver:
         with self._lock:

@@ -46,9 +46,11 @@ The constants in `ts/packages/*/schema.gen.ts` come from `proto/`. After you edi
 fails when they disagree. The Go config types in `cli/internal/configpb` come from the same files: run
 `buf generate` and commit the result; CI fails when they are stale.
 
-The checks behind AWS event publish, blob names and paths, and table, secrets and
-mail names are written once, in
-`clients/`. `tools/gen-clients` imports the [polymorph](https://github.com/elaous/polymorph)
+The checks behind AWS event publish, blob names and paths, table, secrets and
+mail names, DNS names and CDN declarations are written once, in `clients/`. A
+provider's own rules live in `clients/<provider>/`, and its Go and Python output is
+one package per provider; TypeScript keeps each file in its service package.
+`tools/gen-clients` imports the [polymorph](https://github.com/elaous/polymorph)
 compiler and writes the Go, Python and TypeScript files listed in
 `tools/gen-clients/main.go`. Those files MUST NOT be edited by hand:
 change the `.proto`, run `scripts/gen-clients.sh` and commit the result. Name languages

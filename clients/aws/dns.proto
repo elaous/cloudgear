@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package cloudgear.aws.v1;
+
+import "polymorph/v1/function.proto";
+
+service Route53Records {
+  // Formats a record value as Route 53 stores it.
+  rpc Route53Value(Route53Record) returns (Route53Text) {
+    option (polymorph.v1.function) = {
+      body: "record_type == 'TXT' && !(value.size() >= 2 && value.startsWith('\"') && value.endsWith('\"')) ? '\"' + value.replace('\"', '\\\\\"') + '\"' : value"
+    };
+  }
+}
+
+message Route53Record {
+  string record_type = 1;
+  string value = 2;
+}
+
+message Route53Text {
+  string text = 1;
+}

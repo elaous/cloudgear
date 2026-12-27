@@ -8,20 +8,12 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/acm"
 	acmtypes "github.com/aws/aws-sdk-go-v2/service/acm/types"
 	"github.com/aws/aws-sdk-go-v2/service/cloudfront"
+
+	"github.com/elaous/cloudgear/go/internal/cloudgearawsv1"
 )
 
 // ACMRegion is the only region CloudFront accepts certificates from.
 const ACMRegion = "us-east-1"
-
-var acmStates = map[acmtypes.CertificateStatus]CertState{
-	acmtypes.CertificateStatusIssued:             CertIssued,
-	acmtypes.CertificateStatusPendingValidation:  CertPending,
-	acmtypes.CertificateStatusFailed:             CertFailed,
-	acmtypes.CertificateStatusValidationTimedOut: CertFailed,
-	acmtypes.CertificateStatusRevoked:            CertFailed,
-	acmtypes.CertificateStatusInactive:           CertFailed,
-	acmtypes.CertificateStatusExpired:            CertFailed,
-}
 
 var certRank = map[CertState]int{CertNone: 0, CertFailed: 1, CertPending: 2, CertIssued: 3}
 
@@ -68,10 +60,7 @@ func (d *acmDriver) Describe(ctx context.Context, domain string) (CertInfo, erro
 			if aws.ToString(summary.DomainName) != domain || summary.CertificateArn == nil {
 				continue
 			}
-			state, ok := acmStates[summary.Status]
-			if !ok {
-				state = CertPending
-			}
+			state := CertState(cloudgearawsv1.AcmCertState(string(summary.Status)))
 			var created int64
 			if summary.CreatedAt != nil {
 				created = summary.CreatedAt.UnixMilli()
@@ -122,10 +111,7 @@ func (d *cloudFrontDriver) Describe(ctx context.Context, domain string) (Info, e
 			}
 			for _, alias := range item.Aliases.Items {
 				if alias == domain {
-					state := StateDeploying
-					if aws.ToString(item.Status) == "Deployed" {
-						state = StateDeployed
-					}
+					state := State(cloudgearawsv1.CloudFrontState(aws.ToString(item.Status)))
 					return Info{State: state, ID: aws.ToString(item.Id), URL: "https://" + aws.ToString(item.DomainName)}, nil
 				}
 			}

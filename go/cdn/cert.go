@@ -7,6 +7,7 @@ import (
 	"os"
 	"sync"
 
+	"github.com/elaous/cloudgear/go/cdn/internal/cloudgearcdnv1"
 	"github.com/elaous/cloudgear/go/dns"
 )
 
@@ -61,10 +62,6 @@ func createCertDriver(ctx context.Context, provider string, options CertDriverOp
 	return factory(ctx, options)
 }
 
-var supportedProviders = "aws, gcp"
-
-func supported(provider string) bool { return provider == "aws" || provider == "gcp" }
-
 // CertOption configures a Cert.
 type CertOption func(*Cert)
 
@@ -86,8 +83,8 @@ type Cert struct {
 
 // NewCert declares the certificate for the domain of a DNS.
 func NewCert(provider string, d *dns.DNS, options ...CertOption) (*Cert, error) {
-	if !supported(provider) {
-		return nil, fmt.Errorf("Certificate provider %q is not supported yet (supported: %s)", provider, supportedProviders)
+	if _, err := cloudgearcdnv1.SupportedProvider("Certificate", provider); err != nil {
+		return nil, err
 	}
 	if d == nil {
 		return nil, errors.New("A Cert needs a DNS")

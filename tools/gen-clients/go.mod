@@ -4,7 +4,7 @@ go 1.26.0
 
 toolchain go1.26.12
 
-require github.com/elaous/polymorph v0.1.1-0.20261227001504-5195b4bb514e
+require github.com/elaous/polymorph v0.1.1-0.20261227113520-e35e7a229c43
 
 require (
 	cel.dev/cel-go v0.33.4 // indirect

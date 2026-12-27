@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package cloudgear.aws.v1;
+
+import "polymorph/v1/function.proto";
+
+service AwsEdge {
+  // Maps an ACM certificate status; unknown ones are pending.
+  rpc AcmCertState(AwsStatus) returns (AwsState) {
+    option (polymorph.v1.function) = {
+      body: "status == 'ISSUED' ? 'issued' : status == 'FAILED' || status == 'VALIDATION_TIMED_OUT' || status == 'REVOKED' || status == 'INACTIVE' || status == 'EXPIRED' ? 'failed' : 'pending'"
+    };
+  }
+
+  // Maps a CloudFront distribution status.
+  rpc CloudFrontState(AwsStatus) returns (AwsState) {
+    option (polymorph.v1.function) = {
+      body: "status == 'Deployed' ? 'deployed' : 'deploying'"
+    };
+  }
+}
+
+message AwsStatus {
+  string status = 1;
+}
+
+message AwsState {
+  string state = 1;
+}

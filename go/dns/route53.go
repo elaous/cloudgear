@@ -10,6 +10,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/route53"
 	"github.com/aws/aws-sdk-go-v2/service/route53/types"
+
+	"github.com/elaous/cloudgear/go/internal/cloudgearawsv1"
 )
 
 type route53API interface {
@@ -43,10 +45,7 @@ func (d *route53Driver) Upsert(ctx context.Context, record Record) error {
 	}
 	values := make([]types.ResourceRecord, len(record.Values))
 	for i, v := range record.Values {
-		if record.Type == TXT {
-			v = quoteTXT(v)
-		}
-		values[i] = types.ResourceRecord{Value: aws.String(v)}
+		values[i] = types.ResourceRecord{Value: aws.String(cloudgearawsv1.Route53Value(string(record.Type), v))}
 	}
 	return d.change(ctx, types.ChangeActionUpsert, types.ResourceRecordSet{
 		Name:            aws.String(withTrailingDot(record.Name)),

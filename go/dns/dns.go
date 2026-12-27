@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 	"sync"
+
+	"github.com/elaous/cloudgear/go/dns/internal/cloudgeardnsv1"
 )
 
 // DefaultTTL is the record TTL when none is given.
@@ -161,10 +163,7 @@ func (d *DNS) checkedName(name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if !IsWithinZone(normalized, d.Zone) {
-		return "", fmt.Errorf("%q is not inside zone %q", normalized, d.Zone)
-	}
-	return normalized, nil
+	return cloudgeardnsv1.NameInZone(normalized, d.Zone)
 }
 
 // Upsert creates or replaces a record.

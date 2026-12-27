@@ -5,7 +5,8 @@ import {
   ListResourceRecordSetsCommand,
   Route53Client,
 } from "@aws-sdk/client-route-53";
-import { DEFAULT_TTL, quoteTxt, withTrailingDot, type DnsDriver, type DnsRecord, type DnsRecordType } from "../driver";
+import { route53Value } from "../aws.gen";
+import { DEFAULT_TTL, withTrailingDot, type DnsDriver, type DnsRecord, type DnsRecordType } from "../driver";
 
 interface SendClient {
   send(command: any): Promise<any>;
@@ -24,7 +25,7 @@ export class Route53DnsDriver implements DnsDriver {
       Name: withTrailingDot(record.name),
       Type: record.type,
       TTL: record.ttl ?? DEFAULT_TTL,
-      ResourceRecords: record.values.map((value) => ({ Value: format(record.type, value) })),
+      ResourceRecords: record.values.map((value) => ({ Value: route53Value(record.type, value) })),
     });
   }
 
@@ -93,10 +94,6 @@ export class Route53DnsDriver implements DnsDriver {
     this.zoneId.catch(() => (this.zoneId = undefined));
     return this.zoneId;
   }
-}
-
-function format(type: DnsRecordType, value: string): string {
-  return type === "TXT" ? quoteTxt(value) : value;
 }
 
 export const createRoute53Driver = (zone: string): DnsDriver => new Route53DnsDriver(zone);

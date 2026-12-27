@@ -1,5 +1,6 @@
 import { isBrowser } from "@cloudgear/debug";
 import { BUILT_IN, memoryDriver } from "./builtin";
+import { hostname, recordName } from "./dns.gen";
 import type { DNS_PROVIDERS } from "./schema.gen";
 
 export type DnsProvider = (typeof DNS_PROVIDERS)[number];
@@ -46,13 +47,9 @@ export async function createDnsDriver(provider: DnsProvider, zone: string, optio
   return factory(zone, options);
 }
 
-const HOSTNAME = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
-
 export function normalizeHostname(name: string): string {
-  const normalized = name.trim().toLowerCase().replace(/\.$/, "");
-  if (isBrowser()) return normalized;
-  if (!HOSTNAME.test(normalized) || normalized.length > 253) throw new Error(`Invalid domain name "${name}"`);
-  return normalized;
+  if (isBrowser()) return name.trim().toLowerCase().replace(/\.$/, "");
+  return hostname(name);
 }
 
 // Wildcard "*.example.com" covers one label under example.com.
@@ -71,14 +68,7 @@ export function wildcardCovers(pattern: string, host: string): boolean {
   return host.endsWith(`.${base}`) && !host.slice(0, -(base.length + 1)).includes(".") && host.length > base.length + 1;
 }
 
-// Record names can start labels with "_"; site domains cannot.
-const RECORD_NAME = /^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/;
-
-export function normalizeRecordName(name: string): string {
-  const normalized = name.trim().toLowerCase().replace(/\.$/, "");
-  if (!RECORD_NAME.test(normalized) || normalized.length > 253) throw new Error(`Invalid record name "${name}"`);
-  return normalized;
-}
+export const normalizeRecordName = (name: string): string => recordName(name);
 
 export function isWithinZone(name: string, zone: string): boolean {
   return name === zone || name.endsWith(`.${zone}`);
@@ -92,8 +82,4 @@ export function relativeName(name: string, zone: string): string {
 
 export function withTrailingDot(value: string): string {
   return value.endsWith(".") ? value : `${value}.`;
-}
-
-export function quoteTxt(value: string): string {
-  return value.startsWith('"') && value.endsWith('"') && value.length >= 2 ? value : `"${value.replace(/"/g, '\\"')}"`;
 }

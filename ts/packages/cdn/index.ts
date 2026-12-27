@@ -1,6 +1,7 @@
 import type { BlobStore, ProviderOptions } from "@cloudgear/blob";
 import { isWildcardDomain, normalizeHostname, wildcardCovers, type DNS } from "@cloudgear/dns";
 import { debug, fetchWithHeaderTimeout, timed } from "@cloudgear/debug";
+import { certHost, coveredHost, sameProvider, supportedProvider } from "./cdn.gen";
 import { readDeployedCdn } from "./endpoints";
 import { createCdnDriver, type CdnDriver, type CdnInfo, type CdnProvider } from "./cdn-driver";
 import { createCertDriver, type CertDriver, type CertInfo, type CertProvider } from "./cert-driver";
@@ -30,7 +31,7 @@ export class Cert {
     readonly dns: DNS,
     options: CertOptions = {},
   ) {
-    assertCertProvider(provider);
+    supportedProvider("Certificate", provider);
     this.region = options.region;
     if (options.driver) this.driverPromise = Promise.resolve(options.driver);
   }
@@ -94,19 +95,13 @@ export class CDN {
     readonly cert: Cert,
     readonly options: CdnOptions,
   ) {
-    assertProvider(provider);
-    if (cert.provider !== provider) {
-      throw new Error(`The CDN uses provider "${provider}" but its certificate uses "${cert.provider}"`);
-    }
+    supportedProvider("CDN", provider);
+    sameProvider(provider, "certificate", cert.provider);
     if (!options.bucket === !options.router) {
       throw new Error("A CDN serves either a bucket or a router: give exactly one of `bucket` and `router`");
     }
-    if (options.bucket && options.bucket.provider !== provider) {
-      throw new Error(`The CDN uses provider "${provider}" but its bucket uses "${options.bucket.provider}"`);
-    }
-    if (options.router && options.router.provider !== provider) {
-      throw new Error(`The CDN uses provider "${provider}" but its router uses "${options.router.provider}"`);
-    }
+    if (options.bucket) sameProvider(provider, "bucket", options.bucket.provider);
+    if (options.router) sameProvider(provider, "router", options.router.provider);
     if (provider === "gcp") {
       if (options.router) throw new Error("A gcp CDN serves a bucket only: a router origin is not supported");
       const cloudFrontOnly = [options.priceClass && "priceClass", options.webAcl !== undefined && "webAcl", options.resolver && "resolver"].filter(Boolean);
@@ -121,9 +116,9 @@ export class CDN {
     if (isWildcardDomain(cert.domain)) {
       if (!options.domain) throw new Error(`The Cert is for "${cert.domain}", so the CDN needs the hostname it serves: { domain: "files${cert.domain.slice(1)}" }`);
       const host = normalizeHostname(options.domain);
-      if (!wildcardCovers(cert.domain, host)) throw new Error(`"${host}" is not covered by "${cert.domain}": a wildcard covers exactly one label`);
-    } else if (options.domain !== undefined && normalizeHostname(options.domain) !== cert.domain) {
-      throw new Error(`The CDN's domain "${options.domain}" is not the Cert's "${cert.domain}"; use a wildcard Cert to serve other hostnames`);
+      coveredHost(wildcardCovers(cert.domain, host), host, cert.domain);
+    } else if (options.domain !== undefined) {
+      certHost(options.domain, normalizeHostname(options.domain), cert.domain);
     }
     if (options.driver) this.driverPromise = Promise.resolve(options.driver);
   }
@@ -213,14 +208,4 @@ export function objectPath(given: string): string {
   const parsed = new URL(rooted, OBJECT_ORIGIN);
   if (parsed.origin !== OBJECT_ORIGIN) throw new Error(message);
   return `${parsed.pathname}${parsed.search}`;
-}
-
-const SUPPORTED_PROVIDERS = ["aws", "gcp"];
-
-function assertCertProvider(provider: string): void {
-  if (!SUPPORTED_PROVIDERS.includes(provider)) throw new Error(`Certificate provider "${provider}" is not supported yet (supported: ${SUPPORTED_PROVIDERS.join(", ")})`);
-}
-
-function assertProvider(provider: string): void {
-  if (!SUPPORTED_PROVIDERS.includes(provider)) throw new Error(`CDN provider "${provider}" is not supported yet (supported: ${SUPPORTED_PROVIDERS.join(", ")})`);
 }

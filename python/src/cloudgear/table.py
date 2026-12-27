@@ -5,6 +5,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Protocol, Union
 
+from . import _table_checks
+
 KeyValue = Union[str, int, float, bytes]
 Item = dict[str, Any]
 
@@ -18,11 +20,6 @@ _factories: dict[str, Callable[[str, "TableSchema", "str | None"], "TableDriver"
 def register_table_driver(provider: str, factory: Callable[[str, "TableSchema", "str | None"], "TableDriver"]) -> None:
     """factory(table_name, schema, region) makes the driver of a provider."""
     _factories[provider] = factory
-
-
-_TABLE_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,254}$")
-# Excludes the whitespace JavaScript matches, not Python's \s.
-_ATTRIBUTE = re.compile(r"[^\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff.#:\[\]]{1,255}")
 
 
 @dataclass(frozen=True)
@@ -86,11 +83,6 @@ def _text(value: Any) -> str:
     return f"str:{value}"
 
 
-def _check_attribute(what: str, name: str) -> None:
-    if not _ATTRIBUTE.fullmatch(name):
-        raise ValueError(f'Invalid {what} "{name}"; use 1 to 255 characters without spaces or . # : [ ]')
-
-
 class Table:
     """A table in the provider's key-value store; cloudgear creates the table, this reads and writes it."""
 
@@ -109,22 +101,10 @@ class Table:
     ) -> None:
         if provider not in PROVIDERS:
             raise ValueError(f'Table provider "{provider}" is not supported yet (supported: {", ".join(PROVIDERS)})')
-        if not _TABLE_NAME.fullmatch(name):
-            raise ValueError(f'Invalid table name "{name}"; start with a letter and use up to 255 letters, digits, "_" or "-"')
-        _check_attribute("partition key", partition_key)
-        if sort_key is not None:
-            _check_attribute("sort key", sort_key)
-            if sort_key == partition_key:
-                raise ValueError(f'The sort key "{sort_key}" is the partition key')
-        elif sort_key_type is not None:
-            raise ValueError("sort_key_type needs a sort_key")
-        for kind in (partition_key_type, sort_key_type):
-            if kind is not None and kind not in KEY_TYPES:
-                raise ValueError(f'Unsupported key type "{kind}" (supported: {", ".join(KEY_TYPES)})')
-        if ttl_attribute is not None:
-            _check_attribute("ttl attribute", ttl_attribute)
-            if ttl_attribute in (partition_key, sort_key):
-                raise ValueError(f'The ttl attribute "{ttl_attribute}" is a key')
+        _table_checks.table_name(name)
+        kinds = [k if k is None else str(k) for k in (partition_key_type, sort_key_type)]
+        keys = _table_checks.Schema(partition_key, kinds[0], sort_key, kinds[1], ttl_attribute)
+        _table_checks.check_schema(keys, "sort_key_type needs a sort_key")
         self.provider = provider
         self.name = name
         self.partition_key = partition_key

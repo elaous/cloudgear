@@ -1,5 +1,6 @@
 import { timed } from "@cloudgear/debug";
 import { TABLE_KEY_TYPES, TABLE_PROVIDERS } from "./schema.gen";
+import { checkSchema, tableName as checkedTableName } from "./table.gen";
 import { createTableDriver, type Item, type KeyValue, type QueryInput, type QueryResult, type TableDriver, type TableKey, type TableProvider } from "./driver";
 
 export { createTableDriver, registerTableDriver } from "./driver";
@@ -22,9 +23,6 @@ export interface TableOptions {
   driver?: TableDriver;
 }
 
-const TABLE_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,254}$/;
-const ATTRIBUTE = /^[^\s.#:\[\]]{1,255}$/;
-const MAX_TABLE_NAME = 255;
 export const MAX_ITEM_BYTES = 400 * 1024;
 
 // A close estimate of DynamoDB's item size: names and values, binary at its length.
@@ -41,11 +39,7 @@ export function itemBytes(value: unknown): number {
 const text = (value: KeyValue): string => (value instanceof Uint8Array ? `b:${Buffer.from(value).toString("hex")}` : `${typeof value}:${value}`);
 
 export function assertTableName(name: string): void {
-  if (!TABLE_NAME.test(name)) throw new Error(`Invalid table name "${name}"; start with a letter and use up to ${MAX_TABLE_NAME} letters, digits, "_" or "-"`);
-}
-
-function assertAttribute(what: string, name: string): void {
-  if (!ATTRIBUTE.test(name)) throw new Error(`Invalid ${what} "${name}"; use 1 to 255 characters without spaces or . # : [ ]`);
+  checkedTableName(name);
 }
 
 // Constructing does nothing; `cloudgear apply` creates or adopts the table.
@@ -59,16 +53,8 @@ export class Table {
   ) {
     if (!TABLE_PROVIDERS.includes(provider)) throw new Error(`Table provider "${provider}" is not supported yet (supported: ${TABLE_PROVIDERS.join(", ")})`);
     assertTableName(name);
-    assertAttribute("partition key", options.partitionKey);
-    if (options.sortKey !== undefined) {
-      assertAttribute("sort key", options.sortKey);
-      if (options.sortKey === options.partitionKey) throw new Error(`The sort key "${options.sortKey}" is the partition key`);
-    } else if (options.sortKeyType !== undefined) throw new Error("sortKeyType needs a sortKey");
-    for (const type of [options.partitionKeyType, options.sortKeyType]) if (type !== undefined && !TABLE_KEY_TYPES.includes(type)) throw new Error(`Unsupported key type "${type}" (supported: ${TABLE_KEY_TYPES.join(", ")})`);
-    if (options.ttlAttribute !== undefined) {
-      assertAttribute("ttl attribute", options.ttlAttribute);
-      if (options.ttlAttribute === options.partitionKey || options.ttlAttribute === options.sortKey) throw new Error(`The ttl attribute "${options.ttlAttribute}" is a key`);
-    }
+    const { partitionKey, partitionKeyType, sortKey, sortKeyType, ttlAttribute } = options;
+    checkSchema({ partitionKey, partitionKeyType, sortKey, sortKeyType, ttlAttribute }, "sortKeyType needs a sortKey");
     if (options.driver) this.driverPromise = Promise.resolve(options.driver);
   }
 

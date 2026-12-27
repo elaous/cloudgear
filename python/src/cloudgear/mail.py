@@ -6,18 +6,13 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol, Sequence, Union
 
+from . import _mail_checks
+
 PROVIDERS = ("aws",)
 DMARC_POLICIES = ("none", "quarantine", "reject")
 MAX_RECIPIENTS = 50
 MAX_BODY_BYTES = 10_000_000
 _MAX_TAGS = 50
-
-_ATOM = r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
-_ADDRESS = re.compile(rf"({_ATOM}(?:\.{_ATOM})*)@((?:[A-Za-z0-9](?:[A-Za-z0-9-]{{0,61}}[A-Za-z0-9])?\.)+(?:[A-Za-z]{{2,63}}|xn--[A-Za-z0-9-]{{1,59}}))")
-_NAMED = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .'_-]{0,77} <([^<>\s]+)>")
-_TAG = re.compile(r"[A-Za-z0-9_-]{1,256}")
-_CONFIGURATION_SET = re.compile(r"[A-Za-z0-9_-]{1,64}")
-_SUBDOMAIN = re.compile(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?")
 
 Recipients = Union[str, Sequence[str]]
 
@@ -53,13 +48,9 @@ class MailDriver(Protocol):
 
 
 def address_domain(value: str) -> str:
-    named = _NAMED.fullmatch(value) if isinstance(value, str) else None
-    bare = named.group(1) if named else value
-    match = _ADDRESS.fullmatch(bare) if isinstance(bare, str) and len(bare) <= 254 else None
-    if not match or len(match.group(1)) > 64:
-        hint = ": a display name is plain words, letters, digits, spaces and . _ ' -" if isinstance(value, str) and "<" in value and not named else ""
-        raise ValueError(f'Invalid email address "{value}"{hint}')
-    return match.group(2).lower()
+    if not isinstance(value, str):
+        raise ValueError(f'Invalid email address "{value}"')
+    return _mail_checks.address_domain(value)
 
 
 def _list(value: Recipients | None) -> list[str]:
@@ -96,12 +87,12 @@ class Mailer:
         self._lock = threading.Lock()
         if sender is not None and not self._on_domain(sender):
             raise ValueError(f'The sender "{sender}" is not on the domain {domain}')
-        if mail_from_subdomain is not None and not _SUBDOMAIN.fullmatch(mail_from_subdomain):
-            raise ValueError(f'Invalid mail-from subdomain "{mail_from_subdomain}": use one label of lower case letters, digits and "-"')
+        if mail_from_subdomain is not None:
+            _mail_checks.mail_from_subdomain(mail_from_subdomain)
         if dmarc_policy is not None and dmarc_policy not in DMARC_POLICIES:
             raise ValueError(f'Invalid DMARC policy "{dmarc_policy}": use {", ".join(DMARC_POLICIES)}')
-        if configuration_set is not None and not _CONFIGURATION_SET.fullmatch(configuration_set):
-            raise ValueError(f'Invalid configuration set "{configuration_set}": use letters, digits, "_" and "-", up to 64')
+        if configuration_set is not None:
+            _mail_checks.configuration_set(configuration_set)
 
     @staticmethod
     def env_var_for(domain: str) -> str:
@@ -153,8 +144,9 @@ class Mailer:
         if len(tags_) > _MAX_TAGS:
             raise ValueError(f"A message has at most {_MAX_TAGS} tags")
         for name, value in tags_.items():
-            if not isinstance(name, str) or not isinstance(value, str) or not _TAG.fullmatch(name) or not _TAG.fullmatch(value):
+            if not isinstance(name, str) or not isinstance(value, str):
                 raise ValueError(f'Invalid tag "{name}": names and values use letters, digits, "_" and "-" (1 to 256 characters)')
+            _mail_checks.message_tag(name, value)
         return Message(from_, to_, cc_, bcc_, reply_, subject, text, html, tags_, self.configuration_set)
 
     def send(

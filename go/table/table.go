@@ -15,6 +15,8 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+
+	"github.com/elaous/cloudgear/go/table/internal/cloudgeartablev1"
 )
 
 // MaxItemBytes is the size of the largest item a table holds.
@@ -109,10 +111,6 @@ type Table struct {
 }
 
 var (
-	tableName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,254}$`)
-	// Excludes the whitespace JavaScript matches, not just ASCII.
-	attribute = regexp.MustCompile(`^[^\t\n\v\f\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}.#:\[\]]{1,255}$`)
-
 	nonAlphanumeric = regexp.MustCompile(`[^A-Z0-9]`)
 )
 
@@ -121,34 +119,18 @@ func New(provider, name string, schema Schema, options ...Option) (*Table, error
 	if _, ok := factories[provider]; !ok {
 		return nil, fmt.Errorf("Table provider %q is not supported yet (supported: aws)", provider)
 	}
-	if !tableName.MatchString(name) {
-		return nil, fmt.Errorf(`Invalid table name %q; start with a letter and use up to 255 letters, digits, "_" or "-"`, name)
-	}
-	if err := checkAttribute("partition key", schema.PartitionKey); err != nil {
+	if _, err := cloudgeartablev1.TableName(name); err != nil {
 		return nil, err
 	}
-	if schema.SortKey != "" {
-		if err := checkAttribute("sort key", schema.SortKey); err != nil {
-			return nil, err
-		}
-		if schema.SortKey == schema.PartitionKey {
-			return nil, fmt.Errorf("The sort key %q is the partition key", schema.SortKey)
-		}
-	} else if schema.SortKeyType != "" {
-		return nil, errors.New("SortKeyType needs a SortKey")
+	keys := cloudgeartablev1.Schema{
+		PartitionKey:     schema.PartitionKey,
+		PartitionKeyType: unlessEmpty(string(schema.PartitionKeyType)),
+		SortKey:          unlessEmpty(schema.SortKey),
+		SortKeyType:      unlessEmpty(string(schema.SortKeyType)),
+		TtlAttribute:     unlessEmpty(schema.TTLAttribute),
 	}
-	for _, kind := range []KeyType{schema.PartitionKeyType, schema.SortKeyType} {
-		if kind != "" && kind != String && kind != Number && kind != Binary {
-			return nil, fmt.Errorf("Unsupported key type %q (supported: string, number, binary)", kind)
-		}
-	}
-	if schema.TTLAttribute != "" {
-		if err := checkAttribute("ttl attribute", schema.TTLAttribute); err != nil {
-			return nil, err
-		}
-		if schema.TTLAttribute == schema.PartitionKey || schema.TTLAttribute == schema.SortKey {
-			return nil, fmt.Errorf("The ttl attribute %q is a key", schema.TTLAttribute)
-		}
+	if _, err := cloudgeartablev1.CheckSchema(keys, "SortKeyType needs a SortKey"); err != nil {
+		return nil, err
 	}
 	t := &Table{provider: provider, name: name, schema: schema}
 	for _, option := range options {
@@ -157,11 +139,11 @@ func New(provider, name string, schema Schema, options ...Option) (*Table, error
 	return t, nil
 }
 
-func checkAttribute(what, name string) error {
-	if !attribute.MatchString(name) {
-		return fmt.Errorf("Invalid %s %q; use 1 to 255 characters without spaces or . # : [ ]", what, name)
+func unlessEmpty(value string) *string {
+	if value == "" {
+		return nil
 	}
-	return nil
+	return &value
 }
 
 // EnvVarFor is the variable that holds the physical name of the table.

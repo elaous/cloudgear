@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf16"
+
+	"github.com/elaous/cloudgear/go/mail/internal/cloudgearmailv1"
 )
 
 const (
@@ -118,35 +120,16 @@ type Mailer struct {
 	driver            Driver
 }
 
-const atom = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
-
 var (
-	address          = regexp.MustCompile(`^(` + atom + `(?:\.` + atom + `)*)@((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59}))$`)
-	named            = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 .'_-]{0,77} <([^<>\s]+)>$`)
-	tag              = regexp.MustCompile(`^[A-Za-z0-9_-]{1,256}$`)
-	configurationSet = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
-	subdomainLabel   = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
-	nonAlphanumeric  = regexp.MustCompile(`[^A-Z0-9]`)
-	lineBreak        = regexp.MustCompile(`[\r\n]`)
+	nonAlphanumeric = regexp.MustCompile(`[^A-Z0-9]`)
+	lineBreak       = regexp.MustCompile(`[\r\n]`)
 )
 
 var dmarcPolicies = []string{"none", "quarantine", "reject"}
 
 // AddressDomain is the lower-cased domain of "address" or "Name <address>".
 func AddressDomain(value string) (string, error) {
-	bare := value
-	if m := named.FindStringSubmatch(value); m != nil {
-		bare = m[1]
-	}
-	m := address.FindStringSubmatch(bare)
-	if len(bare) > 254 || m == nil || len(m[1]) > 64 {
-		hint := ""
-		if strings.Contains(value, "<") && named.FindStringSubmatch(value) == nil {
-			hint = ": a display name is plain words, letters, digits, spaces and . _ ' -"
-		}
-		return "", fmt.Errorf("Invalid email address %q%s", value, hint)
-	}
-	return strings.ToLower(m[2]), nil
+	return cloudgearmailv1.AddressDomain(value)
 }
 
 // New checks the declaration the way the TypeScript Mailer does.
@@ -170,14 +153,18 @@ func New(provider, domain string, options ...Option) (*Mailer, error) {
 			return nil, fmt.Errorf("The sender %q is not on the domain %s", m.from, domain)
 		}
 	}
-	if m.mailFromSubdomain != "" && !subdomainLabel.MatchString(m.mailFromSubdomain) {
-		return nil, fmt.Errorf(`Invalid mail-from subdomain %q: use one label of lower case letters, digits and "-"`, m.mailFromSubdomain)
+	if m.mailFromSubdomain != "" {
+		if _, err := cloudgearmailv1.MailFromSubdomain(m.mailFromSubdomain); err != nil {
+			return nil, err
+		}
 	}
 	if m.dmarcPolicy != "" && !contains(dmarcPolicies, m.dmarcPolicy) {
 		return nil, fmt.Errorf("Invalid DMARC policy %q: use %s", m.dmarcPolicy, strings.Join(dmarcPolicies, ", "))
 	}
-	if m.configurationSet != "" && !configurationSet.MatchString(m.configurationSet) {
-		return nil, fmt.Errorf(`Invalid configuration set %q: use letters, digits, "_" and "-", up to 64`, m.configurationSet)
+	if m.configurationSet != "" {
+		if _, err := cloudgearmailv1.ConfigurationSet(m.configurationSet); err != nil {
+			return nil, err
+		}
 	}
 	return m, nil
 }
@@ -260,8 +247,8 @@ func (m *Mailer) check(in Message) (Checked, error) {
 	}
 	tags := make(map[string]string, len(in.Tags))
 	for name, value := range in.Tags {
-		if !tag.MatchString(name) || !tag.MatchString(value) {
-			return Checked{}, fmt.Errorf(`Invalid tag %q: names and values use letters, digits, "_" and "-" (1 to 256 characters)`, name)
+		if _, err := cloudgearmailv1.MessageTag(name, value); err != nil {
+			return Checked{}, err
 		}
 		tags[name] = value
 	}

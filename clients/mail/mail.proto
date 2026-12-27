@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+package cloudgear.mail.v1;
+
+import "polymorph/v1/function.proto";
+
+service MailNames {
+  // Returns the lower-case domain of "address" or "Name <address>".
+  rpc AddressDomain(Address) returns (Name) {
+    option (polymorph.v1.function) = {
+      body: "cel.bind(p, address.split('<'), (size(p) == 2 && p[0].matches(\"^[A-Za-z0-9][A-Za-z0-9 .'_-]{0,77} $\") && p[1].matches('^[^<>\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+>$')) ? CheckedAddress(address, p[1].rstrip('>'), true) : CheckedAddress(address, address, false))"
+    };
+  }
+
+  rpc CheckedAddress(BareAddress) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "size(bare) <= 254 && size(bare.split('@')) == 2"
+        message_cel: "'Invalid email address \"' + address + '\"' + (address.contains('<') && !named ? \": a display name is plain words, letters, digits, spaces and . _ ' -\" : '')"
+      }
+      require: {
+        cel: "size(bare.split('@')[0]) <= 64 && bare.split('@')[0].split('.').all(a, a.matches(\"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+$\"))"
+        message_cel: "'Invalid email address \"' + address + '\"' + (address.contains('<') && !named ? \": a display name is plain words, letters, digits, spaces and . _ ' -\" : '')"
+      }
+      body: "CheckedDomain(address, named, bare.split('@')[1])"
+    };
+  }
+
+  rpc CheckedDomain(Domain) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "size(domain.split('.')) >= 2"
+        message_cel: "'Invalid email address \"' + address + '\"' + (address.contains('<') && !named ? \": a display name is plain words, letters, digits, spaces and . _ ' -\" : '')"
+      }
+      body: "CheckedTopLevel(address, named, domain, domain.split('.')[size(domain.split('.')) - 1])"
+    };
+  }
+
+  rpc CheckedTopLevel(TopLevel) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "last.matches('^[A-Za-z]{2,63}$') || last.matches('^xn--[A-Za-z0-9-]{1,59}$')"
+        message_cel: "'Invalid email address \"' + address + '\"' + (address.contains('<') && !named ? \": a display name is plain words, letters, digits, spaces and . _ ' -\" : '')"
+      }
+      require: {
+        cel: "size(domain.split('.').filter(l, l.matches('^[A-Za-z0-9-]{1,63}$') && !l.startsWith('-') && !l.endsWith('-'))) + (last.matches('^[A-Za-z0-9-]{1,63}$') && !last.startsWith('-') && !last.endsWith('-') ? 0 : 1) == size(domain.split('.'))"
+        message_cel: "'Invalid email address \"' + address + '\"' + (address.contains('<') && !named ? \": a display name is plain words, letters, digits, spaces and . _ ' -\" : '')"
+      }
+      body: "domain.lowerAscii()"
+    };
+  }
+
+  // Returns a valid mail-from label unchanged.
+  rpc MailFromSubdomain(Name) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "name.matches('^[a-z0-9-]{1,63}$') && !name.startsWith('-') && !name.endsWith('-')"
+        message_cel: "'Invalid mail-from subdomain \"' + name + '\": use one label of lower case letters, digits and \"-\"'"
+      }
+      body: "name"
+    };
+  }
+
+  // Returns a valid configuration set name unchanged.
+  rpc ConfigurationSet(Name) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "name.matches('^[A-Za-z0-9_-]{1,64}$')"
+        message_cel: "'Invalid configuration set \"' + name + '\": use letters, digits, \"_\" and \"-\", up to 64'"
+      }
+      body: "name"
+    };
+  }
+
+  // Returns the name of a valid tag.
+  rpc MessageTag(Tag) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "name.matches('^[A-Za-z0-9_-]{1,256}$') && value.matches('^[A-Za-z0-9_-]{1,256}$')"
+        message_cel: "'Invalid tag \"' + name + '\": names and values use letters, digits, \"_\" and \"-\" (1 to 256 characters)'"
+      }
+      body: "name"
+    };
+  }
+}
+
+message Address {
+  string address = 1;
+}
+
+message BareAddress {
+  string address = 1;
+  string bare = 2;
+  bool named = 3;
+}
+
+message Domain {
+  string address = 1;
+  bool named = 2;
+  string domain = 3;
+}
+
+message TopLevel {
+  string address = 1;
+  bool named = 2;
+  string domain = 3;
+  string last = 4;
+}
+
+message Name {
+  string name = 1;
+}
+
+message Tag {
+  string name = 1;
+  string value = 2;
+}

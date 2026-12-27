@@ -1,6 +1,6 @@
 {
   "tests/fixtures/router/envvars/wildcard.ts": [
-    "api:1fdb1717824ea02737f6691a932eae84c059d780ab5627a6814635f122d86017"
+    "api:1094858f48bb5d7cbb669b627a31959dfb6f9734653bf62b65858130f07be215"
   ],
   "tests/fixtures/router/routes/jwt-audience-list.ts": [
     "items:7367375fbab5f432d2b2c270b228ea84ff80435aebe55c0d682c1088f6a179ee"
@@ -15,6 +15,6 @@
     "Jobs-nightly:3c3196862539807a6aab2baf6fffffaac1f68cf1b5053518ee2aa1be2bafd738"
   ],
   "tests/fixtures/router/secretflow/use-helper.ts": [
-    "f:c383a9de34b66c57844d01692bdf71da844bee40e701a83c14fbed519fc262c4"
+    "f:d688d1a85e233f4d726444c673682048f2b957e7e274901a30e6e7f49267105f"
   ]
 }

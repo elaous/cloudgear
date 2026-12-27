@@ -26,6 +26,21 @@ var targets = map[string]map[string]string{
 		"python/cloudgear_blob_v1/blob.py": "python/src/cloudgear/_blob_checks.py",
 		"typescript/blob.ts":               "ts/packages/blob/blob.gen.ts",
 	},
+	"clients/mail/mail.proto": {
+		"go/cloudgearmailv1/mail.go":       "go/mail/internal/cloudgearmailv1/mail.go",
+		"python/cloudgear_mail_v1/mail.py": "python/src/cloudgear/_mail_checks.py",
+		"typescript/mail.ts":               "ts/packages/mail/mail.gen.ts",
+	},
+	"clients/secrets/secrets.proto": {
+		"go/cloudgearsecretsv1/secrets.go":       "go/secrets/internal/cloudgearsecretsv1/secrets.go",
+		"python/cloudgear_secrets_v1/secrets.py": "python/src/cloudgear/_secrets_checks.py",
+		"typescript/secrets.ts":                  "ts/packages/secrets/secrets.gen.ts",
+	},
+	"clients/table/table.proto": {
+		"go/cloudgeartablev1/table.go":       "go/table/internal/cloudgeartablev1/table.go",
+		"python/cloudgear_table_v1/table.py": "python/src/cloudgear/_table_checks.py",
+		"typescript/table.ts":                "ts/packages/table/table.gen.ts",
+	},
 }
 
 var languages = []string{"go", "python", "typescript"}

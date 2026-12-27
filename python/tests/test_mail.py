@@ -39,6 +39,7 @@ def test_sender_precedence(monkeypatch):
         ({"to": ["a@x.org"] * 51}, "at most 50"),
         ({"to": "nope"}, "Invalid email address"),
         ({"to": "a@x.org\n"}, "Invalid email address"),
+        ({"to": "a\ud800@x.org"}, "Invalid email address"),
         ({"to": "Bob! <b@x.org>"}, "display name is plain words"),
         ({"to": "a@x.org", "sender": "me@other.org"}, "not on the domain"),
         ({"to": "a@x.org", "subject": "a\nb"}, "one line"),

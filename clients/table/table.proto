@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package cloudgear.table.v1;
+
+import "polymorph/v1/function.proto";
+
+service TableNames {
+  // Returns a valid table name unchanged.
+  rpc TableName(Name) returns (Name) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "name.matches('^[A-Za-z][A-Za-z0-9_-]{0,254}$')"
+        message_cel: "'Invalid table name \"' + name + '\"; start with a letter and use up to 255 letters, digits, \"_\" or \"-\"'"
+      }
+      body: "name"
+    };
+  }
+
+  // Checks the keys of a declaration, in the order of their declaration.
+  rpc CheckSchema(SchemaCheck) returns (SchemaKeys) {
+    option (polymorph.v1.function) = {
+      require: {
+        cel: "schema.partition_key.matches('^[^\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff.#:\\\\[\\\\]]{1,255}$')"
+        message_cel: "'Invalid partition key \"' + schema.partition_key + '\"; use 1 to 255 characters without spaces or . # : [ ]'"
+      }
+      require: {
+        cel: "!has(schema.sort_key) || schema.sort_key.matches('^[^\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff.#:\\\\[\\\\]]{1,255}$')"
+        message_cel: "'Invalid sort key \"' + schema.sort_key + '\"; use 1 to 255 characters without spaces or . # : [ ]'"
+      }
+      require: {
+        cel: "!has(schema.sort_key) || schema.sort_key != schema.partition_key"
+        message_cel: "'The sort key \"' + schema.sort_key + '\" is the partition key'"
+      }
+      require: {
+        cel: "has(schema.sort_key) || !has(schema.sort_key_type)"
+        message_cel: "sort_type_alone"
+      }
+      require: {
+        cel: "!has(schema.partition_key_type) || schema.partition_key_type == 'string' || schema.partition_key_type == 'number' || schema.partition_key_type == 'binary'"
+        message_cel: "'Unsupported key type \"' + schema.partition_key_type + '\" (supported: string, number, binary)'"
+      }
+      require: {
+        cel: "!has(schema.sort_key_type) || schema.sort_key_type == 'string' || schema.sort_key_type == 'number' || schema.sort_key_type == 'binary'"
+        message_cel: "'Unsupported key type \"' + schema.sort_key_type + '\" (supported: string, number, binary)'"
+      }
+      require: {
+        cel: "!has(schema.ttl_attribute) || schema.ttl_attribute.matches('^[^\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff.#:\\\\[\\\\]]{1,255}$')"
+        message_cel: "'Invalid ttl attribute \"' + schema.ttl_attribute + '\"; use 1 to 255 characters without spaces or . # : [ ]'"
+      }
+      require: {
+        cel: "!has(schema.ttl_attribute) || schema.ttl_attribute != schema.partition_key && (!has(schema.sort_key) || schema.ttl_attribute != schema.sort_key)"
+        message_cel: "'The ttl attribute \"' + schema.ttl_attribute + '\" is a key'"
+      }
+      body: "schema"
+    };
+  }
+}
+
+// The key layout of a table; unset fields are absent from the declaration.
+message Schema {
+  string partition_key = 1;
+  optional string partition_key_type = 2;
+  optional string sort_key = 3;
+  optional string sort_key_type = 4;
+  optional string ttl_attribute = 5;
+}
+
+message Name {
+  string name = 1;
+}
+
+message SchemaCheck {
+  Schema schema = 1;
+  // The message for a sort key type without a sort key, in the caller's names.
+  string sort_type_alone = 2;
+}
+
+message SchemaKeys {
+  Schema schema = 1;
+}

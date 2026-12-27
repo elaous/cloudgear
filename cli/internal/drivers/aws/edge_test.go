@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	awssdk "github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/acm"
 	acmtypes "github.com/aws/aws-sdk-go-v2/service/acm/types"
 	"github.com/aws/aws-sdk-go-v2/service/cloudfront"
@@ -433,6 +434,43 @@ func TestCloudFrontCreatesAFunctionDistribution(t *testing.T) {
 	invoke := h.cloud.input("AddPermission", 1).(*lambda.AddPermissionInput)
 	if *url.Action != "lambda:InvokeFunctionUrl" || url.FunctionUrlAuthType != "AWS_IAM" || *invoke.Action != "lambda:InvokeFunction" || !*invoke.InvokedViaFunctionUrl || *url.Principal != "cloudfront.amazonaws.com" {
 		t.Fatalf("%+v %+v", url, invoke)
+	}
+}
+
+func TestCloudFrontSetsTheResponseHeadersPolicyOnEveryBehavior(t *testing.T) {
+	const policy = "67f7725c-6f97-4210-82d7-5512b31e9d03"
+	for _, entry := range []plan.DesiredEntry{siteCDN(), apiCDN()} {
+		h := cdnHarness(t)
+		entry.Spec = entry.Spec.Set("options", obj("response_headers_policy", str(policy)))
+		if _, err := (cloudFrontDriver{h.c}).Create(context.Background(), entry, cdnContext(entry.Name)); err != nil {
+			t.Fatal(err)
+		}
+		config := h.cloud.input("CreateDistributionWithTags", 0).(*cloudfront.CreateDistributionWithTagsInput).DistributionConfigWithTags.DistributionConfig
+		if got := awssdk.ToString(config.DefaultCacheBehavior.ResponseHeadersPolicyId); got != policy {
+			t.Fatalf("%s default behavior: %q", entry.Name, got)
+		}
+		for _, b := range config.CacheBehaviors.Items {
+			if got := awssdk.ToString(b.ResponseHeadersPolicyId); got != policy {
+				t.Fatalf("%s %s: %q", entry.Name, *b.PathPattern, got)
+			}
+		}
+	}
+}
+
+func TestCloudFrontWarnsWhenThereIsNoWebACLToKeep(t *testing.T) {
+	for _, c := range []struct {
+		option string
+		warns  bool
+	}{{"true", true}, {"arn:aws:wafv2:us-east-1:123456789012:global/webacl/main/11111111-1111-1111-1111-111111111111", false}} {
+		h := cdnHarness(t)
+		entry := siteCDN()
+		entry.Spec = entry.Spec.Set("options", obj("web_acl", str(c.option)))
+		if _, err := (cloudFrontDriver{h.c}).Create(context.Background(), entry, cdnContext("cdn.example.com")); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(strings.Join(h.logs, "\n"), "has no web ACL"); got != c.warns {
+			t.Fatalf("%s: warned %v, logs %v", c.option, got, h.logs)
+		}
 	}
 }
 

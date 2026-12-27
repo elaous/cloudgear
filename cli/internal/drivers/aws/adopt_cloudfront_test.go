@@ -104,11 +104,12 @@ func TestCloudFrontAdoptKeepsAttachedOriginsAndNotesWhatApplyDrops(t *testing.T)
 	h.cloud.on["ListDistributions"] = listing("cdn.example.com")
 	h.cloud.on["GetDistributionConfig"] = func(any) (any, error) {
 		return &cloudfront.GetDistributionConfigOutput{DistributionConfig: &cftypes.DistributionConfig{
-			DefaultRootObject: s("home.html"),
-			WebACLId:          s("arn:acl"),
-			PriceClass:        cftypes.PriceClassPriceClass100,
-			Origins:           &cftypes.Origins{Items: []cftypes.Origin{{Id: s("media"), DomainName: s("media.example.net")}}},
-			CacheBehaviors:    &cftypes.CacheBehaviors{Quantity: ptr(int32(1)), Items: []cftypes.CacheBehavior{{PathPattern: s("/m/*"), TargetOriginId: s("media")}}},
+			DefaultRootObject:    s("home.html"),
+			WebACLId:             s("arn:acl"),
+			PriceClass:           cftypes.PriceClassPriceClass100,
+			DefaultCacheBehavior: &cftypes.DefaultCacheBehavior{TargetOriginId: s("media"), ResponseHeadersPolicyId: s("live-policy")},
+			Origins:              &cftypes.Origins{Items: []cftypes.Origin{{Id: s("media"), DomainName: s("media.example.net")}}},
+			CacheBehaviors:       &cftypes.CacheBehaviors{Quantity: ptr(int32(1)), Items: []cftypes.CacheBehavior{{PathPattern: s("/m/*"), TargetOriginId: s("media")}}},
 		}}, nil
 	}
 	got, err := cloudFrontDriver{h.c}.Adopt(context.Background(), siteCDN(), cdnContext("cdn.example.com"), apply.AdoptHint{})
@@ -116,7 +117,7 @@ func TestCloudFrontAdoptKeepsAttachedOriginsAndNotesWhatApplyDrops(t *testing.T)
 		t.Fatal(got, err)
 	}
 	notes := strings.Join(got.Notes, "\n")
-	for _, part := range []string{"web ACL (arn:acl) will be detached", `default root object is "home.html"`, "1 other origin(s) (media)", "price class (PriceClass_100)"} {
+	for _, part := range []string{"web ACL (arn:acl) will be detached", `default root object is "home.html"`, "1 other origin(s) (media)", "price class (PriceClass_100)", "response headers policy (live-policy) will be removed"} {
 		if !strings.Contains(notes, part) {
 			t.Errorf("missing %q in\n%s", part, notes)
 		}

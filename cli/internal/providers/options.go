@@ -103,6 +103,7 @@ var (
 	securityID  = regexp.MustCompile(`^sg-[0-9a-f]{8,17}$`)
 	sha256Hex   = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	webACL      = regexp.MustCompile(`^arn:aws:wafv2:us-east-1:[0-9]{12}:global/webacl/[A-Za-z0-9_-]+/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	policyID    = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	rootObject  = regexp.MustCompile(`^[A-Za-z0-9_./-]*$`)
 	envVarName  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]*$`)
 	gcpProject  = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
@@ -236,7 +237,7 @@ func Schemas() map[string]*optionSchema {
 		"@gcp.Certificate": {},
 		"@aws.Lambda":      lambda,
 		"@aws.CloudFront": {
-			keys: []string{"price_class", "web_acl", "default_root_object"},
+			keys: []string{"price_class", "web_acl", "default_root_object", "response_headers_policy"},
 			rules: map[string]rule{
 				"price_class": oneOf("PriceClass_100", "PriceClass_200", "PriceClass_All"),
 				"web_acl": func(v string) (string, bool) {
@@ -250,6 +251,12 @@ func Schemas() map[string]*optionSchema {
 						return "", false
 					}
 					return "must be a relative object key", false
+				},
+				"response_headers_policy": func(v string) (string, bool) {
+					if policyID.MatchString(v) {
+						return "", false
+					}
+					return "must be the id of a CloudFront response headers policy", false
 				},
 			},
 		},

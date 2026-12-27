@@ -1,1 +1,1 @@
-@aws.CloudFront "api.example.com": unknown option "bogus" for @aws.CloudFront (supported: price_class, web_acl, default_root_object)
+@aws.CloudFront "api.example.com": unknown option "bogus" for @aws.CloudFront (supported: price_class, web_acl, default_root_object, response_headers_policy)

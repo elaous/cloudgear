@@ -174,6 +174,10 @@ func (d cloudFrontDriver) overwritten(ctx context.Context, id string, spec cdnSp
 	if webACL != "" && wantedACL == "true" {
 		notes = append(notes, fmt.Sprintf("its web ACL (%s) is kept", webACL))
 	}
+	liveHeaders := mapString(mapAt(config, "DefaultCacheBehavior"), "ResponseHeadersPolicyId")
+	if liveHeaders != "" && liveHeaders != spec.Options["response_headers_policy"] {
+		notes = append(notes, fmt.Sprintf(`its response headers policy (%s) will be removed unless the config sets options: { response_headers_policy: "%s" } on this CDN`, liveHeaders, liveHeaders))
+	}
 	liveRoot := mapString(config, "DefaultRootObject")
 	if spec.Bucket != "" {
 		wanted, set := spec.Options["default_root_object"]

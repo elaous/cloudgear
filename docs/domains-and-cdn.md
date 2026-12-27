@@ -274,6 +274,20 @@ particular the `until` pagination cursor and the value formats described
 above are as documented, not observed. The S3 origin
 uses the regional bucket domain of the bucket's own `region` (see [Regions](cli.md#regions)).
 
+### Response headers
+
+A distribution sends no security headers of its own. The `response_headers_policy` option names a
+CloudFront response headers policy, and `apply` sets it on every behavior the CDN declares:
+
+```ts
+// The AWS managed SecurityHeadersPolicy: HSTS, nosniff, X-Frame-Options and Referrer-Policy.
+new CDN("aws", cert, { bucket, options: { response_headers_policy: "67f7725c-6f97-4210-82d7-5512b31e9d03" } });
+```
+
+- The managed policy has no `Content-Security-Policy`. For one, create a custom policy in CloudFront and give its id; cloudgear does not create policies.
+- `apply` replaces the policy of an imported distribution, and `import` says which one goes.
+- An `attached` behavior keeps its own `ResponseHeadersPolicyId`.
+
 ### Choosing how the CDN routes
 
 `resolver` on a router CDN chooses how CloudFront picks the function:

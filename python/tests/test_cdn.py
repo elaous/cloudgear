@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from cloudgear import cdn, dns
+from cloudgear import cdn
 from cloudgear.blob import BlobStore
 from cloudgear.cdn import CDN, AcmCertDriver, Cert, CdnInfo, CertInfo, CloudFrontCdnDriver, GcpCdnDriver, GcpCertDriver
 from cloudgear.dns import DNS
@@ -309,4 +309,4 @@ def test_resolver_builds_the_path_and_query():
 
 def test_missing_provider_is_a_value_error():
     with pytest.raises(ValueError, match='provider "None" is not supported'):
-        Cert(None, dns.DNS("aws", "example.com"))
+        Cert(None, DNS("aws", "example.com"))

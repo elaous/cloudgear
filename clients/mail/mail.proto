@@ -15,11 +15,11 @@ service MailNames {
   rpc CheckedAddress(BareAddress) returns (Name) {
     option (polymorph.v1.function) = {
       require: {
-        cel: "size(bytes(bare)) <= 254 && size(bare.split('@')) == 2"
+        cel: "size(bare) <= 254 && size(bare.split('@')) == 2"
         message_cel: "'Invalid email address \"' + address + '\"' + (address.contains('<') && !named ? \": a display name is plain words, letters, digits, spaces and . _ ' -\" : '')"
       }
       require: {
-        cel: "size(bytes(bare.split('@')[0])) <= 64 && bare.split('@')[0].split('.').all(a, a.matches(\"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+$\"))"
+        cel: "size(bare.split('@')[0]) <= 64 && bare.split('@')[0].split('.').all(a, a.matches(\"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+$\"))"
         message_cel: "'Invalid email address \"' + address + '\"' + (address.contains('<') && !named ? \": a display name is plain words, letters, digits, spaces and . _ ' -\" : '')"
       }
       body: "CheckedDomain(address, named, bare.split('@')[1])"

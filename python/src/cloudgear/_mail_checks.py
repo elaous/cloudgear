@@ -29,11 +29,11 @@ def address_domain(address: str) -> str:
 
 
 def checked_address(address: str, bare: str, named: bool) -> str:
-    if len(bare.encode()) > 254 or len(bare.split("@")) != 2:
+    if len(bare) > 254 or len(bare.split("@")) != 2:
         raise ValueError(
             "Invalid email address \"" + address + "\"" + (": a display name is plain words, letters, digits, spaces and . _ ' -" if "<" in address and not named else "")
         )
-    ok = len(bare.split("@")[0].encode()) <= 64
+    ok = len(bare.split("@")[0]) <= 64
     if ok:
         ok1 = True
         parts = bare.split("@")[0].split(".")

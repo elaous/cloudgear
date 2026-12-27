@@ -83,6 +83,7 @@ def test_table_without_sort_key():
         ({"partition_key": "id", "sort_key": "id"}, "is the partition key"),
         ({"partition_key": "id", "sort_key_type": "number"}, "needs a sort_key"),
         ({"partition_key": "id", "partition_key_type": "date"}, "Unsupported key type"),
+        ({"partition_key": "id", "partition_key_type": int}, "Unsupported key type"),
     ],
 )
 def test_declaration_is_checked(kwargs, match):

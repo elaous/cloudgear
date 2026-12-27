@@ -14,10 +14,10 @@ export function addressDomain(address: string): string {
 }
 
 export function checkedAddress(address: string, bare: string, named: boolean): string {
-  if (utf8Encoder.encode(bare).length > 254 || bare.split("@").length !== 2) {
+  if (countCodePoints(bare) > 254 || bare.split("@").length !== 2) {
     throw new Error("Invalid email address \"" + address + "\"" + (address.includes("<") && !named ? ": a display name is plain words, letters, digits, spaces and . _ ' -" : ""));
   }
-  let ok = utf8Encoder.encode(bare.split("@")[0]!).length <= 64;
+  let ok = countCodePoints(bare.split("@")[0]!) <= 64;
   if (ok) {
     let ok1 = true;
     const parts = bare.split("@")[0]!.split(".");
@@ -88,7 +88,13 @@ export function messageTag(name: string, value: string): string {
   return name;
 }
 
-const utf8Encoder = new TextEncoder();
+function countCodePoints(text: string): number {
+  let count = 0;
+  for (const _ of text) {
+    count++;
+  }
+  return count;
+}
 
 function itemAt<T>(items: ArrayLike<T>, index: bigint): T {
   if (index < 0n || index >= BigInt(items.length)) {

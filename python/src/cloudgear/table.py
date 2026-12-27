@@ -22,7 +22,6 @@ def register_table_driver(provider: str, factory: Callable[[str, "TableSchema", 
     _factories[provider] = factory
 
 
-
 @dataclass(frozen=True)
 class TableKey:
     partition: KeyValue
@@ -103,7 +102,8 @@ class Table:
         if provider not in PROVIDERS:
             raise ValueError(f'Table provider "{provider}" is not supported yet (supported: {", ".join(PROVIDERS)})')
         _table_checks.table_name(name)
-        keys = _table_checks.Schema(partition_key, partition_key_type, sort_key, sort_key_type, ttl_attribute)
+        kinds = [k if k is None else str(k) for k in (partition_key_type, sort_key_type)]
+        keys = _table_checks.Schema(partition_key, kinds[0], sort_key, kinds[1], ttl_attribute)
         _table_checks.check_schema(keys, "sort_key_type needs a sort_key")
         self.provider = provider
         self.name = name

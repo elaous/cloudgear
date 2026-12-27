@@ -6,6 +6,7 @@ import (
 	"errors"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 var (
@@ -46,14 +47,14 @@ func AddressDomain(address string) (string, error) {
 }
 
 func CheckedAddress(address, bare string, named bool) (string, error) {
-	if len([]byte(bare)) > 254 || len(strings.Split(bare, "@")) != 2 {
+	if utf8.RuneCountInString(bare) > 254 || len(strings.Split(bare, "@")) != 2 {
 		result := ""
 		if strings.Contains(address, "<") && !named {
 			result = ": a display name is plain words, letters, digits, spaces and . _ ' -"
 		}
 		return "", errors.New("Invalid email address \"" + address + "\"" + result)
 	}
-	ok := len([]byte(strings.Split(bare, "@")[0])) <= 64
+	ok := utf8.RuneCountInString(strings.Split(bare, "@")[0]) <= 64
 	if ok {
 		ok1 := true
 		parts := strings.Split(strings.Split(bare, "@")[0], ".")

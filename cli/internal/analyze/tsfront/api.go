@@ -129,7 +129,7 @@ func (p *Project) collectProperties(s *shape, names map[string]bool, depth int) 
 			}
 		}
 	}
-	if body == nil {
+	if body == nil || body.Type == "intersection_type" {
 		return false
 	}
 	for _, m := range body.Children {

@@ -108,7 +108,6 @@ func TestUnresolvedInTheCorpus(t *testing.T) {
 	sort.Strings(got)
 	want := []string{
 		"tests/fixtures/router/blob/arrow-factory.ts:13: write (member)",
-		"tests/fixtures/router/blob/destructured.ts:13: remove (member)",
 		"tests/fixtures/router/blob/unknown-generic.ts:15: write (member)",
 		"tests/fixtures/router/bundle/missing-import.ts:2: ./does-not-exist.generated (import)",
 		"tests/fixtures/router/envvars/lazy-computed.ts:4: dynamic import (dynamic import)",

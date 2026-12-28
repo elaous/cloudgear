@@ -1,6 +1,7 @@
 package tsfront
 
 import (
+	"maps"
 	"path/filepath"
 	"strings"
 )
@@ -180,6 +181,102 @@ func destructuredKey(pattern, node *Node) string {
 		}
 	}
 	return ""
+}
+
+// evolvedShape is the one shape a `let` starting empty is ever assigned.
+func (p *Project) evolvedShape(b *Binding, depth int) *shape {
+	var found *shape
+	consistent := true
+	b.File.Root.Walk(func(n *Node) bool {
+		if !consistent || depth > 16 {
+			return false
+		}
+		var target *Node
+		switch n.Type {
+		case "assignment_expression", "augmented_assignment_expression", "for_in_statement":
+			target = n.ChildByField("left")
+		}
+		if target == nil || !p.binds(target, b) {
+			return true
+		}
+		value := n.ChildByField("right")
+		if n.Type != "assignment_expression" || target.Type != "identifier" || value == nil {
+			consistent = false
+		} else if !p.nullish(value) {
+			s := p.typeOf(value, depth+1)
+			consistent = s != nil && (found == nil || sameType(found, s))
+			found = s
+		}
+		return consistent
+	})
+	if !consistent || depth > 16 {
+		return nil
+	}
+	return found
+}
+
+// binds says whether an assignment target writes the variable itself.
+func (p *Project) binds(target *Node, b *Binding) bool {
+	switch target.Type {
+	case "member_expression", "subscript_expression":
+		return false
+	}
+	writes := false
+	target.Walk(func(n *Node) bool {
+		switch n.Type {
+		case "member_expression", "subscript_expression":
+			return false
+		case "identifier", "shorthand_property_identifier_pattern":
+			writes = writes || p.Reference(n) == b
+		}
+		return !writes
+	})
+	return writes
+}
+
+// awaitedAll types `const [a, b] = await Promise.all([x, y])` by position.
+func (p *Project) awaitedAll(decl, name *Node, depth int) (*shape, bool) {
+	value := decl.ChildByField("value")
+	if value == nil || value.Type != "await_expression" || len(value.NamedChildren()) != 1 || annotatedType(decl) != nil {
+		return nil, false
+	}
+	call := value.NamedChildren()[0]
+	fn := call.ChildByField("function")
+	if call.Type != "call_expression" || fn == nil || fn.Text() != "Promise.all" || !p.untouchedGlobal(fn.ChildByField("object")) {
+		return nil, false
+	}
+	list := firstArgument(call)
+	if list == nil || list.Type != "array" {
+		return nil, false
+	}
+	index := 0
+	for _, c := range name.Parent.Children {
+		if c == name {
+			break
+		}
+		if c.Type == "," {
+			index++
+		}
+	}
+	items := list.NamedChildren()
+	for i, item := range items {
+		if item.Type == "spread_element" || item.Type == "comment" {
+			return nil, true
+		}
+		if i == index {
+			s := p.typeOf(item, depth+1)
+			if s != nil && s.promised != nil {
+				return s.promised, true
+			}
+			return s, true
+		}
+	}
+	return nil, true
+}
+
+// elementPattern is a top-level `[name]` pattern binding node.
+func elementPattern(pattern, node *Node) bool {
+	return pattern != nil && pattern.Type == "array_pattern" && node != nil && node.Parent == pattern && node.Type == "identifier"
 }
 
 // spreadAfter reports a spread later in the same object literal, which may replace the member.
@@ -388,7 +485,7 @@ func returnText(m *Node) string {
 	return ""
 }
 
-// unionMember finds a member of a union of object types when it holds only a primitive in every member that
+// unionMember finds a member of a union of object types when it holds only data in every member that
 // declares it: such declarations hold no code, so any one of them stands for all.
 func (p *Project) unionMember(u *Node, name string, depth int) *member {
 	var found *member
@@ -425,7 +522,10 @@ func (p *Project) unionMember(u *Node, name string, depth int) *member {
 		if m.node.Type != "property_signature" {
 			return nil
 		}
-		if t := annotatedType(m.node); t == nil || !primitiveType(t) {
+		if t := annotatedType(m.node); t == nil || !p.dataType(t, depth+1) {
+			return nil
+		}
+		if found != nil && strings.Join(strings.Fields(annotatedType(found.node).Text()), " ") != strings.Join(strings.Fields(annotatedType(m.node).Text()), " ") && !primitiveType(annotatedType(m.node)) {
 			return nil
 		}
 		if found == nil {
@@ -433,6 +533,118 @@ func (p *Project) unionMember(u *Node, name string, depth int) *member {
 		}
 	}
 	return found
+}
+
+// primitiveOrAlias is a primitive type, or a plain alias of one.
+func (p *Project) primitiveOrAlias(t *Node) bool {
+	if t.Type == "type_identifier" {
+		if b := p.typeName(t); b != nil && b.Kind == "type" && b.Decl.ChildByField("type_parameters") == nil {
+			t = b.Decl.ChildByField("value")
+		}
+	}
+	return t != nil && primitiveType(t)
+}
+
+// dataType is a primitive, or an array or plain object type holding only data.
+func (p *Project) dataType(t *Node, depth int) bool {
+	if t == nil || depth > 16 {
+		return false
+	}
+	if primitiveType(t) {
+		return true
+	}
+	var body *Node
+	switch t.Type {
+	case "array_type":
+		named := t.NamedChildren()
+		return len(named) == 1 && p.dataType(named[0], depth+1)
+	case "object_type":
+		body = t
+	case "type_identifier":
+		b := p.typeName(t)
+		if b == nil || len(p.bases(b)) > 0 || b.Decl.ChildByField("type_parameters") != nil {
+			return false
+		}
+		switch b.Kind {
+		case "interface":
+			body = b.Decl.ChildByField("body")
+		case "type":
+			return p.dataType(b.Decl.ChildByField("value"), depth+1)
+		}
+	}
+	if body == nil {
+		return false
+	}
+	for _, m := range body.NamedChildren() {
+		if m.Type != "comment" && (m.Type != "property_signature" || !p.dataType(annotatedType(m), depth+1)) {
+			return false
+		}
+	}
+	return true
+}
+
+// intersectionMember finds a member exactly one part of `A & B` declares; every part must be readable.
+func (p *Project) intersectionMember(t *Node, name string, depth int) *member {
+	var found *member
+	for _, c := range intersectionParts(t) {
+		if p.openRecord(c) {
+			continue
+		}
+		if !p.readablePart(c, depth+1) {
+			return nil
+		}
+		m := p.findMember(p.typeNode(c), name, depth+1)
+		if m == nil {
+			continue
+		}
+		if found != nil {
+			return nil
+		}
+		found = m
+	}
+	return found
+}
+
+// readablePart is an intersection part whose declared members can all be found.
+func (p *Project) readablePart(t *Node, depth int) bool {
+	if depth > 16 {
+		return false
+	}
+	if p.openRecord(t) {
+		return true
+	}
+	part := p.typeNode(t)
+	if part == nil || part.elem != nil || part.promised != nil {
+		return false
+	}
+	if part.decl == nil || part.decl.Kind != "type" || aliasLiteral(part.decl) != nil {
+		return true
+	}
+	v := part.decl.Decl.ChildByField("value")
+	if v == nil || v.Type != "intersection_type" {
+		return false
+	}
+	for _, c := range intersectionParts(v) {
+		if !p.readablePart(c, depth+1) {
+			return false
+		}
+	}
+	return true
+}
+
+// intersectionParts flattens `A & B & C`.
+func intersectionParts(t *Node) []*Node {
+	var out []*Node
+	for _, c := range t.NamedChildren() {
+		switch c.Type {
+		case "comment":
+		case "intersection_type":
+			out = append(out, intersectionParts(c)...)
+		default:
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // unionMembers flattens `A | B | C`, which parses as nested unions.
@@ -552,17 +764,22 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 		if m == nil || (m.node.Type != "property_signature" && m.node.Type != "public_field_definition") {
 			return nil
 		}
-		if t := annotatedType(m.node); t == nil || !primitiveType(t) {
+		if t := annotatedType(m.node); t == nil || !p.primitiveOrAlias(t) && t.Text() != "unknown" {
 			return nil
 		}
 		return m
 	}
 	body := s.lit
+	if s.decl == nil && body != nil && body.Type == "intersection_type" {
+		return p.intersectionMember(body, name, depth)
+	}
 	if s.decl != nil {
 		body = s.decl.Decl.ChildByField("body")
 		if s.decl.Kind == "type" {
 			if v := s.decl.Decl.ChildByField("value"); v != nil && v.Type == "union_type" {
 				return p.unionMember(v, name, depth)
+			} else if v != nil && v.Type == "intersection_type" {
+				return p.intersectionMember(v, name, depth)
 			}
 			body = aliasLiteral(s.decl)
 		}
@@ -707,9 +924,9 @@ func (p *Project) typeNode(t *Node) *shape {
 				return &shape{decl: e}
 			}
 		}
-	case "object_type":
+	case "object_type", "intersection_type":
 		return &shape{lit: t}
-	case "parenthesized_type":
+	case "parenthesized_type", "readonly_type":
 		if named := t.NamedChildren(); len(named) == 1 {
 			return p.typeNode(named[0])
 		}
@@ -726,6 +943,12 @@ func (p *Project) typeNode(t *Node) *shape {
 		}
 		if name.Text() == "Record" && p.typeName(name) == nil {
 			return p.recordValues(args)
+		}
+		if name.Text() == "ReturnType" && name.File.scopeAt(name).lookup(name.Text()) == nil {
+			if t := p.queriedReturn(args); t != nil {
+				return p.typeNode(t)
+			}
+			return nil
 		}
 		// These keep the declarations of the type they map, so its members resolve as before.
 		if (name.Text() == "Pick" || name.Text() == "Omit") && len(args.NamedChildren()) == 2 && p.typeName(name) == nil {
@@ -755,11 +978,15 @@ func (p *Project) typeNode(t *Node) *shape {
 		}
 	case "union_type":
 		var only *Node
-		for _, c := range t.NamedChildren() {
+		for _, c := range unionMembers(t) {
 			if c.Type == "predefined_type" && (c.Text() == "undefined" || c.Text() == "null") {
 				continue
 			}
 			if c.Type == "literal_type" && (c.Text() == "null" || c.Text() == "undefined") {
+				continue
+			}
+			// Primitives add no declarations of their own.
+			if p.primitiveOrAlias(c) {
 				continue
 			}
 			if only != nil {
@@ -810,10 +1037,12 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		var elem *shape
 		for _, c := range e.NamedChildren() {
 			s := p.typeOf(c, depth+1)
-			if s == nil || (elem != nil && !sameShape(elem, s)) {
+			switch {
+			case s == nil || elem != nil && !sameShape(elem, s) && !p.alikeLiterals(elem, s, depth+1):
 				return nil
+			case elem == nil:
+				elem = s
 			}
-			elem = s
 		}
 		if elem != nil {
 			return &shape{elem: elem}
@@ -831,7 +1060,14 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		return nil
 	case "subscript_expression":
 		if recv := p.typeOf(e.ChildByField("object"), depth+1); recv != nil {
-			return recv.elem
+			if recv.elem != nil {
+				return recv.elem
+			}
+			if index := e.ChildByField("index"); index != nil {
+				if key, ok := index.StringValue(); ok {
+					return p.memberType(p.findMember(recv, key, 0), depth+1)
+				}
+			}
 		}
 		return nil
 	case "binary_expression":
@@ -840,6 +1076,11 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			right := e.ChildByField("right")
 			for right != nil && right.Type == "parenthesized_expression" {
 				right = right.wrapped()
+			}
+			if right != nil && right.Type == "subscript_expression" {
+				if left := p.typeOf(e.ChildByField("left"), depth+1); sameType(left, p.typeOf(right, depth+1)) {
+					return left
+				}
 			}
 			if right != nil && right.Type == "object" {
 				left := p.typeOf(e.ChildByField("left"), depth+1)
@@ -865,7 +1106,11 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		if p.nullish(no) {
 			return p.typeOf(yes, depth+1)
 		}
-		if a, b := p.typeOf(yes, depth+1), p.typeOf(no, depth+1); sameType(a, b) {
+		a, b := p.typeOf(yes, depth+1), p.typeOf(no, depth+1)
+		if sameType(a, b) {
+			return a
+		}
+		if p.alikeLiterals(a, b, depth+1) {
 			return a
 		}
 		return nil
@@ -910,6 +1155,9 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 		if recv == nil || prop == nil {
 			return nil
 		}
+		if recv.record {
+			return recv.elem
+		}
 		return p.memberType(p.findMember(recv, prop.Text(), 0), depth+1)
 	case "call_expression":
 		fn := e.ChildByField("function")
@@ -931,14 +1179,26 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			}
 			if recv.elem != nil && !recv.record && e.ChildByField("type_arguments") == nil && !p.augmentationsNear(e.File.Path).global {
 				name := prop.Text()
-				if narrowingCallbacks[name] && !p.plainCallback(e, depth+1) {
-					return nil
+				if narrowingCallbacks[name] {
+					if t := p.callbackPredicate(e); t != nil {
+						s := p.typeNode(t)
+						if s == nil || !sameArray[name] {
+							return s
+						}
+						return &shape{elem: s}
+					}
+					if !p.plainCallback(e, depth+1) {
+						return nil
+					}
 				}
 				if sameArray[name] {
 					return recv
 				}
 				if oneElement[name] {
 					return recv.elem
+				}
+				if name == "map" || name == "flatMap" {
+					return p.mapped(e, name == "flatMap", depth+1)
 				}
 			}
 			m := p.findMember(recv, prop.Text(), 0)
@@ -947,10 +1207,38 @@ func (p *Project) typeOf(e *Node, depth int) *shape {
 			}
 			return p.returnType(m, recv, argumentCount(e))
 		case "identifier":
-			if b := p.Reference(fn); b != nil && b.Kind == "function" && !b.Overloaded {
+			b := p.Reference(fn)
+			if b != nil && b.Kind == "function" && !b.Overloaded {
 				return p.returnOf(b.Decl, depth+1)
 			}
+			return p.declaredReturn(b)
 		}
+	}
+	return nil
+}
+
+// declaredReturn is what calling a variable or parameter of a function type returns.
+func (p *Project) declaredReturn(b *Binding) *shape {
+	if b == nil || b.Decl == nil {
+		return nil
+	}
+	field := "name"
+	switch b.Kind {
+	case "param":
+		field = "pattern"
+	case "const", "let", "var":
+	default:
+		return nil
+	}
+	if b.Decl.ChildByField(field) != b.Node {
+		return nil
+	}
+	t := p.functionType(annotatedType(b.Decl))
+	if t == nil || t.ChildByField("type_parameters") != nil {
+		return nil
+	}
+	if ret := t.ChildByField("return_type"); ret != nil {
+		return p.typeNode(ret)
 	}
 	return nil
 }
@@ -976,6 +1264,23 @@ func (p *Project) recordValues(args *Node) *shape {
 	return nil
 }
 
+// queriedReturn is the return annotation `ReturnType<typeof f>` names, for an unoverloaded function.
+func (p *Project) queriedReturn(args *Node) *Node {
+	named := args.NamedChildren()
+	if len(named) != 1 || named[0].Type != "type_query" {
+		return nil
+	}
+	of := named[0].NamedChildren()
+	if len(of) != 1 || of[0].Type != "identifier" {
+		return nil
+	}
+	b := p.Ultimate(p.ReferenceInType(of[0]))
+	if b == nil || b.Kind != "function" || b.Overloaded || b.Decl.ChildByField("type_parameters") != nil {
+		return nil
+	}
+	return annotatedType(b.Decl.ChildByField("return_type"))
+}
+
 // inertDefault is an object literal of primitive values whose keys the shape already declares.
 func (p *Project) inertDefault(s *shape, lit *Node) bool {
 	for _, c := range lit.NamedChildren() {
@@ -988,6 +1293,10 @@ func (p *Project) inertDefault(s *shape, lit *Node) bool {
 			}
 			switch value.Unwrap().Type {
 			case "number", "string", "true", "false", "null", "undefined":
+			case "array":
+				if len(value.Unwrap().NamedChildren()) > 0 {
+					return false
+				}
 			default:
 				return false
 			}
@@ -1048,11 +1357,27 @@ func (p *Project) bindingShape(b *Binding, depth int) *shape {
 				return p.memberType(p.findMember(recv, key, 0), depth+1)
 			}
 		}
+		if b.Decl != nil && elementPattern(b.Decl.ChildByField("name"), b.Node) {
+			if s, ok := p.awaitedAll(b.Decl, b.Node, depth+1); ok {
+				return s
+			}
+			recv := p.annotation(b.Decl)
+			if annotatedType(b.Decl) == nil {
+				recv = p.typeOf(b.Decl.ChildByField("value"), depth+1)
+			}
+			if recv == nil || recv.record {
+				return nil
+			}
+			return recv.elem
+		}
 		if b.Decl == nil || b.Decl.ChildByField("name") != b.Node {
 			return nil
 		}
 		if declared := p.annotation(b.Decl); declared != nil {
 			return declared
+		}
+		if b.Kind != "const" && (b.Init == nil || p.nullish(b.Init)) {
+			return p.evolvedShape(b, depth+1)
 		}
 		return p.typeOf(b.Init, depth+1)
 	case "param":
@@ -1177,6 +1502,106 @@ var oneElement = map[string]bool{"find": true, "findLast": true, "at": true, "po
 // narrowingCallbacks are array methods whose result a type-predicate callback narrows.
 var narrowingCallbacks = map[string]bool{"filter": true, "find": true, "findLast": true}
 
+// mapped is the array `map` or `flatMap` builds from an expression-bodied callback.
+func (p *Project) mapped(call *Node, flatten bool, depth int) *shape {
+	cb := firstArgument(call)
+	if cb == nil || cb.Type != "arrow_function" || cb.ChildByField("return_type") != nil {
+		return nil
+	}
+	body := cb.ChildByField("body")
+	if body == nil || body.Type == "statement_block" {
+		return nil
+	}
+	inner := p.typeOf(body, depth+1)
+	switch {
+	case inner == nil:
+		return nil
+	case !flatten:
+		return &shape{elem: inner}
+	case inner.elem != nil && !inner.record:
+		return &shape{elem: inner.elem}
+	}
+	return nil
+}
+
+// alikeLiterals are two object literals either of which can stand for both.
+func (p *Project) alikeLiterals(a, b *shape, depth int) bool {
+	return a != nil && b != nil && a.lit != nil && b.lit != nil && a.lit.Type == "object" && b.lit.Type == "object" && p.sameDataLiterals(a.lit, b.lit, depth)
+}
+
+// sameDataLiterals says whether two object literals have the same keys, each holding only data.
+func (p *Project) sameDataLiterals(a, b *Node, depth int) bool {
+	keys := func(lit *Node) map[string]bool {
+		out := map[string]bool{}
+		for _, c := range lit.NamedChildren() {
+			switch c.Type {
+			case "comment":
+			case "pair":
+				key, value := c.ChildByField("key"), c.ChildByField("value")
+				if key == nil || key.Type != "property_identifier" || !p.dataExpression(value, depth+1) {
+					return nil
+				}
+				out[key.Text()] = true
+			default:
+				return nil
+			}
+		}
+		return out
+	}
+	x, y := keys(a), keys(b)
+	return x != nil && y != nil && maps.Equal(x, y)
+}
+
+// dataExpression is a value that is plainly a primitive.
+func (p *Project) dataExpression(v *Node, depth int) bool {
+	if v == nil || depth > 16 {
+		return false
+	}
+	switch v.Type {
+	case "string", "number", "true", "false", "null", "undefined":
+		return true
+	case "call_expression":
+		fn := v.ChildByField("function")
+		return fn != nil && fn.Type == "identifier" && plainGlobals[fn.Text()] && p.Reference(fn) == nil && p.untouchedGlobal(fn)
+	case "member_expression":
+		return p.primitiveMember(v, depth+1)
+	}
+	return p.nullish(v)
+}
+
+// callbackPredicate is the `T` of a `(x): x is T` callback.
+func (p *Project) callbackPredicate(call *Node) *Node {
+	cb := firstArgument(call)
+	if cb != nil && cb.Type == "identifier" {
+		if b := p.Ultimate(p.Reference(cb)); b != nil && b.Kind == "function" && !b.Overloaded {
+			cb = b.Decl
+		}
+	}
+	if cb == nil || (cb.Type != "arrow_function" && cb.Type != "function_expression" && cb.Type != "function_declaration") {
+		return nil
+	}
+	ret := cb.ChildByField("return_type")
+	if ret == nil || ret.Type != "type_predicate_annotation" {
+		return nil
+	}
+	if predicate := ret.FirstChildOfType("type_predicate"); predicate != nil {
+		return predicate.ChildByField("type")
+	}
+	return nil
+}
+
+// firstArgument is a call's first argument, skipping comments.
+func firstArgument(call *Node) *Node {
+	if args := call.ChildByField("arguments"); args != nil {
+		for _, a := range args.NamedChildren() {
+			if a.Type != "comment" {
+				return a
+			}
+		}
+	}
+	return nil
+}
+
 // plainCallback is a call whose first argument is an inline callback that cannot be a type predicate.
 func (p *Project) plainCallback(call *Node, depth int) bool {
 	if depth > 16 {
@@ -1195,17 +1620,7 @@ func (p *Project) plainCallback(call *Node, depth int) bool {
 }
 
 func (p *Project) plainCallbackOf(call *Node, depth int) bool {
-	args := call.ChildByField("arguments")
-	if args == nil {
-		return false
-	}
-	var cb *Node
-	for _, a := range args.NamedChildren() {
-		if a.Type != "comment" {
-			cb = a
-			break
-		}
-	}
+	cb := firstArgument(call)
 	if cb == nil || (cb.Type != "arrow_function" && cb.Type != "function_expression") || cb.ChildByField("return_type") != nil {
 		return false
 	}
@@ -1254,6 +1669,9 @@ func (p *Project) plainCall(call *Node, depth int) bool {
 	case "identifier":
 		return p.Reference(fn) == nil && plainGlobals[fn.Text()] && p.untouchedGlobal(fn)
 	case "member_expression":
+		if p.membershipTest(fn) {
+			return true
+		}
 		if !p.primitiveMember(fn.ChildByField("object"), depth+1) {
 			return false
 		}
@@ -1269,6 +1687,39 @@ func (p *Project) plainCall(call *Node, depth int) bool {
 		return true
 	}
 	return false
+}
+
+// membershipMethods are array methods no overload declares as a predicate.
+var membershipMethods = map[string]bool{"includes": true, "indexOf": true, "lastIndexOf": true}
+
+// membershipTest searches a constant list of primitives.
+func (p *Project) membershipTest(fn *Node) bool {
+	obj, prop := fn.ChildByField("object"), fn.ChildByField("property")
+	if obj == nil || prop == nil || obj.Type != "identifier" || !membershipMethods[prop.Text()] || p.augmentationsNear(fn.File.Path).global {
+		return false
+	}
+	b := p.Ultimate(p.Reference(obj))
+	if b == nil || b.Kind != "const" || b.Decl == nil || b.Decl.Type != "variable_declarator" || b.Decl.ChildByField("name") != b.Node {
+		return false
+	}
+	if t := annotatedType(b.Decl); t != nil {
+		if t.Type == "readonly_type" && len(t.NamedChildren()) == 1 {
+			t = t.NamedChildren()[0]
+		}
+		return t.Type == "array_type" && len(t.NamedChildren()) == 1 && p.primitiveOrAlias(t.NamedChildren()[0])
+	}
+	list := b.Decl.ChildByField("value").Unwrap()
+	if list == nil || list.Type != "array" {
+		return false
+	}
+	for _, c := range list.NamedChildren() {
+		switch c.Type {
+		case "string", "number", "comment":
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // primitiveMember is a property read whose declaration is annotated with a primitive type.
@@ -1294,6 +1745,9 @@ func (p *Project) primitiveMember(e *Node, depth int) bool {
 // plainGlobals are global functions that are never type predicates.
 var plainGlobals = map[string]bool{"Number": true, "String": true, "Boolean": true, "isNaN": true, "isFinite": true, "parseInt": true, "parseFloat": true}
 
+// reducers are array methods whose callback takes an element second.
+var reducers = map[string]bool{"reduce": true, "reduceRight": true}
+
 // comparators are array methods whose callback takes two elements.
 var comparators = map[string]bool{"sort": true, "toSorted": true}
 
@@ -1313,7 +1767,7 @@ func (p *Project) callbackElement(fn *Node, index int, depth int) *shape {
 		return nil
 	}
 	prop := callee.ChildByField("property")
-	if prop == nil || !(index == 0 && elementCallbacks[prop.Text()] || (index == 0 || index == 1) && comparators[prop.Text()]) {
+	if prop == nil || !(index == 0 && elementCallbacks[prop.Text()] || (index == 0 || index == 1) && comparators[prop.Text()] || index == 1 && reducers[prop.Text()]) {
 		return nil
 	}
 	if recv := p.typeOf(callee.ChildByField("object"), depth+1); recv != nil {

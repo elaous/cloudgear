@@ -224,10 +224,10 @@ func TestCallIdentitiesMatchTheTypeChecker(t *testing.T) {
 	}
 	// What a syntax-only resolver cannot name: `(await loaders[key]!()).default()` needs a generic type, and the
 	// blob fixtures give a store method on a receiver reached through a generic identity function, an arrow
-	// factory, destructuring, a namespace copied into a variable, or a dynamic import. The analyzer declines the
+	// factory, a namespace copied into a variable, or a dynamic import. The analyzer declines the
 	// setups that depend on these.
 	known := []string{
-		"blob/arrow-factory.ts: missing 330 ", "blob/destructured.ts: missing 321 ", "blob/dynamic-import.ts: missing 171 ",
+		"blob/arrow-factory.ts: missing 330 ", "blob/dynamic-import.ts: missing 171 ",
 		"blob/namespace-value.ts: missing 194 ", "blob/unknown-generic.ts: missing 334 ", "envvars/lazy-script.ts: missing 209 ",
 	}
 	if missing != len(known) || extra != 0 {
@@ -371,7 +371,7 @@ func TestAccessIdentitiesMatchTheTypeChecker(t *testing.T) {
 	// `context` is a callback parameter typed by the signature of a library function.
 	known := []string{
 		"core/guarded.ts: missing 545 ", "core/guarded.ts: missing 551 ", "envvars/lazy-script.ts: missing 256 ",
-		"blob/arrow-factory.ts: missing 342 ", "blob/destructured.ts: missing 324 ", "blob/dynamic-import.ts: missing 173 ",
+		"blob/arrow-factory.ts: missing 342 ", "blob/dynamic-import.ts: missing 173 ",
 		"blob/dynamic-import.ts: missing 178 ", "blob/namespace-value.ts: missing 196 ", "blob/unknown-generic.ts: missing 349 ",
 	}
 	if missing != len(known) || extra != 0 {

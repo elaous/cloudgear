@@ -606,6 +606,19 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				record(n, callgraph.Site{Kind: callgraph.KindSecret, Resource: used.Path + "/" + used.Name, Operation: "get", At: a.whereAt(n)})
 			}
 			a.noteBusCall(a.model, n, t)
+			if statements := a.lazyModule(n); statements != nil {
+				a.deep++
+				for _, s := range statements {
+					functions := statementFunctions(s)
+					if functions == nil {
+						trace(s, n, false)
+					}
+					for _, f := range functions {
+						trace(f, n, true)
+					}
+				}
+				a.deep--
+			}
 		}
 		decls, err := a.usageDeclarations(n)
 		if err != nil {
@@ -1075,7 +1088,7 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 			return nil, nil
 		}
 		m := a.P.MemberNode(parent)
-		if obj := parent.ChildByField("object"); m == nil && (a.isLibraryEnvObject(obj) || a.P.LibraryMembers(obj)) {
+		if obj := parent.ChildByField("object"); m == nil && (a.isLibraryEnvObject(obj) || a.P.LibraryMembers(obj) || a.P.IndexedMember(parent)) {
 			return nil, nil
 		}
 		if m == nil {

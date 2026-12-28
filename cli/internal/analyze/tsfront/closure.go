@@ -50,50 +50,137 @@ type closureEntry struct {
 // MayReach says whether f's imports lead to a package under scope, or cannot be followed.
 func (p *Project) MayReach(f *File, scope string) bool {
 	seen := map[*File]bool{}
-	var visit func(f *File) bool
-	visit = func(f *File) bool {
+	queue := []*File{f}
+	for len(queue) > 0 {
+		f, queue = queue[0], queue[1:]
 		if f == nil {
 			return true
 		}
 		if seen[f] {
-			return false
+			continue
 		}
 		seen[f] = true
-		specs, computed := moduleSpecifiers(f)
-		if computed && p.IsAppFile(f.Path) {
+		s := p.step(f, scope)
+		if s.open {
 			return true
 		}
-		for _, spec := range specs {
-			if strings.HasPrefix(spec, scope) || p.opaqueImport(f.Path, spec, scope) {
-				return true
-			}
-			if path := p.Resolve(f.Path, spec); path != "" && (strings.HasPrefix(p.PackageOf(path), scope) || visit(p.Load(path))) {
-				return true
-			}
-		}
-		return false
+		queue = append(queue, s.next...)
 	}
-	return visit(f)
+	return false
 }
 
-// opaqueImport says an import may reach scope in a way resolution does not show.
-func (p *Project) opaqueImport(from, specifier, scope string) bool {
-	dir := filepath.Dir(from)
-	if strings.HasPrefix(specifier, ".") {
-		if p.Resolve(from, specifier) != "" {
+type reachStep struct {
+	open bool
+	next []*File
+}
+
+type reachKey struct {
+	file  *File
+	scope string
+}
+
+func (p *Project) step(f *File, scope string) reachStep {
+	key := reachKey{f, scope}
+	if s, ok := p.steps[key]; ok {
+		return s
+	}
+	app := p.IsAppFile(f.Path)
+	specs, computed := moduleSpecifiers(f)
+	s := reachStep{open: app && (computed || indirectRequire(f))}
+	for _, spec := range specs {
+		path := p.Resolve(f.Path, spec)
+		if path == "" && !app {
+			path = declarationFor(f.Path, spec)
+		}
+		switch {
+		case strings.HasPrefix(spec, scope):
+			s.open = true
+		case path != "" && strings.HasPrefix(p.PackageOf(path), scope):
+			s.open = true
+		case app && !p.followed(f.Path, spec, path):
+			s.open = true
+		case !strings.HasPrefix(spec, ".") && dependsOn(filepath.Dir(f.Path), spec, scope):
+			s.open = true
+		case path != "":
+			s.next = append(s.next, p.Load(path))
+		}
+	}
+	if p.steps == nil {
+		p.steps = map[reachKey]reachStep{}
+	}
+	p.steps[key] = s
+	return s
+}
+
+// followed says an app file's import is what the bundler takes, or holds no code.
+func (p *Project) followed(from, specifier, path string) bool {
+	target := filepath.Join(filepath.Dir(from), specifier)
+	relative := strings.HasPrefix(specifier, ".")
+	if path != "" {
+		if strings.HasSuffix(path, ".d.ts") && !strings.Contains(path, "/node_modules/") {
 			return false
 		}
-		path := filepath.Join(dir, specifier)
-		for _, c := range []string{path, path + ".js", path + ".jsx", path + ".mjs", path + ".cjs", filepath.Join(path, "index.js")} {
-			switch filepath.Ext(c) {
-			case ".js", ".jsx", ".mjs", ".cjs":
-				if st, err := os.Stat(c); err == nil && !st.IsDir() {
-					return true
-				}
-			}
-		}
-		return false
+		return !relative || path == target || !strings.HasPrefix(filepath.Base(path), "index.") || !hasScript(target)
 	}
+	if relative {
+		st, err := os.Stat(target)
+		return err == nil && !st.IsDir() && !scripts[filepath.Ext(target)]
+	}
+	name, _ := packageName(specifier)
+	root, _, _ := strings.Cut(specifier, "/")
+	return strings.HasPrefix(specifier, "node:") || builtins[root] || findUp(filepath.Dir(from), filepath.Join("node_modules", name, "package.json")) != ""
+}
+
+var scripts = map[string]bool{".js": true, ".jsx": true, ".mjs": true, ".cjs": true, ".ts": true, ".tsx": true, ".mts": true, ".cts": true}
+
+var builtins = map[string]bool{}
+
+func init() {
+	for _, name := range strings.Fields("assert async_hooks buffer child_process cluster console constants crypto dgram diagnostics_channel dns domain events fs http http2 https inspector module net os path perf_hooks process punycode querystring readline repl stream string_decoder sys timers tls trace_events tty url util v8 vm wasi worker_threads zlib") {
+		builtins[name] = true
+	}
+}
+
+func hasScript(stem string) bool {
+	for _, ext := range []string{".js", ".jsx", ".mjs", ".cjs"} {
+		if st, err := os.Stat(stem + ext); err == nil && !st.IsDir() {
+			return true
+		}
+	}
+	return false
+}
+
+// declarationFor finds the `.d.ts` behind a package's relative `.js` specifier.
+func declarationFor(from, specifier string) string {
+	stem, ok := strings.CutSuffix(specifier, ".js")
+	if !ok || !strings.HasPrefix(specifier, ".") {
+		return ""
+	}
+	path := filepath.Join(filepath.Dir(from), stem+".d.ts")
+	if _, err := os.Stat(path); err != nil {
+		return ""
+	}
+	return path
+}
+
+// indirectRequire says require is used other than by calling it by name.
+func indirectRequire(f *File) bool {
+	found := false
+	f.Root.Walk(func(n *Node) bool {
+		switch {
+		case n.Type == "identifier" && n.Text() == "require":
+			found = found || n.Parent == nil || n.Parent.Type != "call_expression" || n.Parent.ChildByField("function") != n
+		case n.Type == "member_expression":
+			object, property := n.ChildByField("object"), n.ChildByField("property")
+			found = found || object != nil && property != nil && object.Text() == "module" && property.Text() == "require"
+		}
+		return !found
+	})
+	return found
+}
+
+// dependsOn says the installed package is, or depends on, one under scope.
+func dependsOn(dir, specifier, scope string) bool {
 	name, _ := packageName(specifier)
 	manifest := findUp(dir, filepath.Join("node_modules", name, "package.json"))
 	if manifest == "" {

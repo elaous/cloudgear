@@ -889,8 +889,8 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    `tests/fixtures/polymorph/` are retired with polymorph.
 
 A call through an unreadable receiver is not declined when the handler's imports, literal `import()`s and
-packages included, cannot lead to a `@cloudgear/*` package: no store can reach it. A computed import, a
-JavaScript file in the app, or a package depending on `@cloudgear/*` keeps it declined.
+packages included, cannot lead to a `@cloudgear/*` package: no store can reach it. A computed import, an app
+import that cannot be followed to its source, or a package depending on `@cloudgear/*` keeps it declined.
 
 Size, from the TypeScript line counts at a ratio of about 1.3 to 1.5, as estimates and not measurements. The TypeScript
 to port is `src` outside the analyzer (about 9,900 of its 12,542 lines) and `packages` (about 4,200 lines). The CLI,

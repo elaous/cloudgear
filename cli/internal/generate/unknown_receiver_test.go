@@ -81,6 +81,62 @@ export const later = () => import(path);
 import "node:fs";
 ` + untypedCall,
 		}, false},
+		{"script module with declarations", map[string]string{
+			"glue.js":   `export { sa } from "./stores.ts";`,
+			"glue.d.ts": `export declare const sa: unknown;`,
+			"handler.ts": `import "./glue";
+` + untypedCall,
+		}, true},
+		{"script module shadowing a directory index", map[string]string{
+			"glue.js":       `export { sa } from "./stores.ts";`,
+			"glue/index.ts": `export {};`,
+			"handler.ts": `import "./glue";
+` + untypedCall,
+		}, true},
+		{"required subpath import", map[string]string{
+			"package.json": `{"name":"app","imports":{"#data":"./stores.ts"}}`,
+			"handler.ts": `require("#data");
+` + untypedCall,
+		}, true},
+		{"required self reference", map[string]string{
+			"package.json": `{"name":"app","exports":{"./data":"./stores.ts"}}`,
+			"handler.ts": `require("app/data");
+` + untypedCall,
+		}, true},
+		{"required module script", map[string]string{
+			"glue.mts": `export { sa } from "./stores.ts";`,
+			"handler.ts": `require("./glue.mts");
+` + untypedCall,
+		}, true},
+		{"required directory with its own main", map[string]string{
+			"glue/package.json": `{"main":"entry.js"}`,
+			"glue/entry.js":     `export { sa } from "./stores.ts";`,
+			"handler.ts": `require("./glue");
+` + untypedCall,
+		}, true},
+		{"require through the module object", map[string]string{
+			"handler.ts": `module.require("./stores.ts");
+` + untypedCall,
+		}, true},
+		{"parenthesized require", map[string]string{
+			"handler.ts": `(require)("./stores.ts");
+` + untypedCall,
+		}, true},
+		{"compiled package with script specifiers", map[string]string{
+			"node_modules/esm/package.json": `{"name":"esm","types":"index.d.ts"}`,
+			"node_modules/esm/index.d.ts":   `export * from "./common.js";`,
+			"node_modules/esm/common.js":    `export const x = 1;`,
+			"node_modules/esm/common.d.ts":  `export declare const x: number;`,
+			"handler.ts": `import "esm";
+` + untypedCall,
+		}, false},
+		{"data file and builtin imports", map[string]string{
+			"data.json": `{}`,
+			"handler.ts": `import "./data.json";
+import "path";
+import "node:fs/promises";
+` + untypedCall,
+		}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

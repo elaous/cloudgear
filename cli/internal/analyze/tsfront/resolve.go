@@ -37,6 +37,7 @@ type Project struct {
 	classShapes     map[*Node]*classShape
 	objectShapes    map[*Node]objectShape
 	index           *shapeIndex
+	steps           map[reachKey]reachStep
 }
 
 func NewProject() *Project {

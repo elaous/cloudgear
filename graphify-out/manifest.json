@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/resolve.go": {
-    "mtime": 1798495615.7185102,
-    "seen": 1798495672.7148476,
-    "ast_hash": "e8ee57ba95dd8ae1401e3eeb9847cb3f",
+    "mtime": 1798496420.6039493,
+    "seen": 1798496478.568608,
+    "ast_hash": "d9fb855b3b8ba6ff0951d037e0625190",
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/resolve_test.go": {
@@ -34392,9 +34392,9 @@
     "semantic_hash": ""
   },
   "docs/go-cli.md": {
-    "mtime": 1798496066.794537,
-    "seen": 1798496143.103732,
-    "ast_hash": "daa50840ef882476601299fb2d040a20",
+    "mtime": 1798496393.683417,
+    "seen": 1798496478.5784588,
+    "ast_hash": "03103fb639780b79bfae8c2843884b38",
     "semantic_hash": ""
   },
   "docs/install.md": {
@@ -35568,9 +35568,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/closure.go": {
-    "mtime": 1798496066.794537,
-    "seen": 1798496143.089696,
-    "ast_hash": "03f357b5c40c54568f90852687fe6352",
+    "mtime": 1798496420.6038625,
+    "seen": 1798496478.5685904,
+    "ast_hash": "6397c48db819ad43b8622879cb431ae6",
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/implementations.go": {
@@ -36882,9 +36882,9 @@
     "semantic_hash": ""
   },
   "cli/internal/generate/unknown_receiver_test.go": {
-    "mtime": 1798496066.794537,
-    "seen": 1798496143.090167,
-    "ast_hash": "8589b0b71c1909530454d7cd171e45ed",
+    "mtime": 1798496393.7745564,
+    "seen": 1798496478.568986,
+    "ast_hash": "0125da9ce2a117cca4c5d4fb80fb54f1",
     "semantic_hash": ""
   }
 }

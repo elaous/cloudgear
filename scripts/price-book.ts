@@ -26,14 +26,14 @@ async function offer(service: string, scope = "us-east-1/"): Promise<Offer> {
   return found;
 }
 
-function first(found: Offer, what: string, usagetype: string, operation?: string): number {
+function first(found: Offer, what: string, usagetype: string, operation?: string, begin = "0"): number {
   const prices = new Set<number>();
   for (const [sku, product] of Object.entries(found.products)) {
     const attributes = product.attributes;
     if (attributes.usagetype !== usagetype || (operation !== undefined && attributes.operation !== operation)) continue;
     for (const term of Object.values(found.terms.OnDemand[sku] ?? {})) {
       for (const dimension of Object.values(term.priceDimensions)) {
-        if ((dimension.beginRange ?? "0") === "0") prices.add(Number(dimension.pricePerUnit.USD));
+        if ((dimension.beginRange ?? "0") === begin) prices.add(Number(dimension.pricePerUnit.USD));
       }
     }
   }
@@ -69,8 +69,8 @@ async function ec2(patterns: Record<string, string>): Promise<Record<string, num
 }
 
 const usd: Record<string, number> = {};
-const set = async (key: string, service: string, usagetype: string, operation?: string, scope?: string) => {
-  usd[key] = first(await offer(service, scope), key, usagetype, operation);
+const set = async (key: string, service: string, usagetype: string, operation?: string, scope?: string, begin?: string) => {
+  usd[key] = first(await offer(service, scope), key, usagetype, operation, begin);
 };
 
 await set("lambda.request", "AWSLambda", "Request");
@@ -85,6 +85,8 @@ await set("secretsmanager.request", "AWSSecretsManager", "USE1-AWSSecretsManager
 await set("secretsmanager.secretMonth", "AWSSecretsManager", "USE1-AWSSecretsManager-Secrets");
 await set("httpapi.request", "AmazonApiGateway", "USE1-ApiGatewayHttpRequest");
 await set("cloudfront.httpsRequest", "AmazonCloudFront", "US-Requests-Tier2-HTTPS", undefined, "");
+// The range from 0 is the free tier.
+await set("cloudfront.functionExecution", "AmazonCloudFront", "Executions-CloudFrontFunctions", undefined, "", "2000000");
 await set("kinesis.shardHour", "AmazonKinesis", "Storage-ShardHour");
 await set("kinesis.onDemandStreamHour", "AmazonKinesis", "OnDemand-StreamHour");
 await set("route53.zoneMonth", "AmazonRoute53", "HostedZone", undefined, "");

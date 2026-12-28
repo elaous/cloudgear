@@ -147,3 +147,11 @@ func TestSVGIsDeterministic(t *testing.T) {
 		t.Error("two runs differ")
 	}
 }
+
+func TestDataExpandsEnvReferences(t *testing.T) {
+	d := Data{Functions: []FunctionData{{Calls: []Call{{Resource: "web.${STAGE}"}}, Uncounted: []string{"blob ${STAGE}-${UNSET}"}}}}
+	d.Expand(func(name string) (string, bool) { return "y", name == "STAGE" })
+	if got := d.Functions[0]; got.Calls[0].Resource != "web.y" || got.Uncounted[0] != "blob y-${UNSET}" {
+		t.Errorf("got %+v", got)
+	}
+}

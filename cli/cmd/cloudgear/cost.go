@@ -35,6 +35,12 @@ func runCost(opts options, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	// The order apply uses, so another region is warned about.
+	for _, region := range []string{opts.region, os.Getenv("AWS_REGION"), os.Getenv("AWS_DEFAULT_REGION")} {
+		if cfg.Region == "" {
+			cfg.Region = region
+		}
+	}
 	graphPath := generate.GraphDataPath(configPath)
 	raw, err := os.ReadFile(graphPath)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -47,6 +53,7 @@ func runCost(opts options, out io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w; run `cloudgear generate` again", graphPath, err)
 	}
+	data.Expand(os.LookupEnv)
 	book, err := priceBook(opts)
 	if err != nil {
 		return err

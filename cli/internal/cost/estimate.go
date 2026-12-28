@@ -18,6 +18,7 @@ const (
 	amiRootGiB      = 8
 	rdsStorageGiB   = 20
 	freeRetainHours = 24
+	freeStorageMB   = 512
 )
 
 type Report struct {
@@ -122,6 +123,12 @@ func Estimate(cfg *config.Config, data graph.Data, book Book, durationMs float64
 			return Report{}, fmt.Errorf("the graph has no function %q; run `cloudgear generate` again", fn.Name)
 		}
 		e.function(cfg, fn, f)
+		if mb, err := strconv.Atoi(option(fn.Options, "ephemeral_storage_mb", "")); err == nil && mb > freeStorageMB {
+			e.skip("function "+fn.Name+" storage", "ephemeral storage over 512 MB is billed extra")
+		}
+		if option(fn.Options, "tracing", "") == "Active" {
+			e.skip("function "+fn.Name+" tracing", "X-Ray traces are billed extra")
+		}
 	}
 
 	e.regions(cfg)
@@ -192,8 +199,8 @@ func (e *estimator) resource(r config.Resource) {
 			e.skip(r.Name, "no price for size "+size)
 			return
 		}
-		e.fixed(r.Name, r.Type, price*hoursPerMonth+rdsStorageGiB*usd["rds.gp3.gbMonth"],
-			fmt.Sprintf("1 db.t4g.%s PostgreSQL instance, %d GiB gp3; storage growth not included", size, rdsStorageGiB))
+		e.fixed(r.Name, r.Type, price*hoursPerMonth+rdsStorageGiB*usd["rds.gp3.gbMonth"]+usd["secretsmanager.secretMonth"],
+			fmt.Sprintf("1 db.t4g.%s PostgreSQL instance, %d GiB gp3, its master secret; storage growth not included", size, rdsStorageGiB))
 	case "@aws.Kinesis":
 		if option(r.Options, "mode", "provisioned") == "on-demand" {
 			e.fixed(r.Name, r.Type, usd["kinesis.onDemandStreamHour"]*hoursPerMonth, "1 on-demand stream")
@@ -228,16 +235,33 @@ func (e *estimator) resource(r config.Resource) {
 // secretStorage counts Secrets Manager secrets; standard SSM parameters are free.
 func (e *estimator) secretStorage(cfg *config.Config) {
 	named, open := map[string]bool{}, map[string]bool{}
+	add := func(ref config.SecretRef, all bool) {
+		if ref.Service != "secretsmanager" {
+			return
+		}
+		suffix := ""
+		if ref.Region != "" && ref.Region != cfg.Region {
+			suffix = " in " + ref.Region
+		}
+		if all || ref.Name == "" {
+			open[ref.Path+suffix] = true
+		} else {
+			named[ref.Path+"/"+ref.Name+suffix] = true
+		}
+	}
 	for _, fn := range cfg.Function {
 		for _, b := range fn.Secret {
-			if b.Service != "secretsmanager" {
-				continue
-			}
-			if b.All || b.Name == "" {
-				open[b.Path] = true
-			} else {
-				named[b.Path+"/"+b.Name] = true
-			}
+			add(b.SecretRef, b.All)
+		}
+	}
+	for _, c := range cfg.Certificate {
+		if c.DNS.Token != nil {
+			add(*c.DNS.Token, false)
+		}
+	}
+	for _, m := range cfg.Mailer {
+		if m.DNS.Token != nil {
+			add(*m.DNS.Token, false)
 		}
 	}
 	for _, name := range sortedKeys(named) {
@@ -282,6 +306,9 @@ func (e *estimator) function(cfg *config.Config, fn config.Function, data graph.
 	if len(fn.Route) > 0 && cfg.API != nil {
 		if cfg.API.Via == "cloudfront" {
 			add("CloudFront HTTPS requests (US rate)", million*usd["cloudfront.httpsRequest"])
+			if cfg.API.MethodRouting {
+				add("CloudFront Function executions", million*usd["cloudfront.functionExecution"])
+			}
 		} else {
 			add("HTTP API requests", million*usd["httpapi.request"])
 		}
@@ -342,12 +369,28 @@ func (e *estimator) callPrice(fn config.Function, call graph.Call) (key, what st
 		if call.Operation != "get" {
 			return "", "", false
 		}
+		if loadedAtStart(fn.Secret, call.Resource) {
+			return "", "", true
+		}
 		if secretService(fn.Secret, call.Resource) == "secretsmanager" {
 			return "secretsmanager.request", "Secrets Manager requests", false
 		}
 		return "kms.request", "KMS decrypts for SSM reads", false
 	}
 	return "", "", false
+}
+
+// loadedAtStart says get reads the environment, not the store.
+func loadedAtStart(bindings []config.SecretBinding, resource string) bool {
+	for _, b := range bindings {
+		if b.All && strings.HasPrefix(resource, b.Path+"/") {
+			return true
+		}
+		if b.Env != "" && b.Env == b.Name && b.Path+"/"+b.Name == resource {
+			return true
+		}
+	}
+	return false
 }
 
 // secretService falls back to the function's only service when a path does not match.

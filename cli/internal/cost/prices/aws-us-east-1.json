@@ -2,6 +2,7 @@
   "region": "us-east-1",
   "effective": "2026-12-24",
   "usd": {
+    "cloudfront.functionExecution": 1e-7,
     "cloudfront.httpsRequest": 0.000001,
     "dynamodb.read": 1.25e-7,
     "dynamodb.write": 6.25e-7,

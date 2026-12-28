@@ -83,8 +83,8 @@ func TestEachCallKindHasItsPrice(t *testing.T) {
 	for _, p := range got.Parts {
 		prices = append(prices, p.USD)
 	}
-	// requests, compute, S3 get ×2, KMS, Secrets Manager, write, read
-	if want := []float64{0.2, 1.3333, 0.8, 3, 5, 0.625, 0.125}; !reflect.DeepEqual(prices, want) {
+	// requests, compute, S3 get ×2, KMS, write, read
+	if want := []float64{0.2, 1.3333, 0.8, 3, 0.625, 0.125}; !reflect.DeepEqual(prices, want) {
 		t.Errorf("got %v want %v: %+v", prices, want, got.Parts)
 	}
 	if want := []string{"blob get remote has no price"}; !reflect.DeepEqual(got.Uncounted, want) {
@@ -144,13 +144,13 @@ func TestAlwaysOnResourcesCostAMonth(t *testing.T) {
 	want := map[string]float64{
 		"cache.a": 9.344, "cache.b": 23.36,
 		"instance.a": 6.772, "instance.b": 32.528,
-		"db.a": 13.98, "stream.a": 32.85, "stream.b": 29.2,
+		"db.a": 14.38, "stream.a": 32.85, "stream.b": 29.2,
 		"zone example.com": 0.5, "secret /a/X": 0.4,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v\nwant %v", got, want)
 	}
-	if report.FixedMonthlyTotal != 148.934 {
+	if report.FixedMonthlyTotal != 149.334 {
 		t.Errorf("total %v", report.FixedMonthlyTotal)
 	}
 	if len(report.Warnings) != 1 || !strings.Contains(report.Warnings[0], "eu-west-1") {
@@ -172,5 +172,52 @@ func TestABookMustPriceEverything(t *testing.T) {
 	}
 	if _, err := Parse([]byte(`{}`)); err == nil {
 		t.Error("an empty book parsed")
+	}
+}
+
+func TestOnlyASecretReadFromTheStoreIsPriced(t *testing.T) {
+	ref := func(service, path, name string) config.SecretRef {
+		return config.SecretRef{Service: service, Path: path, Name: name}
+	}
+	fn := lambda("f")
+	fn.Secret = []config.SecretBinding{
+		{SecretRef: ref("secretsmanager", "/a", "SAME"), Env: "SAME"},
+		{SecretRef: ref("secretsmanager", "/a", "RENAMED"), Env: "OTHER"},
+		{SecretRef: ref("ssm", "/all", ""), All: true},
+	}
+	token := ref("secretsmanager", "/dns", "TOKEN")
+	cfg := &config.Config{
+		Function:    []config.Function{fn},
+		Certificate: []config.Certificate{{DNS: config.DNS{Token: &token}}},
+		Mailer:      []config.Mailer{{DNS: config.DNS{Token: &token}}},
+	}
+	get := func(resource string) graph.Call {
+		return graph.Call{Kind: "secret", Resource: resource, Operation: "get", Count: 1}
+	}
+	report := estimate(t, cfg, counts("f", get("/a/SAME"), get("/a/RENAMED"), get("/all/X")))
+	got := report.PerMillion[0]
+	if len(got.Parts) != 3 || got.Parts[2].USD != 5 || len(got.Uncounted) != 0 {
+		t.Errorf("parts %+v uncounted %q", got.Parts, got.Uncounted)
+	}
+	var secrets []string
+	for _, l := range report.FixedMonthly {
+		secrets = append(secrets, l.Resource)
+	}
+	if want := []string{"secret /a/RENAMED", "secret /a/SAME", "secret /dns/TOKEN"}; !reflect.DeepEqual(secrets, want) {
+		t.Errorf("got %q", secrets)
+	}
+}
+
+func TestMethodRoutingRunsACloudFrontFunction(t *testing.T) {
+	fn := lambda("f")
+	fn.Route = []config.Route{{Method: "GET", Path: "/a"}}
+	fn.Options = []config.KV{{Key: "tracing", Value: "Active"}, {Key: "ephemeral_storage_mb", Value: "1024"}}
+	cfg := &config.Config{API: &config.API{Via: "cloudfront", MethodRouting: true}, Function: []config.Function{fn}}
+	report := estimate(t, cfg, counts("f"))
+	if got := report.PerMillion[0].Parts[1]; got.Item != "CloudFront Function executions" || got.USD != 0.1 {
+		t.Errorf("got %+v", got)
+	}
+	if len(report.NotPriced) != 2 {
+		t.Errorf("not priced %+v", report.NotPriced)
 	}
 }

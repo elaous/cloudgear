@@ -28,7 +28,7 @@ func keys() []string {
 		"lambda.request", "lambda.gbSecond.x86_64", "lambda.gbSecond.arm64",
 		"s3.write", "s3.read", "dynamodb.write", "dynamodb.read",
 		"kms.request", "secretsmanager.request", "secretsmanager.secretMonth",
-		"httpapi.request", "cloudfront.httpsRequest",
+		"httpapi.request", "cloudfront.httpsRequest", "cloudfront.functionExecution",
 		"ec2.gp3.gbMonth", "rds.gp3.gbMonth",
 		"kinesis.shardHour", "kinesis.onDemandStreamHour", "route53.zoneMonth",
 	}

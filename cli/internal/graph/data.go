@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"regexp"
 )
 
 // DataVersion changes when cloudgear.graph.json changes shape.
@@ -30,6 +31,28 @@ type Call struct {
 	Count     int      `json:"count"`
 	InLoop    int      `json:"inLoop,omitempty"`
 	LoopSites []string `json:"loopSites,omitempty"`
+}
+
+var reference = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
+
+// Expand fills the ${NAME} references the config loader also fills.
+func (d Data) Expand(lookup func(string) (string, bool)) {
+	expand := func(s string) string {
+		return reference.ReplaceAllStringFunc(s, func(m string) string {
+			if value, ok := lookup(m[2 : len(m)-1]); ok && value != "" {
+				return value
+			}
+			return m
+		})
+	}
+	for _, f := range d.Functions {
+		for i := range f.Calls {
+			f.Calls[i].Resource = expand(f.Calls[i].Resource)
+		}
+		for i := range f.Uncounted {
+			f.Uncounted[i] = expand(f.Uncounted[i])
+		}
+	}
 }
 
 func EncodeData(d Data) ([]byte, error) {

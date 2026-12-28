@@ -68,6 +68,7 @@ Then let cloudgear derive and deploy the infrastructure:
 ```sh
 cloudgear generate main.ts   # analyze the app -> cloudgear.prototxt, cloudgear.graph.svg + function bundles
 cloudgear plan               # diff the config against .cloudgear/state.json; needs no AWS credentials
+cloudgear cost               # estimate monthly and per-request cost, see docs/cost.md
 cloudgear apply              # create/update/delete cloud resources
 cloudgear destroy            # tear down everything cloudgear created
 ```
@@ -90,6 +91,7 @@ app, run `generate` and `plan` in [`examples/router-app`](examples/router-app) (
 | [Domains, certificates and CDNs](docs/domains-and-cdn.md) | `DNS`, `Cert` and `CDN`, serving the router through a CDN, identity on the API domain |
 | [Blob storage and static websites](docs/storage.md) | `BlobStore` and `BlobStoreWebSite` |
 | [Scheduled functions and events](docs/schedules-and-events.md) | Scheduled functions and `@cloudgear/events` |
+| [Cost estimates](docs/cost.md) | `cloudgear cost`: monthly and per-invocation prices from the config and store calls |
 | [Secrets](docs/secrets.md) | `@cloudgear/secrets` and `cloudgear secrets` |
 | [Databases, caches, networks and other resources](docs/resources.md) | Databases, registries, streams, networks, caches, instances, mail, tables and IAM policies |
 | [Providers, hybrid clouds and Google Cloud](docs/clouds.md) | Provider options, mixing providers, and what deploys on GCP |

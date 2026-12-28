@@ -65,6 +65,8 @@ type Result struct {
 	// Env says where each variable the functions read comes from.
 	Env   EnvReport
 	Graph graph.Graph
+	// GraphData holds the call counts that cost reads.
+	GraphData graph.Data
 
 	raw       []string
 	trackedAt int
@@ -731,7 +733,7 @@ func generateWith(fe analyze.Frontend, root string, opts Options) (*Result, erro
 		return nil, err
 	}
 	config = append(config, edge...)
-	return &Result{Config: config, Warnings: dedupe(warnings), Notices: dedupe(notices), Env: report, Graph: resourceGraph(model, project), raw: warnings, trackedAt: trackedAt}, nil
+	return &Result{Config: config, Warnings: dedupe(warnings), Notices: dedupe(notices), Env: report, Graph: resourceGraph(model, project), GraphData: graphData(model), raw: warnings, trackedAt: trackedAt}, nil
 }
 
 var nonAlnum = regexp.MustCompile(`[^A-Z0-9]`)

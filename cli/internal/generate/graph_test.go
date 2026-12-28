@@ -1,6 +1,7 @@
 package generate
 
 import (
+	"fmt"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -171,6 +172,65 @@ func TestGraphShowsSecretsBoundThroughEnv(t *testing.T) {
 
 func TestGraphPathSitsBesideTheConfig(t *testing.T) {
 	if got := GraphPath("/repo/cloudgear.prototxt"); got != "/repo/cloudgear.graph.svg" {
+		t.Errorf("got %s", got)
+	}
+}
+
+func TestEveryFrontEndWritesTheSameCallCounts(t *testing.T) {
+	for _, language := range []string{"ts", "go", "py"} {
+		t.Run(language, func(t *testing.T) {
+			data := graphData(loopCallsModel(t, language))
+			if len(data.Functions) != 1 || len(data.Functions[0].Uncounted) != 0 {
+				t.Fatalf("got %+v", data)
+			}
+			var got []string
+			for _, c := range data.Functions[0].Calls {
+				got = append(got, fmt.Sprintf("%s %s %s %d %d %d", c.Kind, c.Resource, c.Operation, c.Count, c.InLoop, len(c.LoopSites)))
+			}
+			want := []string{
+				"blob crosslang-loops getText 1 1 1",
+				"blob crosslang-loops list 1 0 0",
+				"blob crosslang-loops put 2 1 1",
+				"secret /crosslang/loops/RETRY_TOKEN get 1 1 1",
+				"secret /crosslang/loops/SYNC_TOKEN get 1 0 0",
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("got %q\nwant %q", got, want)
+			}
+		})
+	}
+}
+
+func TestGraphDataNamesWhatNoCountCovers(t *testing.T) {
+	zip := &analyze.Foreign{Zip: "hook.zip"}
+	data := graphData(&analyze.Model{Functions: []*analyze.Function{
+		{
+			Name:      "save",
+			Uses:      []analyze.Use{{Resource: "data", Path: "logs/", Accesses: []string{"write"}}},
+			Publishes: []string{"orders"},
+			Caches:    []string{"sessions"},
+			Mails:     []string{"mail.example.com"},
+			Tables:    []string{"orders"},
+			Secrets: []analyze.SecretBinding{
+				{Path: "/app", Name: "STRIPE_KEY", Env: "STRIPE_KEY"},
+				{Path: "/app/shared", All: true},
+				{Path: "/app", Name: "PASSED"},
+			},
+		},
+		{Name: "hook", File: "hook.zip", Foreign: zip},
+		{Name: "app", File: "main.go", Foreign: zip},
+	}})
+	want := [][]string{
+		{"blob data", "bus orders", "mailer mail.example.com", "secret /app/PASSED", "table orders"},
+		{"every call of the prebuilt zip"},
+		nil,
+	}
+	for i, f := range data.Functions {
+		if len(f.Uncounted)+len(want[i]) > 0 && !reflect.DeepEqual(f.Uncounted, want[i]) {
+			t.Errorf("%s: got %q want %q", f.Name, f.Uncounted, want[i])
+		}
+	}
+	if got := GraphDataPath("/repo/cloudgear.prototxt"); got != "/repo/cloudgear.graph.json" {
 		t.Errorf("got %s", got)
 	}
 }

@@ -330,7 +330,10 @@ or through `client()` adds the notice `calls made through it are not counted`. N
 build. The TypeScript oracle comparison drops them; the `notices:` section of the crosslang `expected.report`
 goldens records them for Go and Python.
 
-Limits. Counts are static call sites, not run-time counts, and no iteration count or price is estimated. A
+`cloudgear generate` writes the counts to `cloudgear.graph.json` beside the config, and `cloudgear cost` prices them
+(see [cost.md](cost.md)).
+
+Limits. Counts are static call sites, not run-time counts, and no iteration count is estimated. A
 TypeScript count is per handler, because each handler is a function; a Go or Python count is per artifact,
 because the whole artifact is one function. A callee reached from both a loop and a straight-line caller is
 flagged for all of its sites. The analyzer follows `const alias = store` in TypeScript but not a store passed as

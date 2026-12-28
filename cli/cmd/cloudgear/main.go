@@ -41,6 +41,7 @@ func resolvedVersion(injected string) string {
 const usage = `cloudgear generate <entry.ts> [options]
 cloudgear plan [options]
 cloudgear check-dns [options]
+cloudgear cost [options]
 cloudgear apply [options]
 cloudgear destroy [options]
 cloudgear dump-distributions [domain...] [--dir <dir>] [--all]
@@ -53,6 +54,8 @@ generate reads the setup (a TypeScript file with a FunctionRouter) and writes th
 change, against the state kept locally or in S3. dump-distributions writes each CloudFront distribution's live config
 as JSON (default: the config's CDNs); invalidate clears a CDN's cache (default: everything); secrets set stores the
 secrets the app declares (NAME reads its value from stdin) and secrets list shows which are stored, never their values.
+cost prints, as JSON, what the config's always-on resources cost a month and what a million invocations of each
+function cost, from the call counts generate wrote beside the config.
 import adopts a bucket, function, certificate, distribution or schedule
 that already exists into the state: <name> [physical-id] for a bucket from the config's resources or any other thing
 found by name, <type> <name> (for example @aws.Certificate www.example.com) when several things share a name, --all
@@ -64,6 +67,8 @@ Options:
   --state <url>          Keep state in S3: s3://<bucket>/<prefix>[?region=<region>] (default: $CLOUDGEAR_STATE, then
                          .cloudgear/state.json) (every command that reads or writes state)
   --dns-server <ip>      Resolver for the DNS check (default: the system's) (check-dns, apply)
+  --prices <file>        Price book to use instead of the built-in AWS us-east-1 one (cost)
+  --duration-ms <n>      Assumed run time of one invocation (default: 100) (cost)
   --force                Overwrite existing remote state (state push), remove the lock (state unlock)
   --from <file>          Push this state file instead of .cloudgear/state.json (state push)
   --auto-approve         Apply or destroy without asking (apply, destroy)
@@ -120,6 +125,8 @@ type options struct {
 	hasReserved, noLocalEnv, noBuild, buildGo, allowMissing, help bool
 	hasArn, hasWritePolicies                                      bool
 	arn, writePolicies                                            string
+	prices, durationMs                                            string
+	hasPrices, hasDuration                                        bool
 }
 
 // parse reads the command line; options and positionals may be mixed.
@@ -192,6 +199,14 @@ func parse(args []string) (opts options, positionals []string, err error) {
 		case "write-policies":
 			if v, err = need(); err == nil {
 				opts.writePolicies, opts.hasWritePolicies = v, true
+			}
+		case "prices":
+			if v, err = need(); err == nil {
+				opts.prices, opts.hasPrices = v, true
+			}
+		case "duration-ms":
+			if v, err = need(); err == nil {
+				opts.durationMs, opts.hasDuration = v, true
 			}
 		case "state":
 			if v, err = need(); err == nil {
@@ -327,6 +342,8 @@ func run(args []string) error {
 		return runPlan(opts)
 	case "check-dns":
 		return runCheckDNS(opts)
+	case "cost":
+		return runCost(opts, os.Stdout)
 	case "state":
 		return runState(opts, positionals[1:])
 	case "apply", "destroy":
@@ -423,6 +440,13 @@ func runGenerate(opts options, args []string) error {
 		return err
 	}
 	if err := os.WriteFile(generate.GraphPath(configPath), graph.SVG(res.Graph), 0o644); err != nil {
+		return err
+	}
+	data, err := graph.EncodeData(res.GraphData)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(generate.GraphDataPath(configPath), data, 0o644); err != nil {
 		return err
 	}
 	_ = os.Remove(strings.TrimSuffix(configPath, ".prototxt") + ".env.json")

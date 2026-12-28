@@ -2,6 +2,7 @@ node_modules/
 .cloudgear/
 cloudgear.prototxt
 cloudgear.graph.svg
+cloudgear.graph.json
 .env*
 *.env
 .oracle-tmp/

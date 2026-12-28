@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/elaous/cloudgear/cli/internal/cost"
 )
 
 func build(t *testing.T) string {
@@ -371,5 +373,40 @@ func TestGenerateWritesTheResourceGraphBesideTheConfig(t *testing.T) {
 		if !strings.Contains(string(svg), want) {
 			t.Errorf("graph is missing %q", want)
 		}
+	}
+}
+
+func TestCostPricesAGeneratedApp(t *testing.T) {
+	root, _ := filepath.Abs("../../..")
+	binary := build(t)
+	configPath := filepath.Join(t.TempDir(), "app.prototxt")
+	generate := exec.Command(binary, "generate", "examples/router-app/main.ts", "--config", configPath, "--no-local-env")
+	generate.Dir = root
+	if out, err := generate.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	out, err := exec.Command(binary, "cost", "--config", configPath, "--duration-ms", "200").CombinedOutput()
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	var report cost.Report
+	if err := json.Unmarshal(out, &report); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if report.Assumptions.DurationMs != 200 || len(report.PerMillion) == 0 || report.PerMillion[0].USD <= 0 {
+		t.Errorf("report %s", out)
+	}
+
+	for _, bad := range [][]string{{"--duration-ms", "0"}, {"--duration-ms", "fast"}, {"--prices", "/does/not/exist"}} {
+		if out, err := exec.Command(binary, append([]string{"cost", "--config", configPath}, bad...)...).CombinedOutput(); err == nil {
+			t.Errorf("%v passed: %s", bad, out)
+		}
+	}
+	if err := os.Remove(filepath.Join(filepath.Dir(configPath), "app.graph.json")); err != nil {
+		t.Fatal(err)
+	}
+	out, err = exec.Command(binary, "cost", "--config", configPath).CombinedOutput()
+	if err == nil || !strings.Contains(string(out), "run `cloudgear generate <entry.ts>` first") {
+		t.Errorf("without a graph: %v %s", err, out)
 	}
 }

@@ -6,6 +6,7 @@ Every `cloudgear` command and option. `cloudgear --help` prints the same list. F
 
 ```sh
 cloudgear generate main.ts   # analyze the app -> cloudgear.prototxt, cloudgear.graph.svg + function bundles
+cloudgear cost               # price the config and the store calls, as JSON (see cost.md)
 cloudgear plan               # diff the config against .cloudgear/state.json
 cloudgear apply              # create/update/delete cloud resources
 cloudgear import <name> [id] # adopt an existing resource instead of creating it
@@ -18,7 +19,8 @@ cloudgear state pull|push|unlock|show  # move, unlock or print the state (see st
 ```
 
 `generate` writes the
-config (`cloudgear.prototxt`) and the resource graph (`cloudgear.graph.svg`), adds the variables the functions
+config (`cloudgear.prototxt`), the resource graph (`cloudgear.graph.svg`) and its call counts
+(`cloudgear.graph.json`), adds the variables the functions
 read to `local.env`, and writes the function bundles under `.cloudgear/build/`; `apply` keeps `.cloudgear/state.json` and
 `.cloudgear/endpoints.json` next to the config. Try it on the example app:
 
@@ -33,6 +35,8 @@ Options (the command an option applies to is in parentheses):
 | Option | Meaning |
 | --- | --- |
 | `--config <file>` | Config file (default `cloudgear.prototxt`); `.cloudgear/` sits next to it |
+| `--prices <file>` | Price book to use instead of the built-in one (`cost`; see [cost.md](cost.md)) |
+| `--duration-ms <n>` | Assumed run time of one invocation (`cost`; default 100) |
 | `--project <name>` | Project name that prefixes function names (`generate`; default: the `name` in the entry's `package.json`, else its directory name) |
 | `--invoker <arn>` | IAM principal allowed to call the functions (`generate`, repeatable; see [Authentication](app.md#authentication)) |
 | `--reserved-concurrency <n>` | Cap each function's concurrent executions (`generate`) |

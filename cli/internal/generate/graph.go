@@ -2,6 +2,7 @@ package generate
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -12,6 +13,11 @@ import (
 // GraphPath is the SVG's path next to the config.
 func GraphPath(configPath string) string {
 	return strings.TrimSuffix(configPath, ".prototxt") + ".graph.svg"
+}
+
+// GraphDataPath is the call counts' path next to the config.
+func GraphDataPath(configPath string) string {
+	return strings.TrimSuffix(configPath, ".prototxt") + ".graph.json"
 }
 
 var callKinds = map[string]graph.Kind{"blob": graph.Blob, "secret": graph.Secret, "table": graph.Table}
@@ -67,7 +73,8 @@ func resourceGraph(model *analyze.Model, project string) graph.Graph {
 	}
 
 	for _, fn := range model.Functions {
-		g.Edges = append(g.Edges, usageEdges(fn, add)...)
+		edges, _ := usageEdges(fn, add)
+		g.Edges = append(g.Edges, edges...)
 	}
 
 	for _, c := range model.CDNs {
@@ -87,10 +94,32 @@ func resourceGraph(model *analyze.Model, project string) graph.Graph {
 	return g
 }
 
+func graphData(model *analyze.Model) graph.Data {
+	data := graph.Data{Version: graph.DataVersion, Functions: []graph.FunctionData{}}
+	ignore := func(kind graph.Kind, name, _, _ string) string { return string(kind) + ":" + name }
+	for _, fn := range model.Functions {
+		f := graph.FunctionData{Name: fn.Name, Calls: []graph.Call{}}
+		for _, c := range fn.Calls {
+			f.Calls = append(f.Calls, graph.Call{
+				Kind: c.Kind, Resource: analyze.ShowEnvReferences(c.Resource), Operation: c.Operation,
+				Count: c.Count, InLoop: c.InLoop, LoopSites: c.LoopSites,
+			})
+		}
+		_, f.Uncounted = usageEdges(fn, ignore)
+		// A prebuilt zip handler has no source to read.
+		if fn.Foreign != nil && fn.File == fn.Foreign.Zip {
+			f.Uncounted = append(f.Uncounted, "every call of the prebuilt zip")
+		}
+		data.Functions = append(data.Functions, f)
+	}
+	return data
+}
+
 type adder func(kind graph.Kind, name, label, detail string) string
 
 // usageEdges joins a function's calls on one resource into one edge.
-func usageEdges(fn *analyze.Function, add adder) []graph.Edge {
+// The second result names the per-request accesses that no call count covers.
+func usageEdges(fn *analyze.Function, add adder) ([]graph.Edge, []string) {
 	type key struct {
 		kind graph.Kind
 		name string
@@ -108,6 +137,11 @@ func usageEdges(fn *analyze.Function, add adder) []graph.Edge {
 		if line != "" {
 			e.Lines = append(e.Lines, line)
 		}
+	}
+
+	var missed []string
+	miss := func(k key) {
+		missed = append(missed, string(k.kind)+" "+analyze.ShowEnvReferences(k.name))
 	}
 
 	counted := map[key]bool{}
@@ -147,6 +181,7 @@ func usageEdges(fn *analyze.Function, add adder) []graph.Edge {
 		if counted[key{graph.Blob, u.Resource}] {
 			line = strings.TrimSpace("not counted: " + line)
 		}
+		miss(key{graph.Blob, u.Resource})
 		edge(key{graph.Blob, u.Resource}, graph.Uncounted, line)
 	}
 	for _, s := range fn.Secrets {
@@ -158,21 +193,28 @@ func usageEdges(fn *analyze.Function, add adder) []graph.Edge {
 			line = "env " + s.Env
 		}
 		if k := (key{graph.Secret, name}); !counted[k] {
+			// Env and whole-path bindings load at cold start.
+			if s.Env == "" && !s.All {
+				miss(k)
+			}
 			edge(k, graph.Uncounted, line)
 		}
 	}
 	for _, t := range fn.Tables {
 		if k := (key{graph.Table, t}); !counted[k] {
+			miss(k)
 			edge(k, graph.Uncounted, "")
 		}
 	}
 	for _, b := range fn.Publishes {
+		miss(key{graph.Bus, b})
 		edge(key{graph.Bus, b}, graph.Uncounted, "publish")
 	}
 	for _, c := range fn.Caches {
 		edge(key{graph.Cache, c}, graph.Uncounted, "")
 	}
 	for _, m := range fn.Mails {
+		miss(key{graph.Mailer, m})
 		edge(key{graph.Mailer, m}, graph.Uncounted, "send")
 	}
 
@@ -180,7 +222,8 @@ func usageEdges(fn *analyze.Function, add adder) []graph.Edge {
 	for i, k := range order {
 		out[i] = *edges[k]
 	}
-	return out
+	slices.Sort(missed)
+	return out, slices.Compact(missed)
 }
 
 func nonEmpty(s string) []string {

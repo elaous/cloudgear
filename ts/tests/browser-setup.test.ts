@@ -34,7 +34,7 @@ test("a bundled setup.ts runs in a browser without process and calls the API", a
   const api = await $api();
   expect(api.resolver.name).toBe("pnm");
   const body = JSON.stringify({ a: 1 });
-  await api.fetch(api.resolver.urlFor({ path: "/api/items", query: { x: 1 } }), { method: "POST", body });
-  expect(calls[0]!.url).toBe("https://site.example/api/items?x=1");
+  await api.fetch(api.resolver.urlFor({ path: "/api/products", query: { x: 1 } }), { method: "POST", body });
+  expect(calls[0]!.url).toBe("https://site.example/api/products?x=1");
   expect(calls[0]!.headers.get("x-amz-content-sha256")).toBe(createHash("sha256").update(body).digest("hex"));
 });

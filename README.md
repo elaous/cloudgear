@@ -92,6 +92,7 @@ app, run `generate` and `plan` in [`examples/router-app`](examples/router-app) (
 | [Blob storage and static websites](docs/storage.md) | `BlobStore` and `BlobStoreWebSite` |
 | [Scheduled functions and events](docs/schedules-and-events.md) | Scheduled functions and `@cloudgear/events` |
 | [Cost estimates](docs/cost.md) | `cloudgear cost`: monthly and per-invocation prices from the config and store calls |
+| [Status page plan](docs/status-page-plan.md) | Planned generator for product and internal status pages; not built |
 | [Secrets](docs/secrets.md) | `@cloudgear/secrets` and `cloudgear secrets` |
 | [Databases, caches, networks and other resources](docs/resources.md) | Databases, registries, streams, networks, caches, instances, mail, tables and IAM policies |
 | [Providers, hybrid clouds and Google Cloud](docs/clouds.md) | Provider options, mixing providers, and what deploys on GCP |

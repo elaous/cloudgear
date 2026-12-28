@@ -43,6 +43,44 @@ export default async function handler() { return serve(() => import("./real.ts")
 		{"computed import", map[string]string{"handler.ts": `const path = "./other.ts";
 export const later = () => import(path);
 ` + untypedCall}, true},
+		{"package that re-exports cloudgear", map[string]string{
+			"node_modules/@acme/infra/package.json": `{"name":"@acme/infra","types":"index.d.ts"}`,
+			"node_modules/@acme/infra/index.d.ts":   `export { BlobStore } from "@cloudgear/blob";`,
+			"handler.ts": `import "@acme/infra";
+` + untypedCall,
+		}, true},
+		{"untyped package that depends on cloudgear", map[string]string{
+			"node_modules/@acme/infra/package.json": `{"name":"@acme/infra","dependencies":{"@cloudgear/blob":"1"}}`,
+			"node_modules/@acme/infra/index.js":     `export { BlobStore } from "@cloudgear/blob";`,
+			"handler.ts": `import "@acme/infra";
+` + untypedCall,
+		}, true},
+		{"path alias into cloudgear", map[string]string{
+			"tsconfig.json": `{"compilerOptions":{"baseUrl":".","paths":{"@infra/*":["./node_modules/@cloudgear/*"]}}}`,
+			"handler.ts": `import "@infra/blob";
+` + untypedCall,
+		}, true},
+		{"aliased cloudgear dependency", map[string]string{
+			"node_modules/cg-blob": "-> node_modules/@cloudgear/blob",
+			"handler.ts": `import "cg-blob";
+` + untypedCall,
+		}, true},
+		{"relative path into cloudgear", map[string]string{
+			"handler.ts": `import "./node_modules/@cloudgear/blob";
+` + untypedCall,
+		}, true},
+		{"unreadable script module", map[string]string{
+			"glue.js": `export { BlobStore } from "@cloudgear/blob";`,
+			"handler.ts": `import "./glue.js";
+` + untypedCall,
+		}, true},
+		{"handler that imports an unrelated package", map[string]string{
+			"node_modules/left/package.json": `{"name":"left","types":"index.d.ts","dependencies":{"other":"1"}}`,
+			"node_modules/left/index.d.ts":   `export declare const x: number;`,
+			"handler.ts": `import "left";
+import "node:fs";
+` + untypedCall,
+		}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

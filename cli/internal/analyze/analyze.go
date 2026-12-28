@@ -1960,8 +1960,7 @@ func (a *Analyzer) reachesNoResource(handler *tsfront.File, target string) bool 
 		if entry == nil {
 			return false
 		}
-		closure := a.P.ImportClosure(entry)
-		if closure == nil || tsfront.ImportsScope(closure, "@cloudgear/") {
+		if a.P.MayReach(entry, "@cloudgear/") {
 			return false
 		}
 	}

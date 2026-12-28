@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/analyze.go": {
-    "mtime": 1798495658.6465127,
-    "seen": 1798495672.7147298,
-    "ast_hash": "3bdec3160d720f1300f6958fba209bb2",
+    "mtime": 1798496066.794537,
+    "seen": 1798496143.08957,
+    "ast_hash": "07faa7d211bbd0ec08d721e1c7adfe01",
     "semantic_hash": ""
   },
   "cli/internal/analyze/blob.go": {
@@ -34374,9 +34374,9 @@
     "semantic_hash": ""
   },
   "cli/internal/generate/testdata/passing.txt": {
-    "mtime": 1798495615.7185102,
-    "seen": 1798495672.7244484,
-    "ast_hash": "8e4b351e7173f1072e50e5c9b49f0c02",
+    "mtime": 1798495741.2745178,
+    "seen": 1798496143.1037035,
+    "ast_hash": "93f06c6ef2ae18762e094aabfaff94ef",
     "semantic_hash": ""
   },
   "docs/aws-extra-drivers.md": {
@@ -34392,9 +34392,9 @@
     "semantic_hash": ""
   },
   "docs/go-cli.md": {
-    "mtime": 1798495658.6627655,
-    "seen": 1798495672.724471,
-    "ast_hash": "8ebdd283ed860421ec136de9487e43b6",
+    "mtime": 1798496066.794537,
+    "seen": 1798496143.103732,
+    "ast_hash": "daa50840ef882476601299fb2d040a20",
     "semantic_hash": ""
   },
   "docs/install.md": {
@@ -35568,9 +35568,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/closure.go": {
-    "mtime": 1798495624.1178772,
-    "seen": 1798495672.7148297,
-    "ast_hash": "60d24a6063fe4fb04d5903e3d978c22d",
+    "mtime": 1798496066.794537,
+    "seen": 1798496143.089696,
+    "ast_hash": "03f357b5c40c54568f90852687fe6352",
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/implementations.go": {
@@ -36882,9 +36882,9 @@
     "semantic_hash": ""
   },
   "cli/internal/generate/unknown_receiver_test.go": {
-    "mtime": 1798495615.9545102,
-    "seen": 1798495672.7152236,
-    "ast_hash": "963717b5667b923ef7c6e0a7f9c48572",
+    "mtime": 1798496066.794537,
+    "seen": 1798496143.090167,
+    "ast_hash": "8589b0b71c1909530454d7cd171e45ed",
     "semantic_hash": ""
   }
 }

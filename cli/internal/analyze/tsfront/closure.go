@@ -1,5 +1,7 @@
 package tsfront
 
+import "strings"
+
 // ImportClosure is a file and every app file its static and literal dynamic imports reach. It is nil when a file
 // on the way imports a computed path, since a bundler then takes in files this cannot name.
 func (p *Project) ImportClosure(f *File) map[*File]bool {
@@ -39,6 +41,19 @@ func (p *Project) ImportClosure(f *File) map[*File]bool {
 type closureEntry struct {
 	set   map[*File]bool
 	files int
+}
+
+// ImportsScope says whether any of the files names a module under prefix.
+func ImportsScope(files map[*File]bool, prefix string) bool {
+	for f := range files {
+		specs, _ := moduleSpecifiers(f)
+		for _, spec := range specs {
+			if strings.HasPrefix(spec, prefix) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // moduleSpecifiers are the modules a file imports, and whether it also imports one by a computed path.

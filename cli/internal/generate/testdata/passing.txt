@@ -23,7 +23,6 @@ tests/fixtures/router/bad-region.ts
 tests/fixtures/router/blob-client.ts
 tests/fixtures/router/blob/as-interface.ts
 tests/fixtures/router/blob/cfg.ts
-tests/fixtures/router/blob/destructured.ts
 tests/fixtures/router/blob/directive-newline.ts
 tests/fixtures/router/blob/directive-previous-line.ts
 tests/fixtures/router/blob/getter-region.ts

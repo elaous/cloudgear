@@ -20,10 +20,6 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 		return p.libraryTyped(e.wrapped(), depth+1)
 	case "as_expression", "type_assertion":
 		return p.libraryType(assertedType(e))
-	case "binary_expression":
-		return emptyDefault(e) && p.libraryTyped(e.ChildByField("left"), depth+1)
-	case "ternary_expression":
-		return emptyObject(e.ChildByField("alternative")) && p.libraryTyped(e.ChildByField("consequence"), depth+1)
 	case "identifier":
 		b := p.Reference(e)
 		if b == nil {
@@ -83,16 +79,6 @@ func (p *Project) libraryTyped(e *Node, depth int) bool {
 	return false
 }
 
-// emptyDefault is `x || {}` or `x ?? {}`.
-func emptyDefault(e *Node) bool {
-	op, right := e.ChildByField("operator"), e.ChildByField("right")
-	return op != nil && (op.Text() == "||" || op.Text() == "??") && emptyObject(right)
-}
-
-func emptyObject(n *Node) bool {
-	return n != nil && n.Type == "object" && len(n.NamedChildren()) == 0
-}
-
 // anyResults are runtime calls typed `any`, whatever their arguments.
 var anyResults = map[string]bool{"JSON.parse": true}
 
@@ -107,9 +93,6 @@ func (p *Project) libraryCall(fn *Node, depth int) bool {
 	b := p.Reference(fn)
 	if b == nil {
 		return runtimeFunctions[fn.Text()] && p.ReferenceAny(fn) == nil && !p.ambientNames(fn.File.Path)[fn.Text()] && !p.augmentationsNear(fn.File.Path).global
-	}
-	if p.declaredAsFetch(b) {
-		return true
 	}
 	decl := b.Decl
 	switch {
@@ -131,36 +114,6 @@ func (p *Project) libraryCall(fn *Node, depth int) bool {
 		return p.libraryType(annotatedType(ret))
 	}
 	return p.libraryReturns(decl, depth)
-}
-
-// declaredAsFetch is a parameter typed `typeof fetch`, possibly destructured and defaulting to fetch.
-func (p *Project) declaredAsFetch(b *Binding) bool {
-	if b.Kind != "param" || b.Decl == nil || b.Node == nil {
-		return false
-	}
-	t := annotatedType(b.Decl)
-	if pattern := b.Decl.ChildByField("pattern"); pattern != b.Node {
-		name := b.Node
-		if d := name.Parent; d != nil && d.Type == "object_assignment_pattern" && d.ChildByField("left") == name {
-			if value := d.ChildByField("right"); value == nil || value.Text() != "fetch" || p.Reference(value) != nil {
-				return false
-			}
-			name = d
-		}
-		if t == nil || pattern == nil || name.Parent != pattern {
-			return false
-		}
-		m := p.findMember(p.typeNode(t), b.Node.Text(), 0)
-		if m == nil {
-			return false
-		}
-		t = annotatedType(m.node)
-	}
-	if t == nil || t.Type != "type_query" {
-		return false
-	}
-	named := t.NamedChildren()
-	return len(named) == 1 && named[0].Text() == "fetch" && p.untouchedGlobal(named[0]) && !p.augmentationsNear(t.File.Path).global
 }
 
 // libraryReturns says whether every value a function returns is library-typed.
@@ -203,145 +156,6 @@ func (p *Project) LibraryMembers(e *Node) bool {
 	}
 	t := p.declaredType(e)
 	return t != nil && p.builtinType(t) && !p.augmentationsNear(e.File.Path).global
-}
-
-// IndexedMember is a property only an index signature of primitive or unknown values names.
-func (p *Project) IndexedMember(access *Node) bool {
-	obj, prop := access.ChildByField("object"), access.ChildByField("property")
-	if obj == nil || prop == nil || p.augmentationsNear(access.File.Path).global {
-		return false
-	}
-	if obj.Type == "identifier" {
-		if b := p.Reference(obj); b == nil || p.narrowed(b) {
-			return false
-		}
-	}
-	return p.indexOnly(p.typeOf(obj, 0), prop.Text(), 0)
-}
-
-// indexOnly says whether a shape admits name through an index signature and declares it nowhere.
-func (p *Project) indexOnly(s *shape, name string, depth int) bool {
-	if s == nil || depth > 16 || s.elem != nil || s.promised != nil || s.primitives || p.findMember(s, name, 0) != nil {
-		return false
-	}
-	var parts *Node
-	switch {
-	case s.decl == nil:
-		parts = s.lit
-	case s.decl.Kind == "type":
-		parts = s.decl.Decl.ChildByField("value")
-	case s.decl.Kind == "interface" && len(p.bases(s.decl)) == 0:
-		body := s.decl.Decl.ChildByField("body")
-		if body == nil {
-			return false
-		}
-		for _, m := range body.NamedChildren() {
-			if m.Type == "index_signature" {
-				v := annotatedType(m)
-				return v != nil && inertValue(v)
-			}
-		}
-		return false
-	}
-	if parts == nil || parts.Type != "intersection_type" {
-		return false
-	}
-	open := false
-	for _, c := range intersectionParts(parts) {
-		if p.openRecord(c) {
-			open = true
-			continue
-		}
-		part := p.typeNode(c)
-		if part == nil {
-			return false
-		}
-		if names := map[string]bool{}; p.collectProperties(part, names, 0) && !names[name] {
-			continue
-		}
-		if !p.indexOnly(part, name, depth+1) {
-			return false
-		}
-		open = true
-	}
-	return open
-}
-
-func inertValue(t *Node) bool {
-	return primitiveType(t) || t.Text() == "unknown"
-}
-
-// PresenceChecked is a property of an `unknown` parameter tested with `in`.
-func (p *Project) PresenceChecked(access *Node) bool {
-	obj, prop := access.ChildByField("object"), access.ChildByField("property")
-	if obj == nil || prop == nil || obj.Type != "identifier" || p.augmentationsNear(access.File.Path).global {
-		return false
-	}
-	b := p.Reference(obj)
-	if b == nil || b.Kind != "param" || b.Decl == nil || b.Decl.ChildByField("pattern") != b.Node {
-		return false
-	}
-	if t := annotatedType(b.Decl); t == nil || t.Text() != "unknown" {
-		return false
-	}
-	found := false
-	b.File.Root.Walk(func(n *Node) bool {
-		if op := n.ChildByField("operator"); n.Type == "binary_expression" && op != nil && op.Text() == "in" {
-			key, ok := n.ChildByField("left").StringValue()
-			found = found || ok && key == prop.Text() && p.isBinding(n.ChildByField("right"), b)
-		}
-		return !found
-	})
-	return found
-}
-
-// PrimitiveRead is a property only asked its type, or read once proven primitive.
-func (p *Project) PrimitiveRead(access *Node) bool {
-	if isTypeof(access.Parent) {
-		return true
-	}
-	for n := access; n.Parent != nil && !functionish[n.Type]; n = n.Parent {
-		if parent := n.Parent; parent.Type == "if_statement" && parent.ChildByField("consequence") == n && provesPrimitive(parent.ChildByField("condition"), access.Text()) {
-			return true
-		}
-	}
-	return false
-}
-
-func isTypeof(n *Node) bool {
-	if n == nil || n.Type != "unary_expression" {
-		return false
-	}
-	op := n.ChildByField("operator")
-	return op != nil && op.Text() == "typeof"
-}
-
-// provesPrimitive is a condition with a conjunct `typeof path === "string"` or alike.
-func provesPrimitive(cond *Node, path string) bool {
-	for cond != nil && cond.Type == "parenthesized_expression" {
-		cond = cond.wrapped()
-	}
-	if cond == nil || cond.Type != "binary_expression" {
-		return false
-	}
-	op, left, right := cond.ChildByField("operator"), cond.ChildByField("left"), cond.ChildByField("right")
-	switch {
-	case op == nil || left == nil || right == nil:
-		return false
-	case op.Text() == "&&":
-		return provesPrimitive(left, path) || provesPrimitive(right, path)
-	case op.Text() != "===" && op.Text() != "==" || !isTypeof(left):
-		return false
-	}
-	kind, ok := right.StringValue()
-	argument := left.ChildByField("argument")
-	return ok && (kind == "string" || kind == "number" || kind == "boolean") && argument != nil && argument.Text() == path
-}
-
-// isBinding says whether n is the variable itself.
-func (p *Project) isBinding(n *Node, b *Binding) bool {
-	n = n.Unwrap()
-	return n != nil && n.Type == "identifier" && p.Reference(n) == b
 }
 
 // declaredType is the type expression an expression is declared with.
@@ -401,20 +215,8 @@ func (p *Project) declaredTypeAt(e *Node, depth int) *Node {
 		if fn == nil || fn.Type != "identifier" || e.ChildByField("type_arguments") != nil {
 			return nil
 		}
-		b := p.Reference(fn)
-		if b == nil || b.Decl == nil {
-			return nil
-		}
-		f := b.Decl
-		if b.Kind == "const" && f.Type == "variable_declarator" && annotatedType(f) == nil {
-			if f = f.ChildByField("value"); f == nil || f.Type != "arrow_function" {
-				return nil
-			}
-		} else if b.Kind != "function" {
-			return nil
-		}
-		if f.ChildByField("type_parameters") == nil {
-			return annotatedType(f.ChildByField("return_type"))
+		if b := p.Reference(fn); b != nil && b.Kind == "function" && b.Decl != nil && b.Decl.ChildByField("type_parameters") == nil {
+			return annotatedType(b.Decl.ChildByField("return_type"))
 		}
 	case "member_expression":
 		prop := e.ChildByField("property")
@@ -559,28 +361,8 @@ func (p *Project) builtinType(t *Node) bool {
 		}
 		return found
 	case "generic_type":
-		name, args := t.ChildByField("name"), t.ChildByField("type_arguments")
-		if name != nil && args != nil && name.Text() == "ReturnType" && name.File.scopeAt(name).lookup(name.Text()) == nil {
-			ret := p.queriedReturn(args)
-			if ret == nil || p.querying[ret] || strings.Contains(ret.Text(), "Promise") {
-				return false
-			}
-			defer p.query(ret)()
-			return p.builtinType(ret)
-		}
+		name := t.ChildByField("name")
 		return name != nil && name.Type == "type_identifier" && builtinGenerics[name.Text()] && name.File.scopeAt(name).lookup(name.Text()) == nil
-	case "type_identifier":
-		if b := p.typeName(t); b != nil && b.Kind == "type" && b.Decl.ChildByField("type_parameters") == nil && !p.aliasing[b.Decl] {
-			if p.aliasing == nil {
-				p.aliasing = map[*Node]bool{}
-			}
-			p.aliasing[b.Decl] = true
-			builtin := p.builtinType(b.Decl.ChildByField("value"))
-			delete(p.aliasing, b.Decl)
-			if builtin {
-				return true
-			}
-		}
 	}
 	return p.libraryType(t)
 }
@@ -940,7 +722,7 @@ func (p *Project) narrowIn(f *File, b *Binding, rooted func(*Node) bool, out *bo
 			if fn != nil && fn.Type == "member_expression" && n.ChildByField("type_arguments") != nil && rooted(fn.ChildByField("object")) {
 				found = true
 			}
-			if args := n.ChildByField("arguments"); args != nil && !awaited(n) {
+			if args := n.ChildByField("arguments"); args != nil {
 				for _, arg := range args.NamedChildren() {
 					if arg.Type == "comment" || !rooted(arg) || !p.mayGuard(fn, b) {
 						continue
@@ -960,15 +742,6 @@ func (p *Project) narrowIn(f *File, b *Binding, rooted func(*Node) bool, out *bo
 		return !found
 	})
 	*out = *out || found
-}
-
-// awaited calls cannot narrow: predicates do not pass through await.
-func awaited(call *Node) bool {
-	n := call.Parent
-	for n != nil && n.Type == "parenthesized_expression" {
-		n = n.Parent
-	}
-	return n != nil && n.Type == "await_expression"
 }
 
 // pathSegments splits a property path such as `r.status`, `r["status"]` or `r[0]` into its keys after the root,

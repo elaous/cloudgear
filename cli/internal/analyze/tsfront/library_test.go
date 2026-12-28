@@ -274,82 +274,6 @@ export function f(byTier: Record<string, Totals>, k: string) { const totals = by
 export function f(byTier: Record<"a" | "b", Totals>) { return byTier["a"].count; }`, "byTier[\"a\"].count", ""},
 		{"callback after filter on an asserted array", `declare const raw: unknown;
 export function f() { const rows = raw as { source: string; n: number }[]; return rows.filter((r) => r.n > 1).map((r) => r.source); }`, "r.source", "source: string"},
-		{"call of a function-typed parameter", `export async function f(load: () => Promise<{ default: string }>) { return (await load()).default; }`, "(await load()).default", "default: string"},
-		{"filter testing membership in a string array", `type Row = { source: string };
-const KNOWN = ["a", "b"];
-export function f(rows: { source: string; n: number }[]) { return rows.filter((r) => KNOWN.includes(r.source)).map((r) => r.n); }`, "r.n", "n: number"},
-		{"filter testing membership in an annotated list", `type Kind = "a" | "b";
-const KNOWN: readonly Kind[] = [];
-export function f(rows: { source: string; n: number }[]) { return rows.filter((r) => KNOWN.indexOf(r.source) >= 0).map((r) => r.n); }`, "r.n", "n: number"},
-		{"filter testing membership through a project guard", `class Base { run() { return 1; } }
-class Job extends Base { run() { return 2; } }
-const KNOWN = { includes: (x: Base): x is Job => x instanceof Job };
-export function f(xs: Base[]) { return xs.filter((x) => KNOWN.includes(x)).map((j) => j.run()); }`, "j.run", ""},
-		{"data member of one union branch", `interface Item { id: number; tags: string[] }
-type Result = { ok: true; item: Item } | { ok: false; reason: "full" };
-export function f(r: Result) { if (r.ok) return r.item; }`, "r.item", "item: Item"},
-		{"union branch member that holds code", `interface Item { run: () => number }
-type Result = { ok: true; item: Item } | { ok: false };
-export function f(r: Result) { if (r.ok) return r.item; }`, "r.item", ""},
-		{"union branches disagreeing on a data member", `type Result = { item: { a: string } } | { item: { b: string } };
-export function f(r: Result) { return r.item; }`, "r.item", ""},
-		{"element destructured from an awaited array", `type Row = { id: number };
-async function list(): Promise<Row[]> { return []; }
-export async function f() { const [row] = await list(); return row.id; }`, "row.id", "id: number"},
-		{"rest of a destructured array is not an element", `type Row = { id: number };
-export function f(rows: Row[]) { const [...rest] = rows; return rest.id; }`, "rest.id", ""},
-		{"map after a filter with an explicit predicate", `type Note = { text: string };
-export function f(rows: (Note | null)[]) { return rows.filter((c): c is Note => !!c).map((c) => c.text); }`, "c.text", "text: string"},
-		{"element found with an explicit predicate", `class Base { run() { return 1; } }
-class Job extends Base { run() { return 2; } }
-export function f(xs: Base[]) { const j = xs.find((x): x is Job => x instanceof Job); if (!j) return; return j.run(); }`, "j.run", "run() { return 2; }"},
-		{"object defaulted to a literal of empty lists", `interface Lists { names: string[] }
-interface Context { lists?: Lists }
-export function f(c: Context) { const lists = c.lists ?? { names: [] }; return lists.names; }`, "lists.names", "names: string[]"},
-		{"property of a literal read by a string key", `const CONFIG = { "a.b": { "limit": 3 } };
-export const n = CONFIG["a.b"].limit;`, "CONFIG[\"a.b\"].limit", `"limit": 3`},
-		{"element found or else the first", `type Row = { id: string };
-export function f(rows: Row[], k: string) { const r = rows.find((x) => x.id === k) || rows[0]; return r.id; }`, "r.id", "id: string"},
-		{"picked member typed by a primitive alias", `type Id = number | string;
-type Row = { id: Id };
-export function f(rows: Pick<Row, "id">[]) { return rows[0].id; }`, "rows[0].id", "id: Id"},
-		{"member of one part of an intersection", `interface Row { id: string }
-type Full = Row & { items: unknown };
-export function f(rows: Pick<Full, "id" | "items">[]) { return rows.map((r) => r.id); }`, "r.id", "id: string"},
-		{"member two parts of an intersection declare", `type Both = { id: string } & { id: "a" };
-export function f(r: Both) { return r.id; }`, "r.id", ""},
-		{"element of a readonly array", `type Row = { field: string };
-export function f(rows: readonly Row[]) { return rows.filter((r) => r.field); }`, "r.field", "field: string"},
-		{"picked member typed unknown", `type Row = { id: string; items: unknown };
-export function f(rows: Pick<Row, "id" | "items">[]) { return rows[0].items; }`, "rows[0].items", "items: unknown"},
-		{"element of a flatMap", `type Entry = { items: { source: string }[] };
-export function f(es: Entry[]) { for (const c of es.flatMap((e) => e.items)) return c.source; }`, "c.source", "source: string"},
-		{"element reduced from a record value read by name", `export function f(groups: Record<string, { count: number }[]>) { return groups.first.reduce((a, c) => a + c.count, 0); }`, "c.count", "count: number"},
-		{"accumulator of reduce is not an element", `export function f(rows: { count: number }[]) { return rows.reduce((a, c) => a.count, 0); }`, "a.count", ""},
-		{"variable typed by a function's return type", `type Member = { id: string };
-function parse(s: string): Member | null { return null; }
-export function f() { let m: ReturnType<typeof parse>; m = parse(""); if (m) return m.id; }`, "m.id", "id: string"},
-		{"let assigned after starting null", `type Report = { items: string[] };
-async function get(): Promise<Report | null> { return null; }
-export async function f() { let s = null; try { s = await get(); } catch { s = null; } if (s) return s.items; }`, "s.items", "items: string[]"},
-		{"let assigned two shapes", `type A = { id: string }; type B = { id: number };
-export function f(a: A, b: B, c: boolean) { let x = null; if (c) x = a; else x = b; return x.id; }`, "x.id", ""},
-		{"object member of a union with primitives", `type Id = number | string;
-export function f(xs: (Id | { id: Id })[]) { return xs.map((e) => typeof e === "object" ? e.id : e); }`, "e.id", "id: Id"},
-		{"element mapped to alternative data literals", `type Ref = { id: string; source?: string };
-export function f(xs: (string | Ref)[]) { const refs = xs.map((e) => typeof e === "object" ? { id: String(e.id), source: e.source } : { id: String(e), source: undefined }); return refs.filter((r) => !r.source); }`, "r.source", "source: e.source"},
-		{"element mapped to alternative literals holding code", `export function f(xs: string[], c: boolean) { return xs.map((e) => c ? { run: () => 1 } : { run: () => 2 }).map((r) => r.run); }`, "r.run", ""},
-		{"element of a list of data literals", `const PAGES = [{ path: "/a" }, { path: "/b" }];
-export function f() { return PAGES.map((page) => page.path); }`, "page.path", `path: "/a"`},
-		{"element of a list of literals holding code", `const PAGES = [{ run: () => 1 }, { run: () => 2 }];
-export function f() { return PAGES.map((page) => page.run); }`, "page.run", ""},
-		{"second result of Promise.all", `type A = { id: string }; type B = { label: string };
-async function a(): Promise<A[]> { return []; }
-async function b(): Promise<B[]> { return []; }
-export async function f() { const [x, y] = await Promise.all([a(), b()]); return y.map((r) => r.label); }`, "r.label", "label: string"},
-		{"elements kept by a named guard", `type Box = { label: string };
-function isBox(s: Box | null): s is Box { return !!s; }
-export function f(xs: (Box | null)[]) { return xs.filter(isBox).map((r) => r.label); }`, "r.label", "label: string"},
 		{"element found in an annotated array", `type Row = { source: string };
 export function f(rows: Row[]) { const r = rows.find((x) => x.source); if (!r) return; return r.source; }`, "r.source", "source: string"},
 		{"nullable array defaulted to an empty array", `type Row = { blocked_until: string | null };
@@ -375,7 +299,7 @@ export function f(xs: Base[]) { return xs.filter((x) => x instanceof Job).map((j
 		{"element found by a guard function", `class Base { run() { return 1; } }
 class Job extends Base { run() { return 2; } }
 function isJob(x: Base): x is Job { return x instanceof Job; }
-export function f(xs: Base[]) { const j = xs.find(isJob); if (!j) return; return j.run(); }`, "j.run", "run() { return 2; }"},
+export function f(xs: Base[]) { const j = xs.find(isJob); if (!j) return; return j.run(); }`, "j.run", ""},
 		{"filter with a string method", `type Row = { name: string; size: number };
 export function f(rows: Row[]) { return rows.filter((r) => r.name.startsWith("a")).map((r) => r.size); }`, "r.size", "size: number"},
 		{"conditional with an asserted null", `class A { run() { return 1; } }
@@ -537,63 +461,6 @@ class MyPool { backup() { return 1; } }
 export class Job { pool: Pool | undefined; run() { if (this.pool instanceof MyPool) return this.pool.backup(); } }`}, "this.pool.backup", false},
 		{"awaited union holding a project promise", map[string]string{"a.ts": `class Own { run() { return 1; } }
 export async function f(p: Promise<Own> | undefined) { const r = await p!; return r.run(); }`}, "r.run", false},
-		{"library parameter passed to an awaited call that cannot be read", map[string]string{
-			"node_modules/web/package.json": `{ "name": "web", "types": "index.d.ts" }`,
-			"node_modules/web/index.d.ts":   `export type Req = { method: string };`,
-			"a.ts": `import type { Req } from "web";
-const o = { method: "GET" };
-export async function f(load: () => Promise<{ default: (req: Req) => unknown }>, req: Req) {
-  if (req.method !== "POST") return;
-  return await (await load()).default(req);
-}`}, "req.method", true},
-		{"library parameter passed to a call that may guard it", map[string]string{
-			"node_modules/web/package.json": `{ "name": "web", "types": "index.d.ts" }`,
-			"node_modules/web/index.d.ts":   `export type Req = { method: string };`,
-			"a.ts": `import type { Req } from "web";
-export function f(load: any, req: Req) {
-  if (load().check(req)) return req.method;
-}`}, "req.method", false},
-		{"library property defaulted to an empty object", map[string]string{
-			"node_modules/web/package.json": `{ "name": "web", "types": "index.d.ts" }`,
-			"node_modules/web/index.d.ts":   `export type Req = { body: any };`,
-			"a.ts": `import type { Req } from "web";
-export function f(req: Req) { const body = req.body || {}; return body.email; }`}, "body.email", true},
-		{"library property defaulted to a project object", map[string]string{
-			"node_modules/web/package.json": `{ "name": "web", "types": "index.d.ts" }`,
-			"node_modules/web/index.d.ts":   `export type Req = { body: any };`,
-			"a.ts": `import type { Req } from "web";
-export function f(req: Req) { const body = req.body || { email: () => 1 }; return body.email(); }`}, "body.email", false},
-		{"alias of a record", map[string]string{"a.ts": `type Query = Record<string, string | undefined>;
-const o = { limit: () => 1 };
-export function f(q: Query) { return q.limit; }`}, "q.limit", true},
-		{"alias of a project type", map[string]string{"a.ts": `class Own { limit() { return 1; } }
-type Query = Own;
-export function f(q: Query) { return q.limit(); }`}, "q.limit", false},
-		{"response of an injected fetch", map[string]string{"a.ts": `const o = { ok: () => 1 };
-interface Input { url: string; fetchImpl?: typeof fetch }
-export async function f({ url, fetchImpl = fetch }: Input) { const res = await fetchImpl(url); return res.ok; }`}, "res.ok", true},
-		{"response of an injected fetch with a project default", map[string]string{"a.ts": `const o = { ok: () => 1 };
-const fake = async (u: string) => o;
-interface Input { fetchImpl?: typeof fetch }
-export async function f({ fetchImpl = fake }: Input) { const res = await fetchImpl("x"); return res.ok; }`}, "res.ok", false},
-		{"library property or an empty object", map[string]string{
-			"node_modules/web/package.json": `{ "name": "web", "types": "index.d.ts" }`,
-			"node_modules/web/index.d.ts":   `export type Req = { body: any };`,
-			"a.ts": `import type { Req } from "web";
-export function f(req: Req) { const body = req.body && typeof req.body === "object" ? req.body : {}; return body.email; }`}, "body.email", true},
-		{"result of an arrow returning a record alias", map[string]string{"a.ts": `type Json = Record<string, unknown>;
-const o = { type: () => 1 };
-const obj = (v: unknown): Json => (v && typeof v === "object" ? (v as Json) : {});
-export function f(raw: unknown) { const r = obj(raw); return r.type; }`}, "r.type", true},
-		{"return type of a function that returns a library alias", map[string]string{
-			"node_modules/neon/package.json": `{ "name": "neon", "types": "index.d.ts" }`,
-			"node_modules/neon/index.d.ts":   `export type Fn<A extends boolean, B extends boolean> = { query(s: string): Promise<unknown> };`,
-			"db.ts": `import type { Fn } from "neon";
-export type Sql = Fn<false, false>;
-export function getSql(): Sql | null { return null; }`,
-			"a.ts": `import { getSql } from "./db.ts";
-const o = { query: () => 1 };
-export function f(client: ReturnType<typeof getSql>) { if (client) return client.query("x"); }`}, "client.query", true},
 		{"global array merged by the project", map[string]string{"a.ts": `declare global { interface Array<T> { go(): void } }
 export function f(xs: number[]) { return xs.go(); }`}, "xs.go", false},
 	}
@@ -602,62 +469,6 @@ export function f(xs: number[]) { return xs.go(); }`}, "xs.go", false},
 			p, obj := receiverOf(t, c.files, c.access)
 			if got := p.LibraryMembers(obj); got != c.want {
 				t.Fatalf("LibraryMembers(%s) = %v, want %v", obj.Text(), got, c.want)
-			}
-		})
-	}
-}
-
-func TestIndexedMember(t *testing.T) {
-	cases := []struct {
-		name, src string
-		want      bool
-	}{
-		{"unknown index signature", `interface Row { id: string; [k: string]: unknown }
-export function f(row: Row) { return row.title; }`, true},
-		{"declared member", `interface Row { title: () => string; [k: string]: unknown }
-export function f(row: Row) { return row.title; }`, false},
-		{"index of functions", `interface Row { [k: string]: () => void }
-export function f(row: Row) { return row.title; }`, false},
-		{"inherited members", `class Own { title() { return 1; } }
-interface Row extends Own { [k: string]: unknown }
-export function f(row: Row) { return row.title; }`, false},
-	}
-	cases = append(cases, []struct {
-		name, src string
-		want      bool
-	}{
-		{"record intersected with a literal", `type Row = Record<string, unknown> & { done?: boolean };
-export function f(row: Row) { return row.title; }`, true},
-		{"element of an optional list in an inline intersection", `type Row = Record<string, unknown> & { done?: boolean };
-export function f(s: Row & { items?: Row[] }) { for (const row of s.items ?? []) return row.title; }`, true},
-		{"intersection with a part declaring it", `class Own { title() { return 1; } }
-export function f(row: Record<string, unknown> & Own) { return row.title; }`, false},
-		{"record of functions intersected", `export function f(row: Record<string, () => void> & { done?: boolean }) { return row.title; }`, false},
-	}...)
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			p, obj := receiverOf(t, map[string]string{"a.ts": c.src}, "row.title")
-			if got := p.IndexedMember(obj.Parent); got != c.want {
-				t.Fatalf("IndexedMember = %v, want %v", got, c.want)
-			}
-		})
-	}
-}
-
-func TestPresenceChecked(t *testing.T) {
-	cases := []struct {
-		name, src string
-		want      bool
-	}{
-		{"tested key of an unknown", `export function f(x: unknown) { if (x && typeof x === "object" && "url" in x) return x.url; }`, true},
-		{"another key tested", `export function f(x: unknown) { if (x && typeof x === "object" && "id" in x) return x.url; }`, false},
-		{"any", `export function f(x: any) { if ("url" in x) return x.url; }`, false},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			p, obj := receiverOf(t, map[string]string{"a.ts": c.src}, "x.url")
-			if got := p.PresenceChecked(obj.Parent); got != c.want {
-				t.Fatalf("PresenceChecked = %v, want %v", got, c.want)
 			}
 		})
 	}

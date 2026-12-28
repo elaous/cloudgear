@@ -11,17 +11,17 @@ const zone = env`ENV_ZONE`;
 const $api = async () => {
   const secrets = new SecretStore("aws", { service: "ssm" });
   const secretEnv = secrets.path(env`ENV_SSM_PATH`);
-  const dns = new DNS("gandi", `api.${domain}`, { zone });
+  const dns = new DNS("aws", `api.${domain}`, { zone });
   const cert = new Cert("aws", dns);
   const router = new FunctionRouter("aws", { authenticated: "iam", mode: "remote", region: "us-east-1" })
-    .url("*", "/api/items", "./api/index.ts", { name: "items", request: true, response: VercelResponse, env: secretEnv({ DATABASE_URL: "DATABASE_URL" }) });
+    .url("*", "/api/products", "./api/index.ts", { name: "products", request: true, response: VercelResponse, env: secretEnv({ DB_CONNECTION_STRING: "DB_CONNECTION_STRING" }) });
   return new CDN("aws", cert, { webAcl: true, router });
 };
 
 const $web = async () => {
-  const dns = new DNS("gandi", `web.${domain}`, { zone });
+  const dns = new DNS("aws", `www.${domain}`, { zone });
   const cert = new Cert("aws", dns);
-  const bucket = new BlobStore("aws", `s3://web.${domain}`);
+  const bucket = new BlobStore("aws", `s3://www.${domain}`);
   return new CDN("aws", cert, { webAcl: true, bucket });
 };
 

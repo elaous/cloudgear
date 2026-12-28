@@ -563,10 +563,6 @@ export function f(req: Req) { const body = req.body || {}; return body.email; }`
 			"node_modules/web/index.d.ts":   `export type Req = { body: any };`,
 			"a.ts": `import type { Req } from "web";
 export function f(req: Req) { const body = req.body || { email: () => 1 }; return body.email(); }`}, "body.email", false},
-		{"unknown narrowed by in", map[string]string{"a.ts": `const o = { url: () => 1 };
-export function f(x: unknown) { if (x && typeof x === "object" && "url" in x) return x.url; }`}, "x.url", true},
-		{"unknown narrowed by in and a project value", map[string]string{"a.ts": `const o = { url: () => 1 };
-export function f(x: unknown) { if (x === o && "url" in x) return x.url; }`}, "x.url", false},
 		{"alias of a record", map[string]string{"a.ts": `type Query = Record<string, string | undefined>;
 const o = { limit: () => 1 };
 export function f(q: Query) { return q.limit; }`}, "q.limit", true},
@@ -643,6 +639,25 @@ export function f(row: Record<string, unknown> & Own) { return row.title; }`, fa
 			p, obj := receiverOf(t, map[string]string{"a.ts": c.src}, "row.title")
 			if got := p.IndexedMember(obj.Parent); got != c.want {
 				t.Fatalf("IndexedMember = %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
+func TestPresenceChecked(t *testing.T) {
+	cases := []struct {
+		name, src string
+		want      bool
+	}{
+		{"tested key of an unknown", `export function f(x: unknown) { if (x && typeof x === "object" && "url" in x) return x.url; }`, true},
+		{"another key tested", `export function f(x: unknown) { if (x && typeof x === "object" && "id" in x) return x.url; }`, false},
+		{"any", `export function f(x: any) { if ("url" in x) return x.url; }`, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			p, obj := receiverOf(t, map[string]string{"a.ts": c.src}, "x.url")
+			if got := p.PresenceChecked(obj.Parent); got != c.want {
+				t.Fatalf("PresenceChecked = %v, want %v", got, c.want)
 			}
 		})
 	}

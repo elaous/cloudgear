@@ -224,6 +224,7 @@ func (a *Analyzer) closure(entry string) error {
 	}
 	a.files = append([]*tsfront.File{}, a.program...)
 	sort.SliceStable(a.files, func(i, j int) bool { return projectBefore(a.files[i].Path, a.files[j].Path) })
+	a.P.SetProgram(a.files)
 	return nil
 }
 

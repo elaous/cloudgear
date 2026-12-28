@@ -890,7 +890,13 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
 
 A literal `import()` of an app module in traced code counts as a use of everything that module runs, including
 what it re-exports, whichever export the caller goes on to call. This can grant more than the code uses; it never
-depends on reading the type of the receiver the module is called through.
+depends on reading the type of the receiver the module is called through. A function-typed variable or parameter is not
+read for what it returns when the program has a computed `import()`, or one in a top-level statement that declares
+nothing, since no trace follows those modules.
+
+A property of an index signature, or of an `unknown` parameter tested with `in`, is accepted as reaching nothing
+when no reached file declares a method, function or class under that name. A function held under that name through
+a call result is not seen this way.
 
 Size, from the TypeScript line counts at a ratio of about 1.3 to 1.5, as estimates and not measurements. The TypeScript
 to port is `src` outside the analyzer (about 9,900 of its 12,542 lines) and `packages` (about 4,200 lines). The CLI,

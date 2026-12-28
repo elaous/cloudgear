@@ -26,6 +26,9 @@ type Project struct {
 	narrowing    map[*Binding]narrowState
 	libImports   map[string]*libraryReach
 	aliasing     map[*Node]bool
+	querying     map[*Node]bool
+	untraced     fileMemo
+	program      []*File
 	plain        map[*Node]bool
 	// primitiveFns memoizes which project functions return only primitives.
 	primitiveFns map[*Node]bool
@@ -767,4 +770,9 @@ func (p *Project) IsExternalModule(from, specifier string) bool {
 			return false
 		}
 	}
+}
+
+// fileMemo is an answer computed once per program.
+type fileMemo struct {
+	known, found bool
 }

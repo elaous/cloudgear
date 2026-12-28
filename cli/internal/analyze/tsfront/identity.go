@@ -274,6 +274,45 @@ func (p *Project) awaitedAll(decl, name *Node, depth int) (*shape, bool) {
 	return nil, true
 }
 
+// SetProgram names the files the analyzed program holds.
+func (p *Project) SetProgram(files []*File) {
+	p.program, p.untraced = files, fileMemo{}
+}
+
+// untracedImports says the program has an `import()` no trace follows.
+func (p *Project) untracedImports() bool {
+	if p.untraced.known {
+		return p.untraced.found
+	}
+	found := false
+	for _, f := range p.program {
+		if found || !p.IsAppFile(f.Path) {
+			continue
+		}
+		f.Root.Walk(func(n *Node) bool {
+			if fn := n.ChildByField("function"); n.Type == "call_expression" && fn != nil && fn.Type == "import" {
+				arg := firstArgument(n)
+				literal := false
+				if arg != nil {
+					_, literal = arg.StringValue()
+				}
+				found = found || !literal || atLoadTime(n)
+			}
+			return !found
+		})
+	}
+	p.untraced = fileMemo{known: true, found: found}
+	return found
+}
+
+// atLoadTime is code a top-level statement runs without declaring anything.
+func atLoadTime(n *Node) bool {
+	for n.Parent != nil && n.Parent.Parent != nil {
+		n = n.Parent
+	}
+	return n.Type == "expression_statement"
+}
+
 // elementPattern is a top-level `[name]` pattern binding node.
 func elementPattern(pattern, node *Node) bool {
 	return pattern != nil && pattern.Type == "array_pattern" && node != nil && node.Parent == pattern && node.Type == "identifier"
@@ -485,8 +524,7 @@ func returnText(m *Node) string {
 	return ""
 }
 
-// unionMember finds a member of a union of object types when it holds only data in every member that
-// declares it: such declarations hold no code, so any one of them stands for all.
+// unionMember is a data-only member: any declaration stands for all.
 func (p *Project) unionMember(u *Node, name string, depth int) *member {
 	var found *member
 	for _, c := range unionMembers(u) {
@@ -583,7 +621,7 @@ func (p *Project) dataType(t *Node, depth int) bool {
 	return true
 }
 
-// intersectionMember finds a member exactly one part of `A & B` declares; every part must be readable.
+// intersectionMember is the member only one part declares.
 func (p *Project) intersectionMember(t *Node, name string, depth int) *member {
 	var found *member
 	for _, c := range intersectionParts(t) {
@@ -614,7 +652,7 @@ func (p *Project) readablePart(t *Node, depth int) bool {
 		return true
 	}
 	part := p.typeNode(t)
-	if part == nil || part.elem != nil || part.promised != nil {
+	if part == nil || part.elem != nil || part.promised != nil || part.primitives {
 		return false
 	}
 	if part.decl == nil || part.decl.Kind != "type" || aliasLiteral(part.decl) != nil {
@@ -945,10 +983,12 @@ func (p *Project) typeNode(t *Node) *shape {
 			return p.recordValues(args)
 		}
 		if name.Text() == "ReturnType" && name.File.scopeAt(name).lookup(name.Text()) == nil {
-			if t := p.queriedReturn(args); t != nil {
-				return p.typeNode(t)
+			t := p.queriedReturn(args)
+			if t == nil || p.querying[t] {
+				return nil
 			}
-			return nil
+			defer p.query(t)()
+			return p.typeNode(t)
 		}
 		// These keep the declarations of the type they map, so its members resolve as before.
 		if (name.Text() == "Pick" || name.Text() == "Omit") && len(args.NamedChildren()) == 2 && p.typeName(name) == nil {
@@ -1234,7 +1274,7 @@ func (p *Project) declaredReturn(b *Binding) *shape {
 		return nil
 	}
 	t := p.functionType(annotatedType(b.Decl))
-	if t == nil || t.ChildByField("type_parameters") != nil {
+	if t == nil || t.ChildByField("type_parameters") != nil || p.untracedImports() {
 		return nil
 	}
 	if ret := t.ChildByField("return_type"); ret != nil {
@@ -1279,6 +1319,15 @@ func (p *Project) queriedReturn(args *Node) *Node {
 		return nil
 	}
 	return annotatedType(b.Decl.ChildByField("return_type"))
+}
+
+// query marks a return type as being read, until the result is called.
+func (p *Project) query(t *Node) func() {
+	if p.querying == nil {
+		p.querying = map[*Node]bool{}
+	}
+	p.querying[t] = true
+	return func() { delete(p.querying, t) }
 }
 
 // inertDefault is an object literal of primitive values whose keys the shape already declares.
@@ -1956,3 +2005,19 @@ func (p *Project) mayBeAugmented(f *File) bool {
 	}
 	return false
 }
+
+// openRecord is `Record<string, V>` with primitive or unknown values: it declares no names.
+func (p *Project) openRecord(t *Node) bool {
+	if t.Type != "generic_type" {
+		return false
+	}
+	name, args := t.ChildByField("name"), t.ChildByField("type_arguments")
+	if name == nil || args == nil || name.Text() != "Record" || name.File.scopeAt(name).lookup("Record") != nil {
+		return false
+	}
+	named := args.NamedChildren()
+	return len(named) == 2 && named[0].Text() == "string" && inertValue(named[1])
+}
+
+// CodeShaped is a member declaration that is plainly code.
+func (p *Project) CodeShaped(n *Node) bool { return p.codeShaped(n) }

@@ -606,18 +606,25 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				record(n, callgraph.Site{Kind: callgraph.KindSecret, Resource: used.Path + "/" + used.Name, Operation: "get", At: a.whereAt(n)})
 			}
 			a.noteBusCall(a.model, n, t)
-			if statements := a.lazyModule(n); statements != nil {
-				a.deep++
-				for _, s := range statements {
-					functions := statementFunctions(s)
-					if functions == nil {
-						trace(s, n, false)
-					}
-					for _, f := range functions {
-						trace(f, n, true)
-					}
+		}
+		statements, lazy, err := a.lazyModule(n)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			return
+		}
+		if statements != nil {
+			a.deep++
+			defer func() { a.deep-- }()
+			for _, s := range statements {
+				functions := statementFunctions(s)
+				if functions == nil {
+					trace(s, n, false)
 				}
-				a.deep--
+				for _, f := range functions {
+					trace(f, n, true)
+				}
 			}
 		}
 		decls, err := a.usageDeclarations(n)
@@ -627,6 +634,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			return
 		}
+		decls = append(decls, lazy...)
 		if a.namespaceValue(n) {
 			a.deep++
 			defer func() { a.deep-- }()
@@ -1088,7 +1096,7 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 			return nil, nil
 		}
 		m := a.P.MemberNode(parent)
-		if obj := parent.ChildByField("object"); m == nil && (a.isLibraryEnvObject(obj) || a.P.LibraryMembers(obj) || a.P.IndexedMember(parent)) {
+		if obj := parent.ChildByField("object"); m == nil && (a.isLibraryEnvObject(obj) || a.P.LibraryMembers(obj) || a.P.PresenceChecked(parent) && a.P.PrimitiveRead(parent) || (a.P.IndexedMember(parent) || a.P.PresenceChecked(parent)) && !a.declaredAsCode(n.Text())) {
 			return nil, nil
 		}
 		if m == nil {
@@ -1165,6 +1173,29 @@ func (a *Analyzer) declaredName(name string) bool {
 		}
 	}
 	return a.declared[name]
+}
+
+// declaredAsCode says whether the reached files declare code under this name.
+func (a *Analyzer) declaredAsCode(name string) bool {
+	found := false
+	for _, f := range a.files {
+		f.Root.Walk(func(n *tsfront.Node) bool {
+			switch n.Type {
+			case "method_definition", "public_field_definition":
+				found = found || memberNameOf(n) == name && a.P.CodeShaped(n)
+			case "pair":
+				k, computed := propName(n)
+				found = found || !computed && k == name && a.P.CodeShaped(n)
+			case "shorthand_property_identifier":
+				found = found || n.Text() == name && a.P.CodeShaped(n)
+			}
+			return !found
+		})
+		if b := a.P.ExportOf(f, name); b != nil && (b.Kind == "function" || b.Kind == "class" || a.stores[b.Decl] != nil) {
+			return true
+		}
+	}
+	return found
 }
 
 // plainLiteral is a value that cannot hold code or a store.

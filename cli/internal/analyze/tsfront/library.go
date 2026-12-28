@@ -271,17 +271,77 @@ func inertValue(t *Node) bool {
 	return primitiveType(t) || t.Text() == "unknown"
 }
 
-// openRecord is `Record<string, V>` with primitive or unknown values: it declares no names.
-func (p *Project) openRecord(t *Node) bool {
-	if t.Type != "generic_type" {
+// PresenceChecked is a property of an `unknown` parameter tested with `in`.
+func (p *Project) PresenceChecked(access *Node) bool {
+	obj, prop := access.ChildByField("object"), access.ChildByField("property")
+	if obj == nil || prop == nil || obj.Type != "identifier" || p.augmentationsNear(access.File.Path).global {
 		return false
 	}
-	name, args := t.ChildByField("name"), t.ChildByField("type_arguments")
-	if name == nil || args == nil || name.Text() != "Record" || name.File.scopeAt(name).lookup("Record") != nil {
+	b := p.Reference(obj)
+	if b == nil || b.Kind != "param" || b.Decl == nil || b.Decl.ChildByField("pattern") != b.Node {
 		return false
 	}
-	named := args.NamedChildren()
-	return len(named) == 2 && named[0].Text() == "string" && inertValue(named[1])
+	if t := annotatedType(b.Decl); t == nil || t.Text() != "unknown" {
+		return false
+	}
+	found := false
+	b.File.Root.Walk(func(n *Node) bool {
+		if op := n.ChildByField("operator"); n.Type == "binary_expression" && op != nil && op.Text() == "in" {
+			key, ok := n.ChildByField("left").StringValue()
+			found = found || ok && key == prop.Text() && p.isBinding(n.ChildByField("right"), b)
+		}
+		return !found
+	})
+	return found
+}
+
+// PrimitiveRead is a property only asked its type, or read once proven primitive.
+func (p *Project) PrimitiveRead(access *Node) bool {
+	if isTypeof(access.Parent) {
+		return true
+	}
+	for n := access; n.Parent != nil && !functionish[n.Type]; n = n.Parent {
+		if parent := n.Parent; parent.Type == "if_statement" && parent.ChildByField("consequence") == n && provesPrimitive(parent.ChildByField("condition"), access.Text()) {
+			return true
+		}
+	}
+	return false
+}
+
+func isTypeof(n *Node) bool {
+	if n == nil || n.Type != "unary_expression" {
+		return false
+	}
+	op := n.ChildByField("operator")
+	return op != nil && op.Text() == "typeof"
+}
+
+// provesPrimitive is a condition with a conjunct `typeof path === "string"` or alike.
+func provesPrimitive(cond *Node, path string) bool {
+	for cond != nil && cond.Type == "parenthesized_expression" {
+		cond = cond.wrapped()
+	}
+	if cond == nil || cond.Type != "binary_expression" {
+		return false
+	}
+	op, left, right := cond.ChildByField("operator"), cond.ChildByField("left"), cond.ChildByField("right")
+	switch {
+	case op == nil || left == nil || right == nil:
+		return false
+	case op.Text() == "&&":
+		return provesPrimitive(left, path) || provesPrimitive(right, path)
+	case op.Text() != "===" && op.Text() != "==" || !isTypeof(left):
+		return false
+	}
+	kind, ok := right.StringValue()
+	argument := left.ChildByField("argument")
+	return ok && (kind == "string" || kind == "number" || kind == "boolean") && argument != nil && argument.Text() == path
+}
+
+// isBinding says whether n is the variable itself.
+func (p *Project) isBinding(n *Node, b *Binding) bool {
+	n = n.Unwrap()
+	return n != nil && n.Type == "identifier" && p.Reference(n) == b
 }
 
 // declaredType is the type expression an expression is declared with.
@@ -502,7 +562,11 @@ func (p *Project) builtinType(t *Node) bool {
 		name, args := t.ChildByField("name"), t.ChildByField("type_arguments")
 		if name != nil && args != nil && name.Text() == "ReturnType" && name.File.scopeAt(name).lookup(name.Text()) == nil {
 			ret := p.queriedReturn(args)
-			return ret != nil && p.builtinType(ret)
+			if ret == nil || p.querying[ret] || strings.Contains(ret.Text(), "Promise") {
+				return false
+			}
+			defer p.query(ret)()
+			return p.builtinType(ret)
 		}
 		return name != nil && name.Type == "type_identifier" && builtinGenerics[name.Text()] && name.File.scopeAt(name).lookup(name.Text()) == nil
 	case "type_identifier":
@@ -754,7 +818,7 @@ var runtimeClasses = map[string]bool{
 	"ArrayBuffer": true, "Uint8Array": true, "Response": true, "Request": true, "Headers": true, "Buffer": true,
 }
 
-// unknownNarrowedToRuntime is an unknown or any variable only narrowed by `in` or instanceof runtime classes.
+// unknownNarrowedToRuntime is an unknown or any variable only narrowed by instanceof runtime classes.
 func (p *Project) unknownNarrowedToRuntime(b *Binding) bool {
 	switch b.Kind {
 	case "catch":
@@ -787,11 +851,7 @@ func (p *Project) unknownNarrowedToRuntime(b *Binding) bool {
 			if !p.rootedAt(left, b) && !p.rootedAt(right, b) {
 				break
 			}
-			if op.Text() == "in" && left.Type == "string" && p.isBinding(right, b) {
-				found = true
-			} else if equality[op.Text()] && (p.isBinding(left, b) && !literalValue(right) || p.isBinding(right, b) && !literalValue(left)) {
-				ok = false
-			} else if op.Text() == "instanceof" {
+			if op.Text() == "instanceof" {
 				l := left.Unwrap()
 				if l != nil && l.Type == "identifier" && right != nil && right.Type == "identifier" && p.runtimeClass(right) {
 					found = true
@@ -813,20 +873,6 @@ func (p *Project) unknownNarrowedToRuntime(b *Binding) bool {
 		return ok
 	})
 	return found && ok
-}
-
-var equality = map[string]bool{"==": true, "===": true, "!=": true, "!==": true}
-
-// isBinding says whether n is the variable itself.
-func (p *Project) isBinding(n *Node, b *Binding) bool {
-	n = n.Unwrap()
-	return n != nil && n.Type == "identifier" && p.Reference(n) == b
-}
-
-// literalValue is a comparand that cannot narrow to a project type.
-func literalValue(n *Node) bool {
-	n = n.Unwrap()
-	return n != nil && (n.Type == "string" || n.Type == "number" || n.Type == "null" || n.Type == "undefined" || n.Type == "true" || n.Type == "false")
 }
 
 // runtimeClass is a runtime class the project neither redeclares nor merges.

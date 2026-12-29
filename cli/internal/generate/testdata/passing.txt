@@ -150,6 +150,7 @@ tests/fixtures/router/envvars/lazy-script.ts
 tests/fixtures/router/envvars/lazy-sibling-lib.ts
 tests/fixtures/router/envvars/lazy-sibling.ts
 tests/fixtures/router/envvars/lazy-target.ts
+tests/fixtures/router/envvars/lazy.ts
 tests/fixtures/router/envvars/lib.ts
 tests/fixtures/router/envvars/main.ts
 tests/fixtures/router/envvars/optional-bad.ts

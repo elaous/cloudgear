@@ -888,6 +888,10 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    "Where the port stands". `tests/polymorph.test.ts` and
    `tests/fixtures/polymorph/` are retired with polymorph.
 
+A call through an unreadable receiver is not declined when the handler's imports, literal `import()`s and
+packages included, cannot lead to a `@cloudgear/*` package: no store can reach it. A computed import, an app
+import that cannot be followed to its source, or a package depending on `@cloudgear/*` keeps it declined.
+
 Size, from the TypeScript line counts at a ratio of about 1.3 to 1.5, as estimates and not measurements. The TypeScript
 to port is `src` outside the analyzer (about 9,900 of its 12,542 lines) and `packages` (about 4,200 lines). The CLI,
 drivers and shared package code give about 13,000 to 15,000 lines of Go for steps 3 and 4. The analyzer's TypeScript

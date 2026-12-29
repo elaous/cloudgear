@@ -129,9 +129,11 @@ type Analyzer struct {
 	// Build runs a site's build command in the project root; nil leaves it unrun.
 	Build func(command, dir string) error
 
-	files   []*tsfront.File
-	program []*tsfront.File
-	stores  map[*tsfront.Node]*Store
+	files []*tsfront.File
+	// resourceFree holds while tracing a function no resource can reach.
+	resourceFree bool
+	program      []*tsfront.File
+	stores       map[*tsfront.Node]*Store
 	// secretStores are the SecretStore variables, by declarator.
 	secretStores map[*tsfront.Node]*secretStore
 	policies     map[*tsfront.Node]*Policy
@@ -1354,6 +1356,7 @@ func (a *Analyzer) functionFor(model *Model, byDecl map[*tsfront.Node]*Function,
 		}
 	}
 	fn.bundle = a.bundle
+	a.resourceFree = a.reachesNoResource(fnNode.File, target.file)
 	if err := a.collectUsage(fnNode, t, map[*tsfront.Node]bool{}); err != nil {
 		return nil, err
 	}
@@ -1945,4 +1948,21 @@ func decoratesSignature(dec *tsfront.Node) bool {
 		}
 	}
 	return false
+}
+
+// reachesNoResource says a handler's modules cannot import anything grantable.
+func (a *Analyzer) reachesNoResource(handler *tsfront.File, target string) bool {
+	entries := []*tsfront.File{handler}
+	if target != "" {
+		entries = append(entries, a.P.Load(filepath.Join(a.Root, target)))
+	}
+	for _, entry := range entries {
+		if entry == nil {
+			return false
+		}
+		if a.P.MayReach(entry, "@cloudgear/") {
+			return false
+		}
+	}
+	return true
 }

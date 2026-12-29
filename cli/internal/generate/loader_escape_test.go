@@ -104,3 +104,58 @@ func TestRequiredScriptsThatCannotBeReadWarn(t *testing.T) {
 		})
 	}
 }
+
+func TestWorkChainedOnADeclarationStillCounts(t *testing.T) {
+	load := inHandler(`const { idle } = await import("./real.ts"); return idle();`)
+	declared := func(bucket, statement string) map[string]string {
+		return map[string]string{"handler.ts": load, "real.ts": `import { sa, sb } from "./stores.ts";
+import { CDN, Cert } from "@cloudgear/cdn";
+import { DNS } from "@cloudgear/dns";
+const dns = new DNS("aws", "assets.example.com");
+const cert = new Cert("aws", dns);
+const cdn = new CDN("aws", cert, { bucket: ` + bucket + ` });
+export const idle = () => 1;
+` + statement}
+	}
+	const written = "baseb[write]"
+	var cases []reviewCase
+	for _, c := range [][2]string{
+		{"then", `await cdn.url().then(async () => sb.put("k", "v"));`},
+		{"catch", `await cdn.url().catch(async () => { await sb.put("k", "v"); });`},
+		{"finally", `await cdn.url().finally(() => sb.put("k", "v"));`},
+		{"inside all", `await Promise.all([cdn.url().then(() => sb.put("k", "v"))]);`},
+		{"named callback", `const save = () => sb.put("k", "v"); await cdn.url().then(save);`},
+		{"callback argument", `await (cdn as any).invalidate(async () => sb.put("k", "v"));`},
+		{"function argument", `const save = () => sb.put("k", "v"); await (cdn as any).invalidate(save);`},
+		{"constructed argument", `class R { constructor() { sb.put("k", "v"); } } await (cdn as any).invalidate(new R());`},
+	} {
+		cases = append(cases, reviewCase{c[0], declared("sa", c[1]), written})
+	}
+	held := declared("sa", `const p = cdn.url(); await p.then(async () => sb.put("k", "v"));`)
+	cases = append(cases, reviewCase{"held promise", held, "basea[read list write delete] " + written})
+	runReview(t, cases)
+	t.Run("through a property", func(t *testing.T) {
+		m, err := analyzeFiles(t, declared("sb", `await cdn.options.bucket!.put("k", "v");`))
+		if err == nil && !strings.Contains(grants(m), "write") {
+			t.Fatalf("grants = %q", grants(m))
+		}
+	})
+}
+
+func TestTypedTablesHandedOutCountEveryExport(t *testing.T) {
+	const call = `await (await routes[k].load()).default(); `
+	defaulted := func(export string) map[string]string {
+		return typedTable(`return (await routes[k].load()).default();`, map[string]string{
+			"handler.ts": `import routes, { respond } from "./routes.ts";` + "\n" + inHandler(`await respond("a"); return Object.values(routes);`),
+			"routes.ts": escapeTypes + `const routes: Record<string, Route> = { a: { load: () => import("./real.ts") } };
+` + export + `
+export async function respond(k: string) { ` + call + `}`,
+		})
+	}
+	runReview(t, []reviewCase{
+		{"default export", defaulted(`export default routes;`), fullGrant},
+		{"default export of an alias", defaulted(`const r = routes; export default r;`), fullGrant},
+		{"value of the route", typedTable(call+`const r: any = routes[k].valueOf(); return r;`, nil), fullGrant},
+		{"value of the route returned", typedTable(call+`return routes[k].valueOf();`, nil), fullGrant},
+	})
+}

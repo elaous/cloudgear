@@ -243,6 +243,20 @@ func (a *Analyzer) laterValues(b *tsfront.Binding) []*tsfront.Node {
 // declarationClasses have no method that reads or writes data.
 var declarationClasses = []string{"FunctionRouter", "CDN", "Cert", "DNS"}
 
+var promiseMethods = []string{"then", "catch", "finally"}
+
+func called(n *tsfront.Node) bool {
+	p := n.Parent
+	return p != nil && p.Type == "call_expression" && p.ChildByField("function") == n
+}
+
+func propertyText(member *tsfront.Node) string {
+	if p := member.ChildByField("property"); p != nil {
+		return p.Text()
+	}
+	return ""
+}
+
 // declares says n only sets up infrastructure: a `new` of a cloudgear class or a call on a declaration.
 func (a *Analyzer) declares(n *tsfront.Node) bool {
 	if n.Type == "expression_statement" && len(n.NamedChildren()) == 1 {
@@ -258,6 +272,10 @@ func (a *Analyzer) declares(n *tsfront.Node) bool {
 		case "call_expression":
 			n = n.ChildByField("function")
 		case "member_expression":
+			// A property or a promise handler leads away from the declaration.
+			if !called(n) || slices.Contains(promiseMethods, propertyText(n)) {
+				return false
+			}
 			if p := n.ChildByField("property"); p != nil && method == "" {
 				method = p.Text()
 			}
@@ -319,8 +337,8 @@ func (a *Analyzer) loadTime(f *tsfront.File) []*tsfront.Node {
 func (a *Analyzer) prune(n *tsfront.Node) []*tsfront.Node {
 	var out []*tsfront.Node
 	if a.declares(n) {
-		for _, call := range argumentCalls(n) {
-			out = append(out, a.prune(call)...)
+		for _, work := range a.argumentWork(n) {
+			out = append(out, a.prune(work)...)
 		}
 		return out
 	}
@@ -346,17 +364,21 @@ func (a *Analyzer) holdsDeclaration(n *tsfront.Node) bool {
 	return found
 }
 
-// argumentCalls are the calls made to build the arguments along a declaration's chain.
-func argumentCalls(n *tsfront.Node) []*tsfront.Node {
+// argumentWork is what the arguments along a declaration's chain can run.
+func (a *Analyzer) argumentWork(n *tsfront.Node) []*tsfront.Node {
 	var out []*tsfront.Node
 	for n != nil {
 		if args := n.ChildByField("arguments"); args != nil {
 			args.Walk(func(c *tsfront.Node) bool {
-				if c.Type == "call_expression" {
-					out = append(out, c)
-					return false
+				runs := c.Type == "call_expression" || c.Type == "new_expression" || isFunction(c)
+				if c.Type == "identifier" {
+					b := a.P.Ultimate(a.P.Reference(c))
+					runs = plainFunction(b) || b != nil && b.Kind == "class"
 				}
-				return !isFunction(c)
+				if runs {
+					out = append(out, c)
+				}
+				return !runs
 			})
 		}
 		switch n.Type {

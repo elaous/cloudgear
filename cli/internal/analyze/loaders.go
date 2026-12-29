@@ -138,7 +138,7 @@ func (a *Analyzer) referencesTo(node *tsfront.Node) ([]*tsfront.Node, bool) {
 			if b := a.P.RawReference(n); b != nil && b.Node == node {
 				out = append(out, n)
 			}
-			if n.Parent != nil && n.Parent.Type == "export_specifier" && n.Text() == node.Text() {
+			if p := n.Parent; p != nil && (p.Type == "export_statement" || p.Type == "export_specifier" && n.Text() == node.Text()) {
 				exported = true
 			}
 		}
@@ -664,7 +664,8 @@ func (a *Analyzer) staysIn(x *tsfront.Node, level int, key string, depth int) bo
 		}
 		name, literal := a.P.LiteralKey(at)
 		called := p.Parent != nil && p.Parent.Type == "call_expression" && p.Parent.ChildByField("function") == p
-		return literal && (name != key || called)
+		// Another method could hand the object back.
+		return literal && (name == key) == called
 	case "variable_declarator":
 		name := p.ChildByField("name")
 		if p.ChildByField("value") != x || name == nil || name.Type != "identifier" {

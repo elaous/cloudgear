@@ -892,14 +892,16 @@ A literal `import()` or `require()` of an app module is traced like a static imp
 its names (through `.catch`, `.finally` or `await Promise.all([...])` too), a `.then` callback's parameter and
 a member read off the awaited value grant what the code using them does. The module's top-level code, and
 that of its static imports, counts too, except `new` of a cloudgear class and calls on a `FunctionRouter`,
-`CDN`, `Cert` or `DNS`; the calls made in their arguments still count.
+`CDN`, `Cert` or `DNS`; what their arguments can run still counts, and so does a chain through a property or a
+`.then`, `.catch` or `.finally`.
 
 A `() => import()` loader counts only what is read from it in two cases: it sits in a `const` table that stays
 in its file, holds only plain values and arrow functions, and every use calls it and reads the module in place;
 or it is typed `() => Promise<{ default: T }>` (a function parameter, or a property in an annotated top-level
 `const` table) and every call of it reads only `default`, with no cast or computed access. A table holding such a
-property MUST only be indexed, tested and called: passing it on, returning it or reaching the property by a key
-that is not a literal counts every export. An exported `const` holding the module
+property MUST hold only literals, arrows, objects and arrays, and MUST only be indexed, tested and have that
+property called: passing it on, exporting it as the default, calling another method of an entry or reaching the
+property by a key that is not a literal counts every export. An exported `const` holding the module
 does not read it in place. A property reached by a key that is not a literal, or through `Object.values`, is not
 seen as a call of it.
 

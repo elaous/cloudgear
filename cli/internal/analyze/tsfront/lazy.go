@@ -44,6 +44,7 @@ func loadedModule(n *Node) (string, bool) {
 	if awaited && len(n.NamedChildren()) == 1 {
 		n = Unwrapped(n.NamedChildren()[0])
 	}
+	n = settled(n)
 	spec, ok := LoadedSpecifier(n)
 	return spec, ok && (awaited || IsRequire(Unwrapped(n.ChildByField("function"))))
 }
@@ -54,13 +55,13 @@ func thenCallback(call *Node) (*Node, string) {
 	if fn == nil || fn.Type != "member_expression" || fn.ChildByField("property").Text() != "then" {
 		return nil, ""
 	}
-	spec, ok := LoadedSpecifier(Unwrapped(fn.ChildByField("object")))
+	spec, ok := LoadedSpecifier(settled(Unwrapped(fn.ChildByField("object"))))
 	args := call.ChildByField("arguments")
 	if !ok || args == nil || len(args.NamedChildren()) == 0 {
 		return nil, ""
 	}
 	cb := args.NamedChildren()[0]
-	if cb.Type != "arrow_function" && cb.Type != "function_expression" {
+	if cb.Type != "arrow_function" && (cb.Type != "function_expression" || mentions(cb, "arguments")) {
 		return nil, ""
 	}
 	return cb, spec
@@ -137,6 +138,13 @@ func LoadFollowed(call *Node) bool {
 	for v.Parent != nil && wrappers[v.Parent.Type] {
 		v = v.Parent
 	}
+	for chained := settlingCall(v); chained != nil; chained = settlingCall(v) {
+		v = chained
+	}
+	if pattern := allSlot(v); pattern != nil {
+		_, ok := importedNames(pattern)
+		return ok
+	}
 	awaited := IsRequire(Unwrapped(call.ChildByField("function")))
 	if v.Parent != nil && v.Parent.Type == "await_expression" {
 		awaited = true
@@ -180,3 +188,107 @@ func LoadFollowed(call *Node) bool {
 
 // StarSources are the specifiers of a file's `export * from` statements.
 func (f *File) StarSources() []string { return append([]string{}, f.stars...) }
+
+// settlingCall is the `v.catch(f)` or `v.finally(f)` call around v.
+func settlingCall(v *Node) *Node {
+	m := v.Parent
+	if m == nil || m.Type != "member_expression" || m.ChildByField("object") != v || !settles(m) {
+		return nil
+	}
+	if call := m.Parent; call != nil && call.Type == "call_expression" && call.ChildByField("function") == m {
+		return call
+	}
+	return nil
+}
+
+func settles(member *Node) bool {
+	p := member.ChildByField("property")
+	return p != nil && (p.Text() == "catch" || p.Text() == "finally")
+}
+
+// settled strips `.catch` and `.finally`, which hand the module on.
+func settled(n *Node) *Node {
+	for n != nil && n.Type == "call_expression" {
+		fn := n.ChildByField("function")
+		if fn == nil || fn.Type != "member_expression" || !settles(fn) {
+			return n
+		}
+		n = Unwrapped(fn.ChildByField("object"))
+	}
+	return n
+}
+
+func mentions(n *Node, name string) bool {
+	found := false
+	n.Walk(func(c *Node) bool {
+		found = found || c.Type == "identifier" && c.Text() == name
+		return !found
+	})
+	return found
+}
+
+// allElements are the patterns and values of `const [..] = await Promise.all([..])`.
+func allElements(declarator *Node) (patterns, values []*Node) {
+	name, value := declarator.ChildByField("name"), Unwrapped(declarator.ChildByField("value"))
+	if name == nil || name.Type != "array_pattern" || value == nil || value.Type != "await_expression" || len(value.NamedChildren()) != 1 {
+		return nil, nil
+	}
+	call := Unwrapped(value.NamedChildren()[0])
+	if call.Type != "call_expression" || call.ChildByField("function") == nil || call.ChildByField("function").Text() != "Promise.all" {
+		return nil, nil
+	}
+	args := call.ChildByField("arguments")
+	if args == nil || len(args.NamedChildren()) != 1 || args.NamedChildren()[0].Type != "array" {
+		return nil, nil
+	}
+	// A hole would shift the positions.
+	previous := ""
+	for _, c := range name.Children {
+		if c.Type == "," && (previous == "," || previous == "[") {
+			return nil, nil
+		}
+		previous = c.Type
+	}
+	return name.NamedChildren(), args.NamedChildren()[0].NamedChildren()
+}
+
+// allSlot is the pattern that receives the module a `Promise.all` element loads.
+func allSlot(v *Node) *Node {
+	array := v.Parent
+	if array == nil || array.Type != "array" {
+		return nil
+	}
+	n := array
+	for n != nil && n.Type != "variable_declarator" {
+		n = n.Parent
+	}
+	if n == nil || n.Parent.ChildByField("kind") == nil || n.Parent.ChildByField("kind").Text() != "const" {
+		return nil
+	}
+	patterns, values := allElements(n)
+	for i, value := range values {
+		if value == v && i < len(patterns) && value.Parent == array {
+			return patterns[i]
+		}
+	}
+	return nil
+}
+
+// bindAll binds what a pattern takes from modules loaded together.
+func (f *File) bindAll(declarator *Node, scope *Scope) bool {
+	patterns, values := allElements(declarator)
+	bound := false
+	for i, pattern := range patterns {
+		var spec string
+		ok := false
+		if i < len(values) {
+			spec, ok = LoadedSpecifier(settled(Unwrapped(values[i])))
+		}
+		if ok && f.bindLoad(pattern, scope, declarator, spec) {
+			bound = true
+		} else {
+			f.declarePattern(pattern, scope, "const", declarator, nil)
+		}
+	}
+	return bound
+}

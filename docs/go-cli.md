@@ -889,11 +889,18 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    `tests/fixtures/polymorph/` are retired with polymorph.
 
 A literal `import()` or `require()` of an app module is traced like a static import. A `const` taking it or
-its names, a `.then` callback's parameter and a member read off the awaited value grant what the code using
-them does. The module's top-level code, and that of its static imports, counts too. Where the loaded value
-goes somewhere else (a loader function or table, a kept promise, a function passed to `.then` by name), its
-uses cannot be followed and every export counts. A module that cannot lead to a `@cloudgear/*` package is
-not traced.
+its names (through `.catch`, `.finally` or `await Promise.all([...])` too), a `.then` callback's parameter and
+a member read off the awaited value grant what the code using them does. The module's top-level code, and
+that of its static imports, counts too, except `new` of a cloudgear class and router chains.
+
+A `() => import()` loader counts only what is read from it in two cases: it sits in a `const` table that stays
+in its file and every use calls it and reads the module in place; or it is typed
+`() => Promise<{ default: T }>` (a function parameter, or a property of an annotated object) and every call of
+it reads only `default`, with no cast or computed access.
+
+Where the loaded value goes anywhere else, its uses cannot be followed and every export counts. A module that
+cannot lead to a `@cloudgear/*` package is not traced. A script the analyzer cannot read, such as a `.cjs`
+file, is not counted.
 
 A call through an unreadable receiver is not declined when the handler's imports, literal `import()`s and
 packages included, cannot lead to a `@cloudgear/*` package: no store can reach it. A computed import, an app

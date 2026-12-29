@@ -1118,7 +1118,7 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 		if m == nil {
 			// The receiver's type is unknown. If project code declares something by this name, the checker may
 			// know a declaration this cannot find, and any store it uses would be missed.
-			if !a.resourceFree && a.declaredName(n.Text()) {
+			if !a.resourceFree && !a.readFromLoader(parent) && a.declaredName(n.Text()) {
 				return nil, unsupported("%q on a receiver whose type cannot be read (%s)", n.Text(), a.where(n))
 			}
 			return nil, nil

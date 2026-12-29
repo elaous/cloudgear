@@ -217,6 +217,9 @@ func (f *File) collect(n *Node, scope *Scope) {
 				if spec, ok := loadedModule(d.ChildByField("value")); ok && kind == "const" && f.bindLoad(d.ChildByField("name"), target, d, spec) {
 					continue
 				}
+				if kind == "const" && f.bindAll(d, target) {
+					continue
+				}
 				f.declarePattern(d.ChildByField("name"), target, kind, d, d.ChildByField("value"))
 			}
 		}

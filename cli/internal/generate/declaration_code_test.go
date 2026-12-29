@@ -213,3 +213,50 @@ export const idle = 1;
 		})
 	}
 }
+
+func TestEveryDocumentedEnvFormIsInert(t *testing.T) {
+	for name, uri := range map[string]string{
+		"concatenation":   "\"s3://web.\" + process.env.ENV_DOMAIN!",
+		"held concat":     "\"s3://web.\" + domain",
+		"bun":             "`s3://${Bun.env.ENV_DOMAIN}`",
+		"import meta":     "`s3://${import.meta.env.ENV_DOMAIN}`",
+		"subscript":       "`s3://${process.env[\"ENV_DOMAIN\"]}`",
+		"namespaced tag":  "`s3://${core.env`ENV_DOMAIN`}`",
+		"default literal": "process.env.URI ?? \"s3://web\"",
+	} {
+		real := `import { BlobStore } from "@cloudgear/blob";
+import { CDN, Cert } from "@cloudgear/cdn";
+import { DNS } from "@cloudgear/dns";
+import * as core from "@cloudgear/core";
+const domain = process.env.ENV_DOMAIN!;
+const web = new BlobStore("aws", ` + uri + `);
+const dns = new DNS("aws", "assets.example.com");
+const cert = new Cert("aws", dns);
+const cdn = new CDN("aws", cert, { bucket: web });
+export const url = await cdn.url();`
+		t.Run(name, func(t *testing.T) {
+			m, err := analyzeFiles(t, map[string]string{"handler.ts": inHandler(`const { url } = await import("./real.ts"); return url;`), "real.ts": real})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := grants(m); got != "" {
+				t.Fatalf("grants = %q", got)
+			}
+		})
+	}
+}
+
+func TestNegatedAliasGuard(t *testing.T) {
+	m, err := analyzeFiles(t, map[string]string{
+		"handler.ts": inHandler(`const { idle } = await import("./setup.ts"); return idle;`),
+		"setup.ts": `import { FunctionRouter } from "@cloudgear/functions";
+const router = new FunctionRouter("aws");
+router.url("GET", "/h", "./handler.ts", { name: "h" });
+export const idle = 1;
+const local = !process.env.AWS_LAMBDA_FUNCTION_NAME;
+if (local) await router.fetch("/h");`,
+	})
+	if err != nil || grants(m) != "" {
+		t.Fatalf("error = %v", err)
+	}
+}

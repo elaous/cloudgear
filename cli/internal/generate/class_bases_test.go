@@ -55,7 +55,7 @@ func analyzeFiles(t *testing.T, files map[string]string) (*analyze.Model, error)
 	}
 	p := tsfront.NewProject()
 	p.Root = dir
-	return analyze.NewTypeScript(p).Analyze(analyze.Input{Root: dir, Entry: filepath.Join(dir, "setup.ts")})
+	return analyze.NewTypeScript(p).Analyze(analyze.Input{Root: dir, Entry: filepath.Join(dir, "setup.ts"), Env: map[string]string{"ENV_DOMAIN": "example.com"}})
 }
 
 func usedResources(m *analyze.Model) map[string]bool {

@@ -325,28 +325,21 @@ func (a *Analyzer) inert(v *tsfront.Node, depth int) bool {
 	case "new_expression":
 		id := a.P.NewIdentity(v)
 		return id != nil && strings.HasPrefix(id.Package, "@cloudgear/") && a.inertArguments(v, depth+1)
-	case "member_expression":
-		return strings.HasPrefix(v.Text(), "process.env.")
+	case "member_expression", "subscript_expression":
+		_, ok := envName(v)
+		return ok
 	case "binary_expression":
-		operator := v.FirstChildOfType("??") != nil || v.FirstChildOfType("||") != nil
+		// Both sides: generate resolves a default without reading the side it does not take.
+		operator := v.FirstChildOfType("??") != nil || v.FirstChildOfType("||") != nil || v.FirstChildOfType("+") != nil
 		return operator && a.inert(v.ChildByField("left"), depth+1) && a.inert(v.ChildByField("right"), depth+1)
 	case "call_expression":
-		if a.envTag(v.ChildByField("function")) {
+		if _, bad, ok := a.envReference(v); ok || bad != "" {
 			return true
 		}
 		ref, err := a.refOf(v)
 		return err == nil && ref != nil
 	}
 	return false
-}
-
-// envTag says fn is core's `env` template tag.
-func (a *Analyzer) envTag(fn *tsfront.Node) bool {
-	if fn == nil || fn.Type != "identifier" {
-		return false
-	}
-	b := a.P.RawReference(fn)
-	return b != nil && b.Kind == "import" && b.Import.Specifier == "@cloudgear/core" && b.Import.Imported == "env"
 }
 
 func (a *Analyzer) inertArguments(created *tsfront.Node, depth int) bool {
@@ -396,6 +389,9 @@ func (a *Analyzer) falseInLambda(condition *tsfront.Node, depth int) bool {
 	switch {
 	case text == "import.meta.main" || text == "require.main === module" || text == lambdaName+" === undefined":
 		return true
+	case condition.Type == "identifier" && depth < 8:
+		b := a.P.Reference(condition)
+		return b != nil && b.Kind == "const" && b.Init != nil && a.falseInLambda(b.Init, depth+1)
 	case condition.Type == "unary_expression" && condition.FirstChildOfType("!") != nil:
 		return a.trueInLambda(condition.ChildByField("argument"), depth)
 	case condition.Type != "binary_expression":

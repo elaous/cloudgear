@@ -894,7 +894,7 @@ a member read off the awaited value grant what the code using them does. The mod
 that of its static imports, counts too, except `new` of a cloudgear class and some calls on a declaration. A
 `CDN`, `Cert` or `DNS` call is skipped only when every constructor argument behind it is plain data: a literal,
 an array, an object with no `driver`, spread or method, a `const` holding one, another such `new`, `process.env`
-(with `??` or `||`), an `env` tag or a secret reference. Anything else is traced in full. A `FunctionRouter` call is skipped
+(also `Bun.env` and `import.meta.env`), an `env` tag, those joined by `+`, `??` or `||`, or a secret reference. Anything else is traced in full. A `FunctionRouter` call is skipped
 unless it is `fetch`, `fetchVia` or `invoke`; outside a function those are declined, except in a branch a Lambda
 never takes (`import.meta.main`, `require.main === module`, a test that `AWS_LAMBDA_FUNCTION_NAME` is unset, perhaps through a `const`, or a
 comparison of `process.argv[1]` with `import.meta.url`).

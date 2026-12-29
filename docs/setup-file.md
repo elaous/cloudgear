@@ -3,6 +3,9 @@
 `setup.ts` declares an app's infrastructure once and is used in two ways. The declarations MUST be
 written so that both uses work.
 
+`cloudgear init` writes a starter one with a single route, and never overwrites an existing file (see
+[cli.md](cli.md)). `cloudgear init setup.go` and `cloudgear init setup.py` write the Go and Python forms.
+
 ## Two behaviors
 
 **1. Deploy time: the Go CLI reads it as source.** `cloudgear generate setup.ts` parses the file's syntax

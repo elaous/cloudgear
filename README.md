@@ -32,6 +32,8 @@ the CLI with `cd cli && go install ./cmd/cloudgear`.
 
 ## Quick start
 
+`cloudgear init` writes a starter `setup.ts` (or `setup.go`, `setup.py`) to begin from; it never overwrites a file.
+
 Write the API as plain functions and register them on a `FunctionRouter`:
 
 ```ts

@@ -163,8 +163,8 @@ func TestReferencesMatchTheTypeChecker(t *testing.T) {
 	for _, line := range report {
 		t.Log(line)
 	}
-	// A namespace destructured into a variable and a dynamic import hide the reference from a syntax-only resolver.
-	known := []string{"blob/lazy.ts: lazy missing [tests/fixtures/router/blob/dynamic-import.ts:173]", "blob/stores.ts: store missing [tests/fixtures/router/blob/namespace-value.ts:168]"}
+	// A namespace destructured into a variable hides the reference from a syntax-only resolver.
+	known := []string{"blob/stores.ts: store missing [tests/fixtures/router/blob/namespace-value.ts:168]"}
 	if different != len(known) {
 		t.Fail()
 	}
@@ -227,7 +227,7 @@ func TestCallIdentitiesMatchTheTypeChecker(t *testing.T) {
 	// factory, destructuring, a namespace copied into a variable, or a dynamic import. The analyzer declines the
 	// setups that depend on these.
 	known := []string{
-		"blob/arrow-factory.ts: missing 330 ", "blob/destructured.ts: missing 321 ", "blob/dynamic-import.ts: missing 171 ",
+		"blob/arrow-factory.ts: missing 330 ", "blob/destructured.ts: missing 321 ",
 		"blob/namespace-value.ts: missing 194 ", "blob/unknown-generic.ts: missing 334 ", "envvars/lazy-script.ts: missing 209 ",
 	}
 	if missing != len(known) || extra != 0 {
@@ -371,8 +371,8 @@ func TestAccessIdentitiesMatchTheTypeChecker(t *testing.T) {
 	// `context` is a callback parameter typed by the signature of a library function.
 	known := []string{
 		"core/guarded.ts: missing 545 ", "core/guarded.ts: missing 551 ", "envvars/lazy-script.ts: missing 256 ",
-		"blob/arrow-factory.ts: missing 342 ", "blob/destructured.ts: missing 324 ", "blob/dynamic-import.ts: missing 173 ",
-		"blob/dynamic-import.ts: missing 178 ", "blob/namespace-value.ts: missing 196 ", "blob/unknown-generic.ts: missing 349 ",
+		"blob/arrow-factory.ts: missing 342 ", "blob/destructured.ts: missing 324 ",
+		"blob/namespace-value.ts: missing 196 ", "blob/unknown-generic.ts: missing 349 ",
 	}
 	if missing != len(known) || extra != 0 {
 		t.Fatalf("expected the %d known misses and no extra, got %d missing and %d extra", len(known), missing, extra)

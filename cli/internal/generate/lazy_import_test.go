@@ -36,9 +36,10 @@ export default async function handler() { return run(); }
 		{"required and destructured", map[string]string{"handler.ts": `const { run } = require("./real.ts");
 export default async function handler() { return run(); }
 `, "real.ts": direct}, map[string]bool{"basea": true}},
-		{"store destructured in then", map[string]string{"handler.ts": handler(`return import("./stores.ts").then(({ sa }) => sa.put("k", "v"));`)}, map[string]bool{"basea": true, "baseb": true}},
+		{"store destructured in then", map[string]string{"handler.ts": handler(`return import("./stores.ts").then(({ sa }) => sa.put("k", "v"));`)}, map[string]bool{"basea": true}},
 		{"side effect import inside a lazy module", map[string]string{"handler.ts": named, "real.ts": `import "./side.ts";
-export const run = () => 1;`, "side.ts": direct}, map[string]bool{"basea": true}},
+export const run = () => 1;`, "side.ts": `import { sa } from "./stores.ts";
+await sa.get("k");`}, map[string]bool{"basea": true}},
 		{"parenthesized specifier", map[string]string{"handler.ts": handler(`return (await import(("./real.ts"))).run();`), "real.ts": direct}, map[string]bool{"basea": true}},
 		{"asserted specifier", map[string]string{"handler.ts": handler(`return require("./real.ts" as string).run();`), "real.ts": direct}, map[string]bool{"basea": true}},
 		{"parenthesized require", map[string]string{"handler.ts": handler(`return (require)("./real.ts").run();`), "real.ts": direct}, map[string]bool{"basea": true}},

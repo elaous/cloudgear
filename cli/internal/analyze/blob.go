@@ -618,25 +618,19 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			a.noteBusCall(a.model, n, t)
 		}
-		statements, lazy, err := a.lazyModule(n)
+		lazy, err := a.loadedBy(n)
 		if err != nil {
 			if firstErr == nil {
 				firstErr = err
 			}
 			return
 		}
-		if statements != nil {
+		if lazy.whole {
 			a.deep++
 			defer func() { a.deep-- }()
-			for _, s := range statements {
-				functions := statementFunctions(s)
-				if functions == nil {
-					trace(s, n, false)
-				}
-				for _, f := range functions {
-					trace(f, n, true)
-				}
-			}
+		}
+		for _, c := range lazy.code {
+			trace(c, n, false)
 		}
 		decls, err := a.usageDeclarations(n)
 		if err != nil {
@@ -645,13 +639,13 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			return
 		}
-		decls = append(decls, lazy...)
+		decls = append(decls, lazy.decls...)
 		if a.namespaceValue(n) {
 			a.deep++
 			defer func() { a.deep-- }()
 		}
 		for i, decl := range decls {
-			loaded := i >= len(decls)-len(lazy)
+			escaped := i >= len(decls)-len(lazy.decls)
 			if decl.Type == "variable_declarator" && decl.ChildByField("name") == n {
 				continue
 			}
@@ -661,7 +655,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				}
 				return
 			}
-			if !loaded {
+			if !escaped {
 				a.noteBusValue(n, decl, t)
 			} else if bus := a.buses[decl]; bus != nil {
 				a.useBus(a.model, bus)
@@ -691,7 +685,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			if store := a.stores[decl]; store != nil {
 				tl := t.tallyOf(store)
-				if loaded {
+				if escaped {
 					if tl.widenedAt == nil {
 						tl.widenedAt = n
 					}
@@ -738,7 +732,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				}
 				traceClasses(chain, code, n)
 			case "variable_declarator", "pair", "public_field_definition":
-				if decl.Type == "variable_declarator" && !plainDeclarator(decl) && !loadsModule(decl) {
+				if decl.Type == "variable_declarator" && !plainDeclarator(decl) {
 					break
 				}
 				if v := decl.ChildByField("value"); v != nil {
@@ -903,7 +897,7 @@ func declFunction(decl *tsfront.Node) *tsfront.Node {
 			return nil
 		}
 		return decl
-	case "function_declaration", "generator_function_declaration":
+	case "function_declaration", "generator_function_declaration", "arrow_function", "function_expression", "generator_function":
 		return decl
 	case "variable_declarator", "pair":
 		if v := decl.ChildByField("value"); v != nil && (v.Type == "arrow_function" || v.Type == "function_expression") {
@@ -1112,6 +1106,11 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 		if parent == nil || parent.Type != "member_expression" || parent.ChildByField("property") != n {
 			return nil, nil
 		}
+		if b := a.P.Ultimate(a.P.Member(parent)); b != nil && b.Kind == "default" {
+			if decls := a.bindingDecls(b); decls != nil {
+				return decls, nil
+			}
+		}
 		m := a.P.MemberNode(parent)
 		if obj := parent.ChildByField("object"); m == nil && (a.isLibraryEnvObject(obj) || a.P.LibraryMembers(obj)) {
 			return nil, nil
@@ -1208,6 +1207,15 @@ func (a *Analyzer) bindingDecls(b *tsfront.Binding) []*tsfront.Node {
 		switch b.Kind {
 		case "function", "class", "const", "let", "var":
 			return []*tsfront.Node{b.Decl}
+		case "default":
+			// An unnamed default function has no name to bind.
+			node := b.Init
+			if node == nil {
+				node = b.Decl
+			}
+			if declFunction(node) != nil {
+				return []*tsfront.Node{node}
+			}
 		}
 	}
 	return nil

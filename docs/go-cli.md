@@ -888,9 +888,12 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    "Where the port stands". `tests/polymorph.test.ts` and
    `tests/fixtures/polymorph/` are retired with polymorph.
 
-A literal `import()` or `require()` of an app module, reached from a handler, counts that module as used
-in full: its declarations, exports, re-exports and side-effect imports. A store taken from such a load gets
-every operation, and a bus counts as published to. This can grant much more than the handler calls.
+A literal `import()` or `require()` of an app module is traced like a static import. A `const` taking it or
+its names, a `.then` callback's parameter and a member read off the awaited value grant what the code using
+them does. The module's top-level code, and that of its static imports, counts too. Where the loaded value
+goes somewhere else (a loader function or table, a kept promise, a function passed to `.then` by name), its
+uses cannot be followed and every export counts. A module that cannot lead to a `@cloudgear/*` package is
+not traced.
 
 A call through an unreadable receiver is not declined when the handler's imports, literal `import()`s and
 packages included, cannot lead to a `@cloudgear/*` package: no store can reach it. A computed import, an app

@@ -204,15 +204,15 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/analyze.go": {
-    "mtime": 1798532978.9246933,
-    "seen": 1798533105.0255754,
-    "ast_hash": "47327d60b5d0042d6e1b6ca57d90e2c5",
+    "mtime": 1798534363.5669568,
+    "seen": 1798534694.2510111,
+    "ast_hash": "d021612804480090760e52370338c3be",
     "semantic_hash": ""
   },
   "cli/internal/analyze/blob.go": {
-    "mtime": 1798532978.9260378,
-    "seen": 1798533105.025578,
-    "ast_hash": "85f866a98b2cb0c3af3c19f228a5e792",
+    "mtime": 1798534464.6605551,
+    "seen": 1798534694.2510133,
+    "ast_hash": "2b191d9d7e79367d2082fda5d37c3170",
     "semantic_hash": ""
   },
   "cli/internal/analyze/blob_conformance_test.go": {
@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/events.go": {
-    "mtime": 1798492526.0620062,
-    "seen": 1798495672.7147512,
-    "ast_hash": "97dee2b61d91c58afb0097a1def3d1ac",
+    "mtime": 1798534398.46068,
+    "seen": 1798534694.251033,
+    "ast_hash": "0a078c30e0ceb89be675e2fc08b79efa",
     "semantic_hash": ""
   },
   "cli/internal/analyze/foreign.go": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/bind.go": {
-    "mtime": 1798492526.0652063,
-    "seen": 1798495672.7148254,
-    "ast_hash": "6d780d1bdf8e2d679e5702a38384f601",
+    "mtime": 1798534398.4612782,
+    "seen": 1798534694.251151,
+    "ast_hash": "b520e9d555d05dbabbd252ac197989c7",
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/bind_test.go": {
@@ -354,15 +354,15 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/oracle_test.go": {
-    "mtime": 1798495615.7185102,
-    "seen": 1798495672.7148454,
-    "ast_hash": "0519e97a3c955fe9f5dd66f4ab536ade",
+    "mtime": 1798534464.6609714,
+    "seen": 1798534694.2511747,
+    "ast_hash": "fcbf05ca80b5a8fb4f4e8dacee025b17",
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/resolve.go": {
-    "mtime": 1798496420.6039493,
-    "seen": 1798496478.568608,
-    "ast_hash": "d9fb855b3b8ba6ff0951d037e0625190",
+    "mtime": 1798534411.7273264,
+    "seen": 1798534694.251177,
+    "ast_hash": "bf09e20c7d2f5fcae5b862dc532722e2",
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/resolve_test.go": {
@@ -34374,9 +34374,9 @@
     "semantic_hash": ""
   },
   "cli/internal/generate/testdata/passing.txt": {
-    "mtime": 1798495741.2745178,
-    "seen": 1798496143.1037035,
-    "ast_hash": "93f06c6ef2ae18762e094aabfaff94ef",
+    "mtime": 1798534504.9909651,
+    "seen": 1798534694.2608986,
+    "ast_hash": "ad037e19a7f842c7ada25361ea17fa24",
     "semantic_hash": ""
   },
   "docs/aws-extra-drivers.md": {
@@ -34392,9 +34392,9 @@
     "semantic_hash": ""
   },
   "docs/go-cli.md": {
-    "mtime": 1798533092.8153343,
-    "seen": 1798533105.035591,
-    "ast_hash": "19bb998326c9ca91db1dd6cad9995fdf",
+    "mtime": 1798534680.802583,
+    "seen": 1798534694.2609196,
+    "ast_hash": "5665e7572dfbd168943ec066b24f7b9c",
     "semantic_hash": ""
   },
   "docs/install.md": {
@@ -36888,15 +36888,27 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/lazy.go": {
-    "mtime": 1798532978.9249952,
-    "seen": 1798533105.0256257,
-    "ast_hash": "6177fca8b1a852437b1c87c14b3fafbe",
+    "mtime": 1798534363.5669568,
+    "seen": 1798534694.2510629,
+    "ast_hash": "c11e16c159448875b0c0140c848752e8",
     "semantic_hash": ""
   },
   "cli/internal/generate/lazy_import_test.go": {
-    "mtime": 1798532961.9710212,
-    "seen": 1798533105.0259972,
-    "ast_hash": "6cabbd52af6b30d4628376317e3a3a5f",
+    "mtime": 1798534560.9974427,
+    "seen": 1798534694.2514873,
+    "ast_hash": "37c51ac55bd2a5c79041c28f7528603f",
+    "semantic_hash": ""
+  },
+  "cli/internal/analyze/tsfront/lazy.go": {
+    "mtime": 1798534242.245673,
+    "seen": 1798534694.2511647,
+    "ast_hash": "160dd2bbd43014d5dafa9577801a2f13",
+    "semantic_hash": ""
+  },
+  "cli/internal/generate/lazy_precision_test.go": {
+    "mtime": 1798534398.4776232,
+    "seen": 1798534694.2514884,
+    "ast_hash": "affbc58231ba7c15dd2fa597d2ec3eac",
     "semantic_hash": ""
   }
 }

@@ -2,141 +2,192 @@ package analyze
 
 import "github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 
-// lazyModule is the statements and exports a literal `import()` or `require()` of an app module reaches.
-func (a *Analyzer) lazyModule(call *tsfront.Node) (statements, exports []*tsfront.Node, err error) {
-	spec, ok := loadedSpecifier(call)
-	if !ok {
-		return nil, nil, nil
+// loaded is what loading a module adds: code to trace and declarations to count.
+type loaded struct {
+	code, decls []*tsfront.Node
+	// whole means every export counts, methods included.
+	whole bool
+}
+
+// loadedFile is the app file a load names, when something in it can reach a resource.
+func (a *Analyzer) loadedFile(from *tsfront.File, spec string) *tsfront.File {
+	path := a.P.Resolve(from.Path, spec)
+	if path == "" || !a.P.IsAppFile(path) {
+		return nil
 	}
-	cannotRead := func() error {
-		return unsupported("an export of a lazily imported module that cannot be read (%s)", a.where(call))
+	f := a.P.Load(path)
+	if f == nil || !a.P.MayReach(f, "@cloudgear/") {
+		return nil
 	}
-	seen := map[string]bool{}
-	var visit func(path string)
-	visit = func(path string) {
-		if path == "" || seen[path] || !a.P.IsAppFile(path) {
+	return f
+}
+
+// loadedBy is what a `load` call or a use of its module runs beyond what references reach.
+func (a *Analyzer) loadedBy(n *tsfront.Node) (loaded, error) {
+	var out loaded
+	if spec, ok := tsfront.LoadedSpecifier(n); ok {
+		if f := a.loadedFile(n.File, spec); f != nil {
+			out.code = a.loadTime(f)
+			if !tsfront.LoadFollowed(n) {
+				out.whole = true
+				return out, a.everyExport(f, n, map[*tsfront.File]bool{}, &out)
+			}
+		}
+		return out, nil
+	}
+	if n.Type != "identifier" && n.Type != "shorthand_property_identifier" {
+		return out, nil
+	}
+	b := a.P.RawReference(n)
+	if b == nil || !b.Lazy {
+		return out, nil
+	}
+	f := a.loadedFile(b.File, b.Import.Specifier)
+	if f == nil {
+		return out, nil
+	}
+	out.code = a.loadTime(f)
+	if b.Import.Imported == "*" && a.namespaceValue(n) {
+		out.whole = true
+		return out, a.everyExport(f, n, map[*tsfront.File]bool{}, &out)
+	}
+	return out, nil
+}
+
+// loadTime is the code that runs when f and its static imports are first loaded.
+func (a *Analyzer) loadTime(f *tsfront.File) []*tsfront.Node {
+	var out []*tsfront.Node
+	seen := map[*tsfront.File]bool{}
+	var visit func(f *tsfront.File)
+	visit = func(f *tsfront.File) {
+		if f == nil || seen[f] {
 			return
 		}
-		seen[path] = true
-		f := a.P.Load(path)
-		if f == nil {
-			return
+		seen[f] = true
+		for _, c := range f.Root.Children {
+			source, ok := c.ChildByField("source").StringValue()
+			if !ok || c.FirstChildOfType("type") != nil {
+				continue
+			}
+			if path := a.P.Resolve(f.Path, source); path != "" && a.P.IsAppFile(path) {
+				visit(a.P.Load(path))
+			}
 		}
 		for _, c := range f.Root.Children {
-			if source, ok := c.ChildByField("source").StringValue(); ok {
-				if c.Type == "export_statement" || c.FirstChildOfType("import_clause") == nil {
-					visit(a.P.Resolve(path, source))
+			runsOnLoad(c, &out)
+		}
+	}
+	visit(f)
+	return out
+}
+
+// runsOnLoad collects the parts of a top-level statement that do not wait for a call.
+func runsOnLoad(n *tsfront.Node, out *[]*tsfront.Node) {
+	switch n.Type {
+	case "function_declaration", "generator_function_declaration", "arrow_function", "function_expression", "generator_function", "method_definition",
+		"import_statement", "interface_declaration", "type_alias_declaration", "ambient_declaration", "function_signature", "export_clause",
+		"identifier", "property_identifier", "shorthand_property_identifier", "string", "number", "comment":
+	case "export_statement":
+		if n.FirstChildOfType("=") != nil {
+			*out = append(*out, n)
+			return
+		}
+		for _, c := range n.NamedChildren() {
+			runsOnLoad(c, out)
+		}
+	case "variable_declarator":
+		if v := n.ChildByField("value"); v != nil {
+			runsOnLoad(v, out)
+		}
+	case "lexical_declaration", "variable_declaration", "object", "array", "pair", "parenthesized_expression", "as_expression", "satisfies_expression":
+		for _, c := range n.NamedChildren() {
+			runsOnLoad(c, out)
+		}
+	case "class_declaration", "abstract_class_declaration", "class":
+		for _, c := range n.NamedChildren() {
+			switch c.Type {
+			case "class_heritage", "decorator":
+				*out = append(*out, c)
+			case "class_body":
+				for _, m := range c.NamedChildren() {
+					switch {
+					case m.Type == "class_static_block":
+						*out = append(*out, m)
+					case m.Type == "public_field_definition" && m.FirstChildOfType("static") != nil:
+						if v := m.ChildByField("value"); v != nil {
+							runsOnLoad(v, out)
+						}
+					}
+				}
+			}
+		}
+	default:
+		*out = append(*out, n)
+	}
+}
+
+// everyExport counts all a module hands out, for a value whose uses cannot be followed.
+func (a *Analyzer) everyExport(f *tsfront.File, at *tsfront.Node, seen map[*tsfront.File]bool, out *loaded) error {
+	if f == nil || seen[f] || !a.P.IsAppFile(f.Path) {
+		return nil
+	}
+	seen[f] = true
+	cannotRead := unsupported("an export of a lazily imported module that cannot be read (%s)", a.where(at))
+	for _, name := range f.ExportNames() {
+		b := a.P.Ultimate(a.P.ExportOf(f, name))
+		switch {
+		case b == nil:
+			return cannotRead
+		case b.Kind == "import":
+			path := a.P.Resolve(b.File.Path, b.Import.Specifier)
+			if path == "" {
+				if !a.P.LeavesApp(b) {
+					return cannotRead
 				}
 				continue
 			}
-			statements = append(statements, c)
-		}
-		for _, name := range f.ExportNames() {
-			b := a.P.Ultimate(a.P.ExportOf(f, name))
-			switch {
-			case b != nil && b.Kind == "import" && b.Import != nil:
-				target := a.P.Resolve(b.File.Path, b.Import.Specifier)
-				if target == "" && !a.P.LeavesApp(b) {
-					err = cannotRead()
+			if err := a.everyExport(a.P.Load(path), at, seen, out); err != nil {
+				return err
+			}
+		case b.Kind == "default":
+			if b.Init != nil {
+				out.code = append(out.code, b.Init)
+			} else {
+				out.code = append(out.code, b.Decl)
+			}
+		default:
+			out.decls = append(out.decls, a.bindingDecls(b)...)
+			if b.Kind == "class" {
+				if body := b.Decl.ChildByField("body"); body != nil {
+					for _, m := range body.Children {
+						if m.Type == "method_definition" && memberNameOf(m) != "constructor" {
+							out.decls = append(out.decls, m)
+						}
+					}
 				}
-				visit(target)
-			case b != nil:
-				if b.File != nil {
-					visit(b.File.Path)
-				}
-				exports = append(exports, a.bindingDecls(b)...)
-			default:
-				err = cannotRead()
 			}
 		}
 	}
-	visit(a.P.Resolve(call.File.Path, spec))
-	return statements, exports, err
-}
-
-// loadedSpecifier is the literal a runtime `import()` or `require()` loads.
-func loadedSpecifier(call *tsfront.Node) (string, bool) {
-	if call.Type != "call_expression" {
-		return "", false
-	}
-	fn := unwrapped(call.ChildByField("function"))
-	if fn == nil || fn.Type != "import" && !isRequire(fn) {
-		return "", false
-	}
-	for p := call.Parent; p != nil; p = p.Parent {
-		if p.Type == "type_query" || p.Type == "type_annotation" {
-			return "", false
+	for _, star := range f.StarSources() {
+		if path := a.P.Resolve(f.Path, star); path != "" {
+			if err := a.everyExport(a.P.Load(path), at, seen, out); err != nil {
+				return err
+			}
 		}
 	}
-	args := call.ChildByField("arguments")
-	if args == nil || len(args.NamedChildren()) == 0 {
-		return "", false
-	}
-	return unwrapped(args.NamedChildren()[0]).StringValue()
+	return nil
 }
 
 // requiredSpecifiers are loaded into the program but not checked for bundling.
 func requiredSpecifiers(f *tsfront.File) []string {
 	var out []string
 	f.Root.Walk(func(n *tsfront.Node) bool {
-		if n.Type == "call_expression" && isRequire(unwrapped(n.ChildByField("function"))) {
-			if spec, ok := loadedSpecifier(n); ok {
+		if n.Type == "call_expression" && tsfront.IsRequire(tsfront.Unwrapped(n.ChildByField("function"))) {
+			if spec, ok := tsfront.LoadedSpecifier(n); ok {
 				out = append(out, spec)
 			}
 		}
 		return true
 	})
-	return out
-}
-
-func isRequire(n *tsfront.Node) bool {
-	return n != nil && n.Type == "identifier" && n.Text() == "require"
-}
-
-// loadsModule says whether n holds a runtime module load.
-func loadsModule(n *tsfront.Node) bool {
-	found := false
-	n.Walk(func(c *tsfront.Node) bool {
-		_, ok := loadedSpecifier(c)
-		found = found || ok
-		return !found
-	})
-	return found
-}
-
-// unwrapped strips parentheses and type assertions.
-func unwrapped(n *tsfront.Node) *tsfront.Node {
-	for n != nil {
-		switch n.Type {
-		case "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression":
-			named := n.NamedChildren()
-			if len(named) == 0 {
-				return n
-			}
-			n = named[0]
-		default:
-			return n
-		}
-	}
-	return nil
-}
-
-// statementFunctions are the functions a top-level statement declares.
-func statementFunctions(s *tsfront.Node) []*tsfront.Node {
-	if d := s.ChildByField("declaration"); d != nil {
-		s = d
-	}
-	decls := []*tsfront.Node{s}
-	if s.Type == "lexical_declaration" {
-		decls = s.NamedChildren()
-	}
-	var out []*tsfront.Node
-	for _, d := range decls {
-		f := declFunction(d)
-		if f == nil {
-			return nil
-		}
-		out = append(out, f)
-	}
 	return out
 }

@@ -17,7 +17,8 @@ type File struct {
 	fnExports   []string
 	stars       []string
 	// refs maps a value-reference identifier to the binding it names in this file.
-	refs map[*Node]*Binding
+	refs      map[*Node]*Binding
+	thenLoads map[*Node]string
 }
 
 // Binding is a name declared in a scope.
@@ -32,6 +33,8 @@ type Binding struct {
 	Init *Node
 	// Import is set for import bindings.
 	Import *ImportRef
+	// Lazy marks an import made by `import()` or `require()`.
+	Lazy bool
 	// Overloaded is set for a function declared with overload signatures; the checker reports the first one.
 	Overloaded bool
 	// Overloads are the names of the signatures before the implementation.
@@ -211,8 +214,18 @@ func (f *File) collect(n *Node, scope *Scope) {
 		}
 		for _, d := range n.Children {
 			if d.Type == "variable_declarator" {
+				if spec, ok := loadedModule(d.ChildByField("value")); ok && kind == "const" && f.bindLoad(d.ChildByField("name"), target, d, spec) {
+					continue
+				}
 				f.declarePattern(d.ChildByField("name"), target, kind, d, d.ChildByField("value"))
 			}
+		}
+	case "call_expression":
+		if cb, spec := thenCallback(n); cb != nil {
+			if f.thenLoads == nil {
+				f.thenLoads = map[*Node]string{}
+			}
+			f.thenLoads[cb] = spec
 		}
 	case "import_statement":
 		f.collectImport(n, scope)
@@ -252,6 +265,9 @@ func (f *File) collect(n *Node, scope *Scope) {
 func (f *File) functionScope(n *Node, scope *Scope) *Scope {
 	inner := newScope(scope, true)
 	f.scopeOf[n] = inner
+	if spec, ok := f.thenLoads[n]; ok && f.bindLoad(firstPattern(n), inner, n, spec) {
+		return inner
+	}
 	if p := n.ChildByField("parameter"); p != nil {
 		f.declarePattern(p, inner, "param", n, nil)
 	}
@@ -367,10 +383,14 @@ func (f *File) collectExport(n *Node, scope *Scope) {
 			if alias := spec.ChildByField("alias"); alias != nil {
 				exported = alias
 			}
+			key := exported.Text()
+			if s, ok := exported.StringValue(); ok {
+				key = s
+			}
 			if n.ChildByField("source") != nil {
-				f.setExport(exported.Text(), &export{from: source, name: name.Text()})
+				f.setExport(key, &export{from: source, name: name.Text()})
 			} else {
-				f.setExport(exported.Text(), &export{name: name.Text()})
+				f.setExport(key, &export{name: name.Text()})
 			}
 		}
 		return

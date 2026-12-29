@@ -272,7 +272,7 @@ func moduleSpecifiers(f *tsfront.File) []string {
 			if fn := n.ChildByField("function"); fn != nil && fn.Type == "import" {
 				if args := n.ChildByField("arguments"); args != nil {
 					if named := args.NamedChildren(); len(named) > 0 {
-						if spec, ok := unwrapped(named[0]).StringValue(); ok {
+						if spec, ok := tsfront.Unwrapped(named[0]).StringValue(); ok {
 							out = append(out, spec)
 						}
 					}

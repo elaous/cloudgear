@@ -259,18 +259,98 @@ func propertyText(member *tsfront.Node) string {
 	return ""
 }
 
+// dispatchMethods run a route's handler in process.
+var dispatchMethods = []string{"fetch", "fetchVia", "invoke"}
+
+// dispatches says n calls a router method that runs route handlers.
+func (a *Analyzer) dispatches(n *tsfront.Node) bool {
+	dispatch := false
+	for depth := 0; n != nil && depth < 64; depth++ {
+		n = tsfront.Unwrapped(n)
+		switch n.Type {
+		case "new_expression":
+			id := a.P.NewIdentity(n)
+			return dispatch && id != nil && id.Name == "FunctionRouter"
+		case "call_expression":
+			n = n.ChildByField("function")
+		case "member_expression", "subscript_expression":
+			name := propertyText(n)
+			if n.Type == "subscript_expression" {
+				name, _ = a.P.LiteralKey(n.ChildByField("index"))
+			}
+			dispatch = dispatch || slices.Contains(dispatchMethods, name)
+			n = n.ChildByField("object")
+		case "identifier":
+			b := a.P.Reference(n)
+			if b == nil {
+				return false
+			}
+			n = b.Init
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+// mayHoldDriver follows constructor arguments, assuming a driver where they cannot be read.
+func (a *Analyzer) mayHoldDriver(args *tsfront.Node, depth int) bool {
+	if args == nil {
+		return false
+	}
+	var holds func(v *tsfront.Node, depth int) bool
+	holds = func(v *tsfront.Node, depth int) bool {
+		v = tsfront.Unwrapped(v)
+		if depth > 8 {
+			return true
+		}
+		switch v.Type {
+		case "string", "template_string", "number", "true", "false", "comment":
+		case "new_expression":
+			return a.mayHoldDriver(v.ChildByField("arguments"), depth+1)
+		case "object":
+			for _, c := range v.NamedChildren() {
+				switch c.Type {
+				case "comment":
+				case "pair":
+					if key, computed := propName(c); computed || key == "driver" {
+						return true
+					}
+				case "shorthand_property_identifier":
+					if c.Text() == "driver" {
+						return true
+					}
+				default:
+					return true
+				}
+			}
+		case "identifier":
+			b := a.P.Ultimate(a.P.Reference(v))
+			return b == nil || b.Kind != "const" || b.Init == nil || holds(b.Init, depth+1)
+		}
+		// Computed strings such as a domain are walked as argument work.
+		return false
+	}
+	return slices.ContainsFunc(args.NamedChildren(), func(v *tsfront.Node) bool { return holds(v, depth) })
+}
+
 // declares says n only sets up infrastructure: a `new` of a cloudgear class or a call on a declaration.
 func (a *Analyzer) declares(n *tsfront.Node) bool {
 	if n.Type == "expression_statement" && len(n.NamedChildren()) == 1 {
 		n = n.NamedChildren()[0]
 	}
 	method := ""
+	call := n
 	for depth, chained := 0, false; n != nil && depth < 64; depth++ {
 		n = tsfront.Unwrapped(n)
 		switch n.Type {
 		case "new_expression":
 			id := a.P.NewIdentity(n)
-			return id != nil && strings.HasPrefix(id.Package, "@cloudgear/") && (!chained || slices.Contains(declarationClasses, id.Name) || method == "on")
+			if id == nil || !strings.HasPrefix(id.Package, "@cloudgear/") {
+				return false
+			}
+			return !chained || method == "on" || slices.Contains(declarationClasses, id.Name) &&
+				!a.dispatches(call) && (id.Name == "FunctionRouter" || !a.mayHoldDriver(n.ChildByField("arguments"), 0))
 		case "call_expression":
 			n = n.ChildByField("function")
 		case "member_expression":
@@ -433,6 +513,7 @@ func (a *Analyzer) runsValue(c *tsfront.Node) bool {
 func (a *Analyzer) argumentWork(n *tsfront.Node) []*tsfront.Node {
 	var out []*tsfront.Node
 	registers := a.registers(n)
+	followed := map[*tsfront.Node]bool{}
 	if a.handedOver == nil {
 		a.handedOver = map[*tsfront.Node]bool{}
 	}
@@ -440,6 +521,12 @@ func (a *Analyzer) argumentWork(n *tsfront.Node) []*tsfront.Node {
 		if args := n.ChildByField("arguments"); args != nil {
 			args.Walk(func(c *tsfront.Node) bool {
 				runs := c.Type == "call_expression" || c.Type == "new_expression" || !registers && a.runsValue(c)
+				if registers && c.Type == "identifier" && !followed[c] {
+					if b := a.P.Reference(c); b != nil && b.Init != nil && !followed[b.Init] && a.declares(b.Init) {
+						followed[b.Init] = true
+						out = append(out, a.argumentWork(b.Init)...)
+					}
+				}
 				if runs {
 					out = append(out, c)
 					if !registers && c.Type != "call_expression" {
@@ -454,7 +541,15 @@ func (a *Analyzer) argumentWork(n *tsfront.Node) []*tsfront.Node {
 			n = n.ChildByField("function")
 		case "member_expression":
 			n = n.ChildByField("object")
-		case "expression_statement", "parenthesized_expression":
+		case "identifier":
+			// The declaration's own arguments run when it is built.
+			b := a.P.Reference(n)
+			if b == nil || b.Init == nil || followed[b.Init] {
+				return out
+			}
+			followed[b.Init] = true
+			registers, n = true, b.Init
+		case "expression_statement", "parenthesized_expression", "await_expression":
 			children := n.NamedChildren()
 			if len(children) != 1 {
 				return out

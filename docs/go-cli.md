@@ -893,7 +893,10 @@ its names (through `.catch`, `.finally` or `await Promise.all([...])` too), a `.
 a member read off the awaited value grant what the code using them does. The module's top-level code, and
 that of its static imports, counts too, except `new` of a cloudgear class and calls on a `FunctionRouter`,
 `CDN`, `Cert` or `DNS`; what their arguments can run still counts (a handler or other function passed to a router, `on` or `new` is registered, not run), and so does a chain through a property or a
-`.then`, `.catch` or `.finally`.
+`.then`, `.catch` or `.finally`. A call on a `CDN`, `Cert` or `DNS`
+whose arguments may hold a `driver` (a `driver` key, a spread or options that cannot be read) counts in full. A
+router `fetch`, `fetchVia` or `invoke` outside a function is declined. A driver registered with
+`registerDnsDriver` and the like is seen only where the registering module is loaded with `import()`.
 
 A `() => import()` loader counts only what is read from it in two cases: it sits in a `const` table that stays
 in its file, holds only plain values and arrow functions, and every use calls it and reads the module in place;

@@ -781,6 +781,10 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			a.handedOver[n] = true
 			return false
 		}
+		if !a.resourceFree && n.Type == "call_expression" && !insideFunction(n) && a.dispatches(n) {
+			firstErr = unsupported("a router dispatch outside a function (%s)", a.where(n))
+			return false
+		}
 		visit(n)
 		return firstErr == nil
 	}

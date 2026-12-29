@@ -335,6 +335,35 @@ func (a *Analyzer) loadTime(f *tsfront.File) []*tsfront.Node {
 	return out
 }
 
+// skippedCall returns what a module-level declaration call still runs.
+// Deciding by node keeps grants independent of trace order.
+func (a *Analyzer) skippedCall(n *tsfront.Node) ([]*tsfront.Node, bool) {
+	if work, ok := a.skipped[n]; ok {
+		return work, true
+	}
+	if n.Type != "call_expression" || insideFunction(n) || !a.declares(n) {
+		return nil, false
+	}
+	a.skip(n)
+	return a.skipped[n], true
+}
+
+func (a *Analyzer) skip(call *tsfront.Node) {
+	if a.skipped == nil {
+		a.skipped = map[*tsfront.Node][]*tsfront.Node{}
+	}
+	a.skipped[call] = a.prune(call)
+}
+
+func insideFunction(n *tsfront.Node) bool {
+	for p := n.Parent; p != nil; p = p.Parent {
+		if isFunction(p) || p.Type == "method_definition" {
+			return true
+		}
+	}
+	return false
+}
+
 // prune returns the load-time code of n, marking the declarations inside it to be skipped.
 func (a *Analyzer) prune(n *tsfront.Node) []*tsfront.Node {
 	if a.declares(n) {
@@ -348,10 +377,7 @@ func (a *Analyzer) prune(n *tsfront.Node) []*tsfront.Node {
 		if c.Type != "call_expression" || !a.declares(c) {
 			return !isFunction(c)
 		}
-		if a.skipped == nil {
-			a.skipped = map[*tsfront.Node][]*tsfront.Node{}
-		}
-		a.skipped[c] = a.prune(c)
+		a.skip(c)
 		return false
 	})
 	return []*tsfront.Node{n}

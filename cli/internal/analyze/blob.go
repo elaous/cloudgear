@@ -511,7 +511,6 @@ type tallies struct {
 	calls    callgraph.Graph
 	// deepSeen are the nodes already traced while deep is set; a node traced before only normally is walked again.
 	deepSeen map[*tsfront.Node]bool
-	loadSeen map[*tsfront.Node]bool
 }
 
 func (t *tallies) tallyOf(store *Store) *tally {
@@ -528,14 +527,6 @@ func (t *tallies) tallyOf(store *Store) *tally {
 // collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
 func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsfront.Node]bool) error {
 	visited[root] = true
-	if a.loading > 0 {
-		if t.loadSeen == nil {
-			t.loadSeen = map[*tsfront.Node]bool{}
-		}
-		t.loadSeen[root] = true
-	} else {
-		delete(t.loadSeen, root)
-	}
 	var firstErr error
 	record := func(at *tsfront.Node, site callgraph.Site) {
 		scope := scopeOf(at, root)
@@ -557,8 +548,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			again = !t.deepSeen[target]
 			t.deepSeen[target] = true
 		}
-		// A load-time walk skips declarations, so it does not cover a reference.
-		if !visited[target] || again || a.loading == 0 && t.loadSeen[target] {
+		if !visited[target] || again {
 			if err := a.collectUsage(target, t, visited); err != nil {
 				firstErr = err
 			}
@@ -639,12 +629,9 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			a.deep++
 			defer func() { a.deep-- }()
 		}
-		// Skip marks hold only under load-time code, whatever order functions are traced in.
-		a.loading++
 		for _, c := range lazy.code {
 			trace(c, n, false)
 		}
-		a.loading--
 		a.deep++
 		for _, c := range lazy.values.code {
 			trace(c, n, false)
@@ -779,14 +766,14 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 	}
 	var walk func(n *tsfront.Node) bool
 	walk = func(n *tsfront.Node) bool {
-		if work, ok := a.skipped[n]; ok && a.loading > 0 {
+		if work, ok := a.skippedCall(n); ok {
 			for _, w := range work {
 				w.Walk(walk)
 			}
 			return false
 		}
 		// A value handed to a call can have any of its methods run.
-		if a.handedOver[n] && a.loading > 0 {
+		if a.handedOver[n] {
 			delete(a.handedOver, n)
 			a.deep++
 			n.Walk(walk)

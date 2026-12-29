@@ -134,7 +134,7 @@ export const idle = () => 1;
 		cases = append(cases, reviewCase{c[0], declared("sa", c[1]), written})
 	}
 	held := declared("sa", `const p = cdn.url(); await p.then(async () => sb.put("k", "v"));`)
-	cases = append(cases, reviewCase{"held promise", held, "basea[read list write delete] " + written})
+	cases = append(cases, reviewCase{"held promise", held, written})
 	runReview(t, cases)
 	t.Run("through a property", func(t *testing.T) {
 		m, err := analyzeFiles(t, declared("sb", `await cdn.options.bucket!.put("k", "v");`))
@@ -295,7 +295,37 @@ export const p = hold(cdn.url());`
 		cases = append(cases, reviewCase{name, map[string]string{
 			"handler.ts": `import { p } from "./real.ts";` + "\n" + inHandler(body),
 			"real.ts":    real,
-		}, "basea[read list write delete]"})
+		}, ""})
+	}
+	runReview(t, cases)
+}
+
+func TestModuleValuesReadDoNotCountDeclarationCalls(t *testing.T) {
+	load := inHandler(`const { url } = await import("./real.ts"); return url;`)
+	runReview(t, []reviewCase{
+		{"router call", map[string]string{
+			"handler.ts": inHandler(`const { url } = await import("./setup.ts"); return url;`),
+			"setup.ts":   routedSetup + "export const url = `${router.listen().h}/x`;",
+		}, ""},
+		{"cdn call", map[string]string{"handler.ts": load, "real.ts": holdingStores + `const cdn = new CDN("aws", cert, { bucket: sa });
+export const url = await cdn.url();`}, ""},
+	})
+}
+
+func TestHandedOverValuesDoNotDependOnTraceOrder(t *testing.T) {
+	real := holdingStores + `const cdn = new CDN("aws", cert, { bucket: sa });
+const svc = { save: () => sb.put("k", "v") };
+export const p = (cdn as any).invalidate({ svc });`
+	var cases []reviewCase
+	for name, body := range map[string]string{
+		"reference first": `const q = p; await import("./real.ts"); return q;`,
+		"load first":      `await import("./real.ts"); return p;`,
+		"static only":     `return p;`,
+	} {
+		cases = append(cases, reviewCase{name, map[string]string{
+			"handler.ts": `import { p } from "./real.ts";` + "\n" + inHandler(body),
+			"real.ts":    real,
+		}, "baseb[write]"})
 	}
 	runReview(t, cases)
 }

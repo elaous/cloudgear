@@ -259,18 +259,173 @@ func propertyText(member *tsfront.Node) string {
 	return ""
 }
 
+// dispatchMethods run a route's handler in process.
+var dispatchMethods = []string{"fetch", "fetchVia", "invoke"}
+
+// dispatches says n calls a router method that runs route handlers.
+func (a *Analyzer) dispatches(n *tsfront.Node) bool {
+	dispatch := false
+	for depth := 0; n != nil && depth < 64; depth++ {
+		n = tsfront.Unwrapped(n)
+		switch n.Type {
+		case "new_expression":
+			id := a.P.NewIdentity(n)
+			return dispatch && id != nil && id.Name == "FunctionRouter"
+		case "call_expression":
+			n = n.ChildByField("function")
+		case "member_expression", "subscript_expression":
+			name := propertyText(n)
+			if n.Type == "subscript_expression" {
+				name, _ = a.P.LiteralKey(n.ChildByField("index"))
+			}
+			dispatch = dispatch || slices.Contains(dispatchMethods, name)
+			n = n.ChildByField("object")
+		case "identifier":
+			b := a.P.Reference(n)
+			if b == nil {
+				return false
+			}
+			n = b.Init
+		default:
+			return false
+		}
+	}
+	return false
+}
+
+// inert says a constructor argument is data that cannot run code of the app.
+func (a *Analyzer) inert(v *tsfront.Node, seen map[*tsfront.Node]bool) bool {
+	v = tsfront.Unwrapped(v)
+	if v == nil {
+		return false
+	}
+	switch v.Type {
+	case "string", "number", "true", "false", "null", "undefined", "comment":
+		return true
+	case "template_string", "array", "template_substitution":
+		return !slices.ContainsFunc(v.NamedChildren(), func(c *tsfront.Node) bool {
+			return c.Type != "string_fragment" && c.Type != "escape_sequence" && !a.inert(c, seen)
+		})
+	case "object":
+		return !slices.ContainsFunc(v.NamedChildren(), func(c *tsfront.Node) bool {
+			switch c.Type {
+			case "comment":
+				return false
+			case "pair":
+				key, computed := propName(c)
+				return computed || key == "driver" || !a.inert(c.ChildByField("value"), seen)
+			case "shorthand_property_identifier":
+				return c.Text() == "driver" || !a.inert(c, seen)
+			}
+			return true
+		})
+	case "identifier", "shorthand_property_identifier":
+		b := a.P.Ultimate(a.P.Reference(v))
+		if b == nil || b.Kind != "const" || b.Init == nil || len(a.laterValues(b)) > 0 || seen[b.Init] {
+			return false
+		}
+		seen[b.Init] = true
+		defer delete(seen, b.Init)
+		return a.inert(b.Init, seen)
+	case "new_expression":
+		id := a.P.NewIdentity(v)
+		return id != nil && strings.HasPrefix(id.Package, "@cloudgear/") && a.inertArguments(v, seen)
+	case "member_expression", "subscript_expression":
+		_, ok := envName(v)
+		return ok
+	case "binary_expression":
+		// Both sides: generate resolves a default without reading the side it does not take.
+		operator := v.FirstChildOfType("??") != nil || v.FirstChildOfType("||") != nil || v.FirstChildOfType("+") != nil
+		return operator && a.inert(v.ChildByField("left"), seen) && a.inert(v.ChildByField("right"), seen)
+	case "call_expression":
+		if _, bad, ok := a.envReference(v); ok || bad != "" {
+			return true
+		}
+		ref, err := a.refOf(v)
+		return err == nil && ref != nil
+	}
+	return false
+}
+
+func (a *Analyzer) inertArguments(created *tsfront.Node, seen map[*tsfront.Node]bool) bool {
+	args := created.ChildByField("arguments")
+	return args == nil || !slices.ContainsFunc(args.NamedChildren(), func(v *tsfront.Node) bool { return !a.inert(v, seen) })
+}
+
+// offLambda says n sits in a branch that a Lambda never takes.
+func (a *Analyzer) offLambda(n *tsfront.Node) bool {
+	for p := n.Parent; p != nil; n, p = p, p.Parent {
+		if p.Type != "if_statement" {
+			continue
+		}
+		condition := tsfront.Unwrapped(p.ChildByField("condition"))
+		switch n.Type {
+		case "else_clause":
+			if a.trueInLambda(condition, 0) {
+				return true
+			}
+		default:
+			if n != p.ChildByField("condition") && a.falseInLambda(condition, 0) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+const lambdaName = "process.env.AWS_LAMBDA_FUNCTION_NAME"
+
+// trueInLambda says the condition tests that the function name is set, perhaps through a const.
+func (a *Analyzer) trueInLambda(condition *tsfront.Node, depth int) bool {
+	condition = tsfront.Unwrapped(condition)
+	switch text := condition.Text(); {
+	case text == lambdaName || text == "!!"+lambdaName || text == "Boolean("+lambdaName+")":
+		return true
+	case condition.Type == "identifier" && depth < 8:
+		b := a.P.Reference(condition)
+		return b != nil && b.Kind == "const" && b.Init != nil && a.trueInLambda(b.Init, depth+1)
+	}
+	return false
+}
+
+func (a *Analyzer) falseInLambda(condition *tsfront.Node, depth int) bool {
+	condition = tsfront.Unwrapped(condition)
+	text := condition.Text()
+	switch {
+	case text == "import.meta.main" || text == "require.main === module" || text == lambdaName+" === undefined":
+		return true
+	case condition.Type == "identifier" && depth < 8:
+		b := a.P.Reference(condition)
+		return b != nil && b.Kind == "const" && b.Init != nil && a.falseInLambda(b.Init, depth+1)
+	case condition.Type == "unary_expression" && condition.FirstChildOfType("!") != nil:
+		return a.trueInLambda(condition.ChildByField("argument"), depth)
+	case condition.Type != "binary_expression":
+		return false
+	case condition.FirstChildOfType("===") != nil:
+		// A bundle run by Lambda is not the script node was started with.
+		return strings.Contains(text, "process.argv[1]") && strings.Contains(text, "import.meta.url")
+	}
+	return condition.FirstChildOfType("&&") != nil &&
+		(a.falseInLambda(condition.ChildByField("left"), depth) || a.falseInLambda(condition.ChildByField("right"), depth))
+}
+
 // declares says n only sets up infrastructure: a `new` of a cloudgear class or a call on a declaration.
 func (a *Analyzer) declares(n *tsfront.Node) bool {
 	if n.Type == "expression_statement" && len(n.NamedChildren()) == 1 {
 		n = n.NamedChildren()[0]
 	}
 	method := ""
+	call := n
 	for depth, chained := 0, false; n != nil && depth < 64; depth++ {
 		n = tsfront.Unwrapped(n)
 		switch n.Type {
 		case "new_expression":
 			id := a.P.NewIdentity(n)
-			return id != nil && strings.HasPrefix(id.Package, "@cloudgear/") && (!chained || slices.Contains(declarationClasses, id.Name) || method == "on")
+			if id == nil || !strings.HasPrefix(id.Package, "@cloudgear/") {
+				return false
+			}
+			return !chained || method == "on" || slices.Contains(declarationClasses, id.Name) &&
+				(id.Name == "FunctionRouter" && (!a.dispatches(call) || a.offLambda(call)) || id.Name != "FunctionRouter" && a.inertArguments(n, map[*tsfront.Node]bool{}))
 		case "call_expression":
 			n = n.ChildByField("function")
 		case "member_expression":
@@ -335,6 +490,35 @@ func (a *Analyzer) loadTime(f *tsfront.File) []*tsfront.Node {
 	return out
 }
 
+// skippedCall returns what a module-level declaration call still runs.
+// Deciding by node keeps grants independent of trace order.
+func (a *Analyzer) skippedCall(n *tsfront.Node) ([]*tsfront.Node, bool) {
+	if work, ok := a.skipped[n]; ok {
+		return work, true
+	}
+	if n.Type != "call_expression" || insideFunction(n) || !a.declares(n) {
+		return nil, false
+	}
+	a.skip(n)
+	return a.skipped[n], true
+}
+
+func (a *Analyzer) skip(call *tsfront.Node) {
+	if a.skipped == nil {
+		a.skipped = map[*tsfront.Node][]*tsfront.Node{}
+	}
+	a.skipped[call] = a.prune(call)
+}
+
+func insideFunction(n *tsfront.Node) bool {
+	for p := n.Parent; p != nil; p = p.Parent {
+		if isFunction(p) || p.Type == "method_definition" {
+			return true
+		}
+	}
+	return false
+}
+
 // prune returns the load-time code of n, marking the declarations inside it to be skipped.
 func (a *Analyzer) prune(n *tsfront.Node) []*tsfront.Node {
 	if a.declares(n) {
@@ -345,13 +529,10 @@ func (a *Analyzer) prune(n *tsfront.Node) []*tsfront.Node {
 		return out
 	}
 	n.Walk(func(c *tsfront.Node) bool {
-		if c.Type != "call_expression" && c.Type != "new_expression" || !a.declares(c) {
+		if c.Type != "call_expression" || !a.declares(c) {
 			return !isFunction(c)
 		}
-		if a.skipped == nil {
-			a.skipped = map[*tsfront.Node][]*tsfront.Node{}
-		}
-		a.skipped[c] = a.prune(c)
+		a.skip(c)
 		return false
 	})
 	return []*tsfront.Node{n}
@@ -406,7 +587,11 @@ func (a *Analyzer) runsValue(c *tsfront.Node) bool {
 // argumentWork is what the arguments along a declaration's chain can run.
 func (a *Analyzer) argumentWork(n *tsfront.Node) []*tsfront.Node {
 	var out []*tsfront.Node
-	registers := a.registers(n)
+	a.collectWork(n, a.registers(n), map[*tsfront.Node]bool{}, &out)
+	return out
+}
+
+func (a *Analyzer) collectWork(n *tsfront.Node, registers bool, followed map[*tsfront.Node]bool, out *[]*tsfront.Node) {
 	if a.handedOver == nil {
 		a.handedOver = map[*tsfront.Node]bool{}
 	}
@@ -415,10 +600,13 @@ func (a *Analyzer) argumentWork(n *tsfront.Node) []*tsfront.Node {
 			args.Walk(func(c *tsfront.Node) bool {
 				runs := c.Type == "call_expression" || c.Type == "new_expression" || !registers && a.runsValue(c)
 				if runs {
-					out = append(out, c)
+					*out = append(*out, c)
 					if !registers && c.Type != "call_expression" {
 						a.handedOver[c] = true
 					}
+				}
+				if !runs {
+					a.namedWork(c, followed, out)
 				}
 				return !runs && !isFunction(c)
 			})
@@ -428,17 +616,42 @@ func (a *Analyzer) argumentWork(n *tsfront.Node) []*tsfront.Node {
 			n = n.ChildByField("function")
 		case "member_expression":
 			n = n.ChildByField("object")
+		case "identifier":
+			// The constructor's arguments are read by whatever uses the declaration.
+			b := a.P.Reference(n)
+			if b == nil || b.Init == nil || followed[b.Init] || tsfront.Unwrapped(b.Init).Type != "new_expression" {
+				return
+			}
+			followed[b.Init] = true
+			registers, n = true, tsfront.Unwrapped(b.Init)
 		case "expression_statement", "parenthesized_expression":
 			children := n.NamedChildren()
 			if len(children) != 1 {
-				return out
+				return
 			}
 			n = children[0]
 		default:
-			return out
+			return
 		}
 	}
-	return out
+}
+
+// namedWork follows an argument naming a const built by a call or a declaration.
+func (a *Analyzer) namedWork(c *tsfront.Node, followed map[*tsfront.Node]bool, out *[]*tsfront.Node) {
+	if c.Type != "identifier" && c.Type != "shorthand_property_identifier" {
+		return
+	}
+	b := a.P.Reference(c)
+	if b == nil || b.Init == nil || followed[b.Init] {
+		return
+	}
+	followed[b.Init] = true
+	switch value := tsfront.Unwrapped(b.Init); {
+	case value.Type == "call_expression":
+		*out = append(*out, value)
+	case value.Type == "new_expression" && a.declares(value):
+		a.collectWork(value, true, followed, out)
+	}
 }
 
 // runsOnLoad collects the parts of a top-level statement that do not wait for a call.

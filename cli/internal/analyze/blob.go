@@ -766,7 +766,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 	}
 	var walk func(n *tsfront.Node) bool
 	walk = func(n *tsfront.Node) bool {
-		if work, ok := a.skipped[n]; ok {
+		if work, ok := a.skippedCall(n); ok {
 			for _, w := range work {
 				w.Walk(walk)
 			}
@@ -779,6 +779,10 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			n.Walk(walk)
 			a.deep--
 			a.handedOver[n] = true
+			return false
+		}
+		if !a.resourceFree && n.Type == "call_expression" && !insideFunction(n) && a.dispatches(n) && !a.offLambda(n) {
+			firstErr = unsupported("a router dispatch outside a function (%s)", a.where(n))
 			return false
 		}
 		visit(n)

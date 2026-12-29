@@ -243,7 +243,7 @@ planned, one resource at a time.
     methods no other route names on that path. `{param}` segments are single-segment
     path parameters. The gateway service account is granted `roles/cloudfunctions.invoker`
     and `roles/run.invoker` on each function it serves and loses them when the function
-    leaves the routes or the API is deleted; a grant is recorded as soon as it is made, so
+    leaves the routes or the API is deleted (an imported account keeps them, see below); a grant is recorded as soon as it is made, so
     a failed `apply` leaves nothing it made unrecorded. A new service account takes a
     moment to be known to other services, so `apply` retries the config and the grants
     while it propagates.
@@ -255,8 +255,19 @@ planned, one resource at a time.
     Functions are served, and a CDN, method routing and attached origins are refused
     with the `api` block on gcp. Adopting through `cloudgear import` finds the gateway
     by the name cloudgear derives from `domain`; it records the gateway's current config,
-    which `apply` replaces and deletes, and the invoker grants the gateway's account
-    already holds when that account is the one cloudgear makes.
+    which `apply` replaces and deletes, and the service account that config runs as.
+  - An imported gateway keeps its service account: `apply` makes no account for it,
+    never deletes it, and keeps it across a `region` change. A `project` change moves
+    to cloudgear's account.
+    - When the account is the one cloudgear makes, `import` records the invoker
+      grants it already holds.
+    - For any other account, `apply` adds the invoker roles on the routed
+      functions and never removes them, because another gateway or workload MAY
+      share the account. Remove unused grants by hand.
+    - The identity running `apply` MUST be able to act as that account.
+    - When the config names no service account, `import` says so and `apply` gives
+      the gateway cloudgear's account.
+    - When the account cannot be read, `import` fails.
   - The identity running `apply` MUST be able to:
     - enable services (`serviceusage.services.enable`, in
       `roles/serviceusage.serviceUsageAdmin`);

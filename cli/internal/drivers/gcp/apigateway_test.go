@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -38,10 +39,13 @@ type gatewayWorld struct {
 	numberPaths   bool
 	accountExists bool
 	opError       string
+	members       map[string][]string
+	configAccount string
+	configError   int
 }
 
 func newWorld() *gatewayWorld {
-	return &gatewayWorld{configs: map[string]map[string]string{}, failed: map[string]bool{}, gateways: map[string]string{}, gatewayLabels: map[string]map[string]string{}, invokers: map[string]bool{}, failSet: map[string]bool{}}
+	return &gatewayWorld{configs: map[string]map[string]string{}, failed: map[string]bool{}, gateways: map[string]string{}, gatewayLabels: map[string]map[string]string{}, invokers: map[string]bool{}, members: map[string][]string{}, failSet: map[string]bool{}}
 }
 
 func gatewayEntry(routes ...string) plan.DesiredEntry {
@@ -86,10 +90,14 @@ func gatewayFake(t *testing.T, world *gatewayWorld) (*fakeGoogle, *gatewayDriver
 		return "roles/cloudfunctions.invoker"
 	}
 	policyReply := func(c call) reply {
-		if !world.invokers[policyOf(c)] {
+		members := world.members[policyOf(c)]
+		if members == nil && world.invokers[policyOf(c)] {
+			members = []string{"serviceAccount:" + names.email("proj")}
+		}
+		if len(members) == 0 {
 			return ok(map[string]any{})
 		}
-		return ok(map[string]any{"bindings": []any{map[string]any{"role": roleOf(c), "members": []string{"serviceAccount:" + names.email("proj")}}}})
+		return ok(map[string]any{"bindings": []any{map[string]any{"role": roleOf(c), "members": members}}})
 	}
 	setPolicy := func(c call) reply {
 		resource := policyOf(c)
@@ -104,10 +112,11 @@ func gatewayFake(t *testing.T, world *gatewayWorld) (*fakeGoogle, *gatewayDriver
 			Policy Policy `json:"policy"`
 		}
 		_ = json.Unmarshal(c.body, &body)
-		world.invokers[resource] = false
+		members := []string{}
 		for _, b := range body.Policy.Bindings {
-			world.invokers[resource] = world.invokers[resource] || len(b.Members) > 0
+			members = append(members, b.Members...)
 		}
+		world.members[resource], world.invokers[resource] = members, len(members) > 0
 		return ok(map[string]any{})
 	}
 	general := router(
@@ -127,6 +136,7 @@ func gatewayFake(t *testing.T, world *gatewayWorld) (*fakeGoogle, *gatewayDriver
 			}
 			return ok(map[string]any{})
 		}},
+		route{"GET iam.googleapis.com/v1/projects/-/serviceAccounts/", fixed(ok(map[string]any{"email": foreignAccount}))},
 		route{"DELETE iam.googleapis.com/v1/projects/proj/serviceAccounts/", fixed(ok(map[string]any{}))},
 		route{"GET apigateway.googleapis.com/v1/" + apiName + "/configs/", func(c call) reply {
 			id := lastSegment(c)
@@ -137,7 +147,17 @@ func gatewayFake(t *testing.T, world *gatewayWorld) (*fakeGoogle, *gatewayDriver
 			if world.failed[id] {
 				state = "FAILED"
 			}
-			return ok(map[string]any{"state": state, "gatewayServiceAccount": "projects/-/serviceAccounts/" + names.email("proj")})
+			if world.configError != 0 {
+				return failure(world.configError, "backend error")
+			}
+			account := world.configAccount
+			if account == "" {
+				account = names.email("proj")
+			}
+			if account == "none" {
+				return ok(map[string]any{"state": state})
+			}
+			return ok(map[string]any{"state": state, "gatewayServiceAccount": "projects/-/serviceAccounts/" + account})
 		}},
 		route{"GET apigateway.googleapis.com/v1/" + apiName + "/configs?", func(call) reply {
 			var list []map[string]any
@@ -543,8 +563,135 @@ func TestGatewayAdoptRecordsGrantsAndLaterRemovesTheUnlabeledConfig(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, left := world.configs["old"]; left || len(world.configs) != 1 || outputMap(out)["adopted_config"] != "" {
+	cleared, kept := outputMap(out)["adopted_config"]
+	if _, left := world.configs["old"]; left || len(world.configs) != 1 || !kept || cleared != "" {
 		t.Fatalf("the adopted config goes after the swap: %v", world.configs)
+	}
+}
+
+const foreignAccount = "mine@proj.iam.gserviceaccount.com"
+
+func adoptWorld(t *testing.T, account string) (*gatewayWorld, *fakeGoogle, *gatewayDriver) {
+	world := newWorld()
+	fake, driver := gatewayFake(t, world)
+	names := gatewayNamesFor("api.example.com")
+	world.hasAPI, world.apiLabels = true, map[string]string{}
+	world.configs["old"] = map[string]string{}
+	world.configAccount = account
+	world.gateways["us-central1"] = "projects/proj/locations/global/apis/" + names.api + "/configs/old"
+	return world, fake, driver
+}
+
+func adopt(t *testing.T, driver *gatewayDriver, routes ...string) *apply.Adopted {
+	t.Helper()
+	adopted, err := driver.Adopt(context.Background(), gatewayEntry(routes...), gatewayContext(), apply.AdoptHint{})
+	if err != nil || adopted == nil {
+		t.Fatalf("%v %v", adopted, err)
+	}
+	return adopted
+}
+
+func TestGatewayKeepsAnImportedAccountThroughApplyAndDelete(t *testing.T) {
+	world, fake, driver := adoptWorld(t, foreignAccount)
+	adopted := adopt(t, driver, "GET /a", "proj-fn")
+	if !strings.Contains(strings.Join(adopted.Notes, "; "), "keeps its service account "+foreignAccount) {
+		t.Fatalf("%v", adopted.Notes)
+	}
+	world.configAccount = ""
+	fake.reset()
+	out, err := driver.Update(context.Background(), gatewayEntry("GET /a", "proj-fn"), state.Entry{Outputs: adopted.Outputs}, nil, gatewayContext())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := outputMap(out)
+	if got["service_account"] != foreignAccount || got["service_account_created"] != "false" || len(fake.find("POST iam.googleapis.com")) != 0 {
+		t.Fatalf("%v", got)
+	}
+	posts := fake.find("POST apigateway.googleapis.com")
+	if len(posts) != 1 || posts[0].json(t)["gatewayServiceAccount"] != "projects/-/serviceAccounts/"+foreignAccount {
+		t.Fatalf("%v", posts)
+	}
+	member := "serviceAccount:" + foreignAccount
+	if !slices.Contains(world.members[gwFn("proj-fn")], member) || got["invoker_functions"] != "" {
+		t.Fatalf("%v %v", world.members, got)
+	}
+	fake.reset()
+	if err := driver.Delete(context.Background(), state.Entry{Outputs: out}, gatewayContext()); err != nil {
+		t.Fatal(err)
+	}
+	if len(fake.find("DELETE iam.googleapis.com")) != 0 || !slices.Contains(world.members[gwFn("proj-fn")], member) {
+		t.Fatalf("the account and its grants stay: %v", world.members)
+	}
+}
+
+func TestGatewayNeverRevokesFromTheImportedAccountWhenARouteLeaves(t *testing.T) {
+	world, _, driver := adoptWorld(t, foreignAccount)
+	adopted := adopt(t, driver, "GET /a", "proj-fn", "GET /b", "proj-fn2")
+	out, err := driver.Update(context.Background(), gatewayEntry("GET /a", "proj-fn", "GET /b", "proj-fn2"), state.Entry{Outputs: adopted.Outputs}, nil, gatewayContext())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = driver.Update(context.Background(), gatewayEntry("GET /a", "proj-fn"), state.Entry{Outputs: out}, nil, gatewayContext()); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(world.members[gwFn("proj-fn2")], "serviceAccount:"+foreignAccount) {
+		t.Fatalf("%v", world.members)
+	}
+}
+
+func TestGatewayCarriedAccountStaysInItsProject(t *testing.T) {
+	out := newOutputs(apply.Out("service_account", foreignAccount, "service_account_created", "false", "account_project", "proj"))
+	own := gatewayNamesFor("api.example.com").email("proj")
+	if got := adoptedAccount(out, own, "proj"); got != foreignAccount {
+		t.Fatalf("%q", got)
+	}
+	if got := adoptedAccount(out, own, "other"); got != "" {
+		t.Fatalf("%q", got)
+	}
+}
+
+func TestGatewayRegionMoveKeepsTheImportedAccount(t *testing.T) {
+	_, fake, driver := adoptWorld(t, foreignAccount)
+	adopted := adopt(t, driver, "GET /a", "proj-fn")
+	moved := gatewayEntry("GET /a", "proj-fn")
+	moved.Spec = moved.Spec.Set("region", str("europe-west1"))
+	fake.reset()
+	out, err := driver.Update(context.Background(), moved, state.Entry{Outputs: adopted.Outputs}, nil, gatewayContext())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := outputMap(out); got["service_account"] != foreignAccount || got["region"] != "europe-west1" || len(fake.find("POST iam.googleapis.com")) != 0 {
+		t.Fatalf("%v", got)
+	}
+}
+
+func TestGatewayAdoptResolvesAnAccountNamedByUniqueID(t *testing.T) {
+	_, _, driver := adoptWorld(t, "123456789")
+	if got := outputMap(adopt(t, driver, "GET /a", "proj-fn").Outputs)["service_account"]; got != foreignAccount {
+		t.Fatalf("%v", got)
+	}
+}
+
+func TestGatewayAdoptSaysWhenThereIsNoAccountToKeep(t *testing.T) {
+	_, _, driver := adoptWorld(t, "none")
+	adopted := adopt(t, driver, "GET /a", "proj-fn")
+	note := strings.Join(adopted.Notes, "; ")
+	if outputMap(adopted.Outputs)["service_account"] != "" || !strings.Contains(note, "names no service account") || strings.Contains(note, "keeps its service account") {
+		t.Fatalf("%v", note)
+	}
+}
+
+func TestGatewayAdoptFailsWhenTheAccountCannotBeRead(t *testing.T) {
+	world, _, driver := adoptWorld(t, foreignAccount)
+	world.configError = 500
+	adopted, err := driver.Adopt(context.Background(), gatewayEntry("GET /a", "proj-fn"), gatewayContext(), apply.AdoptHint{})
+	if err == nil || adopted != nil {
+		t.Fatalf("%v %v", adopted, err)
+	}
+	delete(world.configs, "old")
+	world.configError = 0
+	if _, err = driver.Adopt(context.Background(), gatewayEntry("GET /a", "proj-fn"), gatewayContext(), apply.AdoptHint{}); err == nil {
+		t.Fatal("a missing config must not adopt")
 	}
 }
 

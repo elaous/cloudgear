@@ -310,6 +310,20 @@ func (d *gatewayDriver) forNewAccount(ctx context.Context, email string, run fun
 	}
 }
 
+func (d *gatewayDriver) holdsInvoker(ctx context.Context, function, email string) (bool, error) {
+	var found struct {
+		ServiceConfig struct{ Service string } `json:"serviceConfig"`
+	}
+	if err := d.gw.HTTP.Do(ctx, http.MethodGet, functionsAPI+"/"+function, nil, &found); err != nil {
+		return false, err
+	}
+	has, err := d.hasBinding(ctx, functionsAPI, function, "roles/cloudfunctions.invoker", email)
+	if err != nil || has || found.ServiceConfig.Service == "" {
+		return has, err
+	}
+	return d.hasBinding(ctx, runAPI, found.ServiceConfig.Service, "roles/run.invoker", email)
+}
+
 // invoker also covers Cloud Run, which 2nd gen functions run on.
 func (d *gatewayDriver) invoker(ctx context.Context, function, email string, add bool) error {
 	member := "serviceAccount:" + email
@@ -337,13 +351,14 @@ func (d *gatewayDriver) invoker(ctx context.Context, function, email string, add
 	return d.forNewAccount(ctx, email, change)
 }
 
-func (d *gatewayDriver) hasInvoker(ctx context.Context, function, email string) (bool, error) {
+// hasBinding ignores conditional bindings, which cloudgear never changes.
+func (d *gatewayDriver) hasBinding(ctx context.Context, base, resource, role, email string) (bool, error) {
 	var policy Policy
-	if err := d.gw.HTTP.Do(ctx, http.MethodGet, fmt.Sprintf("%s/%s:getIamPolicy?options.requestedPolicyVersion=3", functionsAPI, function), nil, &policy); err != nil {
+	if err := d.gw.HTTP.Do(ctx, http.MethodGet, fmt.Sprintf("%s/%s:getIamPolicy?options.requestedPolicyVersion=3", base, resource), nil, &policy); err != nil {
 		return false, err
 	}
 	for _, b := range policy.Bindings {
-		if b.Role == "roles/cloudfunctions.invoker" && slices.Contains(b.Members, "serviceAccount:"+email) {
+		if b.Role == role && b.Condition == nil && slices.Contains(b.Members, "serviceAccount:"+email) {
 			return true, nil
 		}
 	}
@@ -393,6 +408,13 @@ func (d *gatewayDriver) projectFor(ctx context.Context, spec jsonx.Object, domai
 	return resolveProject(ctx, d.deps, optionsOf(spec)["project"], fmt.Sprintf(`API "%s"`, domain))
 }
 
+func adoptedAccount(out *outputs, own string) string {
+	if email := out.get("service_account"); email != own && out.get("service_account_created") == "false" {
+		return email
+	}
+	return ""
+}
+
 func setGrants(out *outputs, held []string) {
 	slices.Sort(held)
 	encoded, _ := json.Marshal(held)
@@ -409,7 +431,7 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 		return err
 	}
 	names := gatewayNamesFor(spec.Domain)
-	email := names.email(project)
+	own := names.email(project)
 
 	urls := map[string]string{}
 	functionNames := map[string]string{}
@@ -431,10 +453,23 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 
 	if before := out.get("project"); before != "" && (before != project || out.get("region") != spec.Region) {
 		d.deps.log("the project or region changed; removing the gateway from " + before)
+		carried := ""
+		if before == project {
+			carried = adoptedAccount(out, own)
+		}
 		if err := d.teardown(ctx, out.object()); err != nil {
 			return err
 		}
 		*out = *newOutputs(nil)
+		if carried != "" {
+			out.set("service_account", carried)
+			out.set("service_account_created", "false")
+		}
+	}
+	email := own
+	adopted := adoptedAccount(out, own)
+	if adopted != "" {
+		email = adopted
 	}
 
 	if out.get("services_enabled") != "true" {
@@ -526,10 +561,21 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 		}
 	}
 	for _, name := range wanted {
+		ours := true
+		if adopted != "" && !slices.Contains(held, name) {
+			has, err := d.holdsInvoker(ctx, name, email)
+			if err != nil {
+				return err
+			}
+			if ours = !has; ours {
+				held = append(held, name)
+				setGrants(out, held)
+			}
+		}
 		if err := d.invoker(ctx, name, email, true); err != nil {
 			return err
 		}
-		if !slices.Contains(held, name) {
+		if ours && !slices.Contains(held, name) {
 			held = append(held, name)
 			setGrants(out, held)
 		}
@@ -732,20 +778,25 @@ func (d *gatewayDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, dc a
 	if gateway.DefaultHostname == "" {
 		return nil, fmt.Errorf("Gateway %s has no hostname yet (state %s)", names.gateway, gateway.State)
 	}
-	account := ""
-	if config, err := d.get(ctx, gateway.APIConfig); err == nil && config != nil {
-		account = config.ServiceAccount[strings.LastIndex(config.ServiceAccount, "/")+1:]
+	account, err := d.accountOf(ctx, gateway.APIConfig)
+	if err != nil {
+		return nil, fmt.Errorf("Cannot read the service account of gateway %s: %w", names.gateway, err)
 	}
 	out := newOutputs(apply.Out("api_id", names.api, "gateway_id", names.gateway, "project", project, "region", spec.Region, "hostname", gateway.DefaultHostname, "url", "https://"+gateway.DefaultHostname, "service_account", account, "service_account_created", "false", "adopted_config", gateway.APIConfig))
-	notes := []string{"its API config is replaced by the routes of the config; it keeps its service account " + account}
-	if account == names.email(project) {
+	note := "its API config is replaced by the routes of the config; "
+	var notes []string
+	switch account {
+	case "":
+		notes = []string{note + "its current config names no service account, so apply gives the gateway cloudgear's " + names.email(project)}
+	case names.email(project):
+		notes = []string{note + "it keeps its service account " + account}
 		held := []string{}
 		for _, r := range spec.Routes {
 			name, _, err := d.functionOf(entry, dc, r.Function)
 			if err != nil || slices.Contains(held, name) {
 				continue
 			}
-			has, err := d.hasInvoker(ctx, name, account)
+			has, err := d.hasBinding(ctx, functionsAPI, name, "roles/cloudfunctions.invoker", account)
 			if err != nil {
 				return nil, err
 			}
@@ -754,10 +805,32 @@ func (d *gatewayDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, dc a
 			}
 		}
 		setGrants(out, held)
-	} else {
-		notes = append(notes, "its account is not the one cloudgear makes, so the invoker grants it holds are left alone")
+	default:
+		notes = []string{note + "it keeps its service account " + account, "apply grants that account the invoker roles it lacks on the routed functions; grants it already holds are never removed"}
 	}
 	return &apply.Adopted{Outputs: out.object(), Notes: notes}, nil
+}
+
+func (d *gatewayDriver) accountOf(ctx context.Context, configName string) (string, error) {
+	config, err := d.get(ctx, configName)
+	if err != nil {
+		return "", err
+	}
+	if config == nil {
+		return "", fmt.Errorf("API config %q was not found", configName)
+	}
+	id := config.ServiceAccount[strings.LastIndex(config.ServiceAccount, "/")+1:]
+	if id == "" || strings.Contains(id, "@") {
+		return id, nil
+	}
+	var found struct{ Email string }
+	if err := d.gw.HTTP.Do(ctx, http.MethodGet, iamAPI+"/projects/-/serviceAccounts/"+id, nil, &found); err != nil {
+		return "", err
+	}
+	if found.Email == "" {
+		return "", fmt.Errorf("service account %s has no email", id)
+	}
+	return found.Email, nil
 }
 
 // configSuffix drops the project, which Google may give as an ID or a number.

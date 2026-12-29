@@ -255,8 +255,19 @@ planned, one resource at a time.
     Functions are served, and a CDN, method routing and attached origins are refused
     with the `api` block on gcp. Adopting through `cloudgear import` finds the gateway
     by the name cloudgear derives from `domain`; it records the gateway's current config,
-    which `apply` replaces and deletes, and the invoker grants the gateway's account
-    already holds when that account is the one cloudgear makes.
+    which `apply` replaces and deletes, and the service account that config runs as.
+  - An imported gateway keeps its service account: `apply` makes no account for it,
+    never deletes it, and keeps it across a `region` change. A `project` change moves
+    to cloudgear's account.
+    - When the account is the one cloudgear makes, `import` records the invoker
+      grants it already holds.
+    - For any other account, `apply` adds the invoker roles it lacks on the routed
+      functions and only removes grants it added; a function where the account
+      already held either role is never revoked.
+    - The identity running `apply` MUST be able to act as that account.
+    - When the config names no service account, `import` says so and `apply` gives
+      the gateway cloudgear's account.
+    - When the account cannot be read, `import` fails.
   - The identity running `apply` MUST be able to:
     - enable services (`serviceusage.services.enable`, in
       `roles/serviceusage.serviceUsageAdmin`);

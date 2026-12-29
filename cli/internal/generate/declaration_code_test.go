@@ -75,3 +75,67 @@ router.url("GET", "/s", save, { name: "s" });
 		})
 	}
 }
+
+func TestOnlyInertDeclarationsAreSkipped(t *testing.T) {
+	zoned := func(args string) string {
+		return `const zone = new DNS("aws", "b.example.com", ` + args + `);
+export const rec = await zone.get("a", "A");`
+	}
+	const reader = `{ get: async () => sb.get("k") }`
+	var cases []reviewCase
+	for name, body := range map[string]string{
+		"token object":     `const token = ` + reader + ";\n" + zoned(`{ token }`),
+		"ternary":          zoned(`process.env.L ? { driver } : {}`),
+		"fallback":         `const x = process.env.L ? {} : undefined;` + "\n" + zoned(`x ?? { driver }`),
+		"member":           `const conf = { dns: { driver } };` + "\n" + zoned(`conf.dns`),
+		"made":             `const mk = () => ({ driver });` + "\n" + `const o = mk();` + "\n" + zoned(`o`),
+		"awaited property": `const z = await (async () => ` + reader + `)();` + "\n" + zoned(`{ zone: z }`),
+	} {
+		real := zoneStores + body
+		cases = append(cases,
+			reviewCase{name + " static", map[string]string{"handler.ts": `import { rec } from "./real.ts";` + "\n" + inHandler(`return rec;`), "real.ts": real}, "baseb[read]"},
+			reviewCase{name + " lazy", map[string]string{"handler.ts": inHandler(`const { rec } = await import("./real.ts"); return rec;`), "real.ts": real}, "baseb[read]"},
+		)
+	}
+	runReview(t, cases)
+}
+
+func TestDispatchesThatDoNotRunInLambdaAreIgnored(t *testing.T) {
+	setup := func(statement string) string {
+		return `import { FunctionRouter } from "@cloudgear/functions";
+import { sb } from "./stores.ts";
+export const save = async () => sb.put("k", "v");
+const router = new FunctionRouter("aws");
+router.url("GET", "/h", "./handler.ts", { name: "h" });
+router.url("GET", "/s", save, { name: "s" });
+export const idle = 1;
+` + statement
+	}
+	for name, c := range map[string]struct {
+		statement string
+		refused   bool
+	}{
+		"main module":      {`if (import.meta.main) { await router.fetch("/s"); }`, false},
+		"outside lambda":   {`if (!process.env.AWS_LAMBDA_FUNCTION_NAME) await router.fetch("/s");`, false},
+		"else of lambda":   {`if (process.env.AWS_LAMBDA_FUNCTION_NAME) { idle; } else { await router.fetch("/s"); }`, false},
+		"main and more":    {`if (import.meta.main && process.env.L) { await router.fetch("/s"); }`, false},
+		"inside lambda":    {`if (process.env.AWS_LAMBDA_FUNCTION_NAME) await router.fetch("/s");`, true},
+		"either":           {`if (import.meta.main || process.env.L) await router.fetch("/s");`, true},
+		"else of main":     {`if (import.meta.main) { idle; } else { await router.fetch("/s"); }`, true},
+		"some other guard": {`if (process.env.L) await router.fetch("/s");`, true},
+	} {
+		for how, handler := range map[string]string{
+			"static": `import { idle } from "./setup.ts";` + "\n" + inHandler(`return idle;`),
+			"lazy":   inHandler(`const { idle } = await import("./setup.ts"); return idle;`),
+		} {
+			t.Run(name+" "+how, func(t *testing.T) {
+				m, err := analyzeFiles(t, map[string]string{"handler.ts": handler, "setup.ts": setup(c.statement)})
+				// A static import does not run top-level statements.
+				refused := c.refused && how == "lazy"
+				if refused != (err != nil && strings.Contains(err.Error(), "router dispatch")) || !refused && (err != nil || grants(m) != "") {
+					t.Fatalf("error = %v", err)
+				}
+			})
+		}
+	}
+}

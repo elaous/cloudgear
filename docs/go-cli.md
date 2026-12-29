@@ -889,7 +889,8 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
    `tests/fixtures/polymorph/` are retired with polymorph.
 
 A literal `import()` or `require()` of an app module, reached from a handler, counts that module as used
-in full: its top-level code and exports, re-exports included. This can grant more than the handler calls.
+in full: its declarations, exports, re-exports and side-effect imports. A store taken from such a load gets
+every operation, and a bus counts as published to. This can grant much more than the handler calls.
 
 A call through an unreadable receiver is not declined when the handler's imports, literal `import()`s and
 packages included, cannot lead to a `@cloudgear/*` package: no store can reach it. A computed import, an app

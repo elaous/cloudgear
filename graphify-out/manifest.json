@@ -204,15 +204,15 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/analyze.go": {
-    "mtime": 1798532503.3959954,
-    "seen": 1798532702.8129814,
-    "ast_hash": "578e580f83a4a8cb0b0be3e116d8bafd",
+    "mtime": 1798532978.9246933,
+    "seen": 1798533105.0255754,
+    "ast_hash": "47327d60b5d0042d6e1b6ca57d90e2c5",
     "semantic_hash": ""
   },
   "cli/internal/analyze/blob.go": {
-    "mtime": 1798532564.0293794,
-    "seen": 1798532702.8129838,
-    "ast_hash": "c77dba51dec420863944b92afeed8f81",
+    "mtime": 1798532978.9260378,
+    "seen": 1798533105.025578,
+    "ast_hash": "85f866a98b2cb0c3af3c19f228a5e792",
     "semantic_hash": ""
   },
   "cli/internal/analyze/blob_conformance_test.go": {
@@ -34392,9 +34392,9 @@
     "semantic_hash": ""
   },
   "docs/go-cli.md": {
-    "mtime": 1798532687.6665184,
-    "seen": 1798532702.822295,
-    "ast_hash": "f9b2656a47723a8702ba01c0620eac94",
+    "mtime": 1798533092.8153343,
+    "seen": 1798533105.035591,
+    "ast_hash": "19bb998326c9ca91db1dd6cad9995fdf",
     "semantic_hash": ""
   },
   "docs/install.md": {
@@ -36888,15 +36888,15 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/lazy.go": {
-    "mtime": 1798532490.990142,
-    "seen": 1798532702.8130364,
-    "ast_hash": "441a3a42345664bff52bc5fd74ec6bde",
+    "mtime": 1798532978.9249952,
+    "seen": 1798533105.0256257,
+    "ast_hash": "6177fca8b1a852437b1c87c14b3fafbe",
     "semantic_hash": ""
   },
   "cli/internal/generate/lazy_import_test.go": {
-    "mtime": 1798532470.8750675,
-    "seen": 1798532702.813389,
-    "ast_hash": "d16efc61dad1abbfec96eec4489978d3",
+    "mtime": 1798532961.9710212,
+    "seen": 1798533105.0259972,
+    "ast_hash": "6cabbd52af6b30d4628376317e3a3a5f",
     "semantic_hash": ""
   }
 }

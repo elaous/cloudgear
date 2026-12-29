@@ -177,7 +177,7 @@ func (a *Analyzer) closure(entry string) error {
 		if f == nil {
 			return fmt.Errorf("cannot read %s", a.rel(path))
 		}
-		for _, spec := range moduleSpecifiers(f) {
+		for _, spec := range append(moduleSpecifiers(f), requiredSpecifiers(f)...) {
 			if target := a.P.Resolve(path, spec); target != "" && a.P.IsAppFile(target) {
 				if err := visit(target); err != nil {
 					return err
@@ -269,10 +269,10 @@ func moduleSpecifiers(f *tsfront.File) []string {
 				}
 			}
 		case "call_expression":
-			if fn := n.ChildByField("function"); fn != nil && (fn.Type == "import" || fn.Type == "identifier" && fn.Text() == "require") {
+			if fn := n.ChildByField("function"); fn != nil && fn.Type == "import" {
 				if args := n.ChildByField("arguments"); args != nil {
 					if named := args.NamedChildren(); len(named) > 0 {
-						if spec, ok := named[0].StringValue(); ok {
+						if spec, ok := unwrapped(named[0]).StringValue(); ok {
 							out = append(out, spec)
 						}
 					}

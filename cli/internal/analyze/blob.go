@@ -513,6 +513,17 @@ type tallies struct {
 	deepSeen map[*tsfront.Node]bool
 }
 
+func (t *tallies) tallyOf(store *Store) *tally {
+	key := store.Resource.Name + "\x00" + store.Path
+	tl := t.by[key]
+	if tl == nil {
+		tl = &tally{store: store}
+		t.by[key] = tl
+		t.order = append(t.order, key)
+	}
+	return tl
+}
+
 // collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
 func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsfront.Node]bool) error {
 	visited[root] = true
@@ -639,7 +650,8 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			a.deep++
 			defer func() { a.deep-- }()
 		}
-		for _, decl := range decls {
+		for i, decl := range decls {
+			loaded := i >= len(decls)-len(lazy)
 			if decl.Type == "variable_declarator" && decl.ChildByField("name") == n {
 				continue
 			}
@@ -649,7 +661,12 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				}
 				return
 			}
-			a.noteBusValue(n, decl, t)
+			if !loaded {
+				a.noteBusValue(n, decl, t)
+			} else if bus := a.buses[decl]; bus != nil {
+				a.useBus(a.model, bus)
+				t.publishes = addUnique(t.publishes, bus.Name)
+			}
 			if c := a.caches[decl]; c != nil {
 				t.caches = addUnique(t.caches, c.Name)
 			}
@@ -673,12 +690,12 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				}
 			}
 			if store := a.stores[decl]; store != nil {
-				key := store.Resource.Name + "\x00" + store.Path
-				tl := t.by[key]
-				if tl == nil {
-					tl = &tally{store: store}
-					t.by[key] = tl
-					t.order = append(t.order, key)
+				tl := t.tallyOf(store)
+				if loaded {
+					if tl.widenedAt == nil {
+						tl.widenedAt = n
+					}
+					continue
 				}
 				found, err := a.accessesAt(n)
 				if err != nil {
@@ -721,7 +738,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				}
 				traceClasses(chain, code, n)
 			case "variable_declarator", "pair", "public_field_definition":
-				if decl.Type == "variable_declarator" && !plainDeclarator(decl) {
+				if decl.Type == "variable_declarator" && !plainDeclarator(decl) && !loadsModule(decl) {
 					break
 				}
 				if v := decl.ChildByField("value"); v != nil {

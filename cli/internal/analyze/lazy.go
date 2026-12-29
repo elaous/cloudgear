@@ -24,7 +24,7 @@ func (a *Analyzer) lazyModule(call *tsfront.Node) (statements, exports []*tsfron
 		}
 		for _, c := range f.Root.Children {
 			if source, ok := c.ChildByField("source").StringValue(); ok {
-				if c.Type == "export_statement" {
+				if c.Type == "export_statement" || c.FirstChildOfType("import_clause") == nil {
 					visit(a.P.Resolve(path, source))
 				}
 				continue
@@ -59,8 +59,8 @@ func loadedSpecifier(call *tsfront.Node) (string, bool) {
 	if call.Type != "call_expression" {
 		return "", false
 	}
-	fn := call.ChildByField("function")
-	if fn == nil || fn.Type != "import" && (fn.Type != "identifier" || fn.Text() != "require") {
+	fn := unwrapped(call.ChildByField("function"))
+	if fn == nil || fn.Type != "import" && !isRequire(fn) {
 		return "", false
 	}
 	for p := call.Parent; p != nil; p = p.Parent {
@@ -72,7 +72,53 @@ func loadedSpecifier(call *tsfront.Node) (string, bool) {
 	if args == nil || len(args.NamedChildren()) == 0 {
 		return "", false
 	}
-	return args.NamedChildren()[0].StringValue()
+	return unwrapped(args.NamedChildren()[0]).StringValue()
+}
+
+// requiredSpecifiers are loaded into the program but not checked for bundling.
+func requiredSpecifiers(f *tsfront.File) []string {
+	var out []string
+	f.Root.Walk(func(n *tsfront.Node) bool {
+		if n.Type == "call_expression" && isRequire(unwrapped(n.ChildByField("function"))) {
+			if spec, ok := loadedSpecifier(n); ok {
+				out = append(out, spec)
+			}
+		}
+		return true
+	})
+	return out
+}
+
+func isRequire(n *tsfront.Node) bool {
+	return n != nil && n.Type == "identifier" && n.Text() == "require"
+}
+
+// loadsModule says whether n holds a runtime module load.
+func loadsModule(n *tsfront.Node) bool {
+	found := false
+	n.Walk(func(c *tsfront.Node) bool {
+		_, ok := loadedSpecifier(c)
+		found = found || ok
+		return !found
+	})
+	return found
+}
+
+// unwrapped strips parentheses and type assertions.
+func unwrapped(n *tsfront.Node) *tsfront.Node {
+	for n != nil {
+		switch n.Type {
+		case "parenthesized_expression", "as_expression", "satisfies_expression", "non_null_expression":
+			named := n.NamedChildren()
+			if len(named) == 0 {
+				return n
+			}
+			n = named[0]
+		default:
+			return n
+		}
+	}
+	return nil
 }
 
 // statementFunctions are the functions a top-level statement declares.

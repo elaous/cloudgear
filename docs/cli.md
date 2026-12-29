@@ -19,11 +19,11 @@ cloudgear check-dns          # check public DNS for what the plan creates or cha
 cloudgear state pull|push|unlock|show  # move, unlock or print the state (see state.md)
 ```
 
-`init [file]` writes a starter setup file that declares one AWS function answering `GET /health`. The extension
-picks the language: `setup.ts` (the default), `setup.go` or `setup.py`, or any other name with one of those
-extensions. It creates missing directories, prints the next steps and MUST NOT overwrite an existing file.
-It installs nothing: the project MUST add the cloudgear packages ([install.md](install.md)), and a Go or Python
-setup needs its zip at `build/app.zip` beside the file (`generate --build` builds the Go one).
+`init [setup.ts|setup.go|setup.py]` writes a starter setup file in the current directory (default: `setup.ts`)
+that declares one AWS function answering `GET /health`. It prints the next steps and MUST NOT overwrite an
+existing file. It installs nothing: the project MUST add the cloudgear packages ([install.md](install.md)), and a
+Go or Python setup needs its zip at `build/app.zip` (`generate --build` builds the Go one). The Go starter is a
+whole program, so its directory MUST NOT already have a `main` function.
 
 `generate` writes the
 config (`cloudgear.prototxt`), the resource graph (`cloudgear.graph.svg`) and its call counts

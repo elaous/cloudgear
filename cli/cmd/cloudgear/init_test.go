@@ -61,7 +61,7 @@ func TestInitDoesNotFollowADanglingSymlink(t *testing.T) {
 
 func TestInitRejectsBadArguments(t *testing.T) {
 	t.Chdir(t.TempDir())
-	for _, args := range [][]string{{"setup"}, {"setup.rb"}, {"setup.ts", "setup.go"}} {
+	for _, args := range [][]string{{"setup"}, {"main.ts"}, {"my-app.py"}, {"app/setup.ts"}, {"../setup.py"}, {"setup.ts", "setup.go"}} {
 		if err := runInit(args, &bytes.Buffer{}); err == nil {
 			t.Errorf("%v succeeded", args)
 		}
@@ -85,21 +85,21 @@ func TestInitStartersGenerate(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { os.RemoveAll(dir) })
-			if out, err := command(dir, binary, "init", "app/"+name); err != nil {
+			if out, err := command(dir, binary, "init", name); err != nil {
 				t.Fatalf("init: %v\n%s", err, out)
 			}
 			entry := "bootstrap"
 			if name == "setup.py" {
 				entry = name
 			}
-			writeArtifact(t, filepath.Join(dir, "app", "build", "app.zip"), entry)
+			writeArtifact(t, filepath.Join(dir, "build", "app.zip"), entry)
 			if name == "setup.go" {
 				mod := []byte("module example.com/starter\n\ngo 1.26\n")
 				if err := os.WriteFile(filepath.Join(dir, "go.mod"), mod, 0o644); err != nil {
 					t.Fatal(err)
 				}
 			}
-			out, err := command(dir, binary, "generate", "app/"+name)
+			out, err := command(dir, binary, "generate", name)
 			if err != nil || !strings.Contains(out, "1 function(s)") {
 				t.Fatalf("generate: %v\n%s", err, out)
 			}
@@ -118,7 +118,7 @@ func TestInitGoStarterCompiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	mod := "module example.com/starter\n\ngo 1.26.0\n\n" +
-		"require github.com/elaous/cloudgear/go v0.0.0\n\n" +
+		"require (\n\tgithub.com/aws/aws-lambda-go v1.55.1\n\tgithub.com/elaous/cloudgear/go v0.0.0\n)\n\n" +
 		"replace github.com/elaous/cloudgear/go => " + filepath.ToSlash(runtime) + "\n"
 	if err := os.WriteFile("go.mod", []byte(mod), 0o644); err != nil {
 		t.Fatal(err)

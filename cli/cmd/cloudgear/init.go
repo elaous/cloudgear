@@ -6,7 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -14,28 +14,23 @@ const installDocs = "https://github.com/elaous/cloudgear/blob/main/docs/install.
 
 type starter struct {
 	source string
-	steps  func(path string) []string
+	steps  []string
 }
 
 var starters = map[string]starter{
-	".ts": {typeScriptStarter, func(path string) []string {
-		return []string{
-			"add @cloudgear/functions: " + installDocs + "#typescript",
-			"cloudgear generate " + path,
-		}
+	"setup.ts": {typeScriptStarter, []string{
+		"add @cloudgear/functions: " + installDocs + "#typescript",
+		"cloudgear generate setup.ts",
 	}},
-	".go": {goStarter, func(path string) []string {
-		return []string{
-			"go get github.com/elaous/cloudgear/go@vX.Y.Z && go mod tidy (in a Go module)",
-			"cloudgear generate " + path + " --build",
-		}
+	"setup.go": {goStarter, []string{
+		"add the runtime to a Go module: " + installDocs + "#go-runtime",
+		"go mod tidy",
+		"cloudgear generate setup.go --build",
 	}},
-	".py": {pythonStarter, func(path string) []string {
-		return []string{
-			"add the cloudgear package: " + installDocs + "#python",
-			"zip the app and its packages into " + filepath.Join(filepath.Dir(path), "build", "app.zip"),
-			"cloudgear generate " + path,
-		}
+	"setup.py": {pythonStarter, []string{
+		"add the cloudgear package: " + installDocs + "#python",
+		"zip setup.py and its packages into build/app.zip",
+		"cloudgear generate setup.py",
 	}},
 }
 
@@ -92,29 +87,23 @@ handler = router.lambda_handler()
 `
 
 func runInit(args []string, out io.Writer) error {
-	if len(args) > 1 {
+	name := "setup.ts"
+	if len(args) == 1 {
+		name = args[0]
+	}
+	chosen, ok := starters[name]
+	if !ok || len(args) > 1 {
 		return errors.New("Usage: cloudgear init [setup.ts|setup.go|setup.py]")
 	}
-	path := "setup.ts"
-	if len(args) == 1 {
-		path = args[0]
-	}
-	chosen, ok := starters[filepath.Ext(path)]
-	if !ok {
-		return fmt.Errorf("init writes a .ts, .go or .py file, not %q", path)
-	}
-	if err := writeNew(path, chosen.source); err != nil {
+	if err := writeNew(name, chosen.source); err != nil {
 		return err
 	}
-	steps := append(chosen.steps(path), "cloudgear plan")
-	_, err := fmt.Fprintf(out, "cloudgear: created %s\nNext:\n  %s\n", path, strings.Join(steps, "\n  "))
+	steps := append(slices.Clip(chosen.steps), "cloudgear plan")
+	_, err := fmt.Fprintf(out, "cloudgear: created %s\nNext:\n  %s\n", name, strings.Join(steps, "\n  "))
 	return err
 }
 
 func writeNew(path, content string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
 	// O_EXCL also refuses symlinks, dangling ones included.
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if errors.Is(err, fs.ErrExist) {

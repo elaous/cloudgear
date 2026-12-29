@@ -38,7 +38,8 @@ func resolvedVersion(injected string) string {
 	return injected
 }
 
-const usage = `cloudgear generate <entry.ts> [options]
+const usage = `cloudgear init [setup.ts|setup.go|setup.py]
+cloudgear generate <entry.ts> [options]
 cloudgear plan [options]
 cloudgear check-dns [options]
 cloudgear cost [options]
@@ -50,6 +51,7 @@ cloudgear invalidate [path...] [--domain <cdn>]
 cloudgear secrets set [NAME] [--from-envfile <file>] [--path <path>] [--all] | list
 cloudgear state pull | push [--force] | unlock --force | show
 
+init writes a starter setup file with one route (default: setup.ts) and never overwrites one.
 generate reads the setup (a TypeScript file with a FunctionRouter) and writes the config; plan shows what apply would
 change, against the state kept locally or in S3. dump-distributions writes each CloudFront distribution's live config
 as JSON (default: the config's CDNs); invalidate clears a CDN's cache (default: everything); secrets set stores the
@@ -336,6 +338,8 @@ func run(args []string) error {
 	}
 	command := positionals[0]
 	switch command {
+	case "init":
+		return runInit(positionals[1:], os.Stdout)
 	case "generate":
 		return runGenerate(opts, positionals[1:])
 	case "plan":

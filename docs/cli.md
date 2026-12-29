@@ -5,6 +5,7 @@ Every `cloudgear` command and option. `cloudgear --help` prints the same list. F
 ## Commands and options
 
 ```sh
+cloudgear init               # write a starter setup.ts
 cloudgear generate main.ts   # analyze the app -> cloudgear.prototxt, cloudgear.graph.svg + function bundles
 cloudgear cost               # price the config and the store calls, as JSON (see cost.md)
 cloudgear plan               # diff the config against .cloudgear/state.json
@@ -17,6 +18,12 @@ cloudgear secrets set|list   # store and check the secrets the app declares
 cloudgear check-dns          # check public DNS for what the plan creates or changes (apply runs it first)
 cloudgear state pull|push|unlock|show  # move, unlock or print the state (see state.md)
 ```
+
+`init [setup.ts|setup.go|setup.py]` writes a starter setup file in the current directory (default: `setup.ts`)
+that declares one AWS function answering `GET /health`. It prints the next steps and MUST NOT overwrite an
+existing file. It installs nothing: the project MUST add the cloudgear packages ([install.md](install.md)), and a
+Go or Python setup needs its zip at `build/app.zip` (`generate --build` builds the Go one). The Go starter is a
+whole program, so its directory MUST NOT already have a `main` function.
 
 `generate` writes the
 config (`cloudgear.prototxt`), the resource graph (`cloudgear.graph.svg`) and its call counts

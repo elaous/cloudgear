@@ -204,15 +204,15 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/analyze.go": {
-    "mtime": 1798550576.2137654,
-    "seen": 1798550914.1454754,
-    "ast_hash": "690a499fa4ee1db837f73f5b15a1e53c",
+    "mtime": 1798552418.204038,
+    "seen": 1798552601.0862093,
+    "ast_hash": "d4b2ef0be749e1ce47909796046d2415",
     "semantic_hash": ""
   },
   "cli/internal/analyze/blob.go": {
-    "mtime": 1798550783.245076,
-    "seen": 1798550914.1454773,
-    "ast_hash": "72759b6fec98631332effbcd8dcf014a",
+    "mtime": 1798552418.203373,
+    "seen": 1798552601.0862126,
+    "ast_hash": "624688202ea1e8db51c4495950ad5712",
     "semantic_hash": ""
   },
   "cli/internal/analyze/blob_conformance_test.go": {
@@ -34392,9 +34392,9 @@
     "semantic_hash": ""
   },
   "docs/go-cli.md": {
-    "mtime": 1798551166.2013545,
-    "seen": 1798551312.1768858,
-    "ast_hash": "b05bce381a9adb0a4f94dc326b0b6f6f",
+    "mtime": 1798552441.2435453,
+    "seen": 1798552601.1019876,
+    "ast_hash": "b0cbe6274a5d40b2cfff7fe5cf627b3c",
     "semantic_hash": ""
   },
   "docs/install.md": {
@@ -36888,9 +36888,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/lazy.go": {
-    "mtime": 1798551143.0318012,
-    "seen": 1798551312.1581128,
-    "ast_hash": "9ab9876fed6271c1427550ae647476be",
+    "mtime": 1798552441.2364862,
+    "seen": 1798552601.0862787,
+    "ast_hash": "63db4daa97b095424e9aeab221eb7279",
     "semantic_hash": ""
   },
   "cli/internal/generate/lazy_import_test.go": {
@@ -36912,9 +36912,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/loaders.go": {
-    "mtime": 1798551143.036233,
-    "seen": 1798551312.158117,
-    "ast_hash": "666f3a0bd97808242e53717e1cc7ae77",
+    "mtime": 1798552418.2048712,
+    "seen": 1798552601.0862815,
+    "ast_hash": "8131a1349dc87975c6f744dbeeb77b33",
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/loadertype.go": {
@@ -36948,9 +36948,9 @@
     "semantic_hash": ""
   },
   "cli/internal/generate/loader_escape_test.go": {
-    "mtime": 1798551166.1985223,
-    "seen": 1798551312.1590326,
-    "ast_hash": "f3f35bd53e9958d5303271acc9ff6bfe",
+    "mtime": 1798552418.1770856,
+    "seen": 1798552601.087038,
+    "ast_hash": "2c9ed1a82321a7b88da29e4ef944d8f2",
     "semantic_hash": ""
   }
 }

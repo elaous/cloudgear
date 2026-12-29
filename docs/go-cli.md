@@ -892,7 +892,7 @@ A literal `import()` or `require()` of an app module is traced like a static imp
 its names (through `.catch`, `.finally` or `await Promise.all([...])` too), a `.then` callback's parameter and
 a member read off the awaited value grant what the code using them does. The module's top-level code, and
 that of its static imports, counts too, except `new` of a cloudgear class and calls on a `FunctionRouter`,
-`CDN`, `Cert` or `DNS`; what their arguments can run still counts, and so does a chain through a property or a
+`CDN`, `Cert` or `DNS`; what their arguments can run still counts (a handler or other function passed to a router, `on` or `new` is registered, not run), and so does a chain through a property or a
 `.then`, `.catch` or `.finally`.
 
 A `() => import()` loader counts only what is read from it in two cases: it sits in a `const` table that stays
@@ -912,11 +912,12 @@ Where the loaded value goes anywhere else, its uses cannot be followed and every
 is not a function (a class instance, an object, a call result) counts with all its methods, unless each use
 names a member whose declaration is known. A module that cannot lead to a `@cloudgear/*` package is not traced.
 A default export that is not a function is traced in full where it is used, through a static import too, so an
-app that generated before MAY now be refused for code that value holds. A top-level destructured `const` is traced
+app that generated before MAY now be refused for code that value holds. A static import of a destructured export
+is traced too, and MAY be refused the same way. A top-level destructured `const` is traced
 whole where another file uses one of its names.
 
 A `require()` of a local `.js`, `.cjs`, `.mjs`, `.cts` or `.mts` file grants nothing, so code that needs a store
-MUST NOT be loaded that way. Only a `.cjs` specifier is warned about; `import()` of one is declined.
+MUST NOT be loaded that way. Only a relative `.cjs` file of the app is warned about; `import()` of one is declined.
 
 A call through an unreadable receiver is not declined when the handler's imports, literal `import()`s and
 packages included, cannot lead to a `@cloudgear/*` package: no store can reach it. A computed import, an app

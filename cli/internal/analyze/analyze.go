@@ -133,6 +133,7 @@ type Analyzer struct {
 	// resourceFree holds while tracing a function no resource can reach.
 	resourceFree bool
 	loadTimes    map[*tsfront.File][]*tsfront.Node
+	skipped      map[*tsfront.Node][]*tsfront.Node
 	loaderReads  map[*tsfront.Node]loaderReads
 	keyLoaders   map[string]bool
 	argLoaders   map[*tsfront.Node]bool

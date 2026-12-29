@@ -138,7 +138,7 @@ func (a *Analyzer) referencesTo(node *tsfront.Node) ([]*tsfront.Node, bool) {
 			if b := a.P.RawReference(n); b != nil && b.Node == node {
 				out = append(out, n)
 			}
-			if p := n.Parent; p != nil && (p.Type == "export_statement" || p.Type == "export_specifier" && n.Text() == node.Text()) {
+			if p := n.Parent; p != nil && ((p.Type == "export_statement" || p.Type == "export_specifier") && n.Text() == node.Text()) {
 				exported = true
 			}
 		}

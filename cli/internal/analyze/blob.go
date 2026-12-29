@@ -764,10 +764,18 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 		}
 	}
-	root.Walk(func(n *tsfront.Node) bool {
+	var walk func(n *tsfront.Node) bool
+	walk = func(n *tsfront.Node) bool {
+		if work, ok := a.skipped[n]; ok {
+			for _, w := range work {
+				w.Walk(walk)
+			}
+			return false
+		}
 		visit(n)
 		return firstErr == nil
-	})
+	}
+	root.Walk(walk)
 	return firstErr
 }
 

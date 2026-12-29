@@ -159,3 +159,74 @@ export async function respond(k: string) { ` + call + `}`,
 		{"value of the route returned", typedTable(call+`return routes[k].valueOf();`, nil), fullGrant},
 	})
 }
+
+func TestRegisteredHandlersAreNotLoadTimeWork(t *testing.T) {
+	load := inHandler(`const { idle } = await import("./real.ts"); return idle();`)
+	app := func(statement string) map[string]string {
+		return map[string]string{
+			"handler.ts": load,
+			"real.ts":    `import "./setup.ts";` + "\nexport const idle = () => 1;\n",
+			"setup.ts":   routedSetup + "export const wipe = async () => sb.delete(\"k\");\n" + statement,
+		}
+	}
+	m, err := analyzeFiles(t, app(`router.url("DELETE", "/w", wipe);`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := grants(m); got != "" {
+		t.Fatalf("grants = %q", got)
+	}
+}
+
+func TestDefaultExportOfAnotherNameKeepsNarrowing(t *testing.T) {
+	runReview(t, []reviewCase{{"default function beside the table", typedTable(`return (await routes[k].load()).default();`, map[string]string{
+		"routes.ts": escapeTypes + `export default function other() {}
+const routes: Record<string, Route> = { a: { load: () => import("./real.ts") } };
+export async function respond(k: string) { return (await routes[k].load()).default(); }`,
+	}), narrowedGrant}})
+}
+
+func TestCallsAroundADeclarationStillCount(t *testing.T) {
+	load := inHandler(`const { idle } = await import("./real.ts"); return idle();`)
+	declared := func(statement string) map[string]string {
+		return map[string]string{"handler.ts": load, "real.ts": `import { sa, sb } from "./stores.ts";
+import { CDN, Cert } from "@cloudgear/cdn";
+import { DNS } from "@cloudgear/dns";
+import { EventBus } from "@cloudgear/events";
+const bus = new EventBus("aws");
+const dns = new DNS("aws", "assets.example.com");
+const cert = new Cert("aws", dns);
+const cdn = new CDN("aws", cert, { bucket: sa });
+export const idle = () => 1;
+` + statement}
+	}
+	t.Run("publish", func(t *testing.T) {
+		m, err := analyzeFiles(t, declared(`await bus.publish("made", { url: await cdn.url() });`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if grants(m) != "publish" {
+			t.Fatalf("grants = %q", grants(m))
+		}
+	})
+	var cases []reviewCase
+	for _, c := range [][2]string{
+		{"store call", `await sb.put("k", await cdn.url());`},
+		{"shorthand", `const save = () => sb.put("k", "v"); await (cdn as any).invalidate({ save });`},
+		{"member", `const jobs = { save: () => sb.put("k", "v") }; await (cdn as any).invalidate(jobs.save);`},
+		{"held object", `const jobs = { save: () => sb.put("k", "v") }; await (cdn as any).invalidate(jobs);`},
+	} {
+		cases = append(cases, reviewCase{c[0], declared(c[1]), "baseb[write]"})
+	}
+	runReview(t, cases)
+}
+
+func TestMissingScriptsDoNotWarn(t *testing.T) {
+	m, err := analyzeFiles(t, map[string]string{"handler.ts": inHandler(`return require("./gone.cjs").run();`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(strings.Join(m.Warnings, "\n"), "gone.cjs") {
+		t.Fatalf("warnings = %q", m.Warnings)
+	}
+}

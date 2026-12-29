@@ -2,6 +2,8 @@ package analyze
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -333,52 +335,86 @@ func (a *Analyzer) loadTime(f *tsfront.File) []*tsfront.Node {
 	return out
 }
 
-// prune drops the declarations inside n, keeping the calls their arguments make.
+// prune returns the load-time code of n, marking the declarations inside it to be skipped.
 func (a *Analyzer) prune(n *tsfront.Node) []*tsfront.Node {
-	var out []*tsfront.Node
 	if a.declares(n) {
+		var out []*tsfront.Node
 		for _, work := range a.argumentWork(n) {
 			out = append(out, a.prune(work)...)
 		}
 		return out
 	}
-	if !a.holdsDeclaration(n) {
-		return []*tsfront.Node{n}
-	}
-	for _, c := range n.NamedChildren() {
-		if isFunction(c) {
-			out = append(out, c)
-		} else {
-			out = append(out, a.prune(c)...)
+	n.Walk(func(c *tsfront.Node) bool {
+		if c.Type != "call_expression" && c.Type != "new_expression" || !a.declares(c) {
+			return !isFunction(c)
 		}
-	}
-	return out
+		if a.skipped == nil {
+			a.skipped = map[*tsfront.Node][]*tsfront.Node{}
+		}
+		a.skipped[c] = a.prune(c)
+		return false
+	})
+	return []*tsfront.Node{n}
 }
 
-func (a *Analyzer) holdsDeclaration(n *tsfront.Node) bool {
-	found := false
-	n.Walk(func(c *tsfront.Node) bool {
-		found = found || c.Type == "call_expression" && a.declares(c)
-		return !found && !isFunction(c)
-	})
-	return found
+// registers says the arguments along n's chain are kept for later, not run now.
+func (a *Analyzer) registers(n *tsfront.Node) bool {
+	chained := false
+	for depth := 0; n != nil && depth < 64; depth++ {
+		n = tsfront.Unwrapped(n)
+		switch n.Type {
+		case "new_expression":
+			id := a.P.NewIdentity(n)
+			return !chained || id == nil || !slices.Contains([]string{"CDN", "Cert", "DNS"}, id.Name)
+		case "expression_statement":
+			if len(n.NamedChildren()) != 1 {
+				return true
+			}
+			n = n.NamedChildren()[0]
+		case "call_expression":
+			n = n.ChildByField("function")
+		case "member_expression":
+			chained = true
+			n = n.ChildByField("object")
+		case "identifier":
+			b := a.P.Reference(n)
+			if b == nil || b.Init == nil {
+				return true
+			}
+			n = b.Init
+		default:
+			return true
+		}
+	}
+	return true
+}
+
+// runsValue says passing c to a call may run code that c holds.
+func (a *Analyzer) runsValue(c *tsfront.Node) bool {
+	var b *tsfront.Binding
+	switch c.Type {
+	case "identifier", "shorthand_property_identifier":
+		b = a.P.Ultimate(a.P.Reference(c))
+	case "member_expression":
+		return true
+	default:
+		return isFunction(c)
+	}
+	return b != nil && !a.isStore(b.Decl)
 }
 
 // argumentWork is what the arguments along a declaration's chain can run.
 func (a *Analyzer) argumentWork(n *tsfront.Node) []*tsfront.Node {
 	var out []*tsfront.Node
+	registers := a.registers(n)
 	for n != nil {
 		if args := n.ChildByField("arguments"); args != nil {
 			args.Walk(func(c *tsfront.Node) bool {
-				runs := c.Type == "call_expression" || c.Type == "new_expression" || isFunction(c)
-				if c.Type == "identifier" {
-					b := a.P.Ultimate(a.P.Reference(c))
-					runs = plainFunction(b) || b != nil && b.Kind == "class"
-				}
+				runs := c.Type == "call_expression" || c.Type == "new_expression" || !registers && a.runsValue(c)
 				if runs {
 					out = append(out, c)
 				}
-				return !runs
+				return !runs && !isFunction(c)
 			})
 		}
 		switch n.Type {
@@ -556,10 +592,20 @@ func (a *Analyzer) unreadScripts() []string {
 	var out []string
 	for _, f := range a.program {
 		for _, spec := range requiredSpecifiers(f) {
-			if strings.HasSuffix(spec, ".cjs") {
+			if a.appScript(f.Path, spec) {
 				out = addUnique(out, fmt.Sprintf(`%s: require("%s") is not analyzed; any permission it needs is missing`, a.rel(f.Path), spec))
 			}
 		}
 	}
 	return out
+}
+
+// appScript says spec is a relative path to a .cjs file of the app, which Resolve does not follow.
+func (a *Analyzer) appScript(from, spec string) bool {
+	if !strings.HasPrefix(spec, ".") || !strings.HasSuffix(spec, ".cjs") {
+		return false
+	}
+	target := filepath.Join(filepath.Dir(from), spec)
+	info, err := os.Stat(target)
+	return err == nil && !info.IsDir() && a.P.IsAppFile(target)
 }

@@ -523,6 +523,22 @@ func memberName(n *Node) string {
 	return keyName(n.ChildByField("name"))
 }
 
+// LiteralKey is the name a property key, a computed key or a subscript index is written with.
+func (p *Project) LiteralKey(key *Node) (string, bool) {
+	if key != nil && key.Type == "computed_property_name" && len(key.NamedChildren()) > 0 {
+		key = key.NamedChildren()[0]
+	} else if key != nil && key.Type == "property_identifier" {
+		return key.Text(), true
+	}
+	key = Unwrapped(key)
+	if key != nil && key.Type == "identifier" {
+		if b := p.Reference(key); b != nil && b.Kind == "const" {
+			key = Unwrapped(b.Init)
+		}
+	}
+	return key.StringValue()
+}
+
 // keyName is a property key's name, with a quoted key unquoted.
 func keyName(key *Node) string {
 	if key == nil {

@@ -49,6 +49,12 @@ func loadedModule(n *Node) (string, bool) {
 	return spec, ok && (awaited || IsRequire(Unwrapped(n.ChildByField("function"))))
 }
 
+// LoadsModule says an expression evaluates to a loaded module.
+func LoadsModule(n *Node) bool {
+	_, ok := loadedModule(n)
+	return ok
+}
+
 // thenCallback is the callback a `load.then(cb)` hands the module to.
 func thenCallback(call *Node) (*Node, string) {
 	fn := call.ChildByField("function")
@@ -241,15 +247,29 @@ func allElements(declarator *Node) (patterns, values []*Node) {
 	if args == nil || len(args.NamedChildren()) != 1 || args.NamedChildren()[0].Type != "array" {
 		return nil, nil
 	}
-	// A hole would shift the positions.
+	patterns, ok := positions(name)
+	values, fixed := positions(args.NamedChildren()[0])
+	if !ok || !fixed {
+		return nil, nil
+	}
+	return patterns, values
+}
+
+// positions are an array's elements by index; ok is false when a hole or a spread shifts them.
+func positions(array *Node) (elements []*Node, ok bool) {
 	previous := ""
-	for _, c := range name.Children {
-		if c.Type == "," && (previous == "," || previous == "[") {
-			return nil, nil
+	for _, c := range array.Children {
+		switch {
+		case c.Type == "comment":
+			continue
+		case c.Type == "spread_element", c.Type == "," && (previous == "," || previous == "["):
+			return nil, false
+		case c.Named:
+			elements = append(elements, c)
 		}
 		previous = c.Type
 	}
-	return name.NamedChildren(), args.NamedChildren()[0].NamedChildren()
+	return elements, true
 }
 
 // allSlot is the pattern that receives the module a `Promise.all` element loads.

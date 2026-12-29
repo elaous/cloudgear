@@ -7,9 +7,18 @@ import (
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
 )
 
-// loaded is what loading a module adds: code to trace and declarations to count.
+// reached is code to trace and declarations to count.
+type reached struct{ code, decls []*tsfront.Node }
+
+func (r *reached) add(more reached) {
+	r.code, r.decls = append(r.code, more.code...), append(r.decls, more.decls...)
+}
+
+// loaded is what loading a module adds.
 type loaded struct {
-	code, decls []*tsfront.Node
+	reached
+	// values are not functions: all their methods count.
+	values reached
 	// whole means every export counts, methods included.
 	whole bool
 }
@@ -30,7 +39,9 @@ func (a *Analyzer) loadedFile(from *tsfront.File, spec string) *tsfront.File {
 // loadedBy is what a `load` call or a use of its module runs beyond what references reach.
 func (a *Analyzer) loadedBy(n *tsfront.Node) (loaded, error) {
 	var out loaded
-	a.defaultValue(n, &out)
+	if err := a.exportedValue(n, &out); err != nil {
+		return out, err
+	}
 	if spec, ok := tsfront.LoadedSpecifier(n); ok {
 		if f := a.loadedFile(n.File, spec); f != nil {
 			out.code = append(out.code, a.loadTime(f)...)
@@ -39,7 +50,7 @@ func (a *Analyzer) loadedBy(n *tsfront.Node) (loaded, error) {
 					return out, a.namedExports(f, n, names, &out)
 				}
 				out.whole = true
-				return out, a.everyExport(f, n, map[*tsfront.File]bool{}, &out)
+				return out, a.everyExport(f, n, map[*tsfront.File]bool{}, &out.reached)
 			}
 		}
 		return out, nil
@@ -58,30 +69,174 @@ func (a *Analyzer) loadedBy(n *tsfront.Node) (loaded, error) {
 	out.code = append(out.code, a.loadTime(f)...)
 	if b.Import.Imported == "*" && a.namespaceValue(n) {
 		out.whole = true
-		return out, a.everyExport(f, n, map[*tsfront.File]bool{}, &out)
+		return out, a.everyExport(f, n, map[*tsfront.File]bool{}, &out.reached)
 	}
 	return out, nil
 }
 
-// defaultValue adds the value behind a default export that is not a function.
-func (a *Analyzer) defaultValue(n *tsfront.Node, out *loaded) {
+// exportedValue adds a value taken from a module whose uses cannot be followed member by member.
+func (a *Analyzer) exportedValue(n *tsfront.Node, out *loaded) error {
+	use, lazy := n, false
 	var b *tsfront.Binding
 	switch n.Type {
 	case "identifier", "shorthand_property_identifier":
-		b = a.P.Reference(n)
+		raw := a.P.RawReference(n)
+		b, lazy = a.P.Ultimate(raw), raw != nil && raw.Lazy
 	case "property_identifier":
-		if p := n.Parent; p != nil && p.Type == "member_expression" && p.ChildByField("property") == n {
-			b = a.P.Ultimate(a.P.Member(p))
+		p := n.Parent
+		if p == nil || p.Type != "member_expression" || p.ChildByField("property") != n {
+			return nil
+		}
+		use = p
+		b, lazy = a.P.Ultimate(a.P.Member(p)), a.lazyModule(p.ChildByField("object"))
+	}
+	if b == nil || plainFunction(b) || b.Kind != "default" && !lazy {
+		return nil
+	}
+	switch b.Kind {
+	case "default":
+		if b.Init != nil && a.declares(b.Init) || plainMember(b.Init, use) {
+			return nil
+		}
+	case "class", "const", "let", "var":
+		if a.isStore(b.Decl) || a.followed(use, 0) {
+			return nil
+		}
+	default:
+		return nil
+	}
+	return a.bindingValue(b, n, map[*tsfront.File]bool{}, &out.values)
+}
+
+func (a *Analyzer) lazyModule(n *tsfront.Node) bool {
+	if tsfront.LoadsModule(n) {
+		return true
+	}
+	if n == nil || n.Type != "identifier" {
+		return false
+	}
+	b := a.P.RawReference(n)
+	return b != nil && b.Lazy
+}
+
+// isStore says decl declares a resource, whose uses are counted by operation.
+func (a *Analyzer) isStore(decl *tsfront.Node) bool {
+	return a.stores[decl] != nil || a.buses[decl] != nil || a.caches[decl] != nil || a.tables[decl] != nil || a.mailers[decl] != nil || a.secretStores[decl] != nil
+}
+
+// followed says every use of a value is a member whose declaration is known.
+func (a *Analyzer) followed(v *tsfront.Node, depth int) bool {
+	for v.Parent != nil && (v.Parent.Type == "parenthesized_expression" || v.Parent.Type == "non_null_expression") {
+		v = v.Parent
+	}
+	p := v.Parent
+	if p == nil || depth > 8 {
+		return false
+	}
+	switch p.Type {
+	case "new_expression":
+		return p.ChildByField("constructor") == v
+	case "binary_expression":
+		return instanceofTarget(v)
+	case "extends_clause", "class_heritage":
+		return true
+	case "variable_declarator":
+		name := p.ChildByField("name")
+		if name == nil || name.Type != "identifier" || p.ChildByField("value") != v {
+			return false
+		}
+		refs, private := a.referencesTo(name)
+		for _, ref := range refs {
+			private = private && a.followed(ref, depth+1)
+		}
+		return private
+	case "member_expression":
+		m := a.P.MemberNode(p)
+		if p.ChildByField("object") != v || m == nil {
+			return false
+		}
+		if value := m.ChildByField("value"); m.Type == "pair" && value != nil && plainLiteral(value) {
+			return true
+		}
+		called := p.Parent != nil && p.Parent.Type == "call_expression" && p.Parent.ChildByField("function") == p
+		return called || declFunction(m) != nil || a.followed(p, depth+1)
+	}
+	return false
+}
+
+// plainMember says use reads a member an object literal gives a plain value.
+func plainMember(object, use *tsfront.Node) bool {
+	object = tsfront.Unwrapped(object)
+	p := use.Parent
+	if object == nil || object.Type != "object" || p == nil || p.Type != "member_expression" || p.ChildByField("object") != use {
+		return false
+	}
+	found := false
+	for _, c := range object.NamedChildren() {
+		if c.Type == "comment" {
+			continue
+		}
+		name, computed := propName(c)
+		if computed || c.Type == "spread_element" {
+			return false
+		}
+		if name == p.ChildByField("property").Text() {
+			found = c.Type == "pair" && plainLiteral(c.ChildByField("value"))
 		}
 	}
-	if b == nil || b.Kind != "default" {
-		return
+	return found
+}
+
+// plainFunction says b holds a function and nothing else.
+func plainFunction(b *tsfront.Binding) bool {
+	if b == nil {
+		return false
 	}
-	if v := b.Init; v != nil && declFunction(v) == nil && !a.declares(v) {
-		out.code, out.whole = append(out.code, v), true
-	} else if v == nil && declFunction(b.Decl) == nil {
-		out.code, out.whole = append(out.code, b.Decl), true
+	switch b.Kind {
+	case "function":
+		return true
+	case "const":
+		return b.Init != nil && isFunction(tsfront.Unwrapped(b.Init))
+	case "default":
+		if b.Init != nil {
+			return isFunction(tsfront.Unwrapped(b.Init))
+		}
+		return isFunction(b.Decl)
 	}
+	return false
+}
+
+func isFunction(n *tsfront.Node) bool {
+	switch n.Type {
+	case "function_declaration", "generator_function_declaration", "arrow_function", "function_expression", "generator_function":
+		return true
+	}
+	return false
+}
+
+// laterValues are the values a variable gets other than by a plain initializer.
+func (a *Analyzer) laterValues(b *tsfront.Binding) []*tsfront.Node {
+	if b.Decl == nil || b.Decl.Type != "variable_declarator" {
+		return nil
+	}
+	var out []*tsfront.Node
+	if v := b.Decl.ChildByField("value"); v != nil && !plainDeclarator(b.Decl) {
+		out = append(out, v)
+	}
+	if b.Kind == "const" {
+		return out
+	}
+	b.File.Root.Walk(func(n *tsfront.Node) bool {
+		if n.Type == "assignment_expression" || n.Type == "augmented_assignment_expression" {
+			if left := n.ChildByField("left"); left != nil && left.Type == "identifier" {
+				if to := a.P.RawReference(left); to != nil && to.Node == b.Node {
+					out = append(out, n.ChildByField("right"))
+				}
+			}
+		}
+		return true
+	})
+	return out
 }
 
 // declares says n only sets up infrastructure: a `new` of a cloudgear class or a router chain.
@@ -106,7 +261,7 @@ func (a *Analyzer) declares(n *tsfront.Node) bool {
 			n = n.ChildByField("object")
 		case "identifier":
 			b := a.P.Reference(n)
-			if !chained || b == nil || b.Kind != "const" {
+			if !chained || b == nil || b.Init == nil || len(a.laterValues(b)) > 0 {
 				return false
 			}
 			n = b.Init
@@ -176,7 +331,8 @@ func runsOnLoad(n *tsfront.Node, out *[]*tsfront.Node) {
 		default:
 			runsOnLoad(v, out)
 		}
-	case "lexical_declaration", "variable_declaration", "object", "array", "pair", "parenthesized_expression", "as_expression", "satisfies_expression":
+	case "if_statement", "else_clause", "statement_block",
+		"lexical_declaration", "variable_declaration", "object", "array", "pair", "parenthesized_expression", "as_expression", "satisfies_expression":
 		for _, c := range n.NamedChildren() {
 			runsOnLoad(c, out)
 		}
@@ -204,7 +360,7 @@ func runsOnLoad(n *tsfront.Node, out *[]*tsfront.Node) {
 }
 
 // everyExport counts all a module hands out, for a value whose uses cannot be followed.
-func (a *Analyzer) everyExport(f *tsfront.File, at *tsfront.Node, seen map[*tsfront.File]bool, out *loaded) error {
+func (a *Analyzer) everyExport(f *tsfront.File, at *tsfront.Node, seen map[*tsfront.File]bool, out *reached) error {
 	if f == nil || seen[f] || !a.P.IsAppFile(f.Path) {
 		return nil
 	}
@@ -227,21 +383,32 @@ func (a *Analyzer) everyExport(f *tsfront.File, at *tsfront.Node, seen map[*tsfr
 // namedExports counts the exports a loader's consumers read.
 func (a *Analyzer) namedExports(f *tsfront.File, at *tsfront.Node, names []string, out *loaded) error {
 	for _, name := range names {
-		if a.P.ExportOf(f, name) == nil {
+		x := a.P.ExportOf(f, name)
+		if x == nil {
 			continue
 		}
-		if err := a.oneExport(f, name, at, map[*tsfront.File]bool{f: true}, out); err != nil {
+		var one reached
+		if err := a.oneExport(f, name, at, map[*tsfront.File]bool{f: true}, &one); err != nil {
 			return err
+		}
+		if plainFunction(a.P.Ultimate(x)) {
+			out.add(one)
+		} else {
+			out.values.add(one)
 		}
 	}
 	return nil
 }
 
-func (a *Analyzer) oneExport(f *tsfront.File, name string, at *tsfront.Node, seen map[*tsfront.File]bool, out *loaded) error {
+func (a *Analyzer) oneExport(f *tsfront.File, name string, at *tsfront.Node, seen map[*tsfront.File]bool, out *reached) error {
+	return a.bindingValue(a.P.Ultimate(a.P.ExportOf(f, name)), at, seen, out)
+}
+
+// bindingValue counts what holding the value of b can reach.
+func (a *Analyzer) bindingValue(b *tsfront.Binding, at *tsfront.Node, seen map[*tsfront.File]bool, out *reached) error {
 	cannotRead := func() error {
 		return unsupported("an export of a lazily imported module that cannot be read (%s)", a.where(at))
 	}
-	b := a.P.Ultimate(a.P.ExportOf(f, name))
 	switch {
 	case b == nil:
 		return cannotRead()
@@ -264,6 +431,7 @@ func (a *Analyzer) oneExport(f *tsfront.File, name string, at *tsfront.Node, see
 		}
 	default:
 		out.decls = append(out.decls, a.bindingDecls(b)...)
+		out.code = append(out.code, a.laterValues(b)...)
 		if b.Kind == "class" {
 			if body := b.Decl.ChildByField("body"); body != nil {
 				for _, m := range body.Children {

@@ -632,6 +632,17 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 		for _, c := range lazy.code {
 			trace(c, n, false)
 		}
+		a.deep++
+		for _, c := range lazy.values.code {
+			trace(c, n, false)
+		}
+		a.deep--
+		if err := a.sharedPattern(n); err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			return
+		}
 		decls, err := a.usageDeclarations(n)
 		if err != nil {
 			if firstErr == nil {
@@ -639,13 +650,20 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			return
 		}
+		escapedFrom := len(decls)
 		decls = append(decls, lazy.decls...)
+		valuesFrom := len(decls)
+		decls = append(decls, lazy.values.decls...)
 		if a.namespaceValue(n) {
 			a.deep++
 			defer func() { a.deep-- }()
 		}
 		for i, decl := range decls {
-			escaped := i >= len(decls)-len(lazy.decls)
+			escaped := i >= escapedFrom
+			if i == valuesFrom {
+				a.deep++
+				defer func() { a.deep-- }()
+			}
 			if decl.Type == "variable_declarator" && decl.ChildByField("name") == n {
 				continue
 			}
@@ -733,7 +751,9 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				traceClasses(chain, code, n)
 			case "variable_declarator", "pair", "public_field_definition":
 				if decl.Type == "variable_declarator" && !plainDeclarator(decl) {
-					break
+					if _, ok := a.loaderCallOf(decl.ChildByField("value")); !ok {
+						break
+					}
 				}
 				if v := decl.ChildByField("value"); v != nil {
 					trace(v, n, false)

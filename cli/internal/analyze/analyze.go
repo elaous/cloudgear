@@ -133,7 +133,9 @@ type Analyzer struct {
 	// resourceFree holds while tracing a function no resource can reach.
 	resourceFree bool
 	loadTimes    map[*tsfront.File][]*tsfront.Node
-	loaderReads  map[*tsfront.Node]bool
+	loaderReads  map[*tsfront.Node]loaderReads
+	keyLoaders   map[string]bool
+	argLoaders   map[*tsfront.Node]bool
 	program      []*tsfront.File
 	stores       map[*tsfront.Node]*Store
 	// secretStores are the SecretStore variables, by declarator.

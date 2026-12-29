@@ -310,20 +310,6 @@ func (d *gatewayDriver) forNewAccount(ctx context.Context, email string, run fun
 	}
 }
 
-func (d *gatewayDriver) holdsInvoker(ctx context.Context, function, email string) (bool, error) {
-	var found struct {
-		ServiceConfig struct{ Service string } `json:"serviceConfig"`
-	}
-	if err := d.gw.HTTP.Do(ctx, http.MethodGet, functionsAPI+"/"+function, nil, &found); err != nil {
-		return false, err
-	}
-	has, err := d.hasBinding(ctx, functionsAPI, function, "roles/cloudfunctions.invoker", email)
-	if err != nil || has || found.ServiceConfig.Service == "" {
-		return has, err
-	}
-	return d.hasBinding(ctx, runAPI, found.ServiceConfig.Service, "roles/run.invoker", email)
-}
-
 // invoker also covers Cloud Run, which 2nd gen functions run on.
 func (d *gatewayDriver) invoker(ctx context.Context, function, email string, add bool) error {
 	member := "serviceAccount:" + email
@@ -351,14 +337,13 @@ func (d *gatewayDriver) invoker(ctx context.Context, function, email string, add
 	return d.forNewAccount(ctx, email, change)
 }
 
-// hasBinding ignores conditional bindings, which cloudgear never changes.
-func (d *gatewayDriver) hasBinding(ctx context.Context, base, resource, role, email string) (bool, error) {
+func (d *gatewayDriver) hasInvoker(ctx context.Context, function, email string) (bool, error) {
 	var policy Policy
-	if err := d.gw.HTTP.Do(ctx, http.MethodGet, fmt.Sprintf("%s/%s:getIamPolicy?options.requestedPolicyVersion=3", base, resource), nil, &policy); err != nil {
+	if err := d.gw.HTTP.Do(ctx, http.MethodGet, fmt.Sprintf("%s/%s:getIamPolicy?options.requestedPolicyVersion=3", functionsAPI, function), nil, &policy); err != nil {
 		return false, err
 	}
 	for _, b := range policy.Bindings {
-		if b.Role == role && b.Condition == nil && slices.Contains(b.Members, "serviceAccount:"+email) {
+		if b.Role == "roles/cloudfunctions.invoker" && slices.Contains(b.Members, "serviceAccount:"+email) {
 			return true, nil
 		}
 	}
@@ -408,7 +393,10 @@ func (d *gatewayDriver) projectFor(ctx context.Context, spec jsonx.Object, domai
 	return resolveProject(ctx, d.deps, optionsOf(spec)["project"], fmt.Sprintf(`API "%s"`, domain))
 }
 
-func adoptedAccount(out *outputs, own string) string {
+func adoptedAccount(out *outputs, own, project string) string {
+	if carried := out.get("account_project"); carried != "" && carried != project {
+		return ""
+	}
 	if email := out.get("service_account"); email != own && out.get("service_account_created") == "false" {
 		return email
 	}
@@ -455,7 +443,7 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 		d.deps.log("the project or region changed; removing the gateway from " + before)
 		carried := ""
 		if before == project {
-			carried = adoptedAccount(out, own)
+			carried = adoptedAccount(out, own, project)
 		}
 		if err := d.teardown(ctx, out.object()); err != nil {
 			return err
@@ -464,10 +452,11 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 		if carried != "" {
 			out.set("service_account", carried)
 			out.set("service_account_created", "false")
+			out.set("account_project", project)
 		}
 	}
 	email := own
-	adopted := adoptedAccount(out, own)
+	adopted := adoptedAccount(out, own, project)
 	if adopted != "" {
 		email = adopted
 	}
@@ -561,21 +550,10 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 		}
 	}
 	for _, name := range wanted {
-		ours := true
-		if adopted != "" && !slices.Contains(held, name) {
-			has, err := d.holdsInvoker(ctx, name, email)
-			if err != nil {
-				return err
-			}
-			if ours = !has; ours {
-				held = append(held, name)
-				setGrants(out, held)
-			}
-		}
 		if err := d.invoker(ctx, name, email, true); err != nil {
 			return err
 		}
-		if ours && !slices.Contains(held, name) {
+		if adopted == "" && !slices.Contains(held, name) {
 			held = append(held, name)
 			setGrants(out, held)
 		}
@@ -631,7 +609,9 @@ func (d *gatewayDriver) converge(ctx context.Context, entry plan.DesiredEntry, d
 	if err := d.removeStaleConfigs(ctx, project, names, configID, out.get("adopted_config")); err != nil {
 		return err
 	}
-	out.delete("adopted_config")
+	if out.get("adopted_config") != "" {
+		out.set("adopted_config", "")
+	}
 	return nil
 }
 
@@ -796,7 +776,7 @@ func (d *gatewayDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, dc a
 			if err != nil || slices.Contains(held, name) {
 				continue
 			}
-			has, err := d.hasBinding(ctx, functionsAPI, name, "roles/cloudfunctions.invoker", account)
+			has, err := d.hasInvoker(ctx, name, account)
 			if err != nil {
 				return nil, err
 			}
@@ -806,7 +786,7 @@ func (d *gatewayDriver) Adopt(ctx context.Context, entry plan.DesiredEntry, dc a
 		}
 		setGrants(out, held)
 	default:
-		notes = []string{note + "it keeps its service account " + account, "apply grants that account the invoker roles it lacks on the routed functions; grants it already holds are never removed"}
+		notes = []string{note + "it keeps its service account " + account, "apply grants that account the invoker roles on the routed functions and never removes them; remove them by hand when unused"}
 	}
 	return &apply.Adopted{Outputs: out.object(), Notes: notes}, nil
 }

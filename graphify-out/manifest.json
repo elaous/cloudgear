@@ -36018,9 +36018,9 @@
     "semantic_hash": ""
   },
   "docs/clouds.md": {
-    "mtime": 1798543253.1065483,
-    "seen": 1798543306.6727412,
-    "ast_hash": "afb82ec9f5bc766605a2e7a8fe8568e8",
+    "mtime": 1798543520.488136,
+    "seen": 1798543537.679292,
+    "ast_hash": "ab03c5a3940e9248415cd50c967422c4",
     "semantic_hash": ""
   },
   "docs/development.md": {
@@ -36180,15 +36180,15 @@
     "semantic_hash": ""
   },
   "cli/internal/drivers/gcp/apigateway.go": {
-    "mtime": 1798543316.930198,
-    "seen": 1798543337.1967,
-    "ast_hash": "930c14123394fcebbd91a75223368468",
+    "mtime": 1798543511.5502198,
+    "seen": 1798543537.6693127,
+    "ast_hash": "bc29fd5daa7630d40faeb3dcbb5b05d5",
     "semantic_hash": ""
   },
   "cli/internal/drivers/gcp/apigateway_test.go": {
-    "mtime": 1798543253.1065483,
-    "seen": 1798543306.6624067,
-    "ast_hash": "b5a3d5f7700feef982e53105cb7eda04",
+    "mtime": 1798543520.4885368,
+    "seen": 1798543537.6693165,
+    "ast_hash": "74c38ab15cafcb43872ed97892fccb51",
     "semantic_hash": ""
   },
   "cli/internal/plan/gcpapi.go": {

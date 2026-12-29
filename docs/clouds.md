@@ -243,7 +243,7 @@ planned, one resource at a time.
     methods no other route names on that path. `{param}` segments are single-segment
     path parameters. The gateway service account is granted `roles/cloudfunctions.invoker`
     and `roles/run.invoker` on each function it serves and loses them when the function
-    leaves the routes or the API is deleted; a grant is recorded as soon as it is made, so
+    leaves the routes or the API is deleted (an imported account keeps them, see below); a grant is recorded as soon as it is made, so
     a failed `apply` leaves nothing it made unrecorded. A new service account takes a
     moment to be known to other services, so `apply` retries the config and the grants
     while it propagates.
@@ -261,9 +261,9 @@ planned, one resource at a time.
     to cloudgear's account.
     - When the account is the one cloudgear makes, `import` records the invoker
       grants it already holds.
-    - For any other account, `apply` adds the invoker roles it lacks on the routed
-      functions and only removes grants it added; a function where the account
-      already held either role is never revoked.
+    - For any other account, `apply` adds the invoker roles on the routed
+      functions and never removes them, because another gateway or workload MAY
+      share the account. Remove unused grants by hand.
     - The identity running `apply` MUST be able to act as that account.
     - When the config names no service account, `import` says so and `apply` gives
       the gateway cloudgear's account.

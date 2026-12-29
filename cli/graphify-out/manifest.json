@@ -2082,15 +2082,15 @@
     "semantic_hash": ""
   },
   "internal/drivers/gcp/apigateway.go": {
-    "mtime": 1798543316.930198,
-    "seen": 1798543326.4857643,
-    "ast_hash": "930c14123394fcebbd91a75223368468",
+    "mtime": 1798543511.5502198,
+    "seen": 1798543524.9477918,
+    "ast_hash": "bc29fd5daa7630d40faeb3dcbb5b05d5",
     "semantic_hash": ""
   },
   "internal/drivers/gcp/apigateway_test.go": {
-    "mtime": 1798543253.1065483,
-    "seen": 1798543310.6293557,
-    "ast_hash": "b5a3d5f7700feef982e53105cb7eda04",
+    "mtime": 1798543520.4885368,
+    "seen": 1798543524.947794,
+    "ast_hash": "74c38ab15cafcb43872ed97892fccb51",
     "semantic_hash": ""
   },
   "internal/plan/gcpapi.go": {

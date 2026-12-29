@@ -36888,9 +36888,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/lazy.go": {
-    "mtime": 1798573660.0159953,
-    "seen": 1798573766.5476396,
-    "ast_hash": "43515d2292c44622bee0672d03198689",
+    "mtime": 1798574904.9555378,
+    "seen": 1798575007.4386785,
+    "ast_hash": "39f411e965df758c7748ae52738e0784",
     "semantic_hash": ""
   },
   "cli/internal/generate/lazy_import_test.go": {
@@ -36954,9 +36954,9 @@
     "semantic_hash": ""
   },
   "cli/internal/generate/declaration_code_test.go": {
-    "mtime": 1798573652.3010406,
-    "seen": 1798573766.5480158,
-    "ast_hash": "bc8f6164a83c7e0e9ea7f39d100dace1",
+    "mtime": 1798574895.4949324,
+    "seen": 1798575007.439039,
+    "ast_hash": "261ebb428be823dac91abe5851863acd",
     "semantic_hash": ""
   }
 }

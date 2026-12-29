@@ -294,9 +294,9 @@ func (a *Analyzer) dispatches(n *tsfront.Node) bool {
 }
 
 // inert says a constructor argument is data that cannot run code of the app.
-func (a *Analyzer) inert(v *tsfront.Node, depth int) bool {
+func (a *Analyzer) inert(v *tsfront.Node, seen map[*tsfront.Node]bool) bool {
 	v = tsfront.Unwrapped(v)
-	if v == nil || depth > 8 {
+	if v == nil {
 		return false
 	}
 	switch v.Type {
@@ -304,7 +304,7 @@ func (a *Analyzer) inert(v *tsfront.Node, depth int) bool {
 		return true
 	case "template_string", "array", "template_substitution":
 		return !slices.ContainsFunc(v.NamedChildren(), func(c *tsfront.Node) bool {
-			return c.Type != "string_fragment" && c.Type != "escape_sequence" && !a.inert(c, depth+1)
+			return c.Type != "string_fragment" && c.Type != "escape_sequence" && !a.inert(c, seen)
 		})
 	case "object":
 		return !slices.ContainsFunc(v.NamedChildren(), func(c *tsfront.Node) bool {
@@ -313,25 +313,30 @@ func (a *Analyzer) inert(v *tsfront.Node, depth int) bool {
 				return false
 			case "pair":
 				key, computed := propName(c)
-				return computed || key == "driver" || !a.inert(c.ChildByField("value"), depth+1)
+				return computed || key == "driver" || !a.inert(c.ChildByField("value"), seen)
 			case "shorthand_property_identifier":
-				return c.Text() == "driver" || !a.inert(c, depth+1)
+				return c.Text() == "driver" || !a.inert(c, seen)
 			}
 			return true
 		})
 	case "identifier", "shorthand_property_identifier":
 		b := a.P.Ultimate(a.P.Reference(v))
-		return b != nil && b.Kind == "const" && b.Init != nil && len(a.laterValues(b)) == 0 && a.inert(b.Init, depth+1)
+		if b == nil || b.Kind != "const" || b.Init == nil || len(a.laterValues(b)) > 0 || seen[b.Init] {
+			return false
+		}
+		seen[b.Init] = true
+		defer delete(seen, b.Init)
+		return a.inert(b.Init, seen)
 	case "new_expression":
 		id := a.P.NewIdentity(v)
-		return id != nil && strings.HasPrefix(id.Package, "@cloudgear/") && a.inertArguments(v, depth+1)
+		return id != nil && strings.HasPrefix(id.Package, "@cloudgear/") && a.inertArguments(v, seen)
 	case "member_expression", "subscript_expression":
 		_, ok := envName(v)
 		return ok
 	case "binary_expression":
 		// Both sides: generate resolves a default without reading the side it does not take.
 		operator := v.FirstChildOfType("??") != nil || v.FirstChildOfType("||") != nil || v.FirstChildOfType("+") != nil
-		return operator && a.inert(v.ChildByField("left"), depth+1) && a.inert(v.ChildByField("right"), depth+1)
+		return operator && a.inert(v.ChildByField("left"), seen) && a.inert(v.ChildByField("right"), seen)
 	case "call_expression":
 		if _, bad, ok := a.envReference(v); ok || bad != "" {
 			return true
@@ -342,9 +347,9 @@ func (a *Analyzer) inert(v *tsfront.Node, depth int) bool {
 	return false
 }
 
-func (a *Analyzer) inertArguments(created *tsfront.Node, depth int) bool {
+func (a *Analyzer) inertArguments(created *tsfront.Node, seen map[*tsfront.Node]bool) bool {
 	args := created.ChildByField("arguments")
-	return args == nil || !slices.ContainsFunc(args.NamedChildren(), func(v *tsfront.Node) bool { return !a.inert(v, depth) })
+	return args == nil || !slices.ContainsFunc(args.NamedChildren(), func(v *tsfront.Node) bool { return !a.inert(v, seen) })
 }
 
 // offLambda says n sits in a branch that a Lambda never takes.
@@ -420,7 +425,7 @@ func (a *Analyzer) declares(n *tsfront.Node) bool {
 				return false
 			}
 			return !chained || method == "on" || slices.Contains(declarationClasses, id.Name) &&
-				(id.Name == "FunctionRouter" && (!a.dispatches(call) || a.offLambda(call)) || id.Name != "FunctionRouter" && a.inertArguments(n, 0))
+				(id.Name == "FunctionRouter" && (!a.dispatches(call) || a.offLambda(call)) || id.Name != "FunctionRouter" && a.inertArguments(n, map[*tsfront.Node]bool{}))
 		case "call_expression":
 			n = n.ChildByField("function")
 		case "member_expression":

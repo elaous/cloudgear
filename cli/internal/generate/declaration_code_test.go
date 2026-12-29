@@ -260,3 +260,18 @@ if (local) await router.fetch("/h");`,
 		t.Fatalf("error = %v", err)
 	}
 }
+
+func TestDeeplyNestedSetupsStayInert(t *testing.T) {
+	runReview(t, []reviewCase{{"cdn behind cert, dns and env", map[string]string{
+		"handler.ts": inHandler(`const { url } = await import("./real.ts"); return url;`),
+		"real.ts": `import { sa } from "./stores.ts";
+import { CDN, Cert } from "@cloudgear/cdn";
+import { DNS } from "@cloudgear/dns";
+const base = process.env.ENV_DOMAIN ?? "example.com";
+const domain = ` + "`web.${base}`" + `;
+const dns = new DNS("aws", domain);
+const cert = new Cert("aws", dns);
+const cdn = new CDN("aws", cert, { bucket: sa });
+export const url = await cdn.url();`,
+	}, ""}})
+}

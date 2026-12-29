@@ -269,7 +269,7 @@ func moduleSpecifiers(f *tsfront.File) []string {
 				}
 			}
 		case "call_expression":
-			if fn := n.ChildByField("function"); fn != nil && fn.Type == "import" {
+			if fn := n.ChildByField("function"); fn != nil && (fn.Type == "import" || fn.Type == "identifier" && fn.Text() == "require") {
 				if args := n.ChildByField("arguments"); args != nil {
 					if named := args.NamedChildren(); len(named) > 0 {
 						if spec, ok := named[0].StringValue(); ok {

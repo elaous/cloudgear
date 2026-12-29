@@ -607,6 +607,26 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			a.noteBusCall(a.model, n, t)
 		}
+		statements, lazy, err := a.lazyModule(n)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			return
+		}
+		if statements != nil {
+			a.deep++
+			defer func() { a.deep-- }()
+			for _, s := range statements {
+				functions := statementFunctions(s)
+				if functions == nil {
+					trace(s, n, false)
+				}
+				for _, f := range functions {
+					trace(f, n, true)
+				}
+			}
+		}
 		decls, err := a.usageDeclarations(n)
 		if err != nil {
 			if firstErr == nil {
@@ -614,6 +634,7 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			return
 		}
+		decls = append(decls, lazy...)
 		if a.namespaceValue(n) {
 			a.deep++
 			defer func() { a.deep-- }()

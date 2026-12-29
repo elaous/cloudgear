@@ -752,7 +752,10 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			case "variable_declarator", "pair", "public_field_definition":
 				if decl.Type == "variable_declarator" && !plainDeclarator(decl) {
 					if _, ok := a.loaderCallOf(decl.ChildByField("value")); !ok {
-						break
+						if n.File == decl.File || !topLevel(decl) {
+							break
+						}
+						trace(decl.ChildByField("name"), n, false)
 					}
 				}
 				if v := decl.ChildByField("value"); v != nil {
@@ -761,10 +764,27 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 		}
 	}
-	root.Walk(func(n *tsfront.Node) bool {
+	var walk func(n *tsfront.Node) bool
+	walk = func(n *tsfront.Node) bool {
+		if work, ok := a.skipped[n]; ok {
+			for _, w := range work {
+				w.Walk(walk)
+			}
+			return false
+		}
+		// A value handed to a call can have any of its methods run.
+		if a.handedOver[n] {
+			delete(a.handedOver, n)
+			a.deep++
+			n.Walk(walk)
+			a.deep--
+			a.handedOver[n] = true
+			return false
+		}
 		visit(n)
 		return firstErr == nil
-	})
+	}
+	root.Walk(walk)
 	return firstErr
 }
 

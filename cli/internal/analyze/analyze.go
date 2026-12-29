@@ -133,6 +133,8 @@ type Analyzer struct {
 	// resourceFree holds while tracing a function no resource can reach.
 	resourceFree bool
 	loadTimes    map[*tsfront.File][]*tsfront.Node
+	skipped      map[*tsfront.Node][]*tsfront.Node
+	handedOver   map[*tsfront.Node]bool
 	loaderReads  map[*tsfront.Node]loaderReads
 	keyLoaders   map[string]bool
 	argLoaders   map[*tsfront.Node]bool
@@ -517,6 +519,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		return nil, err
 	}
 	model.OptionalEnv = optional
+	model.Warnings = append(model.Warnings, a.unreadScripts()...)
 	return model, nil
 }
 

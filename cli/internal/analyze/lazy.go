@@ -1,6 +1,9 @@
 package analyze
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -239,7 +242,24 @@ func (a *Analyzer) laterValues(b *tsfront.Binding) []*tsfront.Node {
 	return out
 }
 
-// declares says n only sets up infrastructure: a `new` of a cloudgear class or a router chain.
+// declarationClasses have no method that reads or writes data.
+var declarationClasses = []string{"FunctionRouter", "CDN", "Cert", "DNS"}
+
+var promiseMethods = []string{"then", "catch", "finally"}
+
+func called(n *tsfront.Node) bool {
+	p := n.Parent
+	return p != nil && p.Type == "call_expression" && p.ChildByField("function") == n
+}
+
+func propertyText(member *tsfront.Node) string {
+	if p := member.ChildByField("property"); p != nil {
+		return p.Text()
+	}
+	return ""
+}
+
+// declares says n only sets up infrastructure: a `new` of a cloudgear class or a call on a declaration.
 func (a *Analyzer) declares(n *tsfront.Node) bool {
 	if n.Type == "expression_statement" && len(n.NamedChildren()) == 1 {
 		n = n.NamedChildren()[0]
@@ -250,10 +270,14 @@ func (a *Analyzer) declares(n *tsfront.Node) bool {
 		switch n.Type {
 		case "new_expression":
 			id := a.P.NewIdentity(n)
-			return id != nil && strings.HasPrefix(id.Package, "@cloudgear/") && (!chained || id.Name == "FunctionRouter" || method == "on")
+			return id != nil && strings.HasPrefix(id.Package, "@cloudgear/") && (!chained || slices.Contains(declarationClasses, id.Name) || method == "on")
 		case "call_expression":
 			n = n.ChildByField("function")
 		case "member_expression":
+			// A property or a promise handler leads away from the declaration.
+			if !called(n) || slices.Contains(promiseMethods, propertyText(n)) {
+				return false
+			}
 			if p := n.ChildByField("property"); p != nil && method == "" {
 				method = p.Text()
 			}
@@ -299,11 +323,121 @@ func (a *Analyzer) loadTime(f *tsfront.File) []*tsfront.Node {
 		}
 	}
 	visit(f)
-	out = slices.DeleteFunc(out, a.declares)
+	var pruned []*tsfront.Node
+	for _, n := range out {
+		pruned = append(pruned, a.prune(n)...)
+	}
+	out = pruned
 	if a.loadTimes == nil {
 		a.loadTimes = map[*tsfront.File][]*tsfront.Node{}
 	}
 	a.loadTimes[f] = out
+	return out
+}
+
+// prune returns the load-time code of n, marking the declarations inside it to be skipped.
+func (a *Analyzer) prune(n *tsfront.Node) []*tsfront.Node {
+	if a.declares(n) {
+		var out []*tsfront.Node
+		for _, work := range a.argumentWork(n) {
+			out = append(out, a.prune(work)...)
+		}
+		return out
+	}
+	n.Walk(func(c *tsfront.Node) bool {
+		if c.Type != "call_expression" && c.Type != "new_expression" || !a.declares(c) {
+			return !isFunction(c)
+		}
+		if a.skipped == nil {
+			a.skipped = map[*tsfront.Node][]*tsfront.Node{}
+		}
+		a.skipped[c] = a.prune(c)
+		return false
+	})
+	return []*tsfront.Node{n}
+}
+
+// registers says the arguments along n's chain are kept for later, not run now.
+func (a *Analyzer) registers(n *tsfront.Node) bool {
+	chained := false
+	for depth := 0; n != nil && depth < 64; depth++ {
+		n = tsfront.Unwrapped(n)
+		switch n.Type {
+		case "new_expression":
+			id := a.P.NewIdentity(n)
+			return !chained || id == nil || !slices.Contains([]string{"CDN", "Cert", "DNS"}, id.Name)
+		case "expression_statement":
+			if len(n.NamedChildren()) != 1 {
+				return true
+			}
+			n = n.NamedChildren()[0]
+		case "call_expression":
+			n = n.ChildByField("function")
+		case "member_expression":
+			chained = true
+			n = n.ChildByField("object")
+		case "identifier":
+			b := a.P.Reference(n)
+			if b == nil || b.Init == nil {
+				return true
+			}
+			n = b.Init
+		default:
+			return true
+		}
+	}
+	return true
+}
+
+// runsValue says passing c to a call may run code that c holds.
+func (a *Analyzer) runsValue(c *tsfront.Node) bool {
+	var b *tsfront.Binding
+	switch c.Type {
+	case "identifier", "shorthand_property_identifier":
+		b = a.P.Ultimate(a.P.Reference(c))
+	case "member_expression":
+		return true
+	default:
+		return isFunction(c)
+	}
+	return b != nil
+}
+
+// argumentWork is what the arguments along a declaration's chain can run.
+func (a *Analyzer) argumentWork(n *tsfront.Node) []*tsfront.Node {
+	var out []*tsfront.Node
+	registers := a.registers(n)
+	if a.handedOver == nil {
+		a.handedOver = map[*tsfront.Node]bool{}
+	}
+	for n != nil {
+		if args := n.ChildByField("arguments"); args != nil {
+			args.Walk(func(c *tsfront.Node) bool {
+				runs := c.Type == "call_expression" || c.Type == "new_expression" || !registers && a.runsValue(c)
+				if runs {
+					out = append(out, c)
+					if !registers && c.Type != "call_expression" {
+						a.handedOver[c] = true
+					}
+				}
+				return !runs && !isFunction(c)
+			})
+		}
+		switch n.Type {
+		case "call_expression":
+			n = n.ChildByField("function")
+		case "member_expression":
+			n = n.ChildByField("object")
+		case "expression_statement", "parenthesized_expression":
+			children := n.NamedChildren()
+			if len(children) != 1 {
+				return out
+			}
+			n = children[0]
+		default:
+			return out
+		}
+	}
 	return out
 }
 
@@ -457,4 +591,27 @@ func requiredSpecifiers(f *tsfront.File) []string {
 		return true
 	})
 	return out
+}
+
+// unreadScripts warns about required CommonJS files, which are not analyzed.
+func (a *Analyzer) unreadScripts() []string {
+	var out []string
+	for _, f := range a.program {
+		for _, spec := range requiredSpecifiers(f) {
+			if a.appScript(f.Path, spec) {
+				out = addUnique(out, fmt.Sprintf(`%s: require("%s") is not analyzed; any permission it needs is missing`, a.rel(f.Path), spec))
+			}
+		}
+	}
+	return out
+}
+
+// appScript says spec is a relative path to a .cjs file of the app, which Resolve does not follow.
+func (a *Analyzer) appScript(from, spec string) bool {
+	if !strings.HasPrefix(spec, ".") || !strings.HasSuffix(spec, ".cjs") {
+		return false
+	}
+	target := filepath.Join(filepath.Dir(from), spec)
+	info, err := os.Stat(target)
+	return err == nil && !info.IsDir() && a.P.IsAppFile(target)
 }

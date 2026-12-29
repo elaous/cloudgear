@@ -345,7 +345,7 @@ func (a *Analyzer) prune(n *tsfront.Node) []*tsfront.Node {
 		return out
 	}
 	n.Walk(func(c *tsfront.Node) bool {
-		if c.Type != "call_expression" && c.Type != "new_expression" || !a.declares(c) {
+		if c.Type != "call_expression" || !a.declares(c) {
 			return !isFunction(c)
 		}
 		if a.skipped == nil {

@@ -629,9 +629,12 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			a.deep++
 			defer func() { a.deep-- }()
 		}
+		// Skip marks hold only under load-time code, whatever order functions are traced in.
+		a.loading++
 		for _, c := range lazy.code {
 			trace(c, n, false)
 		}
+		a.loading--
 		a.deep++
 		for _, c := range lazy.values.code {
 			trace(c, n, false)
@@ -766,14 +769,14 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 	}
 	var walk func(n *tsfront.Node) bool
 	walk = func(n *tsfront.Node) bool {
-		if work, ok := a.skipped[n]; ok {
+		if work, ok := a.skipped[n]; ok && a.loading > 0 {
 			for _, w := range work {
 				w.Walk(walk)
 			}
 			return false
 		}
 		// A value handed to a call can have any of its methods run.
-		if a.handedOver[n] {
+		if a.handedOver[n] && a.loading > 0 {
 			delete(a.handedOver, n)
 			a.deep++
 			n.Walk(walk)

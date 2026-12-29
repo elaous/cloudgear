@@ -1,6 +1,8 @@
 package generate
 
 import (
+	"fmt"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -155,6 +157,7 @@ export async function respond(k: string) { ` + call + `}`,
 	runReview(t, []reviewCase{
 		{"default export", defaulted(`export default routes;`), fullGrant},
 		{"default export of an alias", defaulted(`const r = routes; export default r;`), fullGrant},
+		{"parenthesized default export", defaulted(`export default (routes);`), fullGrant},
 		{"value of the route", typedTable(call+`const r: any = routes[k].valueOf(); return r;`, nil), fullGrant},
 		{"value of the route returned", typedTable(call+`return routes[k].valueOf();`, nil), fullGrant},
 	})
@@ -232,5 +235,49 @@ func TestMissingScriptsDoNotWarn(t *testing.T) {
 	}
 	if strings.Contains(strings.Join(m.Warnings, "\n"), "gone.cjs") {
 		t.Fatalf("warnings = %q", m.Warnings)
+	}
+}
+
+const holdingStores = `import { sa, sb } from "./stores.ts";
+import { CDN, Cert } from "@cloudgear/cdn";
+import { DNS } from "@cloudgear/dns";
+const dns = new DNS("aws", "assets.example.com");
+const cert = new Cert("aws", dns);
+export const idle = () => 1;
+`
+
+func TestHeldDeclarationsKeepGrants(t *testing.T) {
+	load := inHandler(`const { idle } = await import("./real.ts"); return idle();`)
+	runReview(t, []reviewCase{{"construction handed to a call", map[string]string{"handler.ts": load, "real.ts": holdingStores + `const hold = (x: any) => x;
+const c = hold(new CDN("aws", cert, { bucket: sb }));
+await c["options"]["bucket"]["put"]("k", "v");`}, "baseb[read list write delete]"}})
+}
+
+func TestGrantsDoNotDependOnRouteOrder(t *testing.T) {
+	const eager = `router.url("GET", "/a", "./eager.ts", { name: "a" });` + "\n"
+	const lazy = `router.url("GET", "/b", "./lazy.ts", { name: "b" });` + "\n"
+	of := func(routes string) string {
+		m, err := analyzeFiles(t, map[string]string{
+			"setup.ts": `import { FunctionRouter } from "@cloudgear/functions";
+const router = new FunctionRouter("aws");
+` + routes,
+			"real.ts": holdingStores + `const cdn = new CDN("aws", cert, { bucket: sa });
+const hold = (x: any) => x;
+export const where = hold(cdn.url());`,
+			"eager.ts": `import { where } from "./real.ts";` + "\n" + inHandler(`return where;`),
+			"lazy.ts":  inHandler(`const { idle } = await import("./real.ts"); return idle();`),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, f := range m.Functions {
+			out = append(out, f.Name+" "+fmt.Sprint(f.Uses))
+		}
+		sort.Strings(out)
+		return strings.Join(out, "; ")
+	}
+	if first, second := of(eager+lazy), of(lazy+eager); first != second {
+		t.Fatalf("eager first: %s\nlazy first: %s", first, second)
 	}
 }

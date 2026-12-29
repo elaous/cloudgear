@@ -891,12 +891,15 @@ users before step 6. Step 7 MUST NOT start before every oracle matches and the o
 A literal `import()` or `require()` of an app module is traced like a static import. A `const` taking it or
 its names (through `.catch`, `.finally` or `await Promise.all([...])` too), a `.then` callback's parameter and
 a member read off the awaited value grant what the code using them does. The module's top-level code, and
-that of its static imports, counts too, except `new` of a cloudgear class and router chains.
+that of its static imports, counts too, except `new` of a cloudgear class and calls on a `FunctionRouter`,
+`CDN`, `Cert` or `DNS`; the calls made in their arguments still count.
 
 A `() => import()` loader counts only what is read from it in two cases: it sits in a `const` table that stays
 in its file, holds only plain values and arrow functions, and every use calls it and reads the module in place;
-or it is typed `() => Promise<{ default: T }>` (a function parameter, or a property of an annotated object) and
-every call of it reads only `default`, with no cast or computed access. An exported `const` holding the module
+or it is typed `() => Promise<{ default: T }>` (a function parameter, or a property in an annotated top-level
+`const` table) and every call of it reads only `default`, with no cast or computed access. A table holding such a
+property MUST only be indexed, tested and called: passing it on, returning it or reaching the property by a key
+that is not a literal counts every export. An exported `const` holding the module
 does not read it in place. A property reached by a key that is not a literal, or through `Object.values`, is not
 seen as a call of it.
 
@@ -906,8 +909,12 @@ a literal `import()`: another function in the table, or another argument for the
 Where the loaded value goes anywhere else, its uses cannot be followed and every export counts. An export that
 is not a function (a class instance, an object, a call result) counts with all its methods, unless each use
 names a member whose declaration is known. A module that cannot lead to a `@cloudgear/*` package is not traced.
-A `require()` of a local `.js`, `.cjs`, `.mjs`, `.cts` or `.mts` file grants nothing and is not reported, so code
-that needs a store MUST NOT be loaded that way; `import()` of one is declined.
+A default export that is not a function is traced in full where it is used, through a static import too, so an
+app that generated before MAY now be refused for code that value holds. A top-level destructured `const` is traced
+whole where another file uses one of its names.
+
+A `require()` of a local `.js`, `.cjs`, `.mjs`, `.cts` or `.mts` file grants nothing, so code that needs a store
+MUST NOT be loaded that way. Only a `.cjs` specifier is warned about; `import()` of one is declined.
 
 A call through an unreadable receiver is not declined when the handler's imports, literal `import()`s and
 packages included, cannot lead to a `@cloudgear/*` package: no store can reach it. A computed import, an app

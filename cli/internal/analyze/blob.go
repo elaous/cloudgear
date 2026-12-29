@@ -752,7 +752,10 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			case "variable_declarator", "pair", "public_field_definition":
 				if decl.Type == "variable_declarator" && !plainDeclarator(decl) {
 					if _, ok := a.loaderCallOf(decl.ChildByField("value")); !ok {
-						break
+						if n.File == decl.File || !topLevel(decl) {
+							break
+						}
+						trace(decl.ChildByField("name"), n, false)
 					}
 				}
 				if v := decl.ChildByField("value"); v != nil {

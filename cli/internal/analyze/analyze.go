@@ -517,6 +517,7 @@ func (a *Analyzer) Analyze(entry string) (*Model, error) {
 		return nil, err
 	}
 	model.OptionalEnv = optional
+	model.Warnings = append(model.Warnings, a.unreadScripts()...)
 	return model, nil
 }
 

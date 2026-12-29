@@ -506,7 +506,7 @@ func (a *Analyzer) propertyUse(arrow *tsfront.Node, r *loaderReading) bool {
 		return false
 	}
 	key, computed := propName(pair)
-	if computed || !a.P.LoadsDefaultOnly(a.P.ContextualMember(pair.Parent, key)) {
+	if computed || !a.P.LoadsDefaultOnly(a.P.ContextualMember(pair.Parent, key)) || !a.holderStays(pair.Parent, key) {
 		return false
 	}
 	r.sees = readsOthers
@@ -579,4 +579,102 @@ func (a *Analyzer) onlyLoadsHeld(key string) bool {
 	}
 	a.keyLoaders[key] = only
 	return only
+}
+
+// holderStays says the object holding the loader sits in a const table that is only indexed, tested and called.
+func (a *Analyzer) holderStays(object *tsfront.Node, key string) bool {
+	v, level := object, 0
+	for p := v.Parent; p != nil; p = v.Parent {
+		switch p.Type {
+		case "pair", "array":
+			level++
+		case "object", "parenthesized_expression", "satisfies_expression", "as_expression":
+		default:
+			name := p.ChildByField("name")
+			if p.Type != "variable_declarator" || name == nil || name.Type != "identifier" || !topLevel(p) || !a.tableValues(v) {
+				return false
+			}
+			refs, ok := a.tableReferences(name)
+			for _, ref := range refs {
+				ok = ok && a.staysIn(ref, level, key, 0)
+			}
+			return ok
+		}
+		v = p
+	}
+	return false
+}
+
+func topLevel(declarator *tsfront.Node) bool {
+	d := declarator.Parent.Parent
+	if d != nil && d.Type == "export_statement" {
+		d = d.Parent
+	}
+	return d != nil && d.Type == "program"
+}
+
+// tableReferences are the uses of a top-level const, in every file when it is exported.
+func (a *Analyzer) tableReferences(name *tsfront.Node) ([]*tsfront.Node, bool) {
+	refs, private := a.referencesTo(name)
+	if private {
+		return refs, true
+	}
+	b := a.P.Ultimate(a.P.ExportOf(name.File, name.Text()))
+	if len(refs) > 0 {
+		b = a.P.Reference(refs[0])
+	}
+	if b == nil || b.Node != name || a.handedOut(b) {
+		return nil, false
+	}
+	return append(refs, a.P.ReferencesOf(b, a.files)...), true
+}
+
+// staysIn follows x, `level` accesses above the object holding the loader.
+func (a *Analyzer) staysIn(x *tsfront.Node, level int, key string, depth int) bool {
+	for x.Parent != nil && (x.Parent.Type == "parenthesized_expression" || x.Parent.Type == "non_null_expression") {
+		x = x.Parent
+	}
+	p := x.Parent
+	if p == nil || depth > 8 {
+		return false
+	}
+	switch p.Type {
+	case "import_clause", "import_specifier", "export_specifier", "export_statement", "if_statement":
+		return true
+	case "unary_expression":
+		return p.FirstChildOfType("!") != nil || p.FirstChildOfType("typeof") != nil
+	case "binary_expression":
+		for _, op := range []string{"===", "!==", "==", "!=", "in"} {
+			if p.FirstChildOfType(op) != nil {
+				return true
+			}
+		}
+	case "ternary_expression":
+		return p.ChildByField("condition") == x
+	case "member_expression", "subscript_expression":
+		if p.ChildByField("object") != x {
+			return p.Type == "subscript_expression"
+		}
+		if level > 0 {
+			return a.staysIn(p, level-1, key, depth)
+		}
+		at := p.ChildByField("property")
+		if p.Type == "subscript_expression" {
+			at = p.ChildByField("index")
+		}
+		name, literal := a.P.LiteralKey(at)
+		called := p.Parent != nil && p.Parent.Type == "call_expression" && p.Parent.ChildByField("function") == p
+		return literal && (name != key || called)
+	case "variable_declarator":
+		name := p.ChildByField("name")
+		if p.ChildByField("value") != x || name == nil || name.Type != "identifier" {
+			return false
+		}
+		refs, private := a.referencesTo(name)
+		for _, ref := range refs {
+			private = private && a.staysIn(ref, level, key, depth+1)
+		}
+		return private
+	}
+	return false
 }

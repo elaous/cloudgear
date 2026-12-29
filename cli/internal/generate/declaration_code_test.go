@@ -1,6 +1,7 @@
 package generate
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -137,5 +138,78 @@ export const idle = 1;
 				}
 			})
 		}
+	}
+}
+
+const gandi = `import { DNS } from "@cloudgear/dns";
+import { CDN, Cert } from "@cloudgear/cdn";
+import { env } from "@cloudgear/core";
+import { SecretStore } from "@cloudgear/secrets";
+import { sa } from "./stores.ts";
+const secrets = new SecretStore("aws");
+const app = secrets.path("/app");
+`
+
+func TestSkippedCallsKeepTheirConstructorSecrets(t *testing.T) {
+	zone := func(before, token string) string {
+		return gandi + before + `const zone = new DNS("gandi", "api.example.com", { zone: "example.com", token: ` + token + ` });
+export const rec = await zone.get("a", "A");`
+	}
+	for name, real := range map[string]string{
+		"direct": zone("", `app("GANDI_TOKEN")`),
+		"held":   zone(`const t = app("GANDI_TOKEN");`+"\n", "t"),
+		"behind a cert and cdn": gandi + `const zone = new DNS("gandi", "api.example.com", { zone: "example.com", token: app("GANDI_TOKEN") });
+const cert = new Cert("aws", zone);
+const cdn = new CDN("aws", cert, { bucket: sa });
+export const rec = await cdn.url();`,
+	} {
+		for how, handler := range map[string]string{
+			"static": `import { rec } from "./real.ts";` + "\n" + inHandler(`return rec;`),
+			"lazy":   inHandler(`const { rec } = await import("./real.ts"); return rec;`),
+		} {
+			t.Run(name+" "+how, func(t *testing.T) {
+				m, err := analyzeFiles(t, map[string]string{"handler.ts": handler, "real.ts": real})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got := fmt.Sprint(m.Functions[0].Secrets); !strings.Contains(got, "GANDI_TOKEN") {
+					t.Fatalf("secrets = %s", got)
+				}
+			})
+		}
+	}
+}
+
+func TestEnvTaggedDomainsAreInert(t *testing.T) {
+	real := gandi + "const d = env`ENV_DOMAIN`;\n" + `const zone = new DNS("gandi", ` + "`web.${d}`" + `, { zone: env` + "`ENV_ZONE`" + ` });
+const cert = new Cert("aws", zone);
+const cdn = new CDN("aws", cert, { bucket: sa });
+export const url = await cdn.url();`
+	runReview(t, []reviewCase{
+		{"static", map[string]string{"handler.ts": `import { url } from "./real.ts";` + "\n" + inHandler(`return url;`), "real.ts": real}, ""},
+		{"lazy", map[string]string{"handler.ts": inHandler(`const { url } = await import("./real.ts"); return url;`), "real.ts": real}, ""},
+	})
+}
+
+func TestAliasedAndScriptGuards(t *testing.T) {
+	for name, statement := range map[string]string{
+		"alias":         "const isLambda = !!process.env.AWS_LAMBDA_FUNCTION_NAME;\nif (!isLambda) await router.fetch(\"/s\");",
+		"alias else":    "const isLambda = Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);\nif (isLambda) { idle; } else { await router.fetch(\"/s\"); }",
+		"argv":          "import { fileURLToPath } from \"node:url\";\nif (process.argv[1] === fileURLToPath(import.meta.url)) await router.fetch(\"/s\");",
+		"argv file url": "if (import.meta.url === `file://${process.argv[1]}`) await router.fetch(\"/s\");",
+	} {
+		t.Run(name, func(t *testing.T) {
+			m, err := analyzeFiles(t, map[string]string{
+				"handler.ts": inHandler(`const { idle } = await import("./setup.ts"); return idle;`),
+				"setup.ts": `import { FunctionRouter } from "@cloudgear/functions";
+const router = new FunctionRouter("aws");
+router.url("GET", "/h", "./handler.ts", { name: "h" });
+export const idle = 1;
+` + statement,
+			})
+			if err != nil || grants(m) != "" {
+				t.Fatalf("error = %v", err)
+			}
+		})
 	}
 }

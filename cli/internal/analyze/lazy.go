@@ -400,19 +400,25 @@ func (a *Analyzer) runsValue(c *tsfront.Node) bool {
 	default:
 		return isFunction(c)
 	}
-	return b != nil && !a.isStore(b.Decl)
+	return b != nil
 }
 
 // argumentWork is what the arguments along a declaration's chain can run.
 func (a *Analyzer) argumentWork(n *tsfront.Node) []*tsfront.Node {
 	var out []*tsfront.Node
 	registers := a.registers(n)
+	if a.handedOver == nil {
+		a.handedOver = map[*tsfront.Node]bool{}
+	}
 	for n != nil {
 		if args := n.ChildByField("arguments"); args != nil {
 			args.Walk(func(c *tsfront.Node) bool {
 				runs := c.Type == "call_expression" || c.Type == "new_expression" || !registers && a.runsValue(c)
 				if runs {
 					out = append(out, c)
+					if !registers && c.Type != "call_expression" {
+						a.handedOver[c] = true
+					}
 				}
 				return !runs && !isFunction(c)
 			})

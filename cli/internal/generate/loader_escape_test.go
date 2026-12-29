@@ -214,10 +214,14 @@ export const idle = () => 1;
 		{"store call", `await sb.put("k", await cdn.url());`},
 		{"shorthand", `const save = () => sb.put("k", "v"); await (cdn as any).invalidate({ save });`},
 		{"member", `const jobs = { save: () => sb.put("k", "v") }; await (cdn as any).invalidate(jobs.save);`},
+		{"store method", `await (cdn as any).invalidate(sb.put);`},
+		{"class instance", `class S { run() { return sb.put("k", "v"); } } const s = new S(); await (cdn as any).invalidate(s);`},
 		{"held object", `const jobs = { save: () => sb.put("k", "v") }; await (cdn as any).invalidate(jobs);`},
 	} {
 		cases = append(cases, reviewCase{c[0], declared(c[1]), "baseb[write]"})
 	}
+	store := declared(`await (cdn as any).invalidate(sb);`)
+	cases = append(cases, reviewCase{"store itself", store, "baseb[read list write delete]"})
 	runReview(t, cases)
 }
 

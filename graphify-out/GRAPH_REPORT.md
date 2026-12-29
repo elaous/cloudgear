@@ -1,17 +1,17 @@
 # Graph Report - cloudgear  (2026-12-29)
 
 ## Corpus Check
-- 6149 files · ~1,147,916 words
+- 6149 files · ~1,148,007 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 1354 file(s) not represented in the graph (top: .error 650, .prototxt 506, .warnings 80)
 
 ## Summary
-- 15619 nodes · 48379 edges · 467 communities (335 shown, 132 thin omitted)
-- Extraction: 83% EXTRACTED · 17% INFERRED · 0% AMBIGUOUS · INFERRED: 8339 edges (avg confidence: 0.85)
+- 15619 nodes · 48378 edges · 467 communities (335 shown, 132 thin omitted)
+- Extraction: 83% EXTRACTED · 17% INFERRED · 0% AMBIGUOUS · INFERRED: 8338 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3c7c4c2d`
+- Built from commit: `ea265a17`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -450,14 +450,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `The prototxt is a dialect` --references--> `previousAttached()`  [INFERRED]
   docs/go-cli.md → cli/internal/generate/generate.go
-- `The resource graph and cost layer` --references--> `StoreCall`  [INFERRED]
-  docs/go-cli.md → cli/internal/analyze/calls.go
-- `The oracle` --references--> `jwtAuth()`  [INFERRED]
-  docs/go-cli.md → ts/packages/functions/auth.ts
-- `What happens to polymorph` --references--> `Access`  [INFERRED]
-  docs/go-cli.md → cli/internal/configpb/cloudgear/v1/function_router.pb.go
 - `Debugging` --references--> `Input`  [INFERRED]
   docs/cli.md → cli/internal/analyze/frontend.go
+- `Policies: `@cloudgear/iam`` --references--> `Action`  [INFERRED]
+  docs/resources.md → cli/internal/plan/plan.go
+- `The resource graph and cost layer` --references--> `StoreCall`  [INFERRED]
+  docs/go-cli.md → cli/internal/analyze/calls.go
+- `What happens to polymorph` --references--> `Access`  [INFERRED]
+  docs/go-cli.md → cli/internal/configpb/cloudgear/v1/function_router.pb.go
 
 ## Import Cycles
 - 2-file cycle: `go/driversuite/driversuite.go -> go/secrets/driversuite_test.go -> go/driversuite/driversuite.go`
@@ -582,7 +582,7 @@ Nodes (4): env, store, response(), VercelResponse
 
 ### Community 26 - "Unwrapped"
 Cohesion: 0.06
-Nodes (44): buildKind, loaderCall, loaderRead, loaderReading, loaderReads, resolved, moduleSpecifiers(), accessorDecorated() (+36 more)
+Nodes (45): buildKind, loaderCall, loaderRead, loaderReading, loaderReads, resolved, moduleSpecifiers(), accessorDecorated() (+37 more)
 
 ### Community 27 - "Node"
 Cohesion: 0.04
@@ -853,8 +853,8 @@ Cohesion: 0.14
 Nodes (34): Format(), TestCheckMatchesTheTypeScript(), actionChange(), allLines(), desiredGrants(), detailChange(), diff(), functionLines() (+26 more)
 
 ### Community 99 - "Node"
-Cohesion: 0.05
-Nodes (29): loaded, reached, localeLess(), projectBefore(), isFunction(), plainFunction(), TestExportStarAsNamespace(), declarationFor() (+21 more)
+Cohesion: 0.06
+Nodes (28): loaded, reached, localeLess(), projectBefore(), plainFunction(), TestExportStarAsNamespace(), declarationFor(), dependsOn() (+20 more)
 
 ### Community 100 - "bundle/bundle.go"
 Cohesion: 0.16
@@ -1825,16 +1825,16 @@ Nodes (3): repository, type, url
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Port plan` connect `generateWith` to `cron`, `Node`, `DesiredEntries`, `runApply`, `testing.T`, `Public`, `A Go cloudgear CLI, with a library per language`, `bundle/bundle.go`, `Generate`, `cron.ts`, `mail/index.ts`, `generate/names.go`, `Out`, `jwtAuth`?**
-  _High betweenness centrality (0.155) - this node is a cross-community bridge._
+  _High betweenness centrality (0.152) - this node is a cross-community bridge._
 - **What connects `A`, `a$$b`, `AWS_REGION` to the rest of the system?**
   _57 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `extra_data_test.go` be split into smaller, more focused modules?**
   _Cohesion score 0.06692406692406692 - nodes in this community are weakly interconnected._
 - **Why does `Registering a driver` connect `Registering a driver` to `TestInjectedAndRegisteredDrivers`, `secrets/index.ts`, `secrets.py`, `typing`, `BlobStore`, `driver-suite.test.ts`, `table/table.go`, `Secrets`, `table/index.ts`, `Option`, `mail/index.ts`, `blob/driver.ts`, `optionsOf`, `go_pkg_strings`, `drivers.md`, `cdn-cert-region.ts`, `TestConformance`?**
-  _High betweenness centrality (0.119) - this node is a cross-community bridge._
+  _High betweenness centrality (0.110) - this node is a cross-community bridge._
 - **Should `policy` be split into smaller, more focused modules?**
   _Cohesion score 0.007787866467904413 - nodes in this community are weakly interconnected._
 - **Why does `Code map` connect `events/index.ts` to `cron`, `DesiredEntries`, `BlobStore`, `Public`, `driver-suite.test.ts`, `secrets_cdn_test.go`, `http.ts`, `README.md`?**
-  _High betweenness centrality (0.099) - this node is a cross-community bridge._
+  _High betweenness centrality (0.107) - this node is a cross-community bridge._
 - **Should `re` be split into smaller, more focused modules?**
   _Cohesion score 0.039190897597977246 - nodes in this community are weakly interconnected._

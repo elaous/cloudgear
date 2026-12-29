@@ -134,6 +134,7 @@ type Analyzer struct {
 	resourceFree bool
 	loadTimes    map[*tsfront.File][]*tsfront.Node
 	skipped      map[*tsfront.Node][]*tsfront.Node
+	handedOver   map[*tsfront.Node]bool
 	loaderReads  map[*tsfront.Node]loaderReads
 	keyLoaders   map[string]bool
 	argLoaders   map[*tsfront.Node]bool

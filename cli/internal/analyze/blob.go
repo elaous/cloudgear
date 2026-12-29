@@ -772,6 +772,15 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			return false
 		}
+		// A value handed to a call can have any of its methods run.
+		if a.handedOver[n] {
+			delete(a.handedOver, n)
+			a.deep++
+			n.Walk(walk)
+			a.deep--
+			a.handedOver[n] = true
+			return false
+		}
 		visit(n)
 		return firstErr == nil
 	}

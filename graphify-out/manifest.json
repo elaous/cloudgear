@@ -204,15 +204,15 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/analyze.go": {
-    "mtime": 1798554371.9473228,
-    "seen": 1798554586.0438008,
+    "mtime": 1798555174.1032975,
+    "seen": 1798555553.944958,
     "ast_hash": "d62aa9398fd52250263bf216cc676f39",
     "semantic_hash": ""
   },
   "cli/internal/analyze/blob.go": {
-    "mtime": 1798554371.9469252,
-    "seen": 1798554586.0438037,
-    "ast_hash": "e41e9b94a40faf16da107bc1e3683a6a",
+    "mtime": 1798555427.8811288,
+    "seen": 1798555553.9449608,
+    "ast_hash": "02efc6407acb5f4c34bc51122aad9734",
     "semantic_hash": ""
   },
   "cli/internal/analyze/blob_conformance_test.go": {
@@ -36888,8 +36888,8 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/lazy.go": {
-    "mtime": 1798554371.9452755,
-    "seen": 1798554586.0438654,
+    "mtime": 1798555174.1032975,
+    "seen": 1798555553.9450204,
     "ast_hash": "5075cbc30a5c24ce6a5ebddec46f7720",
     "semantic_hash": ""
   },
@@ -36912,9 +36912,9 @@
     "semantic_hash": ""
   },
   "cli/internal/analyze/loaders.go": {
-    "mtime": 1798554460.2992795,
-    "seen": 1798554586.0438678,
-    "ast_hash": "dfeeffa19f4143c0c56838623708962b",
+    "mtime": 1798555427.881597,
+    "seen": 1798555553.9450235,
+    "ast_hash": "8de9331d7cd6960499ccdbf58d8e69d3",
     "semantic_hash": ""
   },
   "cli/internal/analyze/tsfront/loadertype.go": {
@@ -36948,9 +36948,9 @@
     "semantic_hash": ""
   },
   "cli/internal/generate/loader_escape_test.go": {
-    "mtime": 1798554362.869549,
-    "seen": 1798554586.04444,
-    "ast_hash": "1b10e6ee86dac84db68ace1bb2b0d637",
+    "mtime": 1798555420.2253313,
+    "seen": 1798555553.9455729,
+    "ast_hash": "0e7bac69e519d7f9931df5cf3738a359",
     "semantic_hash": ""
   }
 }

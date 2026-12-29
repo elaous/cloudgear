@@ -158,6 +158,7 @@ export async function respond(k: string) { ` + call + `}`,
 		{"default export", defaulted(`export default routes;`), fullGrant},
 		{"default export of an alias", defaulted(`const r = routes; export default r;`), fullGrant},
 		{"parenthesized default export", defaulted(`export default (routes);`), fullGrant},
+		{"asserted default export", defaulted(`export default routes!;`), fullGrant},
 		{"value of the route", typedTable(call+`const r: any = routes[k].valueOf(); return r;`, nil), fullGrant},
 		{"value of the route returned", typedTable(call+`return routes[k].valueOf();`, nil), fullGrant},
 	})
@@ -280,4 +281,21 @@ export const where = hold(cdn.url());`,
 	if first, second := of(eager+lazy), of(lazy+eager); first != second {
 		t.Fatalf("eager first: %s\nlazy first: %s", first, second)
 	}
+}
+
+func TestGrantsDoNotDependOnTraceOrderInAFunction(t *testing.T) {
+	real := holdingStores + `const cdn = new CDN("aws", cert, { bucket: sa });
+const hold = (x: any) => x;
+export const p = hold(cdn.url());`
+	var cases []reviewCase
+	for name, body := range map[string]string{
+		"reference first": `const q = p; await import("./real.ts"); return q;`,
+		"load first":      `await import("./real.ts"); return p;`,
+	} {
+		cases = append(cases, reviewCase{name, map[string]string{
+			"handler.ts": `import { p } from "./real.ts";` + "\n" + inHandler(body),
+			"real.ts":    real,
+		}, "basea[read list write delete]"})
+	}
+	runReview(t, cases)
 }

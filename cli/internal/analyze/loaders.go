@@ -139,7 +139,7 @@ func (a *Analyzer) referencesTo(node *tsfront.Node) ([]*tsfront.Node, bool) {
 				out = append(out, n)
 			}
 			p := n.Parent
-			for p != nil && p.Type == "parenthesized_expression" {
+			for p != nil && (p.Type == "parenthesized_expression" || p.Type == "non_null_expression") {
 				p = p.Parent
 			}
 			if p != nil && (p.Type == "export_statement" || p.Type == "export_specifier") && n.Text() == node.Text() {

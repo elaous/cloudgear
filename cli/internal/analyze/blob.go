@@ -511,6 +511,7 @@ type tallies struct {
 	calls    callgraph.Graph
 	// deepSeen are the nodes already traced while deep is set; a node traced before only normally is walked again.
 	deepSeen map[*tsfront.Node]bool
+	loadSeen map[*tsfront.Node]bool
 }
 
 func (t *tallies) tallyOf(store *Store) *tally {
@@ -527,6 +528,14 @@ func (t *tallies) tallyOf(store *Store) *tally {
 // collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
 func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsfront.Node]bool) error {
 	visited[root] = true
+	if a.loading > 0 {
+		if t.loadSeen == nil {
+			t.loadSeen = map[*tsfront.Node]bool{}
+		}
+		t.loadSeen[root] = true
+	} else {
+		delete(t.loadSeen, root)
+	}
 	var firstErr error
 	record := func(at *tsfront.Node, site callgraph.Site) {
 		scope := scopeOf(at, root)
@@ -548,7 +557,8 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			again = !t.deepSeen[target]
 			t.deepSeen[target] = true
 		}
-		if !visited[target] || again {
+		// A load-time walk skips declarations, so it does not cover a reference.
+		if !visited[target] || again || a.loading == 0 && t.loadSeen[target] {
 			if err := a.collectUsage(target, t, visited); err != nil {
 				firstErr = err
 			}

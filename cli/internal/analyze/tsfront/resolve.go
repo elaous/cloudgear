@@ -518,10 +518,27 @@ func (p *Project) Member(access *Node) *Binding {
 		return nil
 	}
 	obj, prop := access.ChildByField("object"), access.ChildByField("property")
-	if obj == nil || prop == nil || obj.Type != "identifier" {
+	if obj == nil || prop == nil {
 		return nil
 	}
-	b := p.Ultimate(obj.File.refs[obj])
+	if spec, ok := loadedModule(obj); ok {
+		if target := p.Load(p.Resolve(obj.File.Path, spec)); target != nil {
+			return p.ExportOf(target, prop.Text())
+		}
+		return nil
+	}
+	var b *Binding
+	switch obj.Type {
+	case "identifier":
+		b = p.Ultimate(obj.File.refs[obj])
+	case "member_expression":
+		// `export * as ns` reached through another namespace.
+		if b = p.Ultimate(p.Member(obj)); b == nil || b.Kind != "import" {
+			return nil
+		}
+	default:
+		return nil
+	}
 	if b != nil && b.Kind == "namespace" {
 		if body := b.Decl.ChildByField("body"); body != nil {
 			if sc := b.File.scopeOf[body]; sc != nil {

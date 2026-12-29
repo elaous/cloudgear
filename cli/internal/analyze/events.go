@@ -127,8 +127,14 @@ func (a *Analyzer) readBusDecls(news []*tsfront.Node) error {
 
 // busOf follows identifiers (through plain `const x = other` copies) to a bus declaration.
 func (a *Analyzer) busOf(n *tsfront.Node) *Bus {
-	for depth := 0; n != nil && n.Type == "identifier" && depth < 8; depth++ {
-		b := a.P.Reference(n)
+	for depth := 0; n != nil && depth < 8; depth++ {
+		var b *tsfront.Binding
+		switch n.Type {
+		case "identifier":
+			b = a.P.Reference(n)
+		case "member_expression":
+			b = a.P.Ultimate(a.P.Member(n))
+		}
 		if b == nil || b.Decl == nil {
 			return nil
 		}

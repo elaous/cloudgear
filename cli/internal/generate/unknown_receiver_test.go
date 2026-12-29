@@ -29,13 +29,13 @@ export default async function handler() { return serve(() => import("./real.ts")
 `}, false},
 		{"handler that imports a store", map[string]string{"handler.ts": `import { sa } from "./stores.ts";
 ` + untypedCall}, true},
-		{"store behind a literal import", map[string]string{
+		{"store behind a typed loader", map[string]string{
 			"real.ts": `import { sa } from "./stores.ts";
 export default async function real() { return sa.get("k"); }`,
 			"serve.ts": wrappedByLoader,
 			"handler.ts": `import { serve } from "./serve.ts";
 export default async function handler() { return serve(() => import("./real.ts")); }
-`}, true},
+`}, false},
 		{"store behind a required module", map[string]string{
 			"real.ts":    `export { sa } from "./stores.ts";`,
 			"handler.ts": `const real = require("./real.ts");` + "\n" + untypedCall,

@@ -25,6 +25,7 @@ tests/fixtures/router/blob/as-interface.ts
 tests/fixtures/router/blob/cfg.ts
 tests/fixtures/router/blob/directive-newline.ts
 tests/fixtures/router/blob/directive-previous-line.ts
+tests/fixtures/router/blob/dynamic-import.ts
 tests/fixtures/router/blob/getter-region.ts
 tests/fixtures/router/blob/getter.ts
 tests/fixtures/router/blob/imported-const.ts

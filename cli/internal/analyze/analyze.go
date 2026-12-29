@@ -132,6 +132,10 @@ type Analyzer struct {
 	files []*tsfront.File
 	// resourceFree holds while tracing a function no resource can reach.
 	resourceFree bool
+	loadTimes    map[*tsfront.File][]*tsfront.Node
+	loaderReads  map[*tsfront.Node]loaderReads
+	keyLoaders   map[string]bool
+	argLoaders   map[*tsfront.Node]bool
 	program      []*tsfront.File
 	stores       map[*tsfront.Node]*Store
 	// secretStores are the SecretStore variables, by declarator.
@@ -177,7 +181,7 @@ func (a *Analyzer) closure(entry string) error {
 		if f == nil {
 			return fmt.Errorf("cannot read %s", a.rel(path))
 		}
-		for _, spec := range moduleSpecifiers(f) {
+		for _, spec := range append(moduleSpecifiers(f), requiredSpecifiers(f)...) {
 			if target := a.P.Resolve(path, spec); target != "" && a.P.IsAppFile(target) {
 				if err := visit(target); err != nil {
 					return err
@@ -272,7 +276,7 @@ func moduleSpecifiers(f *tsfront.File) []string {
 			if fn := n.ChildByField("function"); fn != nil && fn.Type == "import" {
 				if args := n.ChildByField("arguments"); args != nil {
 					if named := args.NamedChildren(); len(named) > 0 {
-						if spec, ok := named[0].StringValue(); ok {
+						if spec, ok := tsfront.Unwrapped(named[0]).StringValue(); ok {
 							out = append(out, spec)
 						}
 					}

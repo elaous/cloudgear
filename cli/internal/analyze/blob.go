@@ -513,6 +513,17 @@ type tallies struct {
 	deepSeen map[*tsfront.Node]bool
 }
 
+func (t *tallies) tallyOf(store *Store) *tally {
+	key := store.Resource.Name + "\x00" + store.Path
+	tl := t.by[key]
+	if tl == nil {
+		tl = &tally{store: store}
+		t.by[key] = tl
+		t.order = append(t.order, key)
+	}
+	return tl
+}
+
 // collectUsage walks a function's code and the project code it reaches, recording what it does to each store.
 func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsfront.Node]bool) error {
 	visited[root] = true
@@ -607,6 +618,31 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			a.noteBusCall(a.model, n, t)
 		}
+		lazy, err := a.loadedBy(n)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			return
+		}
+		if lazy.whole {
+			a.deep++
+			defer func() { a.deep-- }()
+		}
+		for _, c := range lazy.code {
+			trace(c, n, false)
+		}
+		a.deep++
+		for _, c := range lazy.values.code {
+			trace(c, n, false)
+		}
+		a.deep--
+		if err := a.sharedPattern(n); err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			return
+		}
 		decls, err := a.usageDeclarations(n)
 		if err != nil {
 			if firstErr == nil {
@@ -614,11 +650,20 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 			}
 			return
 		}
+		escapedFrom := len(decls)
+		decls = append(decls, lazy.decls...)
+		valuesFrom := len(decls)
+		decls = append(decls, lazy.values.decls...)
 		if a.namespaceValue(n) {
 			a.deep++
 			defer func() { a.deep-- }()
 		}
-		for _, decl := range decls {
+		for i, decl := range decls {
+			escaped := i >= escapedFrom
+			if i == valuesFrom {
+				a.deep++
+				defer func() { a.deep-- }()
+			}
 			if decl.Type == "variable_declarator" && decl.ChildByField("name") == n {
 				continue
 			}
@@ -628,7 +673,12 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				}
 				return
 			}
-			a.noteBusValue(n, decl, t)
+			if !escaped {
+				a.noteBusValue(n, decl, t)
+			} else if bus := a.buses[decl]; bus != nil {
+				a.useBus(a.model, bus)
+				t.publishes = addUnique(t.publishes, bus.Name)
+			}
 			if c := a.caches[decl]; c != nil {
 				t.caches = addUnique(t.caches, c.Name)
 			}
@@ -652,12 +702,12 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				}
 			}
 			if store := a.stores[decl]; store != nil {
-				key := store.Resource.Name + "\x00" + store.Path
-				tl := t.by[key]
-				if tl == nil {
-					tl = &tally{store: store}
-					t.by[key] = tl
-					t.order = append(t.order, key)
+				tl := t.tallyOf(store)
+				if escaped {
+					if tl.widenedAt == nil {
+						tl.widenedAt = n
+					}
+					continue
 				}
 				found, err := a.accessesAt(n)
 				if err != nil {
@@ -701,7 +751,9 @@ func (a *Analyzer) collectUsage(root *tsfront.Node, t *tallies, visited map[*tsf
 				traceClasses(chain, code, n)
 			case "variable_declarator", "pair", "public_field_definition":
 				if decl.Type == "variable_declarator" && !plainDeclarator(decl) {
-					break
+					if _, ok := a.loaderCallOf(decl.ChildByField("value")); !ok {
+						break
+					}
 				}
 				if v := decl.ChildByField("value"); v != nil {
 					trace(v, n, false)
@@ -865,7 +917,7 @@ func declFunction(decl *tsfront.Node) *tsfront.Node {
 			return nil
 		}
 		return decl
-	case "function_declaration", "generator_function_declaration":
+	case "function_declaration", "generator_function_declaration", "arrow_function", "function_expression", "generator_function":
 		return decl
 	case "variable_declarator", "pair":
 		if v := decl.ChildByField("value"); v != nil && (v.Type == "arrow_function" || v.Type == "function_expression") {
@@ -1074,6 +1126,11 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 		if parent == nil || parent.Type != "member_expression" || parent.ChildByField("property") != n {
 			return nil, nil
 		}
+		if b := a.P.Ultimate(a.P.Member(parent)); b != nil && b.Kind == "default" {
+			if decls := a.bindingDecls(b); decls != nil {
+				return decls, nil
+			}
+		}
 		m := a.P.MemberNode(parent)
 		if obj := parent.ChildByField("object"); m == nil && (a.isLibraryEnvObject(obj) || a.P.LibraryMembers(obj)) {
 			return nil, nil
@@ -1081,7 +1138,7 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 		if m == nil {
 			// The receiver's type is unknown. If project code declares something by this name, the checker may
 			// know a declaration this cannot find, and any store it uses would be missed.
-			if !a.resourceFree && a.declaredName(n.Text()) {
+			if !a.resourceFree && !a.readFromLoader(parent) && a.declaredName(n.Text()) {
 				return nil, unsupported("%q on a receiver whose type cannot be read (%s)", n.Text(), a.where(n))
 			}
 			return nil, nil
@@ -1170,6 +1227,15 @@ func (a *Analyzer) bindingDecls(b *tsfront.Binding) []*tsfront.Node {
 		switch b.Kind {
 		case "function", "class", "const", "let", "var":
 			return []*tsfront.Node{b.Decl}
+		case "default":
+			// An unnamed default function has no name to bind.
+			node := b.Init
+			if node == nil {
+				node = b.Decl
+			}
+			if declFunction(node) != nil {
+				return []*tsfront.Node{node}
+			}
 		}
 	}
 	return nil

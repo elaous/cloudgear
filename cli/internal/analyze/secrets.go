@@ -283,6 +283,27 @@ func (a *Analyzer) noteSecretCall(call *tsfront.Node, uses *[]SecretBinding) err
 	return nil
 }
 
+// readsSecret says a member reads `.get` off a literal-named secret call.
+func (a *Analyzer) readsSecret(member *tsfront.Node) bool {
+	object, property := member.ChildByField("object"), member.ChildByField("property")
+	if object == nil || property == nil || property.Text() != "get" || object.Type != "call_expression" {
+		return false
+	}
+	path := object.ChildByField("function")
+	if path == nil || path.Type != "identifier" || !a.isConst(path) {
+		return false
+	}
+	ref, err := a.refOf(object)
+	return err == nil && ref != nil
+}
+
+// isConst says an identifier names a binding that cannot be reassigned.
+func (a *Analyzer) isConst(id *tsfront.Node) bool {
+	b := a.P.Ultimate(a.P.Reference(id))
+	return b != nil && b.Decl != nil && b.Decl.Type == "variable_declarator" &&
+		b.Decl.Parent != nil && b.Decl.Parent.HasChildOfType("const")
+}
+
 // noteSecretRef records a variable whose initializer is a secret reference.
 func (a *Analyzer) noteSecretRef(decl *tsfront.Node, uses *[]SecretBinding) error {
 	if decl.Type != "variable_declarator" || !plainDeclarator(decl) {

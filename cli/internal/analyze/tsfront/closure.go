@@ -163,6 +163,34 @@ func declarationFor(from, specifier string) string {
 	return path
 }
 
+// ModuleWithout says a file is a `.mjs` module whose imports cannot lead under scope.
+func (p *Project) ModuleWithout(f *File, scope string) bool {
+	return filepath.Ext(f.Path) == ".mjs" && !p.MayReach(f, scope)
+}
+
+// PackageWithout says an import takes an installed package that cannot lead under scope.
+func (p *Project) PackageWithout(from, specifier, scope string) bool {
+	return p.IsExternalModule(from, specifier) && !p.IsProjectSpecifier(from, specifier) && !linkedFromApp(from, specifier) &&
+		!strings.HasPrefix(specifier, scope) && !dependsOn(filepath.Dir(from), specifier, scope)
+}
+
+// linkedFromApp says the installed package is a symlink to app code.
+func linkedFromApp(from, specifier string) bool {
+	name, _ := packageName(specifier)
+	dir := findUp(filepath.Dir(from), filepath.Join("node_modules", name))
+	if dir == "" {
+		return false
+	}
+	real, err := filepath.EvalSymlinks(dir)
+	return err != nil || !strings.Contains(filepath.ToSlash(real), "/node_modules/")
+}
+
+// DeclaredByPackage says a file only declares an installed package outside scope.
+func (p *Project) DeclaredByPackage(f *File, scope string) bool {
+	return strings.HasSuffix(f.Path, ".d.ts") && strings.Contains(filepath.ToSlash(f.Path), "/node_modules/") &&
+		!strings.HasPrefix(p.PackageOf(f.Path), scope)
+}
+
 // indirectRequire says require is used other than by calling it by name.
 func indirectRequire(f *File) bool {
 	found := false

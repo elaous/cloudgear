@@ -54,8 +54,10 @@ export function f() { return data; }`, "data.json": "{}"}, nil},
 		{"globals and locals", map[string]string{"a.ts": `export function f(a: number[]) { const total = a.length; console.log(JSON.stringify(total), Math.max(1, 2), new Map()); return total; }`}, nil},
 		{"jsx intrinsic elements", map[string]string{"a.tsx": `export function f() { return <div>x</div>; }`}, nil},
 		{"jsx namespaced attribute", map[string]string{"a.tsx": `export function f() { return <svg xlink:href="a">x</svg>; }`}, nil},
-		{"existing code file of an unhandled kind", map[string]string{"a.ts": `import { g } from "./b.mjs";
-export function f() { return g(); }`, "b.mjs": `export const g = () => process.env.X;`}, []string{"a.ts:1: ./b.mjs (import)"}},
+		{"module file is followed", map[string]string{"a.ts": `import { g } from "./b.mjs";
+export function f() { return g(); }`, "b.mjs": `export const g = () => process.env.X;`}, nil},
+		{"existing code file of an unhandled kind", map[string]string{"a.ts": `import { g } from "./b.cjs";
+export function f() { return g(); }`, "b.cjs": `module.exports = { g: () => process.env.X };`}, []string{"a.ts:1: ./b.cjs (import)"}},
 		{"literal dynamic import that is missing", map[string]string{"a.ts": `export async function f() { return (await import("./missing")).g(); }`}, []string{"a.ts:1: ./missing (dynamic import)"}},
 		{"computed dynamic import", map[string]string{"a.ts": `export async function f(n: string) { return (await import(n)).g(); }`}, []string{"a.ts:1: dynamic import (dynamic import)"}},
 		{"literal dynamic import that resolves", map[string]string{"a.ts": `export async function f() { return (await import("./b")).g(); }`, "b.ts": `export const g = () => 1;`}, nil},

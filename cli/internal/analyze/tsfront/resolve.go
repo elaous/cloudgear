@@ -248,11 +248,25 @@ func (p *Project) tryFile(path string) string {
 	return ""
 }
 
+// tryModule is the app `.mjs` file a relative import names in full.
+func (p *Project) tryModule(from, path string) string {
+	if filepath.Ext(path) != ".mjs" || !p.IsAppFile(from) || !p.IsAppFile(path) {
+		return ""
+	}
+	if st, err := os.Stat(path); err != nil || st.IsDir() {
+		return ""
+	}
+	return path
+}
+
 // Resolve returns the file a specifier names from a file, or "" when it leaves the project.
 func (p *Project) Resolve(from, specifier string) string {
 	dir := filepath.Dir(from)
 	if strings.HasPrefix(specifier, ".") {
 		path := filepath.Join(dir, specifier)
+		if module := p.tryModule(from, path); module != "" {
+			return module
+		}
 		if found := p.tryFile(path); found != "" {
 			return found
 		}

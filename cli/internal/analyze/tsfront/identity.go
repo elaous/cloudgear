@@ -580,6 +580,9 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 			if v := s.decl.Decl.ChildByField("value"); v != nil && v.Type == "union_type" {
 				return p.unionMember(v, name, depth)
 			}
+			if v := s.decl.Decl.ChildByField("value"); v != nil && v.Type == "intersection_type" {
+				return p.intersectionMember(v, name, depth)
+			}
 			body = aliasLiteral(s.decl)
 		}
 	}
@@ -635,6 +638,36 @@ func (p *Project) findMember(s *shape, name string, depth int) *member {
 		}
 	}
 	return nil
+}
+
+// intersectionMember finds a member only one readable part declares.
+func (p *Project) intersectionMember(t *Node, name string, depth int) *member {
+	var found *member
+	for _, part := range t.NamedChildren() {
+		var s *shape
+		switch part.Type {
+		case "object_type":
+			s = &shape{lit: part}
+		case "type_identifier":
+			if b := p.typeName(part); b != nil {
+				s = &shape{decl: b}
+			}
+		case "intersection_type":
+			if m := p.intersectionMember(part, name, depth+1); m != nil {
+				if found != nil {
+					return nil
+				}
+				found = m
+			}
+		}
+		if m := p.findMember(s, name, depth+1); m != nil {
+			if found != nil {
+				return nil
+			}
+			found = m
+		}
+	}
+	return found
 }
 
 // aliasLiteral is the object type a type alias names, if it names one.

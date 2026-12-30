@@ -141,10 +141,11 @@ export default async function (request, response) {
 
 ## JavaScript modules
 
-`generate` follows a relative import that names an `.mjs` file in full. A module
-whose imports cannot reach `@cloudgear/*` MAY read members of untyped values:
-the stores it uses come from its callers, where they are counted. CommonJS
-files and extensionless imports of `.js` files are not followed.
+`generate` follows a relative import that names an `.mjs` file in full. In a
+module whose imports cannot reach `@cloudgear/*`, a member of an untyped value
+grants what every declaration of that name uses, so a function MAY get more
+access than it needs. A method an installed package declares counts the same way.
+CommonJS files and extensionless imports of `.js` files are not followed.
 
 ## Runtime: `FunctionRouter`
 

@@ -264,13 +264,16 @@ func (p *Project) Resolve(from, specifier string) string {
 	dir := filepath.Dir(from)
 	if strings.HasPrefix(specifier, ".") {
 		path := filepath.Join(dir, specifier)
+		if module := p.tryModule(from, path); module != "" {
+			return module
+		}
 		if found := p.tryFile(path); found != "" {
 			return found
 		}
 		if st, err := os.Stat(path); err == nil && st.IsDir() {
 			return p.packageEntry(path, ".")
 		}
-		return p.tryModule(from, path)
+		return ""
 	}
 	if cfgPath := findUp(dir, "tsconfig.json"); cfgPath != "" {
 		cfg := p.config(cfgPath)

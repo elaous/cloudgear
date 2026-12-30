@@ -170,8 +170,19 @@ func (p *Project) ModuleWithout(f *File, scope string) bool {
 
 // PackageWithout says an import takes an installed package that cannot lead under scope.
 func (p *Project) PackageWithout(from, specifier, scope string) bool {
-	return p.IsExternalModule(from, specifier) && !p.IsProjectSpecifier(from, specifier) &&
+	return p.IsExternalModule(from, specifier) && !p.IsProjectSpecifier(from, specifier) && !linkedFromApp(from, specifier) &&
 		!strings.HasPrefix(specifier, scope) && !dependsOn(filepath.Dir(from), specifier, scope)
+}
+
+// linkedFromApp says the installed package is a symlink to app code.
+func linkedFromApp(from, specifier string) bool {
+	name, _ := packageName(specifier)
+	dir := findUp(filepath.Dir(from), filepath.Join("node_modules", name))
+	if dir == "" {
+		return false
+	}
+	real, err := filepath.EvalSymlinks(dir)
+	return err != nil || !strings.Contains(filepath.ToSlash(real), "/node_modules/")
 }
 
 // DeclaredByPackage says a file only declares an installed package outside scope.

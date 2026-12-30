@@ -48,7 +48,7 @@ func (a *Analyzer) readFromLoader(access *tsfront.Node) bool {
 
 // sharedPattern declines a pattern taking code from a value that may not be a loaded module.
 func (a *Analyzer) sharedPattern(n *tsfront.Node) error {
-	if n.Type != "variable_declarator" || plainDeclarator(n) || a.resourceFree || a.P.ModuleWithout(n.File, "@cloudgear/") {
+	if n.Type != "variable_declarator" || plainDeclarator(n) || a.resourceFree {
 		return nil
 	}
 	call, ok := a.loaderCallOf(n.ChildByField("value"))

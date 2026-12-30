@@ -80,3 +80,82 @@ export const other = { send: () => 1 };
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestValuesHandedToModulesKeepTheirGrants(t *testing.T) {
+	const svc = `import { sa } from "./stores.ts";
+import { run } from "./work.mjs";
+class Svc { send() { return sa.get("k"); } }
+`
+	const send = `export function run(c) { return c.send(); }`
+	handled := func(body, module string) map[string]string {
+		return map[string]string{"handler.ts": svc + helloHandler + body + " }", "work.mjs": module}
+	}
+	runReview(t, []reviewCase{
+		{"instance", handled(`return run(new Svc());`, send), "basea[read]"},
+		{"instance held in a const", handled(`const s = new Svc(); return run(s);`, send), "basea[read]"},
+		{"factory", handled(`return run(() => new Svc());`, `export function run(f) { return f().send(); }`), "basea[read]"},
+		{"array", handled(`return run([new Svc()]);`, `export function run(c) { return c[0].send(); }`), "basea[read]"},
+		{"value returned by the module", handled(`const c = run(new Svc()); return c.send();`, `export const run = (x) => x;`), "basea[read]"},
+		{"template method", map[string]string{"handler.ts": `import { sa } from "./stores.ts";
+import { Base } from "./work.mjs";
+class Job extends Base { load() { return sa.get("k"); } }
+` + helloHandler + `return new Job().handle(); }`,
+			"work.mjs": `export class Base { handle() { return this.load(); } }`,
+		}, "basea[read]"},
+		{"registered then used by a lazy table", map[string]string{"handler.ts": `import { sa } from "./stores.ts";
+import { register, run } from "./work.mjs";
+class Svc { send() { return sa.get("k"); } }
+` + helloHandler + `register(new Svc()); return run(); }`,
+			"work.mjs": `let held; export const register = (s) => { held = s; }; export const run = () => held.send();`,
+		}, "basea[read]"},
+		{"class passed in", handled(`return run(Svc);`, `export function run(C) { return new C().send(); }`), "basea[read]"},
+		{"assigned to an exported holder", map[string]string{"handler.ts": `import { sa } from "./stores.ts";
+import { holder, run } from "./work.mjs";
+class Svc { send() { return sa.get("k"); } }
+` + helloHandler + `holder.svc = new Svc(); return run(); }`,
+			"work.mjs": `export const holder = {}; export const run = () => holder.svc.send();`,
+		}, "basea[read]"},
+		{"store behind a getter", handled(`return run({ get box() { return sa; } });`, `export function run(c) { return c.box.get("k"); }`), "basea[read list write delete]"},
+		{"override of a package class method", map[string]string{
+			"node_modules/left/package.json": `{"name":"left","types":"index.d.ts"}`,
+			"node_modules/left/index.d.ts":   `export declare class Doc { create(): Promise<unknown>; }`,
+			"handler.ts": `import { sa } from "./stores.ts";
+import { Doc } from "left";
+import { run } from "./work.mjs";
+class My extends Doc { create() { return sa.get("k"); } }
+` + helloHandler + `return run(new My()); }`,
+			"work.mjs": `export function run(d) { return d.create(); }`,
+		}, "basea[read]"},
+		{"module beside a TypeScript file of the same name", map[string]string{
+			"handler.ts": `import { run } from "./work.mjs";` + "\n" + helloHandler + `return run(); }`,
+			"work.ts":    `export const run = () => 1;`,
+			"work.mjs":   `import { sa } from "./stores.ts";` + "\n" + `export const run = () => sa.get("k");`,
+		}, "basea[read]"},
+	})
+}
+
+func TestUnreadableValuesStayRefused(t *testing.T) {
+	cases := map[string]map[string]string{
+		"reassigned secret": {"handler.ts": `import { SecretStore } from "@cloudgear/secrets";
+import "./stores.ts";
+const store = new SecretStore("aws");
+const app = store.path("/p");
+export const other = { get: () => 1 };
+` + helloHandler + `let r: any = app("KEY"); r = JSON.parse("{}"); return r.get(); }`},
+		"linked workspace package used as a value": {
+			"node_modules/left":          "-> packages/left",
+			"packages/left/package.json": `{"name":"left","main":"index.ts"}`,
+			"packages/left/index.ts":     `export * from "./impl";`,
+			"packages/left/impl.ts":      `export const read = () => 1;`,
+			"handler.ts": `import "./stores.ts";
+` + helloHandler + `const lib = await import("left"); return { lib }; }`,
+		},
+	}
+	for name, files := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, err := analyzeFiles(t, files); err == nil || !strings.Contains(err.Error(), "not supported") {
+				t.Fatalf("err = %v", err)
+			}
+		})
+	}
+}

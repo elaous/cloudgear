@@ -1104,6 +1104,9 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 				// A module namespace used as a value may reach any of its members, so all of them count as used here.
 				exports, ok := a.P.NamespaceTarget(b)
 				if !ok {
+					if a.P.PackageWithout(b.File.Path, b.Import.Specifier, "@cloudgear/") {
+						return nil, nil
+					}
 					return nil, unsupported("a module namespace used as a value (%s)", a.where(n))
 				}
 				var decls []*tsfront.Node
@@ -1162,7 +1165,7 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 		if m == nil {
 			// The receiver's type is unknown. If project code declares something by this name, the checker may
 			// know a declaration this cannot find, and any store it uses would be missed.
-			if !a.resourceFree && !a.readFromLoader(parent) && a.declaredName(n.Text()) {
+			if !a.resourceFree && !a.P.ModuleWithout(n.File, "@cloudgear/") && !a.readFromLoader(parent) && !a.readsSecret(parent) && !a.returnedByModule(parent.ChildByField("object")) && a.declaredName(n.Text()) {
 				return nil, unsupported("%q on a receiver whose type cannot be read (%s)", n.Text(), a.where(n))
 			}
 			return nil, nil
@@ -1171,6 +1174,9 @@ func (a *Analyzer) usageDeclarations(n *tsfront.Node) ([]*tsfront.Node, error) {
 		case m.Type == "shorthand_property_identifier":
 			return a.bindingDecls(a.P.Reference(m)), nil
 		case m.Type == "method_signature" && m.Parent != nil && m.Parent.Type == "class_body":
+			if a.P.DeclaredByPackage(m.File, "@cloudgear/") {
+				return nil, nil
+			}
 			return nil, unsupported("an overloaded method (%s)", a.where(n))
 		}
 		decls := []*tsfront.Node{m}
@@ -1233,6 +1239,33 @@ func (a *Analyzer) declaredName(name string) bool {
 		}
 	}
 	return a.declared[name]
+}
+
+// returnedByModule says a const holds what a resource-free module returned.
+func (a *Analyzer) returnedByModule(object *tsfront.Node) bool {
+	if object == nil || object.Type != "identifier" {
+		return false
+	}
+	binding := a.P.Reference(object)
+	if binding == nil || binding.Decl == nil || binding.Decl.Type != "variable_declarator" || !plainDeclarator(binding.Decl) ||
+		binding.Decl.Parent == nil || !binding.Decl.Parent.HasChildOfType("const") {
+		return false
+	}
+	value := tsfront.Unwrapped(binding.Decl.ChildByField("value"))
+	if value != nil && value.Type == "await_expression" && len(value.NamedChildren()) == 1 {
+		value = tsfront.Unwrapped(value.NamedChildren()[0])
+	}
+	if value == nil || value.Type != "call_expression" {
+		return false
+	}
+	for value != nil && value.Type == "call_expression" {
+		value = tsfront.Unwrapped(value.ChildByField("function"))
+	}
+	if value == nil || value.Type != "identifier" {
+		return false
+	}
+	callee := a.P.Ultimate(a.P.Reference(value))
+	return callee != nil && callee.File != nil && a.P.ModuleWithout(callee.File, "@cloudgear/")
 }
 
 // plainLiteral is a value that cannot hold code or a store.

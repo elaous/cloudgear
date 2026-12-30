@@ -139,6 +139,13 @@ export default async function (request, response) {
   gets a synthetic `POST https://schedule.invalid/` request whose body is the
   schedule input.
 
+## JavaScript modules
+
+`generate` follows a relative import that names an `.mjs` file in full. A module
+whose imports cannot reach `@cloudgear/*` MAY read members of untyped values:
+the stores it uses come from its callers, where they are counted. CommonJS
+files and extensionless imports of `.js` files are not followed.
+
 ## Runtime: `FunctionRouter`
 
 `new FunctionRouter(provider, options)` takes `authenticated: "iam" | "none"`

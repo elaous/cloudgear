@@ -248,6 +248,17 @@ func (p *Project) tryFile(path string) string {
 	return ""
 }
 
+// tryModule is the app `.mjs` file a relative import names in full.
+func (p *Project) tryModule(from, path string) string {
+	if filepath.Ext(path) != ".mjs" || !p.IsAppFile(from) || !p.IsAppFile(path) {
+		return ""
+	}
+	if st, err := os.Stat(path); err != nil || st.IsDir() {
+		return ""
+	}
+	return path
+}
+
 // Resolve returns the file a specifier names from a file, or "" when it leaves the project.
 func (p *Project) Resolve(from, specifier string) string {
 	dir := filepath.Dir(from)
@@ -259,7 +270,7 @@ func (p *Project) Resolve(from, specifier string) string {
 		if st, err := os.Stat(path); err == nil && st.IsDir() {
 			return p.packageEntry(path, ".")
 		}
-		return ""
+		return p.tryModule(from, path)
 	}
 	if cfgPath := findUp(dir, "tsconfig.json"); cfgPath != "" {
 		cfg := p.config(cfgPath)

@@ -12,7 +12,7 @@ var legend = []graph.LegendItem{
 	{Class: "counted", Text: "known from code"},
 	{Class: "looped", Text: "code, in a loop"},
 	{Class: "trigger", Text: "configuration"},
-	{Class: "uncounted", Text: "permission only"},
+	{Class: "uncounted", Text: "allowed, no call counted"},
 	{Class: "named", Text: "a setting names it"},
 }
 
@@ -67,7 +67,8 @@ func drawing(m Map, title, arrow string, keep map[string]bool) graph.Graph {
 			}
 			known = append(known, title)
 			for _, line := range l.Lines {
-				e.Lines = append(e.Lines, shorten(line, 40))
+				// A longer label would run under the next column.
+				e.Lines = append(e.Lines, shorten(line, 24))
 			}
 		}
 		e.Style, e.Title = styles[best], strings.Join(known, "\n")

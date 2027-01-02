@@ -3,6 +3,7 @@ package graph
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 )
@@ -106,6 +107,7 @@ const (
 	rowGap     = 20
 	columnGap  = 170
 	lineHeight = 14
+	labelGap   = 2
 	charWidth  = 6.6
 	labelChars = 30
 )
@@ -199,27 +201,38 @@ func layout(g Graph) ([]placed, int, int) {
 		}
 	}
 	width := 2*margin + max(1, len(used))*nodeWidth + max(0, len(used)-1)*columnGap
-	if sameColumn(g) {
-		width += columnGap / 2
-	}
+	width = max(width, sameColumnRight(g, out)+margin)
 	height := margin + titleSpace + rows*(nodeHeight+rowGap)
 	return out, width, height
 }
 
-// sameColumn reports an edge that bulges out to the right.
-func sameColumn(g Graph) bool {
-	kinds := make(map[string]int, len(g.Nodes))
-	for _, n := range g.Nodes {
-		kinds[n.ID] = column[n.Kind]
+// sameColumnRight is how far the edges within a column and their labels reach.
+func sameColumnRight(g Graph, nodes []placed) int {
+	xs := make(map[string]float64, len(nodes))
+	for _, n := range nodes {
+		xs[n.ID] = n.x
 	}
+	right := 0.0
 	for _, e := range g.Edges {
-		from, ok := kinds[e.From]
-		to, found := kinds[e.To]
+		from, ok := xs[e.From]
+		to, found := xs[e.To]
 		if ok && found && from == to {
-			return true
+			reach := float64(columnGap) / 2
+			if len(e.Lines) > 0 {
+				reach = max(reach, labelGap+labelWidth(e.Lines))
+			}
+			right = max(right, from+nodeWidth+reach)
 		}
 	}
-	return false
+	return int(math.Ceil(right))
+}
+
+func labelWidth(lines []string) float64 {
+	longest := 0
+	for _, l := range lines {
+		longest = max(longest, len([]rune(l)))
+	}
+	return float64(longest)*charWidth + 8
 }
 
 // orderByNeighbors sorts nodes by the mean row of what they connect to; stable for ties.
@@ -291,14 +304,10 @@ func drawEdge(b *strings.Builder, e Edge, from, to *placed, arrow string) {
 		num(x1), num(y1), num(c1), num(y1), num(c2), num(y2), num(x2), num(y2), arrow)
 	if len(e.Lines) > 0 {
 		cx, cy := (x1+x2)/2, (y1+y2)/2
+		w := labelWidth(e.Lines)
 		if to.x == from.x {
-			cx = x1 + columnGap*3/8
+			cx = x1 + labelGap + w/2
 		}
-		longest := 0
-		for _, l := range e.Lines {
-			longest = max(longest, len([]rune(l)))
-		}
-		w := float64(longest)*charWidth + 8
 		h := float64(len(e.Lines)*lineHeight) + 4
 		fmt.Fprintf(b, `<rect class="tag" x="%s" y="%s" width="%s" height="%s" rx="3"/>`, num(cx-w/2), num(cy-h/2), num(w), num(h))
 		for i, l := range e.Lines {

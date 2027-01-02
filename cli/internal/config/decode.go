@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/jsonx"
 	"github.com/elaous/cloudgear/cli/internal/prototxt"
@@ -22,11 +23,14 @@ var repeated = map[string]bool{
 
 // Read decodes a config without validating names, so ${NAME} may remain.
 func Read(text string) (*Config, error) {
+	return read(text, &decoder{lenient: true})
+}
+
+func read(text string, d *decoder) (*Config, error) {
 	raw, err := prototxt.ParseRepeated(text, repeated)
 	if err != nil {
 		return nil, err
 	}
-	d := &decoder{}
 	cfg := d.config(message{raw})
 	if d.err != nil {
 		return nil, d.err
@@ -36,7 +40,7 @@ func Read(text string) (*Config, error) {
 
 // Decode parses and validates a config exactly as decodeConfig does.
 func Decode(text string) (*Config, error) {
-	cfg, err := Read(text)
+	cfg, err := read(text, &decoder{})
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +173,11 @@ func (m message) number(name string, fallback int) int {
 	return int(f)
 }
 
-type decoder struct{ err error }
+type decoder struct {
+	err error
+	// lenient skips checks that a ${NAME} would fail.
+	lenient bool
+}
 
 func (d *decoder) fail(format string, args ...any) {
 	if d.err == nil {
@@ -374,6 +382,13 @@ func (d *decoder) secretRef(raw message) SecretRef {
 		return SecretRef{}
 	}
 	path := d.str(raw, "path")
+	if d.lenient {
+		provider := "aws"
+		if v, ok := raw.get("provider"); ok {
+			provider = text(v)
+		}
+		return SecretRef{Provider: provider, Service: service, Region: raw.optT("region"), KMSKey: raw.optT("kms_key"), Path: strings.TrimRight(path, "/"), Name: raw.opt("name")}
+	}
 	prefix, all, err := parseSecretPath(path)
 	if err != nil {
 		d.fail("%s", err)

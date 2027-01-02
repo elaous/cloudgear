@@ -2,6 +2,7 @@ package appmap
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/elaous/cloudgear/cli/internal/config"
@@ -41,12 +42,12 @@ func FromConfig(cfg *config.Config, data graph.Data) Map {
 	b.m.Apps = []string{cfg.Project}
 	b.resources()
 	b.edges()
-	calls := map[string][]graph.Call{}
+	made := map[string]graph.FunctionData{}
 	for _, f := range data.Functions {
-		calls[f.Name] = f.Calls
+		made[f.Name] = f
 	}
 	for _, f := range cfg.Function {
-		b.function(f, calls[f.Name])
+		b.function(f, made[f.Name].Calls, made[f.Name].Uncounted)
 	}
 	return b.m
 }
@@ -54,6 +55,14 @@ func FromConfig(cfg *config.Config, data graph.Data) Map {
 func (b *appBuilder) own(r Resource) string {
 	r.Apps = []string{b.cfg.Project}
 	return b.add(r)
+}
+
+// region is a resource's own, else the app's where they share a provider.
+func (b *appBuilder) region(provider, own string) string {
+	if own == "" && provider == b.cfg.Provider {
+		return b.cfg.Region
+	}
+	return own
 }
 
 func (b *appBuilder) resources() {
@@ -69,11 +78,8 @@ func (b *appBuilder) resources() {
 		if kind == graph.Blob {
 			name = r.PhysicalName
 		}
-		region := r.Region
-		if region == "" {
-			region = b.cfg.Region
-		}
-		b.byName[r.Name] = b.own(Resource{Kind: kind, Name: name, Physical: r.PhysicalName, Provider: providerOf(r.Type), Region: region, Dry: r.Dry})
+		provider := providerOf(r.Type)
+		b.byName[r.Name] = b.own(Resource{Kind: kind, Name: name, Physical: r.PhysicalName, Provider: provider, Region: b.region(provider, r.Region), Dry: r.Dry})
 	}
 }
 
@@ -102,17 +108,13 @@ func (b *appBuilder) edges() {
 		b.origins(id, api.Attached)
 	}
 	for _, m := range b.cfg.Mailer {
-		region := m.Region
-		if region == "" {
-			region = b.cfg.Region
-		}
-		id := b.own(Resource{Kind: graph.Mailer, Name: m.Domain, Provider: m.Provider, Region: region})
+		id := b.own(Resource{Kind: graph.Mailer, Name: m.Domain, Provider: m.Provider, Region: b.region(m.Provider, m.Region)})
 		b.byName["mailer."+m.Domain] = id
 		b.link(id, b.zones[m.DNS.Zone], Configuration, false)
 	}
 }
 
-func (b *appBuilder) function(f config.Function, calls []graph.Call) {
+func (b *appBuilder) function(f config.Function, calls []graph.Call, uncounted []string) {
 	id := b.own(Resource{Kind: graph.Function, Name: f.Name, Physical: f.PhysicalName, Provider: providerOf(f.Type), Region: b.cfg.Region})
 	api := ""
 	if b.cfg.API != nil {
@@ -143,6 +145,7 @@ func (b *appBuilder) function(f config.Function, calls []graph.Call) {
 
 	b.secrets(id, f, calls)
 	linked := map[string]bool{}
+	counted := map[string]bool{}
 	for _, c := range calls {
 		name := c.Resource
 		switch c.Kind {
@@ -159,15 +162,19 @@ func (b *appBuilder) function(f config.Function, calls []graph.Call) {
 		}
 		b.link(id, to, Code, c.InLoop > 0, line)
 		linked[to] = true
+		if c.Kind == "blob" && !slices.Contains(uncounted, "blob "+c.Resource) {
+			counted[to] = true
+		}
 	}
 	for _, p := range f.Permission {
 		to := b.byName[p.Resource]
 		switch {
-		case linked[to]:
-		// A blob permission without a counted call comes from a grant or a policy.
 		case strings.HasPrefix(p.Resource, "table."), strings.HasPrefix(p.Resource, "bus."), strings.HasPrefix(p.Resource, "mailer."):
-			b.link(id, to, Code, false, actions(p.Action))
-		default:
+			if !linked[to] {
+				b.link(id, to, Code, false, actions(p.Action))
+			}
+		// Calls explain the whole permission, or it is listed too.
+		case !counted[to]:
 			b.link(id, to, Permission, false, strings.TrimSpace(p.Path+" "+actions(p.Action)))
 		}
 		linked[to] = true
@@ -213,7 +220,7 @@ func (b *appBuilder) secrets(id string, f config.Function, calls []graph.Call) {
 		if s.All || s.Name == "" {
 			name = s.Path + "/*"
 		}
-		to := b.own(Resource{Kind: graph.Secret, Name: name, Provider: s.Provider, Service: s.Service, Region: s.Region})
+		to := b.own(Resource{Kind: graph.Secret, Name: name, Provider: s.Provider, Service: s.Service, Region: b.region(s.Provider, s.Region)})
 		switch {
 		case len(read[name]) > 0:
 			for _, c := range read[name] {

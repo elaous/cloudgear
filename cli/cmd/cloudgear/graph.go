@@ -84,7 +84,7 @@ func runGraph(opts options, args []string, out, warn io.Writer) error {
 	for _, note := range joined.Notes {
 		fmt.Fprintf(warn, "warning: %s\n", note)
 	}
-	fmt.Fprintf(out, "Joined %d apps: %d resources (%d shared), %d links. Wrote cloudgear.map.json, .svg and .html to %s\n",
+	fmt.Fprintf(out, "Apps: %d, resources: %d (%d shared), links: %d. Wrote cloudgear.map.json, .svg and .html to %s\n",
 		len(joined.Apps), len(joined.Resources), shared, len(joined.Links), dir)
 	return nil
 }

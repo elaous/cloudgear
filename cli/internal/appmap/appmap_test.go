@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -129,10 +130,10 @@ func TestOneAppListsEveryLinkAndHowItIsKnown(t *testing.T) {
 		order + " > " + files + " [permission] /in/ GetObject",
 		order + " > " + events + " [code] PutEvents",
 		order + " > cache:aws:us-east-1:shop-sessions [code]",
-		order + " > secret:aws:ssm::/shop/TOKEN [configuration] env TOKEN",
+		order + " > secret:aws:ssm:us-east-1:/shop/TOKEN [configuration] env TOKEN",
 		"cdn:www.shop.example.com > " + files + " [configuration] /web/",
-		"certificate:aws::api.shop.example.com > zone:aws:shop.example.com [configuration]",
-		api + " > certificate:aws::api.shop.example.com [configuration]",
+		"certificate:shop/api.shop.example.com > zone:aws:shop.example.com [configuration]",
+		api + " > certificate:shop/api.shop.example.com [configuration]",
 	} {
 		if !slices.Contains(got, want) {
 			t.Errorf("missing %q in\n%s", want, strings.Join(got, "\n"))
@@ -298,5 +299,131 @@ func TestPageEscapesNames(t *testing.T) {
 	page := string(HTML(m))
 	if strings.Contains(page, "<img") || strings.Contains(page, "<script>") {
 		t.Errorf("unescaped:\n%s", page)
+	}
+}
+
+func small(name, region, body string) string {
+	return `project: "` + name + `" provider: "aws" region: "` + region + `" ` + body
+}
+
+func worker(body string) string {
+	return `function { name: "f" type: "@aws.Lambda" physical_name: "f" runtime: "nodejs22.x" source { file: "a" export: "f" } bundle { path: "b" sha256: "s" } ` + body + ` }`
+}
+
+func join(t *testing.T, env map[string]string, configs ...string) Map {
+	t.Helper()
+	var maps []Map
+	for _, text := range configs {
+		maps = append(maps, app(t, text, graph.Data{}, env))
+	}
+	m, err := Join(maps, "us-west-2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+func ids(m Map, kind graph.Kind) []string {
+	var out []string
+	for _, r := range m.Resources {
+		if r.Kind == kind {
+			out = append(out, r.ID)
+		}
+	}
+	return out
+}
+
+func TestSecretsAndCertificatesKeepTheirOwnPlace(t *testing.T) {
+	body := `certificate { provider: "aws" domain: "*.e.com" dns { provider: "aws" domain: "*.e.com" zone: "e.com" } } ` +
+		worker(`secret { path: "/shared" name: "TOKEN" env: "TOKEN" }`)
+	m := join(t, nil, small("a", "us-east-1", body), small("b", "eu-west-1", body))
+	want := []string{"secret:aws:ssm:us-east-1:/shared/TOKEN", "secret:aws:ssm:eu-west-1:/shared/TOKEN"}
+	if got := ids(m, graph.Secret); !slices.Equal(got, want) {
+		t.Errorf("secrets = %v", got)
+	}
+	if got := ids(m, graph.Certificate); len(got) != 2 || len(m.Notes) != 0 {
+		t.Errorf("certificates = %v, notes = %q", got, m.Notes)
+	}
+}
+
+func TestNeonDatabaseIsOneWhateverTheRegion(t *testing.T) {
+	body := `resource { name: "db.main" type: "@neon.Database" physical_name: "main" }`
+	m := join(t, nil, small("a", "us-east-1", body), small("b", "eu-west-1", body))
+	if got := ids(m, graph.Database); len(got) != 1 {
+		t.Errorf("databases = %v", got)
+	}
+	if len(m.Notes) != 1 || !strings.Contains(m.Notes[0], "created by a and b") {
+		t.Errorf("notes = %q", m.Notes)
+	}
+}
+
+func TestResourcesFileKeepsNoCredentials(t *testing.T) {
+	cfg, err := config.Read(small("a", "us-east-1", worker(
+		`options { key: "env.DB" value: "postgres://admin:hunter2@db.example.com:5432/app" } `+
+			`options { key: "env.HOOK" value: "https://hooks.example.com/services/SECRETPATH?token=abc123" } `+
+			`options { key: "env.REF" value: "postgres://u:pw0rd@${HOST}/hidden" } `+
+			`options { key: "env.OBJ" value: "s3://files/hidden/key" } `+
+			`options { key: "env.ODD" value: "postgres://u:x;hidden.word;y@odd.example.com/db" }`)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := Encode(FromConfig(cfg, graph.Data{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, secret := range []string{"hunter2", "admin", "SECRETPATH", "abc123", "pw0rd", "hidden"} {
+		if strings.Contains(string(raw), secret) {
+			t.Errorf("the file holds %q:\n%s", secret, raw)
+		}
+	}
+	for _, kept := range []string{"db.example.com", "odd.example.com", "hooks.example.com", "${HOST}", "s3://files"} {
+		if !strings.Contains(string(raw), kept) {
+			t.Errorf("the file lacks %q", kept)
+		}
+	}
+}
+
+func TestAFilledVariableMayHoldSeveralValuesAndTabs(t *testing.T) {
+	api := func(name string) string {
+		return small(name, "us-east-1", `api { provider: "aws" domain: "`+name+`.example.com" }`)
+	}
+	user := small("c", "us-east-1", worker(`options { key: "env.O" value: "${O}" }`))
+	m := join(t, map[string]string{"O": "https://u.example.com,\thttps://a.example.com/x"}, api("u"), api("a"), user)
+	got := links(m)
+	for _, want := range []string{"function:c/f > api:u.example.com [setting] env O", "function:c/f > api:a.example.com [setting] env O"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("missing %q in %v", want, got)
+		}
+	}
+}
+
+func TestWiderWildcardsAndNotResourceAreNoted(t *testing.T) {
+	for _, resource := range []string{
+		`"Resource":"arn:aws:dynamodb:us-east-1:1:*"`,
+		`"Resource":"arn:aws:dynamodb:us-east-1:1:table*"`,
+		`"Resource":"arn:aws:lambda:us-east-1:1:*"`,
+		`"Resource":"arn:aws:*:*:*:*"`,
+		`"NotResource":"arn:aws:s3:::x"`,
+	} {
+		document := strconv.Quote(`{"Statement":{"Effect":"Allow","Action":"*",` + resource + `}}`)
+		m := join(t, nil, small("a", "us-east-1", worker(`policy { name: "p" document: `+document+` }`)))
+		if len(m.Notes) != 1 {
+			t.Errorf("%s: notes = %q", resource, m.Notes)
+		}
+	}
+}
+
+func TestPermissionBesideACountedCallIsListed(t *testing.T) {
+	text := small("a", "us-east-1", `resource { name: "files" type: "@aws.S3" physical_name: "files" } `+
+		worker(`permission { resource: "files" action: "s3:GetObject" action: "s3:PutObject" }`))
+	calls := []graph.Call{{Kind: "blob", Resource: "files", Operation: "get", Count: 1}}
+	for _, c := range []struct {
+		uncounted []string
+		links     int
+	}{{nil, 1}, {[]string{"blob files"}, 2}} {
+		data := graph.Data{Functions: []graph.FunctionData{{Name: "f", Calls: calls, Uncounted: c.uncounted}}}
+		if got := links(app(t, text, data, nil)); len(got) != c.links {
+			t.Errorf("uncounted %v: %v", c.uncounted, got)
+		}
 	}
 }

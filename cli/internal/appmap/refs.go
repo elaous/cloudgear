@@ -14,13 +14,26 @@ var (
 	hostName = regexp.MustCompile(`(?i)^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$`)
 )
 
-// targets returns the words of a setting's value that may name a resource.
+var wholeRef = regexp.MustCompile(`^\$\{[A-Za-z_][A-Za-z0-9_]*\}$`)
+
+// password matches URL credentials, which may hold separators.
+var password = regexp.MustCompile(`://[^/?#\s]*:[^/?#\s]*@`)
+
+// targets returns what a setting's value may name, without credentials or paths.
 func targets(value string) []string {
+	value = password.ReplaceAllString(value, "://")
 	var out []string
 	for _, token := range strings.FieldsFunc(value, func(r rune) bool { return strings.ContainsRune(" \t,;\"'()[]<>=|", r) }) {
-		// A reference is read once the join has its value.
-		if strings.HasPrefix(token, "arn:") || strings.HasPrefix(token, "s3://") || strings.HasPrefix(token, "gs://") || strings.Contains(token, "${") || hostOf(token) != "" {
+		switch scheme, rest, isURL := strings.Cut(token, "://"); {
+		case strings.HasPrefix(token, "arn:"):
 			out = append(out, token)
+		case isURL && (scheme == "s3" || scheme == "gs"):
+			bucket, _, _ := strings.Cut(rest, "/")
+			out = append(out, scheme+"://"+bucket)
+		default:
+			if host := hostOf(token); host != "" {
+				out = append(out, host)
+			}
 		}
 	}
 	return out
@@ -45,7 +58,8 @@ func hostOf(token string) string {
 		rest = host
 	}
 	rest = strings.TrimSuffix(rest, ".")
-	if !hostName.MatchString(envRef.ReplaceAllString(rest, "ref")) {
+	// A lone reference is read once the join has its value.
+	if !wholeRef.MatchString(rest) && !hostName.MatchString(envRef.ReplaceAllString(rest, "ref")) {
 		return ""
 	}
 	return rest
@@ -82,9 +96,10 @@ func (o *oneOrMany) UnmarshalJSON(data []byte) error {
 }
 
 type statement struct {
-	Effect   string
-	Action   oneOrMany
-	Resource oneOrMany
+	Effect      string
+	Action      oneOrMany
+	Resource    oneOrMany
+	NotResource oneOrMany
 }
 
 func statements(document string) ([]statement, error) {
@@ -114,8 +129,11 @@ func (b *appBuilder) policies(id string, f config.Function) {
 			if s.Effect != "Allow" {
 				continue
 			}
+			if len(s.NotResource) > 0 {
+				b.m.Notes = append(b.m.Notes, fmt.Sprintf("%s/%s: policy %q allows all but a NotResource list, which is not drawn as links", b.cfg.Project, f.Name, p.Name))
+			}
 			for _, resource := range s.Resource {
-				if resource == "*" || strings.HasPrefix(resource, "arn:") {
+				if resource == "*" || strings.HasPrefix(resource, "arn:") || strings.HasPrefix(resource, "${") {
 					b.m.Refs = append(b.m.Refs, Ref{From: id, Via: Permission, Target: resource, Line: actions(s.Action)})
 				}
 			}

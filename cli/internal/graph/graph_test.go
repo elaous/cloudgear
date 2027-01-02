@@ -155,3 +155,24 @@ func TestDataExpandsEnvReferences(t *testing.T) {
 		t.Errorf("got %+v", got)
 	}
 }
+
+func TestSVGHoldsALabelBesideItsColumn(t *testing.T) {
+	out := string(SVG(Graph{
+		Nodes:  []Node{{ID: "a", Kind: Function, Label: "a"}, {ID: "b", Kind: Function, Label: "b"}},
+		Edges:  []Edge{{From: "a", To: "b", Lines: []string{strings.Repeat("x", 24)}}},
+		Legend: []LegendItem{{Class: "counted", Text: "c"}},
+	}))
+	number := func(pattern string) float64 {
+		m := regexp.MustCompile(pattern).FindStringSubmatch(out)
+		if m == nil {
+			t.Fatalf("no %s in %s", pattern, out)
+		}
+		v, _ := strconv.ParseFloat(m[1], 64)
+		return v
+	}
+	width := number(`<svg [^>]*width="([0-9.]+)"`)
+	left, tag := number(`<rect class="tag" x="([0-9.]+)"`), number(`<rect class="tag" [^>]*width="([0-9.]+)"`)
+	if left < float64(margin+nodeWidth) || left+tag > width {
+		t.Errorf("label spans %v to %v in %v", left, left+tag, width)
+	}
+}

@@ -48,17 +48,37 @@ func Expand(text string, lookup func(string) (string, bool)) (string, error) {
 			i++
 		}
 	}
-	if len(unset) > 0 {
-		return "", fmt.Errorf("cloudgear config: environment variable %s referenced as ${NAME} is unset or empty; export it before running", names(unset))
-	}
-	if len(invalid) > 0 {
-		return "", fmt.Errorf("cloudgear config: environment variable %s contains a line break", names(invalid))
+	if err := refusal(unset, invalid); err != nil {
+		return "", err
 	}
 	return out.String(), nil
 }
 
+func refusal(unset, invalid []string) error {
+	if len(unset) > 0 {
+		return fmt.Errorf("cloudgear config: environment variable %s referenced as ${NAME} is unset or empty; export it before running", names(unset))
+	}
+	if len(invalid) > 0 {
+		return fmt.Errorf("cloudgear config: environment variable %s contains a line break", names(invalid))
+	}
+	return nil
+}
+
 func expandString(body string, quote byte, lookup func(string) (string, bool), unset, invalid *[]string) string {
 	escape := strings.NewReplacer(`\`, `\\`, string(quote), `\`+string(quote))
+	return fill(body, escape.Replace, lookup, unset, invalid)
+}
+
+// ExpandValues fills the references of decoded values in place.
+func ExpandValues(values []*string, lookup func(string) (string, bool)) error {
+	var unset, invalid []string
+	for _, v := range values {
+		*v = fill(*v, func(s string) string { return s }, lookup, &unset, &invalid)
+	}
+	return refusal(unset, invalid)
+}
+
+func fill(body string, escape func(string) string, lookup func(string) (string, bool), unset, invalid *[]string) string {
 	var out strings.Builder
 	for i := 0; i < len(body); {
 		switch {
@@ -77,7 +97,7 @@ func expandString(body string, quote byte, lookup func(string) (string, bool), u
 				case strings.ContainsAny(value, "\r\n"):
 					*invalid = append(*invalid, m[1])
 				default:
-					out.WriteString(escape.Replace(value))
+					out.WriteString(escape(value))
 				}
 				i += len(m[0])
 				continue

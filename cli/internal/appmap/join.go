@@ -9,7 +9,7 @@ import (
 )
 
 // owned kinds can be created by only one app.
-var owned = map[graph.Kind]bool{graph.Blob: true, graph.Table: true, graph.Bus: true, graph.API: true, graph.CDN: true, graph.Certificate: true, graph.Zone: true, graph.Mailer: true}
+var owned = map[graph.Kind]bool{graph.Blob: true, graph.Table: true, graph.Bus: true, graph.API: true, graph.CDN: true, graph.Zone: true, graph.Mailer: true, graph.Database: true}
 
 // Join merges apps on the resources they name in common and resolves their references.
 // region fills the AWS resources whose app sets none.
@@ -80,9 +80,16 @@ func (b *builder) resolve(refs []Ref, index map[string]int) {
 			}
 			continue
 		}
-		for _, r := range b.m.Resources {
-			if r.ID != ref.From && names(ref.Target, r) {
-				b.link(ref.From, r.ID, ref.Via, false, ref.Line)
+		words := []string{ref.Target}
+		if ref.Via == Setting {
+			// A filled variable may hold several values.
+			words = targets(ref.Target)
+		}
+		for _, word := range words {
+			for _, r := range b.m.Resources {
+				if r.ID != ref.From && names(word, r) {
+					b.link(ref.From, r.ID, ref.Via, false, ref.Line)
+				}
 			}
 		}
 	}
@@ -131,8 +138,15 @@ func wildcard(target string) bool {
 	if !ok {
 		return false
 	}
-	_, name := arnName(a)
-	return strings.ContainsAny(name, "*?")
+	kind, name := arnName(a)
+	if kind != "" {
+		return strings.ContainsAny(name, "*?")
+	}
+	switch a.service {
+	case "s3", "dynamodb", "events", "lambda":
+		return strings.ContainsAny(a.resource, "*?")
+	}
+	return strings.ContainsAny(a.service, "*?")
 }
 
 // names reports whether a reference's target is r.

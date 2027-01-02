@@ -70,7 +70,7 @@ func Path(configPath string) string {
 }
 
 // appScoped kinds belong to one app even when names match.
-var appScoped = map[graph.Kind]bool{graph.Function: true, graph.Route: true, graph.Schedule: true, graph.Event: true}
+var appScoped = map[graph.Kind]bool{graph.Function: true, graph.Route: true, graph.Schedule: true, graph.Event: true, graph.Certificate: true}
 
 func identify(r Resource) string {
 	parts := []string{string(r.Kind)}
@@ -109,12 +109,8 @@ func Encode(m Map) ([]byte, error) {
 
 // Decode reads one app's resources file, filling ${NAME} as the config loader does.
 func Decode(data []byte, lookup func(string) (string, bool)) (Map, error) {
-	text, err := config.Expand(string(data), lookup)
-	if err != nil {
-		return Map{}, err
-	}
 	var m Map
-	if err := json.Unmarshal([]byte(text), &m); err != nil {
+	if err := json.Unmarshal(data, &m); err != nil {
 		return Map{}, err
 	}
 	if m.Version != Version {
@@ -123,7 +119,37 @@ func Decode(data []byte, lookup func(string) (string, bool)) (Map, error) {
 	if len(m.Apps) != 1 {
 		return Map{}, fmt.Errorf("it lists %d apps, not one", len(m.Apps))
 	}
+	if err := config.ExpandValues(m.values(), lookup); err != nil {
+		return Map{}, err
+	}
 	return m, nil
+}
+
+// values points at every string that may hold a ${NAME}.
+func (m *Map) values() []*string {
+	var out []*string
+	all := func(list []string) {
+		for i := range list {
+			out = append(out, &list[i])
+		}
+	}
+	all(m.Apps)
+	all(m.Notes)
+	for i := range m.Resources {
+		r := &m.Resources[i]
+		out = append(out, &r.ID, &r.Name, &r.Physical, &r.Region)
+		all(r.Apps)
+	}
+	for i := range m.Links {
+		l := &m.Links[i]
+		out = append(out, &l.From, &l.To)
+		all(l.Lines)
+	}
+	for i := range m.Refs {
+		r := &m.Refs[i]
+		out = append(out, &r.From, &r.Target, &r.Line)
+	}
+	return out
 }
 
 type builder struct {

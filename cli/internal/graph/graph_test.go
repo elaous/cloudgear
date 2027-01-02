@@ -129,7 +129,7 @@ func TestSVGEscapesAndShortensLabels(t *testing.T) {
 
 func TestSVGFitsTheLegendWithASingleColumn(t *testing.T) {
 	out := string(SVG(Graph{Title: "t", Nodes: []Node{{ID: "function:f", Kind: Function, Label: "f"}}}))
-	want := fmt.Sprintf(`width="%d"`, 2*margin+legendWidth())
+	want := fmt.Sprintf(`width="%d"`, 2*margin+legendWidth(legendItems))
 	if !strings.Contains(out, want) {
 		t.Errorf("svg does not start %s wide", want)
 	}

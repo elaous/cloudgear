@@ -22,6 +22,14 @@ const (
 	Bus      Kind = "bus"
 	Cache    Kind = "cache"
 	Mailer   Kind = "mailer"
+
+	Database    Kind = "database"
+	Registry    Kind = "registry"
+	Stream      Kind = "stream"
+	Instance    Kind = "instance"
+	Certificate Kind = "certificate"
+	Zone        Kind = "zone"
+	Other       Kind = "resource"
 )
 
 // column places each kind left to right, from the edge to the resources.
@@ -38,6 +46,14 @@ var column = map[Kind]int{
 	Bus:      3,
 	Cache:    3,
 	Mailer:   3,
+
+	Database:    3,
+	Registry:    3,
+	Stream:      3,
+	Instance:    3,
+	Certificate: 3,
+	Zone:        3,
+	Other:       3,
 }
 
 type Node struct {
@@ -45,6 +61,8 @@ type Node struct {
 	Kind   Kind
 	Label  string
 	Detail string
+	// Shared marks a resource several apps use.
+	Shared bool
 }
 
 type Style int
@@ -58,18 +76,26 @@ const (
 	Uncounted
 	// Looped marks calls with at least one site inside a loop.
 	Looped
+	// Named marks a setting that names the other side.
+	Named
 )
 
 type Edge struct {
 	From, To string
 	Lines    []string
 	Style    Style
+	// Title is the edge's tooltip.
+	Title string
 }
 
 type Graph struct {
 	Title string
 	Nodes []Node
 	Edges []Edge
+	// Legend replaces the default legend.
+	Legend []LegendItem
+	// ArrowID names the arrow marker; empty means "arrow".
+	ArrowID string
 }
 
 const (
@@ -97,10 +123,19 @@ func SVG(g Graph) []byte {
 		byID[nodes[i].ID] = &nodes[i]
 	}
 	height += legendHeight
+	legend := g.Legend
+	if legend == nil {
+		legend = legendItems
+	}
+	width = max(width, 2*margin+legendWidth(legend))
+	arrow := g.ArrowID
+	if arrow == "" {
+		arrow = "arrow"
+	}
 
 	var b strings.Builder
 	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" font-family="system-ui, -apple-system, sans-serif" font-size="12">`+"\n", width, height, width, height)
-	b.WriteString(style)
+	b.WriteString(strings.Replace(style, `id="arrow"`, `id="`+arrow+`"`, 1))
 	fmt.Fprintf(&b, `<rect class="bg" width="%d" height="%d"/>`+"\n", width, height)
 	fmt.Fprintf(&b, `<text class="title" x="%d" y="%d">%s</text>`+"\n", margin, margin+14, escape(g.Title))
 
@@ -109,12 +144,12 @@ func SVG(g Graph) []byte {
 		if from == nil || to == nil {
 			continue
 		}
-		drawEdge(&b, e, from, to)
+		drawEdge(&b, e, from, to, arrow)
 	}
 	for _, n := range nodes {
 		drawNode(&b, n)
 	}
-	drawLegend(&b, height-legendHeight)
+	drawLegend(&b, height-legendHeight, legend)
 	b.WriteString("</svg>\n")
 	return []byte(b.String())
 }
@@ -164,9 +199,27 @@ func layout(g Graph) ([]placed, int, int) {
 		}
 	}
 	width := 2*margin + max(1, len(used))*nodeWidth + max(0, len(used)-1)*columnGap
-	width = max(width, 2*margin+legendWidth())
+	if sameColumn(g) {
+		width += columnGap / 2
+	}
 	height := margin + titleSpace + rows*(nodeHeight+rowGap)
 	return out, width, height
+}
+
+// sameColumn reports an edge that bulges out to the right.
+func sameColumn(g Graph) bool {
+	kinds := make(map[string]int, len(g.Nodes))
+	for _, n := range g.Nodes {
+		kinds[n.ID] = column[n.Kind]
+	}
+	for _, e := range g.Edges {
+		from, ok := kinds[e.From]
+		to, found := kinds[e.To]
+		if ok && found && from == to {
+			return true
+		}
+	}
+	return false
 }
 
 // orderByNeighbors sorts nodes by the mean row of what they connect to; stable for ties.
@@ -194,7 +247,11 @@ func orderByNeighbors(list []Node, edges []Edge, row map[string]float64, outgoin
 }
 
 func drawNode(b *strings.Builder, n placed) {
-	fmt.Fprintf(b, `<g class="node %s"><title>%s</title>`, n.Kind, escape(titleOf(n.Node)))
+	class := string(n.Kind)
+	if n.Shared {
+		class += " shared"
+	}
+	fmt.Fprintf(b, `<g class="node %s"><title>%s</title>`, class, escape(titleOf(n.Node)))
 	fmt.Fprintf(b, `<rect x="%s" y="%s" width="%d" height="%d" rx="6"/>`, num(n.x), num(n.y), nodeWidth, nodeHeight)
 	fmt.Fprintf(b, `<text class="kind" x="%s" y="%s">%s</text>`, num(n.x+10), num(n.y+16), n.Kind)
 	fmt.Fprintf(b, `<text class="label" x="%s" y="%s">%s</text>`, num(n.x+10), num(n.y+33), escape(shorten(n.Label, labelChars)))
@@ -211,16 +268,32 @@ func titleOf(n Node) string {
 	return n.Label + " (" + n.Detail + ")"
 }
 
-var edgeClass = map[Style]string{Trigger: "trigger", Counted: "counted", Looped: "looped", Uncounted: "uncounted"}
+var edgeClass = map[Style]string{Trigger: "trigger", Counted: "counted", Looped: "looped", Uncounted: "uncounted", Named: "named"}
 
-func drawEdge(b *strings.Builder, e Edge, from, to *placed) {
+func drawEdge(b *strings.Builder, e Edge, from, to *placed, arrow string) {
 	x1, y1 := from.x+nodeWidth, from.y+nodeHeight/2
 	x2, y2 := to.x, to.y+nodeHeight/2
-	bend := (x2 - x1) / 2
-	fmt.Fprintf(b, `<g class="edge %s"><path d="M%s %s C%s %s %s %s %s %s" marker-end="url(#arrow)"/>`,
-		edgeClass[e.Style], num(x1), num(y1), num(x1+bend), num(y1), num(x2-bend), num(y2), num(x2), num(y2))
+	switch {
+	case to.x < from.x:
+		x1, x2 = from.x, to.x+nodeWidth
+	case to.x == from.x:
+		x2 = to.x + nodeWidth
+	}
+	c1, c2 := x1+(x2-x1)/2, x2-(x2-x1)/2
+	if to.x == from.x {
+		c1, c2 = x1+columnGap/2, x2+columnGap/2
+	}
+	fmt.Fprintf(b, `<g class="edge %s">`, edgeClass[e.Style])
+	if e.Title != "" {
+		fmt.Fprintf(b, `<title>%s</title>`, escape(e.Title))
+	}
+	fmt.Fprintf(b, `<path d="M%s %s C%s %s %s %s %s %s" marker-end="url(#%s)"/>`,
+		num(x1), num(y1), num(c1), num(y1), num(c2), num(y2), num(x2), num(y2), arrow)
 	if len(e.Lines) > 0 {
 		cx, cy := (x1+x2)/2, (y1+y2)/2
+		if to.x == from.x {
+			cx = x1 + columnGap*3/8
+		}
 		longest := 0
 		for _, l := range e.Lines {
 			longest = max(longest, len([]rune(l)))
@@ -237,7 +310,10 @@ func drawEdge(b *strings.Builder, e Edge, from, to *placed) {
 
 const legendHeight = 36
 
-var legendItems = []struct{ class, text string }{
+// LegendItem explains one edge class.
+type LegendItem struct{ Class, Text string }
+
+var legendItems = []LegendItem{
 	{"trigger", "invokes or serves"},
 	{"counted", "calls per invocation (call sites)"},
 	{"uncounted", "not all calls counted"},
@@ -246,20 +322,20 @@ var legendItems = []struct{ class, text string }{
 
 func legendItemWidth(text string) int { return 34 + int(float64(len(text))*charWidth) + 24 }
 
-func legendWidth() int {
+func legendWidth(items []LegendItem) int {
 	w := 0
-	for _, it := range legendItems {
-		w += legendItemWidth(it.text)
+	for _, it := range items {
+		w += legendItemWidth(it.Text)
 	}
 	return w
 }
 
-func drawLegend(b *strings.Builder, y int) {
+func drawLegend(b *strings.Builder, y int, items []LegendItem) {
 	x := margin
 	b.WriteString(`<g class="legend">`)
-	for _, it := range legendItems {
-		fmt.Fprintf(b, `<g class="edge %s"><path d="M%d %d h28"/></g><text x="%d" y="%d">%s</text>`, it.class, x, y+14, x+34, y+18, it.text)
-		x += legendItemWidth(it.text)
+	for _, it := range items {
+		fmt.Fprintf(b, `<g class="edge %s"><path d="M%d %d h28"/></g><text x="%d" y="%d">%s</text>`, it.Class, x, y+14, x+34, y+18, escape(it.Text))
+		x += legendItemWidth(it.Text)
 	}
 	b.WriteString("</g>\n")
 }
@@ -273,17 +349,19 @@ text{fill:#1f2328}
 .node .kind{font-size:10px;fill:#57606a;text-transform:uppercase;letter-spacing:.05em}
 .node .label{font-weight:600}
 .node .detail{font-size:10px;fill:#57606a}
-.api rect,.cdn rect{fill:#eef1f4;stroke:#8c959f}
+.api rect,.cdn rect,.certificate rect,.zone rect,.resource rect{fill:#eef1f4;stroke:#8c959f}
 .route rect,.schedule rect,.event rect{fill:#ddf4ff;stroke:#54aeff}
 .function rect{fill:#fbefff;stroke:#c297ff}
-.blob rect,.table rect{fill:#dafbe1;stroke:#4ac26b}
+.blob rect,.table rect,.database rect,.stream rect,.registry rect,.instance rect{fill:#dafbe1;stroke:#4ac26b}
 .secret rect{fill:#fff8c5;stroke:#d4a72c}
 .bus rect,.cache rect,.mailer rect{fill:#ffebe9;stroke:#ff8182}
+.shared rect{stroke-width:3}
 .edge path{fill:none;stroke-width:1.5}
 .trigger path{stroke:#54aeff;stroke-width:1}
 .counted path{stroke:#57606a}
 .looped path{stroke:#bc4c00;stroke-dasharray:6 3}
 .uncounted path{stroke:#8c959f;stroke-dasharray:2 3}
+.named path{stroke:#8250df;stroke-dasharray:8 4}
 .tag{fill:#ffffff;stroke:#d0d7de}
 .edge text{font-size:11px}
 .looped text{fill:#bc4c00}
@@ -293,10 +371,10 @@ text{fill:#1f2328}
 .bg{fill:#0d1117}
 text{fill:#e6edf3}
 .node .kind,.node .detail,.legend text,.uncounted text{fill:#8b949e}
-.api rect,.cdn rect{fill:#161b22;stroke:#6e7681}
+.api rect,.cdn rect,.certificate rect,.zone rect,.resource rect{fill:#161b22;stroke:#6e7681}
 .route rect,.schedule rect,.event rect{fill:#0c2d4a;stroke:#388bfd}
 .function rect{fill:#2b1747;stroke:#a371f7}
-.blob rect,.table rect{fill:#0f2e1a;stroke:#3fb950}
+.blob rect,.table rect,.database rect,.stream rect,.registry rect,.instance rect{fill:#0f2e1a;stroke:#3fb950}
 .secret rect{fill:#2e2608;stroke:#d29922}
 .bus rect,.cache rect,.mailer rect{fill:#3a1414;stroke:#f85149}
 .trigger path{stroke:#388bfd}
@@ -304,6 +382,7 @@ text{fill:#e6edf3}
 .looped path{stroke:#f0883e}
 .looped text{fill:#f0883e}
 .uncounted path{stroke:#6e7681}
+.named path{stroke:#a371f7}
 .tag{fill:#0d1117;stroke:#30363d}
 }
 </style>

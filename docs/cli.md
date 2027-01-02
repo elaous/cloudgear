@@ -8,6 +8,7 @@ Every `cloudgear` command and option. `cloudgear --help` prints the same list. F
 cloudgear init               # write a starter setup.ts
 cloudgear generate main.ts   # analyze the app -> cloudgear.prototxt, cloudgear.graph.svg + function bundles
 cloudgear cost               # price the config and the store calls, as JSON (see cost.md)
+cloudgear graph app-a app-b  # join several apps into one resource graph (see graph.md)
 cloudgear plan               # diff the config against .cloudgear/state.json
 cloudgear apply              # create/update/delete cloud resources
 cloudgear import <name> [id] # adopt an existing resource instead of creating it
@@ -27,7 +28,7 @@ whole program, so its directory MUST NOT already have a `main` function.
 
 `generate` writes the
 config (`cloudgear.prototxt`), the resource graph (`cloudgear.graph.svg`) and its call counts
-(`cloudgear.graph.json`), adds the variables the functions
+(`cloudgear.graph.json`) and its resources and links (`cloudgear.resources.json`, see [graph.md](graph.md)), adds the variables the functions
 read to `local.env`, and writes the function bundles under `.cloudgear/build/`; `apply` keeps `.cloudgear/state.json` and
 `.cloudgear/endpoints.json` next to the config. Try it on the example app:
 
@@ -59,7 +60,7 @@ Options (the command an option applies to is in parentheses):
 | `--dns-server <ip>` | Resolver for the DNS check (`check-dns`, `apply`; default: the system's) |
 | `--domain <cdn domain>` | Which CDN to invalidate when the app has several (`invalidate`) |
 | `--arn <arn>`, `--all` | What `import` adopts (see [import.md](import.md)); with `dump-distributions`, `--all` means every distribution that has an alias |
-| `--dir <dir>` | Where `dump-distributions` writes, relative to the current directory (default `.cloudgear/distributions`) |
+| `--dir <dir>` | Where `dump-distributions` writes, relative to the current directory (default `.cloudgear/distributions`), and where `graph` writes (default: the current directory) |
 | `--from-envfile <file>`, `--allow-unignored`, `--path <path>`, `--all` | Options of `secrets set` (see [secrets.md](secrets.md)) |
 | `--write-policies <dir>` | Also write the IAM policies of imported functions' roles and bucket policies there as JSON (`import`) |
 | `--state <url>` | Keep state in S3: `s3://<bucket>/<prefix>[?region=<region>]` (default `$CLOUDGEAR_STATE`, then `.cloudgear/state.json`; see [state.md](state.md)) |

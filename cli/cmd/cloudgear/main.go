@@ -12,7 +12,9 @@ import (
 
 	"github.com/elaous/cloudgear/cli/internal/analyze"
 	"github.com/elaous/cloudgear/cli/internal/analyze/tsfront"
+	"github.com/elaous/cloudgear/cli/internal/appmap"
 	"github.com/elaous/cloudgear/cli/internal/bundle"
+	"github.com/elaous/cloudgear/cli/internal/config"
 	_ "github.com/elaous/cloudgear/cli/internal/drivers/aws"
 	_ "github.com/elaous/cloudgear/cli/internal/drivers/gcp"
 	_ "github.com/elaous/cloudgear/cli/internal/drivers/neon"
@@ -43,6 +45,7 @@ cloudgear generate <entry.ts> [options]
 cloudgear plan [options]
 cloudgear check-dns [options]
 cloudgear cost [options]
+cloudgear graph <app dir or config>... [options]
 cloudgear apply [options]
 cloudgear destroy [options]
 cloudgear dump-distributions [domain...] [--dir <dir>] [--all]
@@ -58,6 +61,7 @@ as JSON (default: the config's CDNs); invalidate clears a CDN's cache (default: 
 secrets the app declares (NAME reads its value from stdin) and secrets list shows which are stored, never their values.
 cost prints, as JSON, what the config's always-on resources cost a month and what a million invocations of each
 function cost, from the call counts generate wrote beside the config.
+graph joins the resources generate listed for each app into cloudgear.map.json, .svg and .html.
 import adopts a bucket, function, certificate, distribution or schedule
 that already exists into the state: <name> [physical-id] for a bucket from the config's resources or any other thing
 found by name, <type> <name> (for example @aws.Certificate www.example.com) when several things share a name, --all
@@ -94,7 +98,8 @@ Options:
   --bundler <command>    Bundle functions with this shell command instead of Bun; it gets CLOUDGEAR_ENTRY (the entry
                          file) and CLOUDGEAR_OUTFILE (where it MUST write the ESM bundle)
   --allow-missing-env    Generate even if the code reads variables nothing provides
-  --dir <dir>            Where dump-distributions writes (default: .cloudgear/distributions beside the config)
+  --dir <dir>            Where dump-distributions writes (default: .cloudgear/distributions beside the config),
+                         and where graph writes (default: the current directory)
   --domain <domain>      Which CDN to invalidate when the app has several
   --from-envfile <file>  Dotenv file to load secrets from (secrets set); it MUST be git-ignored
   --allow-unignored      Load an env file git does not ignore (secrets set)
@@ -348,6 +353,8 @@ func run(args []string) error {
 		return runCheckDNS(opts)
 	case "cost":
 		return runCost(opts, os.Stdout)
+	case "graph":
+		return runGraph(opts, positionals[1:], os.Stdout, os.Stderr)
 	case "state":
 		return runState(opts, positionals[1:])
 	case "apply", "destroy":
@@ -453,6 +460,9 @@ func runGenerate(opts options, args []string) error {
 	if err := os.WriteFile(generate.GraphDataPath(configPath), data, 0o644); err != nil {
 		return err
 	}
+	if err := writeResources(configPath, res); err != nil {
+		return err
+	}
 	_ = os.Remove(strings.TrimSuffix(configPath, ".prototxt") + ".env.json")
 	var update *localenv.Update
 	skippedWarning := ""
@@ -512,4 +522,16 @@ func runGenerate(opts options, args []string) error {
 		return fmt.Errorf("%s\nPass --allow-missing-env to generate anyway.", generate.FormatMissingEnv(missing))
 	}
 	return nil
+}
+
+func writeResources(configPath string, res *generate.Result) error {
+	cfg, err := config.Read(prototxt.Encode(res.Config, generate.Header))
+	if err != nil {
+		return err
+	}
+	data, err := appmap.Encode(appmap.FromConfig(cfg, res.GraphData))
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(appmap.Path(configPath), data, 0o644)
 }

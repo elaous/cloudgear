@@ -20,8 +20,8 @@ var repeated = map[string]bool{
 	"mailer": true, "mailer.options": true, "dns_zone": true,
 }
 
-// Decode parses and validates a config exactly as decodeConfig does.
-func Decode(text string) (*Config, error) {
+// Read decodes a config without validating names, so ${NAME} may remain.
+func Read(text string) (*Config, error) {
 	raw, err := prototxt.ParseRepeated(text, repeated)
 	if err != nil {
 		return nil, err
@@ -30,6 +30,15 @@ func Decode(text string) (*Config, error) {
 	cfg := d.config(message{raw})
 	if d.err != nil {
 		return nil, d.err
+	}
+	return cfg, nil
+}
+
+// Decode parses and validates a config exactly as decodeConfig does.
+func Decode(text string) (*Config, error) {
+	cfg, err := Read(text)
+	if err != nil {
+		return nil, err
 	}
 	for _, r := range cfg.Resource {
 		if r.Type == "@aws.S3" {

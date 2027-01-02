@@ -150,6 +150,7 @@ err = uploads.PutJSON(ctx, "a.json", map[string]any{"id": 1}, "")</code></pre>
 cloudgear plan               # diff the config against .cloudgear/state.json
 cloudgear apply              # create/update/delete cloud resources
 cloudgear destroy            # tear down the resources in the state
+cloudgear graph app-a app-b  # one resource graph across several apps
 cloudgear import &lt;name&gt; [id] # adopt an existing resource instead of creating it
 cloudgear secrets set|list   # store and check the secrets the app declares
 cloudgear invalidate [path]  # clear the CDN cache</code></pre>

@@ -93,6 +93,7 @@ app, run `generate` and `plan` in [`examples/router-app`](examples/router-app) (
 | [Domains, certificates and CDNs](docs/domains-and-cdn.md) | `DNS`, `Cert` and `CDN`, serving the router through a CDN, identity on the API domain |
 | [Blob storage and static websites](docs/storage.md) | `BlobStore` and `BlobStoreWebSite` |
 | [Scheduled functions and events](docs/schedules-and-events.md) | Scheduled functions and `@cloudgear/events` |
+| [Resource graph across apps](docs/graph.md) | `cloudgear graph`: join several apps, and how each link is known |
 | [Cost estimates](docs/cost.md) | `cloudgear cost`: monthly and per-invocation prices from the config and store calls |
 | [Budget plan](docs/budget-plan.md) | Planned budgets in `plan` and `apply`; not built |
 | [Status page plan](docs/status-page-plan.md) | Planned generator for product and internal status pages; not built |

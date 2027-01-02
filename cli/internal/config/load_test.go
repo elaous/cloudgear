@@ -50,3 +50,17 @@ func TestLoadRejectsAWildcardWhereTheGeneratorDoes(t *testing.T) {
 		t.Fatal("a wildcard CDN domain must be rejected")
 	}
 }
+
+func TestReadKeepsReferencesThatDecodeChecks(t *testing.T) {
+	text := `project: "a" provider: "aws" function { name: "f" type: "t" physical_name: "f" runtime: "r" source { file: "a" export: "f" } bundle { path: "b" sha256: "s" } secret { region: "${R}" path: "/app/${STAGE}" name: "TOKEN" } }`
+	cfg, err := Read(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := cfg.Function[0].Secret[0]; s.Path != "/app/${STAGE}" || s.Region != "${R}" {
+		t.Errorf("secret = %+v", s)
+	}
+	if _, err := Decode(text); err == nil {
+		t.Error("Decode accepted an unfilled reference")
+	}
+}
